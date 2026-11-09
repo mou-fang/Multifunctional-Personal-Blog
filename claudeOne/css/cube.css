@@ -759,3 +759,22 @@ body[data-theme="liquid-glass"] .visitor-pulse__privacy {
     box-shadow var(--dur) var(--ease-out),
     background var(--dur) var(--ease-out);
 }
+
+.cube-hint--touch { display: none; }
+
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  .cube-stage { width: min(280px, 76vw); touch-action: auto; cursor: auto; }
+  .cube-stage .cube { touch-action: none; cursor: grab; -webkit-touch-callout: none; }
+  .cube-stage[data-dragging] .cube { cursor: grabbing; }
+  .cube-stage:not(.cube-stage--scattered) .cube { transition: none; }
+  .cube-hint--keyboard, .cube-hero__scatter-note { display: none; }
+  .cube-hint--touch { display: block; letter-spacing: .02em; }
+  .cube-turns { grid-template-columns: repeat(4, 44px); }
+  .cube-turn-btn { width: 44px; height: 44px; touch-action: manipulation; }
+  .cube-actions .btn { min-height: 44px; touch-action: manipulation; }
+  .cube-controls button { -webkit-tap-highlight-color: transparent; }
+}
+
+@media (max-width: 360px) {
+  .cube-stage { --cubelet: 44px; }
+}

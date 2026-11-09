@@ -630,6 +630,7 @@
   }
 
   function renderShell() {
+    ROOT.hidden = false;
     ROOT.dataset.open = String(state.open);
     ROOT.innerHTML = `
       <button class="assistant-launcher" data-assistant-open type="button" aria-label="打开 AI 助手" title="AI 助手">

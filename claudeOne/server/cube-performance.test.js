@@ -142,11 +142,37 @@ test("small screens never scatter or spin while idle, but still allow turning cu
   const h = harness({ compact: true }); h.mount(); h.tick(16); h.tick(10000);
   assert.equal(h.frames.size, 0); assert.equal(h.timers.size, 0);
   assert.equal(h.state().scattered, false);
+  assert.equal(h.scatter(), undefined, "the mobile home does not allocate the decorative background");
   h.turn.emit("click");
   h.tick(350); await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(Array.from(h.state().history), ["U"]);
   h.page.unmount();
   assert.equal(h.disconnected(), true);
+});
+
+test("touch drag rotates vertically and tracks only the captured finger until release", () => {
+  const h = harness({ compact: true }); h.mount(); h.tick(16);
+  const cube = h.cube();
+  const first = { pointerId: 11, pointerType: "touch", isPrimary: true, button: 0 };
+  const initial = cube.style.transform;
+  h.stage.emit("pointerdown", { ...first, clientX: 150, clientY: 150, target: h.stage });
+  h.stage.emit("pointermove", { ...first, clientX: 150, clientY: 160 });
+  h.tick(16);
+  assert.equal(cube.style.transform, initial, "dragging the background is available to page scroll");
+  h.stage.emit("pointerdown", { ...first, clientX: 220, clientY: 220, target: { closest: selector => selector === ".cube" ? cube : null } });
+  h.stage.emit("pointermove", { pointerId: 12, clientX: 100, clientY: 0 });
+  h.tick(16);
+  assert.equal(cube.style.transform, initial);
+  h.stage.emit("pointermove", { ...first, clientX: 220, clientY: 250 });
+  h.tick(16);
+  assert.equal(cube.style.transform, "rotateX(-43deg) rotateY(-38deg)");
+  h.stage.emit("lostpointercapture", { ...first, type: "lostpointercapture", target: h.stage });
+  h.stage.emit("pointermove", { ...first, clientX: 250, clientY: 210 });
+  h.tick(16);
+  assert.equal(h.stage.getAttribute("data-dragging"), null);
+  assert.equal(cube.style.transform, "rotateX(-43deg) rotateY(-38deg)");
+  assert.equal(h.frames.size + h.timers.size, 0);
+  h.page.unmount();
 });
 
 test("an offscreen cube releases frames and idle timers and resumes when visible", () => {

@@ -8,6 +8,7 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 
 test("optional downloads wait until the route paints; legacy playlist fallback still initializes the player", async () => {
   const window = new EventTarget();
+  window.ClaudeOneDevice = { allowsAssistant: () => true };
   const scripts = [];
   const links = [];
   const frames = [];
@@ -50,7 +51,7 @@ test("optional downloads wait until the route paints; legacy playlist fallback s
 
 test("phones skip assistant and companion downloads while keeping the shared player", async () => {
   const window = new EventTarget(), scripts = [], frames = [];
-  window.ClaudeOneDevice = { isCompact: () => true };
+  window.ClaudeOneDevice = { allowsAssistant: () => false };
   const document = {
     createElement: () => ({ remove() {} }),
     body: { appendChild: script => scripts.push(script) }, head: { appendChild() {} }

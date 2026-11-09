@@ -103,46 +103,76 @@
   </div>
 
   <!-- Global Audio Player -->
-  <div class="global-player" data-global-player data-minimized hidden>
+  <div class="global-player" data-global-player data-minimized hidden role="region" aria-label="音乐播放器">
     <div class="global-player__inner">
       <div class="global-player__cover-wrap">
         <img class="global-player__cover-img" data-gp-cover alt="" hidden />
         <div class="global-player__cover-placeholder" data-gp-cover-placeholder hidden></div>
       </div>
-      <div class="global-player__center">
+      <div class="global-player__center" id="global-player-info">
         <div class="global-player__title" data-gp-title></div>
         <div class="global-player__meta-row">
           <span class="global-player__meta" data-gp-meta></span>
           <span class="global-player__source" data-gp-source></span>
         </div>
         <div class="global-player__progress-wrap" data-gp-progress-wrap>
-          <div class="global-player__progress-fill" data-gp-progress-fill style="width:0%"></div>
-          <div class="global-player__progress-thumb" data-gp-progress-thumb></div>
+          <div class="global-player__progress-fill" data-gp-progress-fill style="width:0%" aria-hidden="true"></div>
+          <div class="global-player__progress-thumb" data-gp-progress-thumb aria-hidden="true"></div>
+          <input class="global-player__seek" data-gp-seek type="range" min="0" max="0" step="1" value="0" aria-label="播放进度" disabled />
         </div>
         <div class="global-player__time-row">
           <span class="global-player__time" data-gp-current-time>00:00</span>
           <span class="global-player__time" data-gp-duration></span>
         </div>
       </div>
-      <div class="global-player__controls">
-        <button class="global-player__btn" data-gp-prev title="上一首">⏮</button>
-        <button class="global-player__btn global-player__btn--play" data-gp-play title="播放/暂停">▶</button>
-        <button class="global-player__btn" data-gp-next title="下一首">⏭</button>
-        <button class="global-player__btn" data-gp-mode title="Play mode">→</button>
-        <button class="global-player__btn global-player__btn--playlist" data-gp-playlist title="查看歌单" aria-label="查看歌单">&#9776;</button>
-        <div class="global-player__volume-group">
-          <span class="global-player__volume-icon" data-gp-volume-icon>🔊</span>
-          <input type="range" class="global-player__volume-slider" data-gp-volume min="0" max="100" value="80" />
-        </div>
-        <button class="global-player__btn global-player__btn--expand" data-gp-expand title="Expand player" aria-label="Expand player">▲</button>
+    <div class="global-player__controls">
+      <button type="button" class="global-player__btn" data-gp-prev title="上一首" aria-label="上一首">
+        <svg class="global-player__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5v14m14-14L8 12l11 7z"/></svg>
+      </button>
+      <button type="button" class="global-player__btn global-player__btn--play" data-gp-play data-play-icon="play" title="播放" aria-label="播放">
+        <svg class="global-player__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path data-gp-glyph="play" d="m9 5 11 7-11 7z" fill="currentColor"/>
+          <path data-gp-glyph="pause" d="M9 5v14m6-14v14" stroke-width="2.7"/>
+        </svg>
+      </button>
+      <button type="button" class="global-player__btn" data-gp-next title="下一首" aria-label="下一首">
+        <svg class="global-player__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 5v14M5 5l11 7-11 7z"/></svg>
+      </button>
+      <button type="button" class="global-player__btn" data-gp-mode data-mode="sequence" title="顺序播放" aria-label="顺序播放">
+        <svg class="global-player__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path data-gp-glyph="sequence" d="M4 6h16M4 12h16M4 18h8m4-3 4 3-4 3z"/>
+          <path data-gp-glyph="shuffle" d="M4 6h2c5 0 7 12 12 12h2m-4-3 4 3-4 3M4 18h2c5 0 7-12 12-12h2m-4-3 4 3-4 3"/>
+          <path data-gp-glyph="one" d="m16 3 3 3-3 3m3-3H7a3 3 0 0 0-3 3m4 12-3-3 3-3m-3 3h12a3 3 0 0 0 3-3m-9-4 1-1v5"/>
+        </svg>
+      </button>
+      <button type="button" class="global-player__btn global-player__btn--playlist" data-gp-playlist title="查看歌单" aria-label="查看歌单">
+        <svg class="global-player__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h11M4 11h11M4 16h7m7 2V9l3-1v3l-3 1"/><ellipse cx="16.5" cy="18" rx="1.5" ry="1.2"/></svg>
+      </button>
+      <div class="global-player__volume-group">
+        <button type="button" class="global-player__volume-icon" data-gp-volume-icon data-volume="high" title="静音" aria-label="静音" aria-pressed="false">
+          <svg class="global-player__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M3 9h4l5-4v14l-5-4H3z"/>
+            <path data-gp-glyph="wave" d="M15 9a4 4 0 0 1 0 6"/>
+            <path data-gp-glyph="loud" d="M17.5 6a8 8 0 0 1 0 12"/>
+            <path data-gp-glyph="muted" d="m16 10 5 5m0-5-5 5"/>
+          </svg>
+        </button>
+        <input type="range" class="global-player__volume-slider" data-gp-volume min="0" max="100" value="80" aria-label="音量" />
       </div>
+      <button type="button" class="global-player__btn global-player__btn--expand" data-gp-expand aria-expanded="false" aria-controls="global-player-info" title="展开播放器" aria-label="展开播放器">
+        <svg class="global-player__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path data-gp-glyph="expand" d="m6 14 6-6 6 6"/>
+          <path data-gp-glyph="collapse" d="m6 10 6 6 6-6"/>
+        </svg>
+      </button>
+    </div>
     </div>
     <div class="global-player__drop-overlay">释放以添加到播放队列</div>
     <audio data-gp-audio hidden preload="none"></audio>
   </div>
 
   <!-- Global AI Assistant -->
-  <div class="site-assistant" data-site-assistant></div>
+  <div class="site-assistant" data-site-assistant hidden></div>
 
   <!-- Toast rail (created by shell.js) -->
 
@@ -150,7 +180,7 @@
   <template id="page-home">
     <section class="cube-hero page-chunk" data-reveal-order="2">
       <div class="cube-hero__cube">
-        <div class="cube-stage" data-cube-stage aria-label="3D Rubik's cube"></div>
+        <div class="cube-stage" data-cube-stage aria-label="3D 魔方"></div>
         <div class="cube-controls">
           <div class="cube-turns" role="toolbar" aria-label="魔方面操作">
             <button class="cube-turn-btn" data-cube-turn="U" type="button" aria-label="Up clockwise">U</button>
@@ -170,14 +200,15 @@
             <button class="btn btn-primary" data-cube-scramble type="button">打乱</button>
             <button class="btn btn-ghost" data-cube-reset type="button">还原</button>
           </div>
-          <p class="cube-hint">键盘：U D L R F B（Shift = 反向）· 空格打乱 · Esc 还原</p>
+          <p class="cube-hint cube-hint--keyboard">键盘：U D L R F B（Shift = 反向）· 空格打乱 · Esc 还原</p>
+          <p class="cube-hint cube-hint--touch">拖动魔方转视角，点下方字母按钮转面。</p>
         </div>
       </div>
       <div class="cube-hero__copy">
         <span class="pill pill--accent">STAY CURIOUS · KEEP CREATING</span>
         <h1 class="cube-hero__title">无意义的<br />魔方工作台。</h1>
         <p class="cube-hero__lead">
-          这里摆着几件工具，还有更多空位。左边的魔方可以把玩，鼠标离开魔方就会散开，反之聚合。
+          这里摆着几件工具，还有更多空位。魔方可以把玩。<span class="cube-hero__scatter-note">鼠标离开时魔方会散开，移回时会聚合。</span>
           右上角的开关在 Soft UI 和 Liquid Glass 之间切换，两种风格都按 1:1 复刻。
         </p>
         <div class="cube-hero__tags">

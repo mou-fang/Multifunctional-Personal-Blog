@@ -43,10 +43,17 @@
     // Keep section ownership with the route metadata, including legacy aliases.
     const page = window.__CLAUDEONE_PAGES && window.__CLAUDEONE_PAGES[here];
     const section = page ? page.navSection : "home";
-    nav.innerHTML = NAV_ITEMS.map(function (item) {
-      var isActive = item.section === section;
-      return '<a href="' + (window.SitePages ? window.SitePages.href(item.section) : '') + '" data-nav-link' + (isActive ? ' aria-current="page"' : '') + '>' + item.label + '</a>';
-    }).join("");
+    if (!nav.children.length) {
+      nav.innerHTML = NAV_ITEMS.map(function (item) {
+        return '<a href="' + window.SitePages.href(item.section) + '" data-nav-link>' + item.label + '</a>';
+      }).join("");
+    }
+    const current = window.SitePages.href(section);
+    nav.querySelectorAll('a[data-nav-link]').forEach((link) => {
+      const active = link.getAttribute("href") === current;
+      if (active && !link.hasAttribute("aria-current")) link.setAttribute("aria-current", "page");
+      else if (!active && link.hasAttribute("aria-current")) link.removeAttribute("aria-current");
+    });
   }
 
   // --- Safe storage ---------------------------------------------------------
@@ -286,12 +293,9 @@
     // Release detached cards after filtering, pagination or a route change.
     if (revealObs) revealObs.disconnect();
     if (aheadRevealObs) aheadRevealObs.disconnect();
+    if (window.ClaudeOneDevice?.isCompact()) return;
     const chunks = document.querySelectorAll(".page-chunk:not([data-revealed])");
     chunks.forEach((c) => {
-      if (window.ClaudeOneDevice && window.ClaudeOneDevice.isCompact()) {
-        c.setAttribute("data-revealed", "true");
-        return;
-      }
       const obs = getRevealObserver(!!c.closest("[data-reveal-ahead]"));
       if (obs) obs.observe(c);
       else c.setAttribute("data-revealed", "true");
@@ -475,6 +479,7 @@
     setupThemeToggle();
     setupReveal();
   });
+  window.ClaudeOneDevice?.onCompactChange?.(refreshReveal);
 
   window.addEventListener("claudeone:router-ready", () => {
     themeCheckReady = true;

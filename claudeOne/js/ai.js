@@ -12,6 +12,7 @@
   var ac = null;
   var streamAbort = null;  // AbortController for active stream fetch
   var promptModalEl = null;
+  var promptCloseTimer = null;
   var initialKeyTimer = null;
 
   const CFG = window.CLAUDE_ONE_CONFIG.deepseek;
@@ -716,23 +717,23 @@
       ).join("");
       existing.innerHTML = `
         <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="promptTitle">
-          <h2 id="promptTitle">自定义提示词</h2>
-          <p class="muted" style="color:var(--ink-soft)">
-            设置 AI 的角色与风格。提示词只保存在你浏览器本地（localStorage），
-            不会上传，也不会写进项目代码。
-          </p>
-
-          <div>
-            <span class="prompt-presets-label">预设模板</span>
-            <div class="prompt-presets" data-prompt-presets>${presets}</div>
-          </div>
-
-          <div class="field">
-            <label class="field__label" for="promptInput">系统提示词</label>
-            <textarea id="promptInput" class="textarea prompt-textarea" data-prompt-input
-                      maxlength="${CFG.systemPromptMax}"
-                      placeholder="例如：你是一位耐心、严谨的中文写作助手…"></textarea>
-            <span class="prompt-counter" data-prompt-count>0 / ${CFG.systemPromptMax}</span>
+          <h2 id="promptTitle" tabindex="-1">自定义提示词</h2>
+          <div class="prompt-fields">
+            <p class="muted" style="color:var(--ink-soft)">
+              设置 AI 的角色与风格。提示词只保存在你浏览器本地（localStorage），
+              不会上传，也不会写进项目代码。
+            </p>
+            <div>
+              <span class="prompt-presets-label">预设模板</span>
+              <div class="prompt-presets" data-prompt-presets>${presets}</div>
+            </div>
+            <div class="field">
+              <label class="field__label" for="promptInput">系统提示词</label>
+              <textarea id="promptInput" class="textarea prompt-textarea" data-prompt-input
+                        maxlength="${CFG.systemPromptMax}"
+                        placeholder="例如：你是一位耐心、严谨的中文写作助手…"></textarea>
+              <span class="prompt-counter" data-prompt-count>0 / ${CFG.systemPromptMax}</span>
+            </div>
           </div>
 
           <div class="modal-actions modal-actions--split">
@@ -770,8 +771,11 @@
       }
 
       function close() {
-        existing.setAttribute("data-open", "false");
-        setTimeout(() => existing.removeAttribute("data-open"), 300);
+        clearTimeout(promptCloseTimer);
+        existing.removeAttribute("data-open");
+        existing.inert = true;
+        els.promptBtn?.focus({ preventScroll: true });
+        promptCloseTimer = setTimeout(() => { existing.hidden = true; promptCloseTimer = null; }, 300);
       }
 
       input.addEventListener("input", () => {
@@ -834,10 +838,15 @@
     if (input) input.value = state.systemPrompt || CFG.systemPrompt;
     if (typeof existing._refresh === "function") existing._refresh();
 
+    clearTimeout(promptCloseTimer);
+    promptCloseTimer = null;
+    existing.hidden = false;
+    existing.inert = false;
     requestAnimationFrame(() => {
+      if (!existing.isConnected) return;
       existing.setAttribute("data-open", "true");
-      const i = existing.querySelector("[data-prompt-input]");
-      if (i) i.focus();
+      const focusTarget = window.ClaudeOneDevice?.isCompact() ? "h2" : "[data-prompt-input]";
+      existing.querySelector(focusTarget)?.focus({ preventScroll: true });
     });
     return existing;
   }
@@ -885,6 +894,8 @@
     state.streaming = false;
     if (ac) { ac.abort(); ac = null; }
     if (initialKeyTimer) { clearTimeout(initialKeyTimer); initialKeyTimer = null; }
+    clearTimeout(promptCloseTimer);
+    promptCloseTimer = null;
     var apiModal = document.querySelector("[data-apikey-modal]");
     if (apiModal) apiModal.remove();
     var promptModal = promptModalEl || document.querySelector("[data-prompt-modal]");

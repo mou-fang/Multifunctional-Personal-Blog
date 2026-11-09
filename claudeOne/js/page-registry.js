@@ -12,9 +12,10 @@ return Object.freeze({
   home: {
     path: "/",
     indexable: true,
-    updated: "2026-11-02",
+    updated: "2026-11-09",
     help: {
       "steps": [
+        "在首页拖动魔方可转视角，点按字母按钮可转面。",
         "从顶部选择工具箱、游戏或游戏发售。",
         "工具处理完成后可按各页提供的方式预览或导出。"
       ],
@@ -339,10 +340,11 @@ return Object.freeze({
   minesweeper: {
     path: "/games/minesweeper",
     indexable: true,
-    updated: "2026-11-02",
+    updated: "2026-11-09",
     help: {
       "steps": [
         "选择难度并开始，按页面提示翻格或标记。",
+        "手机上轻点翻格、长按插旗，棋盘较宽时可左右滑动。",
         "同时观察数字与下落变化，逐步判断安全位置。"
       ],
       "limits": [
@@ -393,7 +395,7 @@ return Object.freeze({
   billiards: {
     path: "/games/billiards",
     indexable: true,
-    updated: "2026-11-02",
+    updated: "2026-11-09",
     help: {
       "steps": [
         "选择练习或人机模式，按页面提示瞄准和控制力度。",
@@ -420,10 +422,11 @@ return Object.freeze({
   onlyup: {
     path: "/games/onlyup",
     indexable: true,
-    updated: "2026-11-02",
+    updated: "2026-11-09",
     help: {
       "steps": [
         "方向键或 A/D 移动，空格、上方向键或 W 跳跃，R 重开，Esc 暂停。",
+        "触屏上使用画面下方的左右、跳跃和暂停按钮。",
         "沿平台逐步攀升，观察落脚点并控制跳跃。"
       ],
       "limits": [
@@ -447,11 +450,12 @@ return Object.freeze({
   abyss: {
     path: "/games/abyss",
     indexable: true,
-    updated: "2026-11-02",
+    updated: "2026-11-09",
     help: {
       "steps": [
         "选择角色和难度，进入战场后移动并收集经验。",
-        "W/A/S/D 或方向键移动，P/Esc 暂停，R 重开；升级时点击卡片或按 1、2、3 选择能力。"
+        "W/A/S/D 或方向键移动，P/Esc 暂停，R 重开；升级时点击卡片或按 1、2、3 选择能力。",
+        "触屏上用左侧摇杆移动，右侧按钮暂停，全屏时可点按退出全屏。"
       ],
       "limits": [
         "普通、困难、噩梦和无限模式有不同结束条件；各能力以游戏内说明为准。"

@@ -3,9 +3,22 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { parseFragment } = require("parse5");
 
 function shell() {
-  const nav = { innerHTML: "" };
+  const nav = {
+    children: [],
+    set innerHTML(html) {
+      this.children = parseFragment(html).childNodes.map(node => {
+        const attrs = new Map(node.attrs.map(attr => [attr.name, attr.value]));
+        return {
+          getAttribute: name => attrs.get(name), hasAttribute: name => attrs.has(name),
+          setAttribute: (name, value) => attrs.set(name, value), removeAttribute: name => attrs.delete(name)
+        };
+      });
+    },
+    querySelectorAll() { return this.children; }
+  };
   const attrs = { "data-page": "home" };
   const context = vm.createContext({
     console,
@@ -28,19 +41,26 @@ function shell() {
 
 test("every registered page has exactly one active parent navigation item", () => {
   const { context, nav, attrs } = shell();
+  context.window.ClaudeOne.renderNav();
+  const originalLinks = nav.children;
+  function assertActive(page, route) {
+    const active = nav.children.filter(link => link.getAttribute("aria-current") === "page");
+    assert.equal(active.length, 1, route);
+    assert.equal(active[0].getAttribute("href"), context.window.SitePages.href(page.navSection), route);
+    assert.equal(nav.children, originalLinks, "route changes retain the focused navigation link");
+  }
   for (const [route, page] of Object.entries(context.window.__CLAUDEONE_PAGES)) {
     assert.ok(["home", "games", "tools", "game-releases"].includes(page.navSection), `${route} needs a valid navSection`);
     for (const suffix of ["", "?seed=123"]) {
       context.window.location.hash = "#/" + route + suffix;
       context.window.ClaudeOne.renderNav();
-      assert.equal((nav.innerHTML.match(/aria-current="page"/g) || []).length, 1, route);
-      assert.ok(nav.innerHTML.includes(`href="${context.window.__CLAUDEONE_PAGES[page.navSection].path}" data-nav-link aria-current="page"`), route);
+      assertActive(page, route);
     }
     context.window.location.hash = "";
     context.window.location.pathname = context.window.SitePages.href(route);
     attrs["data-page"] = route;
     context.window.ClaudeOne.renderNav();
-    assert.ok(nav.innerHTML.includes(`href="${context.window.__CLAUDEONE_PAGES[page.navSection].path}" data-nav-link aria-current="page"`), route + " body fallback");
+    assertActive(page, route);
   }
 });
 

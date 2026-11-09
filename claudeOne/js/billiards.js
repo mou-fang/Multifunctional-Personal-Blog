@@ -1078,19 +1078,19 @@
   function resizeCanvas() {
     if (!canvas) return;
     var parent = canvas.parentElement;
-    var rect = parent.getBoundingClientRect();
     // Read the wrap's actual padding so we never overflow it (wrap has overflow:hidden)
     var cs = window.getComputedStyle(parent);
     var padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
     var padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-    var availW = Math.max(280, rect.width - padX - 4);
+    var availW = parent.clientWidth - padX - 4;
+    if (availW <= 0) return;
 
     var full = !!game.fullTable;
     // Vertical budget — much taller in full-board mode, capped by viewport
     var maxH = full
       ? Math.max(360, window.innerHeight * 0.86 - 40)
       : Math.min(window.innerHeight * 0.78, 720);
-    maxH = Math.max(240, maxH - padY);
+    maxH = Math.max(1, maxH - padY);
 
     var pxPerCmW = availW / (TABLE_W + 2 * CUSHION);
     var pxPerCmH = maxH / (TABLE_H + 2 * CUSHION);

@@ -38,14 +38,13 @@
       .catch(function (error) { console.warn("[startup]", error.message); });
     var assistantStarted = false;
     function startDesktopAssistant() {
-      if (assistantStarted || window.ClaudeOneDevice && window.ClaudeOneDevice.isCompact()) return;
+      if (assistantStarted || !window.ClaudeOneDevice?.allowsAssistant()) return;
       assistantStarted = true;
       loadSequence(["/js/deepseek-client.js", "/js/assistant.js", "/js/easter-egg.js"])
         .catch(function (error) { console.warn("[startup]", error.message); });
     }
     startDesktopAssistant();
-    if (window.matchMedia) window.matchMedia("(max-width: 760px), (hover: none) and (pointer: coarse)")
-      .addEventListener("change", startDesktopAssistant);
+    window.ClaudeOneDevice?.onCompactChange?.(startDesktopAssistant);
   }
 
   function onReady() {

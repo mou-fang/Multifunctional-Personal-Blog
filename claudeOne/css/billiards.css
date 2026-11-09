@@ -614,3 +614,17 @@ body[data-theme="liquid-glass"] .billiards-action {
     transform: none !important;
   }
 }
+
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  .billiards-overlay {
+    padding: 8px;
+    place-items: safe center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .billiards-overlay__card { padding: var(--space-4); gap: var(--space-2); }
+  .billiards-overlay__card .btn { min-height: 44px; }
+  body[data-theme="liquid-glass"] .billiards-overlay__card { background: rgba(244, 249, 255, .95); }
+}

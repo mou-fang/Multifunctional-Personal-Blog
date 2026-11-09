@@ -25,6 +25,8 @@
   var readyResolvers = {};
   var preparingLifecycle = null;
   var navigatingPage = null;
+  var mobileEntry = null;
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
 
   var TRANSITION_MS = 260;  // must match CSS exit animation duration
 
@@ -112,8 +114,8 @@
   /* ---- CSS loading -------------------------------------------------------- */
   function loadCSS(url) {
     url = "/" + url.replace(/^\//, "");
-    if (document.querySelectorAll && Array.from(document.querySelectorAll('link[rel="stylesheet"]')).some(function (link) { return new URL(link.href, window.location.href).pathname === url.split("?")[0]; })) { loadedCSS[url] = true; return; }
     if (loadedCSS[url]) return;
+    if (document.querySelectorAll && Array.from(document.querySelectorAll('link[rel="stylesheet"]')).some(function (link) { return new URL(link.href, window.location.href).pathname === url.split("?")[0]; })) { loadedCSS[url] = true; return; }
     // Check if already in DOM (from initial page load)
     var existing = document.querySelector('link[href="' + url + '"], link[href="./' + url + '"]');
     if (existing) {
@@ -199,9 +201,20 @@
     } };
   }
 
-  function transitionDuration() {
-    return window.ClaudeOneDevice && window.ClaudeOneDevice.isCompact() ||
-      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : TRANSITION_MS;
+  function cancelMobileEntry() {
+    if (!mobileEntry) return;
+    mobileEntry.onfinish = null;
+    mobileEntry.cancel();
+    mobileEntry = null;
+  }
+
+  function animateMobileEntry(main) {
+    if (document.hidden || reducedMotion?.matches || main.hasAttribute("data-mobile-blocked")) return;
+    var heading = main.querySelector("h1");
+    if (!heading?.animate) return;
+    // The new route is usable immediately. Only its heading gets a short entrance.
+    mobileEntry = heading.animate([{ opacity: 0.55 }, { opacity: 1 }], { duration: 110, easing: "ease-out" });
+    mobileEntry.onfinish = function () { mobileEntry = null; };
   }
 
   /* ---- Core navigation ---------------------------------------------------- */
@@ -241,13 +254,17 @@
 
     isNavigating = true;
     navigatingPage = pageName;
+    cancelMobileEntry();
 
     // Data-backed pages can prepare before the current page fades away.
     // Other routes keep their existing resource/exit overlap.
     var hasCurrentPage = currentPage !== null;
+    var compact = window.ClaudeOneDevice?.isCompact();
+    var sectionChanged = hasCurrentPage && PAGES[currentPage].navSection !== meta.navSection;
     (meta.css || []).forEach(function (url) { loadCSS(url); });
     var scriptsReady = pageScripts(meta);
-    var preparationReady = Promise.resolve();
+    // On mobile, keep the old controls mounted until the next script is ready.
+    var preparationReady = compact ? scriptsReady : Promise.resolve();
     if (meta.prepare) {
       document.body.setAttribute("data-route-state", hasCurrentPage ? "preparing" : "loading");
       preparationReady = scriptsReady.then(function () {
@@ -269,12 +286,10 @@
         try { currentLifecycle.unmount(); } catch (e) { console.warn("[router] unmount error:", e); }
       }
       if (hasCurrentPage) document.body.removeAttribute("data-initial-route");
-      document.body.setAttribute("data-route-state", hasCurrentPage ? "exiting" : "loading");
-
-      return sleep(hasCurrentPage ? transitionDuration() : 0).then(function () {
-        // 3. Load CSS
-        (meta.css || []).forEach(function (url) { loadCSS(url); });
-
+      var exitDuration = hasCurrentPage && !compact && !reducedMotion?.matches ? TRANSITION_MS : 0;
+      if (exitDuration) document.body.setAttribute("data-route-state", "exiting");
+      else if (!hasCurrentPage) document.body.setAttribute("data-route-state", "loading");
+      return (exitDuration ? sleep(exitDuration) : Promise.resolve()).then(function () {
         // 4. Inject page content from template
         var main = document.querySelector("[data-content-slot]");
         if (!main) {
@@ -295,36 +310,23 @@
         ensureHelp(main, pageName);
 
         // 5. Load JS and mount
-        scriptsReady.then(function () {
-          // Give scripts a microtask to register their lifecycle
-          setTimeout(function () {
-            updateURL(pageName, opts);
-            try { mountPage(main, pageName, meta); } catch (e) { console.warn("[router] mount error:", e); }
+        return scriptsReady.then(function () {
+          updateURL(pageName, opts);
+          try { mountPage(main, pageName, meta); } catch (e) { console.warn("[router] mount error:", e); }
 
-            // 6. Keep the head consistent with the address, without replacing the shell.
-            document.body.setAttribute("data-page", pageName);
-            updatePageMetadata(pageName);
+          // Keep the head consistent with the address, without replacing the shell.
+          document.body.setAttribute("data-page", pageName);
+          updatePageMetadata(pageName);
 
-            // 8. Re-render nav
-            if (window.ClaudeOne && window.ClaudeOne.renderNav) {
-              window.ClaudeOne.renderNav();
-            }
+          window.ClaudeOne?.renderNav?.();
+          window.ClaudeOne?.refreshReveal?.();
+          document.body.setAttribute("data-route-state", "idle");
+          window.scrollTo({ top: 0, behavior: "instant" });
 
-            // 9. Refresh reveal observer for new .page-chunk elements
-            if (window.ClaudeOne && window.ClaudeOne.refreshReveal) {
-              window.ClaudeOne.refreshReveal();
-            }
-
-            // 10. Enter transition
-            document.body.setAttribute("data-route-state", "idle");
-
-            // Scroll to top
-            window.scrollTo({ top: 0, behavior: "instant" });
-
-            currentPage = pageName;
-            resolveReady(pageName);
-            finishNavigation();
-          }, 10);
+          currentPage = pageName;
+          if (compact && sectionChanged && !pendingNavigation) animateMobileEntry(main);
+          resolveReady(pageName);
+          finishNavigation();
         }).catch(function () {
           document.body.setAttribute("data-route-state", "idle");
           finishNavigation();
@@ -358,6 +360,9 @@
     // Listen for hash changes (back/forward buttons, manual hash edits)
     window.addEventListener("hashchange", onHashChange);
     window.addEventListener("popstate", onPopState);
+    window.addEventListener("pagehide", cancelMobileEntry);
+    document.addEventListener("visibilitychange", function () { if (document.hidden) cancelMobileEntry(); });
+    reducedMotion?.addEventListener?.("change", function () { if (reducedMotion.matches) cancelMobileEntry(); });
 
     // Intercept nav link clicks
     document.addEventListener("click", onClickNav);
@@ -389,11 +394,12 @@
 
       // Load page JS and try to mount
       if (meta) {
+        isNavigating = true;
+        navigatingPage = initialRoute;
         pageScripts(meta).then(function () {
-          setTimeout(function () {
-            try { mountPage(main, initialRoute, meta); } catch (e) { console.warn("[router] initial mount error:", e); }
-            resolveReady(initialRoute);
-          }, 10);
+          try { mountPage(main, initialRoute, meta); } catch (e) { console.warn("[router] initial mount error:", e); }
+          resolveReady(initialRoute);
+          finishNavigation();
         });
       }
     }

@@ -282,58 +282,7 @@ body[data-theme="liquid-glass"] .ou-overlay__card {
 }
 
 /* ===== Touch controls (mobile only) ===== */
-.ou-touch {
-  display: none;
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 3;
-}
-
-.ou-touch__pad {
-  position: absolute;
-  bottom: 4%;
-  display: flex;
-  gap: 14px;
-  pointer-events: auto;
-}
-
-.ou-touch__pad--left {
-  left: 4%;
-}
-
-.ou-touch__pad--right {
-  right: 4%;
-}
-
-.ou-touch__btn {
-  width: 60px;
-  height: 60px;
-  border: none;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.18);
-  color: #fff;
-  font-size: 1.4rem;
-  font-weight: 800;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: none;
-  cursor: pointer;
-}
-
-.ou-touch__btn:active {
-  background: rgba(255, 255, 255, 0.35);
-}
-
-@media (hover: none) and (pointer: coarse) {
-  .ou-touch {
-    display: block;
-  }
-}
+.ou-touch { display: none; }
 
 /* ===== Responsive ===== */
 @media (max-width: 1100px) {
@@ -353,6 +302,38 @@ body[data-theme="liquid-glass"] .ou-overlay__card {
   .ou-canvas-wrap {
     max-height: 70vh;
   }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .ou-stage { gap: var(--space-3); }
+  .ou-canvas-wrap {
+    max-height: calc(100dvh - 128px - env(safe-area-inset-bottom, 0px));
+    scroll-margin-block-start: 8px;
+  }
+  .ou-canvas { object-fit: contain; }
+  .ou-overlay {
+    padding: 8px;
+    align-items: safe center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .ou-overlay__card { width: min(100%, 340px); padding: var(--space-4); gap: var(--space-2); }
+  body[data-theme="liquid-glass"] .ou-overlay__card { background: rgba(244, 249, 255, .95); }
+  .ou-overlay__keys { color: var(--ink-soft); font-size: .8rem; }
+  .ou-touch { display: flex; gap: 8px; }
+  .ou-touch[data-inactive] { visibility: hidden; }
+  .ou-touch__btn {
+    min-width: 48px;
+    min-height: 46px;
+    padding: 0 9px;
+    touch-action: none;
+    user-select: none;
+  }
+  .ou-touch__btn:last-child { margin-inline-start: auto; }
+  .ou-touch__btn[data-held] { box-shadow: var(--shadow-in-sm); color: var(--accent); }
+  .ou-actions .btn { min-height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

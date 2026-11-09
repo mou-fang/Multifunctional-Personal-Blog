@@ -414,52 +414,37 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  async function exportPNG() {
-    if (!qrCode || !config.data) { toast("请先生成二维码", "err"); return; }
+  async function exportQR(extension) {
+    // Export the current input even when the preview is waiting for its debounce.
+    const data = buildContentData();
+    if (!data) { toast("请先生成二维码", "err"); return; }
     const name = ($("[data-export-name]")?.value || "qrcode").replace(/[^a-zA-Z0-9_-]/g, "_");
-    const scale = getExportScale();
+    const scale = extension === "png" ? getExportScale() : 1;
+    const label = extension.toUpperCase();
+    const signal = ac.signal;
+    const detached = document.createElement("div");
+    detached.style.cssText = "position:fixed;left:-9999px;top:-9999px;opacity:0;pointer-events:none";
     try {
-      const scaled = { ...config, width: config.width * scale, height: config.height * scale };
+      const scaled = { ...config, data, width: config.width * scale, height: config.height * scale };
       const tmp = new QRCodeStyling(scaled);
-      const detached = document.createElement("div");
-      detached.style.cssText = "position:fixed;left:-9999px;top:-9999px;opacity:0;pointer-events:none";
       document.body.appendChild(detached);
       await renderQR(tmp, detached);
-      const blob = await tmp.getRawData("png");
-      document.body.removeChild(detached);
-      if (blob) {
-        downloadBlob(blob instanceof Blob ? blob : new Blob([blob], { type: "image/png" }), name + ".png");
-        toast("PNG 已导出", "ok");
-      } else {
-        toast("导出失败：无法生成图片", "err");
-      }
-    } catch (e) {
-      console.error("[qr] export PNG failed:", e);
-      toast("导出 PNG 失败: " + e.message, "err");
-    }
-  }
-
-  async function exportSVG() {
-    if (!qrCode || !config.data) { toast("请先生成二维码", "err"); return; }
-    const name = ($("[data-export-name]")?.value || "qrcode").replace(/[^a-zA-Z0-9_-]/g, "_");
-    try {
-      const tmp = new QRCodeStyling(config);
-      const detached = document.createElement("div");
-      detached.style.cssText = "position:fixed;left:-9999px;top:-9999px;opacity:0;pointer-events:none";
-      document.body.appendChild(detached);
-      await renderQR(tmp, detached);
-      const raw = await tmp.getRawData("svg");
-      document.body.removeChild(detached);
+      if (signal.aborted) return;
+      const raw = await tmp.getRawData(extension);
+      if (signal.aborted) return;
       if (raw) {
-        const blob = raw instanceof Blob ? raw : new Blob([raw], { type: "image/svg+xml" });
-        downloadBlob(blob, name + ".svg");
-        toast("SVG 已导出", "ok");
+        const blob = raw instanceof Blob ? raw : new Blob([raw], { type: extension === "svg" ? "image/svg+xml" : "image/png" });
+        downloadBlob(blob, name + "." + extension);
+        toast(label + " 已导出", "ok");
       } else {
         toast("导出失败：无法生成 SVG", "err");
       }
     } catch (e) {
-      console.error("[qr] export SVG failed:", e);
-      toast("导出 SVG 失败: " + e.message, "err");
+      if (signal.aborted) return;
+      console.error("[qr] export " + label + " failed:", e);
+      toast("导出 " + label + " 失败: " + e.message, "err");
+    } finally {
+      detached.remove();
     }
   }
 
@@ -850,8 +835,8 @@
     });
 
     // Export
-    on($("[data-export-png]"), "click", exportPNG);
-    on($("[data-export-svg]"), "click", exportSVG);
+    on($("[data-export-png]"), "click", () => exportQR("png"));
+    on($("[data-export-svg]"), "click", () => exportQR("svg"));
 
     // Config
     on($("[data-copy-config]"), "click", copyConfig);

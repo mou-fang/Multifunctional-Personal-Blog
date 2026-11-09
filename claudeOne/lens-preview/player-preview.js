@@ -19,7 +19,7 @@
   const titleEl      = document.querySelector("[data-gp-title]");
   const metaEl       = document.querySelector("[data-gp-meta]");
   const sourceEl     = document.querySelector("[data-gp-source]");
-  const progressWrap = document.querySelector("[data-gp-progress-wrap]");
+  const seekInput    = document.querySelector("[data-gp-seek]");
   const progressFill = document.querySelector("[data-gp-progress-fill]");
   const progressThumb= document.querySelector("[data-gp-progress-thumb]");
   const currentTEl   = document.querySelector("[data-gp-current-time]");
@@ -95,7 +95,8 @@
   function loadSavedState() {
     try {
       const v = localStorage.getItem(STORAGE_VOL);
-      if (v !== null) volume = Math.max(0, Math.min(100, parseInt(v, 10) || 80));
+      const savedVolume = parseInt(v, 10);
+      if (Number.isFinite(savedVolume)) volume = Math.max(0, Math.min(100, savedVolume));
       lastVolume = volume || 80;
     } catch (_) {}
     try {
@@ -117,18 +118,14 @@
   /* ---- Mute helpers -------------------------------------------------------- */
   function updateVolumeIcon() {
     if (!volumeIcon) return;
-    if (muted || volume === 0) {
-      volumeIcon.innerHTML = "&#x1F507;"; // 🔇
-    } else if (volume < 33) {
-      volumeIcon.innerHTML = "&#x1F508;"; // 🔈
-    } else if (volume < 66) {
-      volumeIcon.innerHTML = "&#x1F509;"; // 🔉
-    } else {
-      volumeIcon.innerHTML = "&#x1F50A;"; // 🔊
-    }
+    const silent = muted || volume === 0;
+    volumeIcon.setAttribute("data-volume", silent ? "muted" : volume < 66 ? "low" : "high");
+    volumeIcon.setAttribute("aria-pressed", String(silent));
+    volumeIcon.setAttribute("title", silent ? "取消静音" : "静音");
   }
 
   function applyVolume() {
+    audioEl.muted = muted || volume === 0;
     audioEl.volume = muted ? 0 : volume / 100;
     if (volumeSlider) volumeSlider.value = muted ? 0 : volume;
     updateVolumeIcon();
@@ -234,8 +231,10 @@
   /* ---- UI updates --------------------------------------------------------- */
   function updatePlayBtn() {
     if (!playBtn) return;
-    playBtn.innerHTML = isPlaying ? "&#x23F8;" : "&#x25B6;";
-    playBtn.setAttribute("aria-label", isPlaying ? "Pause" : "Play");
+    const label = isPlaying ? "暂停" : "播放";
+    playBtn.setAttribute("data-play-icon", isPlaying ? "pause" : "play");
+    playBtn.setAttribute("aria-label", label);
+    playBtn.setAttribute("title", label);
   }
 
   function getPlaybackMode() {
@@ -254,16 +253,10 @@
     applyPlaybackModeEffects();
     if (!modeBtn) return;
     var stableMode = getPlaybackMode();
-    var stableLabel = stableMode === "shuffle" ? "随机" : stableMode === "one" ? "单曲" : "顺序";
     var stableTitle = stableMode === "shuffle" ? "随机播放" : stableMode === "one" ? "单曲循环" : "顺序播放";
-    modeBtn.textContent = stableLabel;
     modeBtn.setAttribute("title", stableTitle);
     modeBtn.setAttribute("aria-label", stableTitle);
     modeBtn.setAttribute("data-mode", stableMode);
-    modeBtn.style.fontSize = "0.7rem";
-    modeBtn.style.fontWeight = "700";
-    modeBtn.style.width = "auto";
-    modeBtn.style.padding = "4px 10px";
     if (stableMode !== "sequence") {
       modeBtn.classList.add("global-player__btn--active");
     } else {
@@ -309,16 +302,27 @@
   }
 
   function updateTrackInfo(track) {
+    [playBtn, prevBtn, nextBtn, modeBtn].forEach(function (button) {
+      if (button) button.disabled = !track;
+    });
+    if (seekInput) {
+      seekInput.disabled = true;
+      seekInput.max = seekInput.value = "0";
+      seekInput.removeAttribute("aria-valuetext");
+    }
+    if (durationEl) durationEl.textContent = "";
+    if (currentTEl) currentTEl.textContent = "00:00";
+    if (progressFill) progressFill.style.width = "0%";
+    if (progressThumb) progressThumb.style.left = "0%";
     if (!track) {
-      if (titleEl) titleEl.textContent = "";
-      if (metaEl) metaEl.textContent = "";
+      root.setAttribute("data-no-tracks", "");
+      if (titleEl) titleEl.textContent = "歌单为空";
+      if (metaEl) metaEl.textContent = "可从音乐解锁添加音频";
       if (sourceEl) sourceEl.textContent = "";
-      if (durationEl) durationEl.textContent = "";
-      if (currentTEl) currentTEl.textContent = "00:00";
-      if (progressFill) progressFill.style.width = "0%";
       updateCover(null);
       return;
     }
+    root.removeAttribute("data-no-tracks");
     if (titleEl) titleEl.textContent = track.title || "Unknown";
     const parts = [];
     if (track.artist && track.artist !== "Unknown Artist") parts.push(track.artist);
@@ -347,10 +351,12 @@
       document.body.setAttribute("data-player-expanded", "");
     }
     if (expandBtn) {
-      expandBtn.innerHTML = min ? "&#x25B2;" : "&#x2500;";
-      expandBtn.setAttribute("title", min ? "Expand player" : "Minimize player");
-      expandBtn.setAttribute("aria-label", min ? "Expand player" : "Minimize player");
+      const label = min ? "展开播放器" : "收起播放器";
+      expandBtn.setAttribute("aria-expanded", String(!min));
+      expandBtn.setAttribute("title", label);
+      expandBtn.setAttribute("aria-label", label);
     }
+    if (!min) updateProgress();
     saveState();
     emitPlayerChange("viewchange");
   }
@@ -375,7 +381,7 @@
       currentTime: pendingResume ? pendingResume.time : audioEl.currentTime || 0,
       duration: audioEl.duration || 0,
       volume: muted ? 0 : volume,
-      mute: muted,
+      mute: muted || volume === 0,
       currentIndex: currentIdx,
       track: currentIdx >= 0 && currentIdx < playlist.length ? cloneTrack(playlist[currentIdx], currentIdx) : null,
       mode: getPlaybackMode(),
@@ -447,13 +453,34 @@
     if (pendingResume) return;
     const dur = audioEl.duration;
     const cur = audioEl.currentTime;
-    if (Number.isFinite(dur) && dur > 0) {
+    if (!Number.isFinite(dur) || dur <= 0) return;
+    if (!minimized) {
       const pct = (cur / dur) * 100;
+      const time = fmtTime(cur);
       if (progressFill) progressFill.style.width = pct + "%";
       if (progressThumb) progressThumb.style.left = pct + "%";
-      if (currentTEl) currentTEl.textContent = fmtTime(cur);
-      savePlaybackPosition();
+      if (currentTEl && currentTEl.textContent !== time) currentTEl.textContent = time;
+      if (seekInput) {
+        seekInput.disabled = false;
+        seekInput.max = String(dur);
+        seekInput.value = String(cur);
+        seekInput.setAttribute("aria-valuetext", time + " / " + fmtTime(dur));
+      }
     }
+    savePlaybackPosition();
+  }
+
+  function clearCurrentTrack() {
+    currentIdx = -1;
+    pendingResume = null;
+    playbackRequested = false;
+    audioEl.removeAttribute("src");
+    audioEl.load();
+    isPlaying = false;
+    root.removeAttribute("data-playing");
+    updatePlayBtn();
+    updateTrackInfo(null);
+    if (!minimized) setMinimized(true);
   }
 
   function onAudioEnded() {
@@ -471,12 +498,8 @@
         if (currentIdx >= playlist.length) currentIdx = playlist.length - 1;
         if (shuffle) buildShuffleOrder(currentIdx);
         if (playlist.length === 0) {
-          currentIdx = -1;
-          isPlaying = false;
-          updatePlayBtn();
-          root.removeAttribute("data-playing");
-          root.setAttribute("hidden", "");
-          updateTrackInfo(null);
+          clearCurrentTrack();
+          emitPlayerChange("playlistchange");
           return;
         }
       }
@@ -635,8 +658,8 @@
     },
 
     seek: function (seconds) {
-      if (!Number.isFinite(seconds)) return;
-      audioEl.currentTime = Math.max(0, Math.min(seconds, audioEl.duration || 0));
+      if (!Number.isFinite(seconds) || !Number.isFinite(audioEl.duration) || audioEl.duration <= 0) return;
+      audioEl.currentTime = Math.max(0, Math.min(seconds, audioEl.duration));
       updateProgress();
     },
 
@@ -649,7 +672,7 @@
     },
 
     toggleMute: function () {
-      if (muted) {
+      if (muted || volume === 0) {
         muted = false;
         if (volume === 0) volume = lastVolume || 50;
       } else {
@@ -693,17 +716,11 @@
       var removedTrack = playlist.splice(idx, 1)[0];
       if (idx === currentIdx) {
         audioEl.pause();
-        audioEl.src = "";
         revokeTrackObjectUrl(removedTrack);
-        isPlaying = false;
-        updatePlayBtn();
-        root.removeAttribute("data-playing");
         if (playlist.length > 0) {
           loadAndPlay(Math.min(idx, playlist.length - 1));
         } else {
-          currentIdx = -1;
-          updateTrackInfo(null);
-          root.setAttribute("hidden", "");
+          clearCurrentTrack();
         }
       } else if (idx < currentIdx) {
         revokeTrackObjectUrl(removedTrack);
@@ -886,37 +903,21 @@
     }
   });
 
-  // Progress bar — click + drag to seek
-  if (progressWrap) {
-    var seekDragging = false;
+  seekInput?.addEventListener("input", function () { API.seek(seekInput.valueAsNumber); });
 
-    function seekFromEvent(e) {
-      if (!audioEl.duration) return;
-      var rect = progressWrap.getBoundingClientRect();
-      var pct = (e.clientX - rect.left) / rect.width;
-      audioEl.currentTime = Math.max(0, Math.min(pct, 1)) * audioEl.duration;
-      updateProgress();
-    }
-
-    progressWrap.addEventListener("pointerdown", function (e) {
-      seekDragging = true;
-      root.setAttribute("data-seeking", "");
-      seekFromEvent(e);
-      progressWrap.setPointerCapture(e.pointerId);
-    });
-
-    progressWrap.addEventListener("pointermove", function (e) {
-      if (!seekDragging) return;
-      seekFromEvent(e);
-    });
-
-    var stopSeek = function () {
-      seekDragging = false;
-      root.removeAttribute("data-seeking");
-    };
-    progressWrap.addEventListener("pointerup", stopSeek);
-    progressWrap.addEventListener("pointercancel", stopSeek);
-  }
+  // Close the mobile panel without intercepting the tap or changing playback.
+  document.addEventListener("pointerdown", function (event) {
+    if (!minimized && window.ClaudeOneDevice?.isCompact() && !root.contains(event.target)) setMinimized(true);
+  }, { passive: true });
+  window.addEventListener("claudeone:router-ready", function () {
+    if (!minimized && window.ClaudeOneDevice?.isCompact()) setMinimized(true);
+  });
+  root.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape" || minimized) return;
+    event.preventDefault();
+    setMinimized(true);
+    expandBtn?.focus({ preventScroll: true });
+  });
 
   /* ---- Audio events ------------------------------------------------------- */
   audioEl.addEventListener("loadedmetadata", onAudioLoaded);
@@ -1008,14 +1009,6 @@
     } else {
       updateTrackInfo(null);
       root.removeAttribute("hidden");
-      var inner = root.querySelector(".global-player__inner");
-      if (inner) {
-        inner.style.display = "none";
-        var empty = document.createElement("div");
-        empty.className = "global-player__empty";
-        empty.innerHTML = "<strong>Playlist is empty</strong><span>Drop audio files here or run addmusic.bat to scan the music/ folder</span>";
-        root.appendChild(empty);
-      }
     }
 
     window.__CLAUDEONE_PLAYER_LOADING = false;

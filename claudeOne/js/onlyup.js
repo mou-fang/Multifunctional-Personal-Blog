@@ -341,6 +341,8 @@ var CAMERA_SMOOTH = 0.09;
   /* ================================================================ */
 
   var els = {};
+  var overlayMode = null;
+  var touchControls = null;
   var container = null;
   var canvas = null;
   var ctx = null;
@@ -2154,21 +2156,19 @@ var CAMERA_SMOOTH = 0.09;
   /* ================================================================ */
 
   function updateOverlay() {
-    if (!els.overlay) return;
+    if (!els.overlay || overlayMode === state.mode) return;
+    overlayMode = state.mode;
+    els.touchControls?.toggleAttribute("data-inactive", state.mode !== "playing");
     if (state.mode === "ready") {
       els.overlay.removeAttribute("hidden");
       if (els.overlayTitle) els.overlayTitle.textContent = "Only Up";
       if (els.overlayKicker) els.overlayKicker.textContent = "像素攀爬地狱";
       if (els.overlayText) {
-        els.overlayText.innerHTML =
-          "从贫民窟卧室出发，一路向上穿越 8 个奇幻场景，<br>抵达宇宙的顶点。<br><br>" +
-          "<strong style='color:var(--ink)'>⚠ 无存档、无安全网</strong><br>" +
-          "一脚踩空，可能直接坠回起点。";
+        els.overlayText.textContent = "跨越 8 个场景，抵达宇宙的顶点。游戏没有存档，踩空可能跌回起点。";
       }
-      if (els.overlayKeys) {
-        els.overlayKeys.innerHTML =
-          '<kbd>← →</kbd> <kbd>Space</kbd> <kbd>R</kbd> <kbd>Esc</kbd>';
-      }
+      if (els.overlayKeys) els.overlayKeys.innerHTML = els.touchControls
+        ? "使用画面下方的按键移动和跳跃"
+        : '<kbd>← →</kbd> <kbd>Space</kbd> <kbd>R</kbd> <kbd>Esc</kbd>';
       if (els.overlayAction) {
         els.overlayAction.textContent = "开始攀爬";
         els.overlayAction.style.display = "";
@@ -2182,7 +2182,7 @@ var CAMERA_SMOOTH = 0.09;
           "当前: " + state.zoneText + "<br>" +
           "已用时: " + state.timeText + " | 掉落: " + state.falls + " 次";
       }
-      if (els.overlayKeys) els.overlayKeys.innerHTML = '<kbd>Esc</kbd> 继续';
+      if (els.overlayKeys) els.overlayKeys.innerHTML = els.touchControls ? "" : '<kbd>Esc</kbd> 继续';
       if (els.overlayAction) {
         els.overlayAction.textContent = "继续游戏";
         els.overlayAction.style.display = "";
@@ -2216,18 +2216,22 @@ var CAMERA_SMOOTH = 0.09;
     state.accumulator = 0;
     state.time = 0;
     if (els.overlay) els.overlay.setAttribute("hidden", "");
-    if (canvas) canvas.focus();
+    if (canvas) {
+      canvas.focus({ preventScroll: true });
+      if (els.touchControls) canvas.parentElement.scrollIntoView({ block: "start", behavior: "instant" });
+    }
   }
 
   function togglePause() {
     if (state.mode === "playing") {
       state.mode = "paused";
+      onBlur();
     } else if (state.mode === "paused") {
       state.mode = "playing";
       state.lastTime = 0;
       state.accumulator = 0;
       if (els.overlay) els.overlay.setAttribute("hidden", "");
-      if (canvas) canvas.focus();
+      if (canvas) canvas.focus({ preventScroll: true });
     }
   }
 
@@ -2332,6 +2336,7 @@ var CAMERA_SMOOTH = 0.09;
     state.touchLeft = false;
     state.touchRight = false;
     state.touchJump = false;
+    els.touchControls?.querySelectorAll("[data-held]").forEach(function (button) { button.removeAttribute("data-held"); });
   }
 
   /* ================================================================ */
@@ -2339,79 +2344,48 @@ var CAMERA_SMOOTH = 0.09;
   /* ================================================================ */
 
   function setupTouchControls() {
-    if (!canvas || !container) return;
-    var isTouch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
-    if (!isTouch) return;
+    if (!canvas?.parentElement || !window.matchMedia("(hover: none) and (pointer: coarse)").matches) return;
+    touchControls = new AbortController();
+    var options = { signal: touchControls.signal };
+    var pad = document.createElement("div");
+    pad.className = "ou-touch";
+    pad.setAttribute("role", "group");
+    pad.setAttribute("aria-label", "触屏操作");
+    pad.setAttribute("data-inactive", "");
+    els.touchControls = pad;
+    canvas.parentElement.after(pad);
 
-    var wrap = container.querySelector(".ou-canvas-wrap");
-    if (!wrap) return;
+    var pause = document.createElement("button");
+    pause.type = "button";
+    pause.className = "btn ou-touch__btn";
+    pause.textContent = "暂停";
+    pause.addEventListener("click", togglePause, options);
 
-    // Remove existing touch controls
-    var existing = wrap.querySelector(".ou-touch");
-    if (existing) existing.remove();
-
-    var touchDiv = document.createElement("div");
-    touchDiv.className = "ou-touch";
-
-    // Left pad
-    var leftPad = document.createElement("div");
-    leftPad.className = "ou-touch__pad ou-touch__pad--left";
-    var leftBtn = document.createElement("button");
-    leftBtn.className = "ou-touch__btn";
-    leftBtn.textContent = "◀";
-    var rightBtn = document.createElement("button");
-    rightBtn.className = "ou-touch__btn";
-    rightBtn.textContent = "▶";
-    leftPad.appendChild(leftBtn);
-    leftPad.appendChild(rightBtn);
-
-    // Right pad
-    var rightPad = document.createElement("div");
-    rightPad.className = "ou-touch__pad ou-touch__pad--right";
-    var jumpBtn = document.createElement("button");
-    jumpBtn.className = "ou-touch__btn";
-    jumpBtn.textContent = "▲";
-    jumpBtn.style.width = "72px";
-    jumpBtn.style.height = "72px";
-    jumpBtn.style.fontSize = "1.8rem";
-    rightPad.appendChild(jumpBtn);
-
-    touchDiv.appendChild(leftPad);
-    touchDiv.appendChild(rightPad);
-    wrap.appendChild(touchDiv);
-
-    // Touch handlers
-    function onTouchStart(e, key) {
-      e.preventDefault();
-      if (key === "left") state.touchLeft = true;
-      if (key === "right") state.touchRight = true;
-      if (key === "jump") state.touchJump = true;
-      if (state.mode === "ready") startGame();
-    }
-    function onTouchEnd(e, key) {
-      e.preventDefault();
-      if (key === "left") state.touchLeft = false;
-      if (key === "right") state.touchRight = false;
-      if (key === "jump") state.touchJump = false;
-    }
-
-    leftBtn.addEventListener("touchstart", function (e) { onTouchStart(e, "left"); });
-    leftBtn.addEventListener("touchend", function (e) { onTouchEnd(e, "left"); });
-    leftBtn.addEventListener("touchcancel", function (e) { onTouchEnd(e, "left"); });
-    leftBtn.addEventListener("mousedown", function (e) { onTouchStart(e, "left"); });
-    leftBtn.addEventListener("mouseup", function (e) { onTouchEnd(e, "left"); });
-
-    rightBtn.addEventListener("touchstart", function (e) { onTouchStart(e, "right"); });
-    rightBtn.addEventListener("touchend", function (e) { onTouchEnd(e, "right"); });
-    rightBtn.addEventListener("touchcancel", function (e) { onTouchEnd(e, "right"); });
-    rightBtn.addEventListener("mousedown", function (e) { onTouchStart(e, "right"); });
-    rightBtn.addEventListener("mouseup", function (e) { onTouchEnd(e, "right"); });
-
-    jumpBtn.addEventListener("touchstart", function (e) { onTouchStart(e, "jump"); });
-    jumpBtn.addEventListener("touchend", function (e) { onTouchEnd(e, "jump"); });
-    jumpBtn.addEventListener("touchcancel", function (e) { onTouchEnd(e, "jump"); });
-    jumpBtn.addEventListener("mousedown", function (e) { onTouchStart(e, "jump"); });
-    jumpBtn.addEventListener("mouseup", function (e) { onTouchEnd(e, "jump"); });
+    [["touchLeft", "←", "向左"], ["touchRight", "→", "向右"], ["touchJump", "跳跃", "跳跃"]].forEach(function ([key, text, label]) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn ou-touch__btn";
+      button.textContent = text;
+      button.setAttribute("aria-label", label);
+      var pointerId = null;
+      button.addEventListener("pointerdown", function (event) {
+        if (state.mode !== "playing" || event.button !== 0 || pointerId !== null) return;
+        event.preventDefault();
+        pointerId = event.pointerId;
+        button.setPointerCapture(pointerId);
+        state[key] = true;
+        button.setAttribute("data-held", "");
+      }, options);
+      function release(event) {
+        if (event.pointerId !== pointerId) return;
+        pointerId = null;
+        state[key] = false;
+        button.removeAttribute("data-held");
+      }
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (type) { button.addEventListener(type, release, options); });
+      if (key === "touchJump") pad.appendChild(pause);
+      pad.appendChild(button);
+    });
   }
 
   /* ================================================================ */
@@ -2509,6 +2483,7 @@ var CAMERA_SMOOTH = 0.09;
     // Reset game state
     resetGameState();
     state.mode = "ready";
+    overlayMode = null;
 
     // Init platform origins
     for (var z = 0; z < ZONES.length; z++) {
@@ -2612,10 +2587,10 @@ var CAMERA_SMOOTH = 0.09;
     saveStats();
 
     // Clean up touch controls
-    if (canvas && canvas.parentElement) {
-      var touchEl = canvas.parentElement.querySelector(".ou-touch");
-      if (touchEl) touchEl.remove();
-    }
+    touchControls?.abort();
+    touchControls = null;
+    els.touchControls?.remove();
+    onBlur();
 
     // Reset state
     state.particles = [];

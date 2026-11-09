@@ -31,12 +31,12 @@
   const activeTurnFinishers = new Set();
 
   // --- Module-level state (persists across mount/unmount) ---
-  let stage, hero, css, CUBELET, GAP, STEP, TURN_MS;
+  let stage, hero, CUBELET, STEP, viewportWidth;
   let cube, axisEl, axisInner, scatterStage;
   let cubelets;
   let queue, history;
   let turning, resetting;
-  let rotX, rotY, lockedView, dragging, lastX, lastY, vx, vy;
+  let rotX, rotY, lockedView, dragPointer, lastX, lastY, vx, vy;
   let idleTimer, idleSpinActive;
   let parallaxX, parallaxY;
   let scattered, scatterMode, scatterData;
@@ -223,6 +223,7 @@
   }
 
   function enqueueTurn(name, fast, recordHistory) {
+    if (!mounted) return Promise.resolve();
     if (recordHistory === undefined) recordHistory = true;
     return new Promise((resolve) => {
       queue.push({ name, fast: !!fast, recordHistory, resolve });
@@ -232,20 +233,24 @@
 
   async function runQueue() {
     if (turning) return;
-    while (mounted && queue.length > 0) {
+    const signal = ac.signal;
+    while (queue.length > 0) {
       const item = queue.shift();
-      turning = true;
-      if (stage) stage.setAttribute("data-turning", "true");
-      await doTurn(item.name, item.fast ? 140 : TURN_MS);
-      if (!mounted) {
-        item.resolve && item.resolve();
-        break;
-      }
+      stage.setAttribute("data-turning", "true");
+      let duration = item.fast ? 140 : 260;
+      if (compactQuery.matches) duration = item.fast || motionQuery.matches ? 0 : 150;
+      turning = doTurn(item.name, duration);
+      await turning;
+      if (signal.aborted) { item.resolve(); return; }
       if (item.recordHistory) history.push(item.name);
-      turning = false;
-      if (stage) stage.removeAttribute("data-turning");
-      item.resolve && item.resolve();
+      turning = null;
+      stage.removeAttribute("data-turning");
+      item.resolve();
     }
+  }
+
+  function clearQueue() {
+    while (queue?.length) queue.shift().resolve();
   }
 
   function doTurn(name, durationMs) {
@@ -308,7 +313,7 @@
 
   // ---------------------------------------------------------------- scramble & reset
   function scramble(n) {
-    if (scattered || queue.length > 0 || turning) return;
+    if (scattered || resetting || queue.length > 0 || turning) return;
     n = n || 22;
     let last = null;
     for (let i = 0; i < n; i++) {
@@ -325,15 +330,13 @@
     if (resetting) return;
     if (history.length === 0 && queue.length === 0 && !turning) return;
 
+    const signal = ac.signal;
     resetting = true;
     stage.setAttribute("data-resetting", "true");
 
-    while (queue.length > 0) {
-      const dropped = queue.shift();
-      dropped.resolve && dropped.resolve();
-    }
-
-    while (turning) await new Promise((r) => setTimeout(r, 16));
+    clearQueue();
+    if (turning) await turning;
+    if (signal.aborted) return;
 
     if (history.length === 0) {
       resetting = false;
@@ -345,6 +348,7 @@
     history.length = 0;
     await Promise.all(moves.map((m) => enqueueTurn(m, true, false)));
 
+    if (signal.aborted) return;
     resetting = false;
     stage.removeAttribute("data-resetting");
   }
@@ -434,7 +438,7 @@
 
   function canScatter() {
     return ambientMotion() && heroVisible && !document.hidden &&
-      !dragging && !turning && queue.length === 0 && !resetting;
+      dragPointer === null && !turning && queue.length === 0 && !resetting;
   }
 
   function syncScatterPerspective() {
@@ -577,6 +581,7 @@
   function scatterCubelets() {
     if (scattered || !canScatter()) return;
 
+    if (!scatterStage) buildScatterDOM();
     clearTimeout(scatterTimer);
     scattered = true;
     lockedView = {
@@ -616,6 +621,7 @@
       };
 
       c.el.style.transition = "none";
+      c.el.style.setProperty("--scatter-color", c.scatterView.color);
       scatterStage.appendChild(c.el);
       applyScatterPose(c, from);
       return { c: c, from: from, to: to };
@@ -689,21 +695,24 @@
       return { c: c, from: from, to: to };
     });
 
-    startScatterAnimation(items, 760, easeInOut, function () {
-      cubelets.forEach(function (c) {
-        c.el.style.transition = "none";
-        c.el.style.opacity = "";
-        c.el.style.transform = "";
-        c._scatterPose = null;
-        renderCubelet(c);
-      });
-      scattered = false;
-      lockedView = null;
-      setScatterMode("cube");
-      cube.style.transition = "";
-      cube.style.opacity = "";
-      resetIdleTimer();
+    startScatterAnimation(items, 760, easeInOut, restoreCube);
+  }
+
+  function restoreCube() {
+    scatterAnimation = null;
+    cubelets.forEach(function (c) {
+      if (c.el.parentNode !== cube) cube.appendChild(c.el);
+      c.el.style.transition = "none";
+      c.el.style.opacity = "";
+      c._scatterPose = null;
+      renderCubelet(c);
     });
+    scattered = false;
+    lockedView = null;
+    setScatterMode("cube");
+    cube.style.transition = "";
+    cube.style.opacity = "";
+    resetIdleTimer();
   }
 
   function isPointerInHero(x, y) {
@@ -758,6 +767,7 @@
   }
 
   function pauseLoop() {
+    endDrag({ type: "suspend" });
     if (rafId !== null) cancelAnimationFrame(rafId);
     rafId = null;
     if (suspendedAt === null) suspendedAt = performance.now();
@@ -783,7 +793,9 @@
       clearTimeout(scatterTimer);
       clearTimeout(idleTimer);
       idleSpinActive = false;
-      if (scattered) gatherCubelets();
+      if (scattered && compactQuery.matches) restoreCube();
+      else if (scattered) gatherCubelets();
+      if (compactQuery.matches) vx = vy = parallaxX = parallaxY = 0;
     } else {
       resetIdleTimer();
     }
@@ -795,7 +807,7 @@
     if (!mounted || !heroVisible || document.hidden) return;
     const frameScale = lastFrameTime === null ? 1 : Math.min(3, (time - lastFrameTime) / (1000 / 60));
     lastFrameTime = time;
-    if (!dragging) {
+    if (dragPointer === null) {
       if (scatterMode === "scattered" || scatterMode === "gathering") {
         // View is frozen during scatter/gather
       } else if (Math.abs(vx) > 0.01 || Math.abs(vy) > 0.01) {
@@ -813,7 +825,7 @@
     syncAxis();
     runScatterAnimation(time);
     updateScatterDrift(time);
-    const moving = dragging || Math.abs(vx) > 0.01 || Math.abs(vy) > 0.01 || scatterAnimation ||
+    const moving = (dragPointer === null && (Math.abs(vx) > 0.01 || Math.abs(vy) > 0.01)) || scatterAnimation ||
       (ambientMotion() && (idleSpinActive || scatterMode === "scattered"));
     if (moving) {
       rafId = requestAnimationFrame(tick);
@@ -822,6 +834,8 @@
 
   // ---------------------------------------------------------------- drag
   function stagePointerDown(e) {
+    if (dragPointer !== null || e.isPrimary === false || e.button > 0) return;
+    if (compactQuery.matches && !e.target.closest(".cube")) return;
     if (scattered) {
       gatherCubelets();
       return;
@@ -832,8 +846,7 @@
       )
     )
       return;
-    dragging = true;
-    startLoop();
+    dragPointer = e.pointerId;
     stage.setAttribute("data-dragging", "true");
     lastX = e.clientX;
     lastY = e.clientY;
@@ -844,7 +857,7 @@
   }
 
   function stagePointerMove(e) {
-    if (dragging) {
+    if (dragPointer !== null && dragPointer === e.pointerId) {
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
       rotY += dx * 0.5;
@@ -854,15 +867,21 @@
       vy = -dy * 0.5;
       lastX = e.clientX;
       lastY = e.clientY;
+      startLoop();
+    } else if (ambientMotion()) {
+      startLoop();
     }
   }
 
   function endDrag(e) {
-    if (!dragging) return;
-    dragging = false;
-    if (e.type === "pointercancel") vx = vy = 0;
+    if (dragPointer === null || (e.pointerId !== undefined && e.pointerId !== dragPointer)) return;
+    if (e.type === "lostpointercapture" && e.target !== stage) return;
+    const pointerId = dragPointer;
+    dragPointer = null;
+    if (compactQuery.matches || motionQuery.matches || e.type !== "pointerup") vx = vy = 0;
     stage.removeAttribute("data-dragging");
-    try { stage.releasePointerCapture && stage.releasePointerCapture(e.pointerId); } catch (ignore) {}
+    if (stage.hasPointerCapture?.(pointerId)) stage.releasePointerCapture(pointerId);
+    if (vx || vy) startLoop();
     resetIdleTimer();
     if (!mouseOverHero && canScatter()) scheduleScatter(260);
   }
@@ -877,6 +896,11 @@
   }
 
   function handleResize() {
+    if (viewportWidth !== window.innerWidth) {
+      const previousStep = STEP;
+      syncCubeSize();
+      if (previousStep !== STEP && !scattered) cubelets.forEach(renderCubelet);
+    }
     if (scatterMode === "scattered") {
       const fromPoses = cubelets.map((c) => clonePose(c._scatterPose));
       scatterData = makeScatterData();
@@ -896,11 +920,15 @@
   }
 
   // ---------------------------------------------------------------- build
-  function buildCubeDOM() {
-    cube = document.createElement("div");
-    cube.className = "cube";
-    stage.appendChild(cube);
+  function syncCubeSize() {
+    viewportWidth = window.innerWidth;
+    const css = getComputedStyle(stage);
+    CUBELET = parseFloat(css.getPropertyValue("--cubelet")) || 64;
+    STEP = CUBELET + (parseFloat(css.getPropertyValue("--gap")) || 4);
+    scatterStage?.style.setProperty("--cubelet", CUBELET + "px");
+  }
 
+  function buildScatterDOM() {
     axisEl = document.createElement("div");
     axisEl.className = "cube-axis";
     axisEl.innerHTML =
@@ -923,6 +951,12 @@
     } else {
       document.body.appendChild(scatterStage);
     }
+  }
+
+  function buildCubeDOM() {
+    cube = document.createElement("div");
+    cube.className = "cube";
+    stage.appendChild(cube);
 
     cubelets = [];
 
@@ -947,7 +981,6 @@
 
           cube.appendChild(el);
           const scatterView = scatterFaceView(x, y, z);
-          el.style.setProperty("--scatter-color", scatterView.color);
           const c = {
             el,
             core,
@@ -960,13 +993,11 @@
         }
       }
     }
-    cubelets.forEach((c) => (c.startPos = c.pos.slice()));
   }
 
   function wireEvents(signal) {
     // A reduced-motion page draws only in response to interaction. All of these
     // listeners are owned by the page's AbortController and leave with it.
-    stage.addEventListener("pointermove", startLoop, { passive: true, signal });
     container.addEventListener("click", startLoop, { signal });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) pauseLoop();
@@ -1056,7 +1087,8 @@
     stage.addEventListener("pointermove", stagePointerMove, { signal: signal });
     stage.addEventListener("pointerup", endDrag, { signal: signal });
     stage.addEventListener("pointercancel", endDrag, { signal: signal });
-    stage.addEventListener("pointerleave", endDrag, { signal: signal });
+    stage.addEventListener("lostpointercapture", endDrag, { signal: signal });
+    window.addEventListener("blur", endDrag, { signal: signal });
 
     // Parallax
     window.addEventListener("pointermove", handleWindowPointerMove, { signal: signal });
@@ -1080,21 +1112,17 @@
     }
 
     hero = stage.closest(".cube-hero__cube") || stage.parentElement;
-    css = getComputedStyle(stage);
-    CUBELET = parseFloat(css.getPropertyValue("--cubelet")) || 64;
-    GAP = parseFloat(css.getPropertyValue("--gap")) || 4;
-    STEP = CUBELET + GAP;
-    TURN_MS = 260;
+    syncCubeSize();
 
     // Initialize module-level state
     queue = [];
     history = [];
-    turning = false;
+    turning = null;
     resetting = false;
     rotX = -28;
     rotY = -38;
     lockedView = null;
-    dragging = false;
+    dragPointer = null;
     lastX = 0;
     lastY = 0;
     vx = 0;
@@ -1129,10 +1157,11 @@
   function unmount() {
     mounted = false;
     if (heroObserver) { heroObserver.disconnect(); heroObserver = null; }
+    if (ac) { ac.abort(); ac = null; }
+    clearQueue();
     activeTurnFinishers.forEach((finish) => finish());
     activeTurnFinishers.clear();
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-    if (ac) { ac.abort(); ac = null; }
     clearTimeout(scatterTimer);
     clearTimeout(idleTimer);
     // Remove scatterStage inserted into document body

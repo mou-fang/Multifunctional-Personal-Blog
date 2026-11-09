@@ -90,7 +90,8 @@ function assertMinimized(h) {
   assert.equal(h.api().isMinimized(), true);
   assert.equal(h.root.hasAttribute("data-minimized"), true);
   assert.equal(h.document.body.hasAttribute("data-player-expanded"), false);
-  assert.equal(h.getNode("[data-gp-expand]").getAttribute("aria-label"), "Expand player");
+  assert.equal(h.getNode("[data-gp-expand]").getAttribute("aria-label"), "展开播放器");
+  assert.equal(h.getNode("[data-gp-expand]").getAttribute("aria-expanded"), "false");
 }
 
 const settle = () => new Promise(resolve => setImmediate(resolve));
@@ -161,13 +162,44 @@ test("background interactions and expansion never autoplay; play resumes at the 
   assert.equal(h.storage.get(viewKey), "0");
 });
 
-test("empty playlist starts minimized immediately without a delayed view change", () => {
+test("empty playlist keeps the controls reachable and recovers when a track is added or removed", async () => {
   const h = harness({ playlist: [], savedView: "0" });
   assertMinimized(h);
   assert.equal(h.root.hasAttribute("hidden"), false);
   assert.equal(h.audio.plays, 0);
-  assert.equal(h.root.children.length, 1);
+  assert.equal(h.getNode("[data-gp-play]").disabled, true);
+  assert.equal(h.getNode("[data-gp-title]").textContent, "歌单为空");
+  h.api().expand();
+  assert.equal(h.getNode("[data-gp-expand]").getAttribute("aria-expanded"), "true");
+  let opened;
+  h.window.__ClaudeOneRouter = { go: page => { opened = page; } };
+  h.getNode("[data-gp-playlist]").dispatchEvent(new Event("click"));
+  assert.equal(opened, "playlist");
+  h.api().load({ src: "/temp.wav", title: "Imported" });
+  await settle();
+  assert.equal(h.getNode("[data-gp-play]").disabled, false);
+  assert.equal(h.getNode("[data-gp-title]").textContent, "Imported");
+  h.api().removeTrack(0);
+  assertMinimized(h);
+  assert.equal(h.root.hasAttribute("hidden"), false);
+  assert.equal(h.getNode("[data-gp-play]").disabled, true);
   assert.equal(h.timers.length, 0);
+});
+
+test("native seek changes playback position and restoring volume zero mutes the audio element", () => {
+  const h = harness({ stored: { "claudeOne:player-volume": 0 } });
+  assert.equal(h.audio.muted, true);
+  assert.equal(h.getNode("[data-gp-volume-icon]").getAttribute("data-volume"), "muted");
+  h.audio.dispatchEvent(new Event("loadedmetadata"));
+  h.api().expand();
+  const seek = h.getNode("[data-gp-seek]");
+  assert.equal(seek.disabled, false);
+  seek.valueAsNumber = 53;
+  seek.dispatchEvent(new Event("input"));
+  assert.equal(h.audio.currentTime, 53);
+  assert.equal(seek.getAttribute("aria-valuetext"), "00:53 / 02:00");
+  h.getNode("[data-gp-volume-icon]").dispatchEvent(new Event("click"));
+  assert.equal(h.audio.muted, false);
 });
 
 test("SPA navigation keeps playback while cache restore returns minimized and paused at the same position", async () => {

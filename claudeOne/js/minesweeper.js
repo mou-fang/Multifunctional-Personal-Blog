@@ -750,8 +750,14 @@
     }, sig);
     if (els.board) {
       let suppressClick = false;
+      let press = null;
+      const stopPress = () => {
+        if (!press) return;
+        clearTimeout(press.timer);
+        press = null;
+      };
       els.board.addEventListener("click", (event) => {
-        if (suppressClick) {
+        if (suppressClick && event.detail > 0) {
           event.preventDefault();
           suppressClick = false;
           return;
@@ -767,29 +773,36 @@
         const btn = event.target.closest("[data-cell-id]");
         if (!btn) return;
         event.preventDefault();
+        if (press || suppressClick || event.pointerType === "touch") return;
         const id = Number(btn.dataset.cellId);
         const entry = state.cellById.get(id);
         if (!entry) return;
         toggleFlag(entry.x, entry.y);
       }, sig);
-      let longPress = null;
       els.board.addEventListener("pointerdown", (event) => {
+        if (!event.isPrimary) return;
+        stopPress();
+        suppressClick = false;
         const btn = event.target.closest("[data-cell-id]");
         if (!btn || event.pointerType === "mouse") return;
         const id = Number(btn.dataset.cellId);
-        longPress = setTimeout(() => {
+        const timer = setTimeout(() => {
           const entry = state.cellById.get(id);
           if (entry) toggleFlag(entry.x, entry.y);
           suppressClick = true;
-          longPress = null;
+          press = null;
         }, 520);
+        press = { id: event.pointerId, x: event.clientX, y: event.clientY, timer };
+      }, sig);
+      els.board.addEventListener("pointermove", (event) => {
+        if (press?.id === event.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 8) stopPress();
       }, sig);
       ["pointerup", "pointercancel", "pointerleave"].forEach((name) => {
-        els.board.addEventListener(name, () => {
-          if (longPress) clearTimeout(longPress);
-          longPress = null;
+        els.board.addEventListener(name, (event) => {
+          if (press?.id === event.pointerId) stopPress();
         }, sig);
       });
+      sig.signal.addEventListener("abort", stopPress, { once: true });
     }
   }
 

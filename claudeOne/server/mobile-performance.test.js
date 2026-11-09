@@ -19,6 +19,35 @@ test("device policy covers small and touch screens, resolves legacy routes and p
   }
 });
 
+test("only desktop startup loads the right-side assistant, including when phones report a wide viewport", () => {
+  const desktop = { userAgent: "Windows NT Chrome", maxTouchPoints: 0 };
+  for (const [compact, navigator, desktopAssistant] of [
+    [true, desktop, false],
+    [false, { userAgent: "Android Chrome", maxTouchPoints: 5 }, false],
+    [false, { userAgent: "Desktop Chrome", userAgentData: { mobile: false, platform: "Android" } }, false],
+    [false, { userAgent: "Macintosh Safari", maxTouchPoints: 5 }, false],
+    [false, desktop, true]
+  ]) {
+    const media = Object.assign(new EventTarget(), { matches: compact });
+    const window = Object.assign(new EventTarget(), { matchMedia: () => media, navigator });
+    const loaded = [];
+    const document = {
+      createElement() { return {}; }, head: { appendChild() {} },
+      body: { appendChild(script) { loaded.push(script.src); script.onload(); } }
+    };
+    vm.runInNewContext(read("device-support.js"), { window });
+    vm.runInNewContext(read("startup.js"), { window, document, requestAnimationFrame: frame => frame(), console });
+    window.dispatchEvent(new Event("claudeone:router-ready"));
+    assert.equal(loaded.includes("/js/assistant.js"), desktopAssistant);
+    assert.equal(loaded.includes("/js/deepseek-client.js"), desktopAssistant);
+    if (compact && navigator === desktop) {
+      media.matches = false;
+      media.dispatchEvent(new Event("change"));
+      assert.equal(loaded.filter(url => url === "/js/assistant.js").length, 1);
+    }
+  }
+});
+
 test("phone backgrounds allocate no WebGL renderer; changing viewport releases and restores desktop resources", () => {
   const compact = new EventTarget(); compact.matches = true;
   const reduced = new EventTarget(); reduced.matches = false;

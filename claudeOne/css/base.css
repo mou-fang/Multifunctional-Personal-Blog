@@ -1428,6 +1428,12 @@ body[data-theme="neumorphism"] .segmented label:has(input:checked) {
   max-width: 600px;
 }
 
+.prompt-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 .prompt-presets {
   display: flex;
   flex-wrap: wrap;

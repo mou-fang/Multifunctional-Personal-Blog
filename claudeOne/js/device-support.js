@@ -5,6 +5,14 @@
   var handheldQuery = window.matchMedia("(max-width: 600px), (hover: none) and (pointer: coarse)");
 
   function isCompact() { return compactQuery.matches; }
+  function onCompactChange(listener) { compactQuery.addEventListener?.("change", listener); }
+  function allowsAssistant() {
+    var browser = window.navigator;
+    var agent = browser.userAgent;
+    var mobileBrowser = browser.userAgentData?.mobile || browser.userAgentData?.platform === "Android" ||
+      /Android|iPhone|iPad|iPod/i.test(agent) || (/Macintosh/.test(agent) && browser.maxTouchPoints > 1);
+    return !isCompact() && !mobileBrowser;
+  }
   function canvasPixelRatio(value) { return isCompact() ? Math.min(value || 1, 1.5) : value || 1; }
   function support(meta) {
     return handheldQuery.matches && meta && meta.mobile ? meta.mobile : null;
@@ -72,5 +80,8 @@
     return { destroy: destroy };
   }
 
-  window.ClaudeOneDevice = Object.freeze({ isCompact: isCompact, canvasPixelRatio: canvasPixelRatio, support: support, guard: guard });
+  window.ClaudeOneDevice = Object.freeze({
+    isCompact: isCompact, onCompactChange: onCompactChange, allowsAssistant: allowsAssistant,
+    canvasPixelRatio: canvasPixelRatio, support: support, guard: guard
+  });
 })();

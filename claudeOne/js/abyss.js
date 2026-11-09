@@ -395,7 +395,7 @@
 
   // ============ 输入 ============
   var keys = {};
-  var touch = { active: false, dx: 0, dy: 0 };
+  var touch = { pointerId: null, active: false, dx: 0, dy: 0 };
   function onKeyDown(e) {
     if (!state) return;
     if (e.target && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
@@ -407,8 +407,9 @@
     if (e.repeat) return;
     if (code === "KeyP") { togglePause(); }
     if (code === "Escape") {
-      // 全屏时 Esc 由浏览器接管退出全屏（fullscreenchange 会同步 CSS 类），不触发暂停
-      if (!(els.canvasWrap && els.canvasWrap.classList.contains("is-fullscreen"))) togglePause();
+      if (els.canvasWrap?.classList.contains("is-fullscreen")) {
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) exitFullscreen();
+      } else togglePause();
     }
     if (code === "KeyR") {
       if (state.mode === "playing" || state.mode === "paused" || state.mode === "dead" || state.mode === "cleared") {
@@ -426,7 +427,7 @@
   }
   function onKeyUp(e) { keys[e.code] = false; }
   function onBlur() {
-    keys = {}; touch.active = false; touch.dx = 0; touch.dy = 0;
+    keys = {}; touch.pointerId = null; touch.active = false; touch.dx = 0; touch.dy = 0;
     if (els.knob) els.knob.style.transform = "";
   }
   function readMoveVec() {
@@ -1805,32 +1806,39 @@
   // ============ 暂停 ============
   function togglePause() {
     var s = state; if (!s) return;
-    if (s.mode === "playing") { s.mode = "paused"; s.lastTime = 0; if (els.pause) els.pause.hidden = false; if (SFX) SFX.pause(); }
+    if (s.mode === "playing") { onBlur(); s.mode = "paused"; s.lastTime = 0; if (els.pause) els.pause.hidden = false; if (SFX) SFX.pause(); }
     else if (s.mode === "paused") { s.mode = "playing"; s.lastTime = 0; if (els.pause) els.pause.hidden = true; if (SFX) SFX.resumeSnd(); }
   }
 
   // ============ 全屏模式 ============
   // 用 CSS .is-fullscreen 把 canvas 容器 fixed 铺满视口，z-index 极高避免与站点 header/player 冲突。
   // 同时尝试原生 Fullscreen API（可选，失败回退到 CSS 全屏）。
+  function setFullscreenStyle(active) {
+    els.canvasWrap?.classList.toggle("is-fullscreen", active);
+    document.body.toggleAttribute("data-abyss-fullscreen-active", active);
+  }
   function toggleFullscreen() {
-    if (!els.canvasWrap) return;
-    var isFs = els.canvasWrap.classList.toggle("is-fullscreen");
-    if (isFs) {
-      // 尝试原生全屏（更彻底，能隐藏浏览器 UI）
-      try {
-        if (els.canvasWrap.requestFullscreen) els.canvasWrap.requestFullscreen().catch(function () {});
-        else if (els.canvasWrap.webkitRequestFullscreen) els.canvasWrap.webkitRequestFullscreen();
-      } catch (e) {}
-      // 全屏后需重算 canvas 尺寸（ResizeObserver 会触发，但保险起见手动调一次）
-      host.setTimeout(resizeCanvas, 60);
-      toast("已进入全屏 · 按 F 或 Esc 退出");
-    } else {
-      try {
-        if (document.exitFullscreen && document.fullscreenElement) document.exitFullscreen().catch(function () {});
-        else if (document.webkitExitFullscreen && document.webkitFullscreenElement) document.webkitExitFullscreen();
-      } catch (e) {}
-      host.setTimeout(resizeCanvas, 60);
+    var wrap = els.canvasWrap;
+    if (!wrap) return;
+    if (wrap.classList.contains("is-fullscreen")) {
+      exitFullscreen();
+      return;
     }
+    setFullscreenStyle(true);
+    try {
+      if (wrap.requestFullscreen) wrap.requestFullscreen().catch(function () {});
+      else if (wrap.webkitRequestFullscreen) wrap.webkitRequestFullscreen();
+    } catch (e) { /* The on-screen exit also works in the CSS fallback. */ }
+  }
+  function exitFullscreen() {
+    var wrap = els.canvasWrap;
+    if (!wrap) return;
+    setFullscreenStyle(false);
+    if (document.fullscreenElement === wrap) document.exitFullscreen?.().catch(function () {});
+    else if (document.webkitFullscreenElement === wrap) document.webkitExitFullscreen?.();
+  }
+  function syncFullscreen() {
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) setFullscreenStyle(false);
   }
 
   // ============ 结算 ============
@@ -1914,6 +1922,7 @@
     refreshSide();
     hideLevelUp(); if (els.pause) els.pause.hidden = true; if (els.result) els.result.hidden = true;
     hideBossBar();
+    if (host.ClaudeOneDevice?.isCompact()) els.canvasWrap?.scrollIntoView({ block: "start", behavior: "instant" });
   }
   function beginPlay() {
     if (!state) return;
@@ -1930,6 +1939,7 @@
     hideBossBar(); refreshSide();
   }
   function quitToMenu() {
+    exitFullscreen();
     onBlur(); pendingOptions = null;
     state = null;
     if (els.stage) els.stage.hidden = true;
@@ -2122,37 +2132,34 @@
   function setupTouch() {
     if (!els.stick) return;
     var center = { x: 0, y: 0 };
-    var activeId = null;
+    var radius = 1;
     function start(e) {
-      var t = e.changedTouches ? e.changedTouches[0] : e;
+      if (state?.mode !== "playing" || e.button !== 0 || touch.pointerId !== null) return;
       var rect = els.stick.getBoundingClientRect();
       center.x = rect.left + rect.width / 2; center.y = rect.top + rect.height / 2;
-      activeId = e.changedTouches ? t.identifier : "mouse";
+      radius = rect.width * .38;
+      touch.pointerId = e.pointerId;
+      els.stick.setPointerCapture(e.pointerId);
       touch.active = true;
       move(e);
-      e.preventDefault();
     }
     function move(e) {
-      if (!touch.active) return;
-      var t = e.changedTouches ? e.changedTouches[0] : e;
-      var dx = t.clientX - center.x, dy = t.clientY - center.y;
-      var len = Math.hypot(dx, dy); var max = 40;
-      if (len > max) { dx = dx / len * max; dy = dy / len * max; }
+      if (e.pointerId !== touch.pointerId) return;
+      var dx = e.clientX - center.x, dy = e.clientY - center.y;
+      var len = Math.hypot(dx, dy);
+      if (len > radius) { dx = dx / len * radius; dy = dy / len * radius; }
       if (els.knob) els.knob.style.transform = "translate(" + dx + "px," + dy + "px)";
-      touch.dx = dx / max; touch.dy = dy / max;
-      e.preventDefault();
+      touch.dx = dx / radius; touch.dy = dy / radius;
     }
     function end(e) {
-      touch.active = false; touch.dx = 0; touch.dy = 0; activeId = null;
+      if (e.pointerId !== touch.pointerId) return;
+      touch.pointerId = null; touch.active = false; touch.dx = 0; touch.dy = 0;
       if (els.knob) els.knob.style.transform = "";
     }
-    els.stick.addEventListener("touchstart", start, { passive: false, signal: ac.signal });
-    els.stick.addEventListener("touchmove", move, { passive: false, signal: ac.signal });
-    els.stick.addEventListener("touchend", end, { signal: ac.signal });
-    els.stick.addEventListener("touchcancel", end, { signal: ac.signal });
-    els.stick.addEventListener("mousedown", start, { signal: ac.signal });
-    host.addEventListener("mousemove", move, { signal: ac.signal });
-    host.addEventListener("mouseup", end, { signal: ac.signal });
+    var options = { signal: ac.signal };
+    els.stick.addEventListener("pointerdown", start, options);
+    els.stick.addEventListener("pointermove", move, options);
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (type) { els.stick.addEventListener(type, end, options); });
   }
 
   // ============ 生命周期 ============
@@ -2215,6 +2222,7 @@
     bindBtn("[data-abyss-pause-btn]", togglePause);
     bindBtn("[data-abyss-restart-btn]", function () { if (host.confirm("重新开始？")) restartRun(); });
     bindBtn("[data-abyss-fullscreen]", toggleFullscreen);
+    bindBtn("[data-abyss-fullscreen-exit]", exitFullscreen);
     bindBtn("[data-abyss-menu-btn]", quitToMenu);
     bindBtn("[data-abyss-result-again]", function () { state = null; startRun(); beginPlay(); });
     bindBtn("[data-abyss-result-menu]", quitToMenu);
@@ -2222,12 +2230,8 @@
     bindBtn("[data-abyss-mute]", function () { if (SFX) { SFX.setEnabled(!SFX.isEnabled()); toast(SFX.isEnabled() ? "音效开" : "音效关"); } });
     bindBtn("[data-abyss-detail-close]", function () { if (els.detail) els.detail.hidden = true; });
     // 原生全屏退出时同步 CSS 类（用户按 Esc 退出原生全屏）
-    document.addEventListener("fullscreenchange", function () {
-      if (!document.fullscreenElement && els.canvasWrap) { els.canvasWrap.classList.remove("is-fullscreen"); host.setTimeout(resizeCanvas, 60); }
-    }, { signal: ac.signal });
-    document.addEventListener("webkitfullscreenchange", function () {
-      if (!document.webkitFullscreenElement && els.canvasWrap) { els.canvasWrap.classList.remove("is-fullscreen"); host.setTimeout(resizeCanvas, 60); }
-    }, { signal: ac.signal });
+    document.addEventListener("fullscreenchange", syncFullscreen, { signal: ac.signal });
+    document.addEventListener("webkitfullscreenchange", syncFullscreen, { signal: ac.signal });
     // 标签页
     container.querySelectorAll("[data-abyss-tab]").forEach(function (t) {
       t.addEventListener("click", function () {
@@ -2251,6 +2255,7 @@
   function bindBtn(sel, fn) { var b = container.querySelector(sel); if (b) b.addEventListener("click", fn, { signal: ac.signal }); }
 
   function unmount() {
+    exitFullscreen();
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
     if (ac) { ac.abort(); ac = null; }
     if (resizeObs) { resizeObs.disconnect(); resizeObs = null; }
@@ -2258,7 +2263,7 @@
     if (meta) saveMeta();
     state = null; pendingOptions = null;
     els = {}; canvas = null; ctx = null; container = null; keys = {};
-    touch.active = false; touch.dx = 0; touch.dy = 0;
+    touch.pointerId = null; touch.active = false; touch.dx = 0; touch.dy = 0;
   }
 
   host.__page_abyss = { mount: mount, unmount: unmount };

@@ -3,20 +3,28 @@ const test = require("node:test"), assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
 const settle = async () => { for (let i = 0; i < 12; i++) await new Promise(resolve => setTimeout(resolve, 2)); };
 
-function harness(initial = "home", { mobile = false } = {}) {
+function harness(initial = "home", { mobile = false, reduced = false } = {}) {
   let complete, cancelled = 0, unmounted = 0, mounted = 0;
   const preparation = new Promise(resolve => { complete = resolve; });
   const attributes = { "data-initial-route": "true", "data-route-state": "idle" }, states = [], waits = [], scripts = [];
-  let proceed, notices = 0, destroyed = 0, desktopMounts = 0, desktopUnmounts = 0;
+  let proceed, blocked = false, notices = 0, destroyed = 0, desktopMounts = 0, desktopUnmounts = 0;
+  const animations = [];
+  const heading = { animate(keyframes, options) {
+    const animation = { keyframes, options, cancelled: false, cancel() { this.cancelled = true; } };
+    animations.push(animation);
+    return animation;
+  } };
   const main = { children: initial === "home" ? [{}] : [], rendered: initial === "home" ? "home" : null,
+    hasAttribute: name => name === "data-mobile-blocked" && blocked,
+    querySelector: selector => selector === "h1" ? heading : null,
     appendChild(clone) { this.children.push(clone); this.rendered = clone.name; } };
   Object.defineProperty(main, "innerHTML", { set() { this.children = []; this.rendered = null; } });
   const pages = {
-    home: { templateId: "home", js: ["home.js"], lifecycle: "home", title: "Home" },
-    releases: { templateId: "releases", js: ["releases.js"], lifecycle: "releases", title: "Releases", prepare: true },
-    tools: { templateId: "tools", js: [], title: "Tools" },
-    desktop: { templateId: "desktop", js: ["desktop.js"], lifecycle: "desktop", title: "Desktop", mobile: { required: true } },
-    recommended: { templateId: "recommended", js: ["recommended.js"], lifecycle: "desktop", title: "Recommended", mobile: { required: false } }
+    home: { templateId: "home", js: ["home.js"], lifecycle: "home", title: "Home", navSection: "home" },
+    releases: { templateId: "releases", js: ["releases.js"], lifecycle: "releases", title: "Releases", navSection: "game-releases", prepare: true },
+    tools: { templateId: "tools", js: [], title: "Tools", navSection: "tools" },
+    desktop: { templateId: "desktop", js: ["desktop.js"], lifecycle: "desktop", title: "Desktop", navSection: "games", mobile: { required: true } },
+    recommended: { templateId: "recommended", js: ["recommended.js"], lifecycle: "desktop", title: "Recommended", navSection: "tools", mobile: { required: false } }
   };
   const window = Object.assign(new EventTarget(), {
     __CLAUDEONE_PAGES: pages, location: { hash: "#/" + initial, pathname: "/", search: "", href: "http://example.com/#/" + initial, origin: "http://example.com" }, scrollTo() {},
@@ -24,11 +32,17 @@ function harness(initial = "home", { mobile = false } = {}) {
     releases: { prepare: () => preparation, cancelPrepare() { cancelled++; complete(); }, mount() { mounted++; }, unmount() {} },
     ClaudeOne: { renderNav() {}, refreshReveal() {} }
   });
+  window.matchMedia = () => ({ matches: reduced });
   window.desktop = { mount() { desktopMounts++; }, unmount() { desktopUnmounts++; } };
   window.ClaudeOneDevice = {
     isCompact: () => mobile,
     support: meta => mobile ? meta.mobile : null,
-    guard(_main, _meta, callback) { notices++; proceed = callback; return { destroy() { destroyed++; } }; }
+    guard(_main, _meta, callback) {
+      notices++;
+      blocked = true;
+      proceed = () => { blocked = false; callback(); };
+      return { destroy() { blocked = false; destroyed++; } };
+    }
   };
   const document = { readyState: "complete", addEventListener() {},
     body: { getAttribute(name) { return attributes[name] || (name === "data-page" ? initial : null); }, setAttribute(name, value) { attributes[name] = value; if (name === "data-route-state") states.push(value); },
@@ -48,9 +62,26 @@ function harness(initial = "home", { mobile = false } = {}) {
     setTimeout(fn, delay) { waits.push(delay); return setTimeout(fn, 0); }
   });
   return { window, document, main, attributes, states, waits, router: window.__ClaudeOneRouter,
-    complete, counts: () => ({ cancelled, unmounted, mounted }), scripts, proceed: () => proceed(),
+    complete, counts: () => ({ cancelled, unmounted, mounted }), scripts, animations, proceed: () => proceed(),
     mobileCounts: () => ({ notices, destroyed, desktopMounts, desktopUnmounts }) };
 }
+
+test("mobile section changes fade the new heading without delaying readiness, and cancel on the next route", async () => {
+  for (const reduced of [false, true]) {
+    const h = harness("home", { mobile: true, reduced }); await settle();
+    assert.equal(h.animations.length, 0, "first render is immediate");
+    h.router.go("tools"); await h.router.whenReady("tools");
+    assert.equal(h.attributes["data-route-state"], "idle");
+    assert.equal(h.animations.length, reduced ? 0 : 1);
+    if (!reduced) {
+      assert.equal(h.animations[0].options.duration, 110);
+      assert.deepEqual(Array.from(h.animations[0].keyframes, frame => Object.keys(frame)), [["opacity"], ["opacity"]]);
+    }
+    h.router.go("desktop"); await h.router.whenReady("desktop");
+    assert.equal(h.animations.length, reduced ? 0 : 1, "desktop notices don't animate");
+    if (!reduced) assert.equal(h.animations[0].cancelled, true);
+  }
+});
 
 test("data-backed navigation keeps the outgoing page until ready, then uses the shared exit and entry", async () => {
   const h = harness(); await settle(); h.router.go("releases"); await settle();

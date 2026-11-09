@@ -255,12 +255,28 @@ body[data-theme="liquid-glass"] .abyss-root {
   top: 0; left: 0;
   width: 100vw; height: 100vh;
   max-height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
   aspect-ratio: auto;
   border-radius: 0;
   border: none;
   z-index: 2147483000; /* 高于站点 header/player/assistant，但低于权限 UI */
   box-shadow: none;
 }
+.abyss-canvas-wrap.is-fullscreen .abyss-canvas { object-fit: contain; }
+.abyss-fullscreen-exit { display: none; }
+.abyss-canvas-wrap.is-fullscreen .abyss-fullscreen-exit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  z-index: 2147483002;
+}
+.abyss-canvas-wrap.is-fullscreen :is(.abyss-ready, .abyss-pause, .abyss-result, .abyss-levelup) { padding-bottom: 64px; }
+body[data-abyss-fullscreen-active] { overflow: hidden; }
+body[data-abyss-fullscreen-active] .global-player { visibility: hidden; }
 .abyss-canvas-wrap.is-fullscreen .abyss-hud,
 .abyss-canvas-wrap.is-fullscreen .abyss-bossbar,
 .abyss-canvas-wrap.is-fullscreen .abyss-levelup,
@@ -429,31 +445,45 @@ body[data-theme="liquid-glass"] .abyss-root {
   .abyss-tabs { flex-wrap: wrap; }
   .abyss-hud__topleft { width: 52%; }
 }
-/* 全屏模式下移动端也占满 */
-.abyss-canvas-wrap.is-fullscreen { max-height: 100vh; }
 .abyss-canvas-wrap.is-fullscreen .abyss-hud { padding: 14px 18px; }
 .abyss-canvas-wrap.is-fullscreen .abyss-hud__topleft { width: 38%; max-width: 320px; }
 
 /* 触摸设备显示摇杆 */
 @media (hover: none) and (pointer: coarse) {
-  .abyss-touch {
-    display: block; position: absolute; bottom: 12px; left: 12px;
-    width: 110px; height: 110px; pointer-events: auto;
+  .abyss-canvas-wrap { scroll-margin-block-start: 8px; }
+  .abyss-canvas { object-fit: contain; }
+  .abyss-actions .abyss-mini, .abyss-root .btn, .abyss-tab { min-height: 44px; }
+  .abyss-root :is(.abyss-ready, .abyss-pause, .abyss-result, .abyss-levelup) {
+    padding: 8px;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
+  .abyss-root .abyss-canvas-wrap.is-fullscreen :is(.abyss-ready, .abyss-pause, .abyss-result, .abyss-levelup) { padding-bottom: 64px; }
+  .abyss-ready__card, .abyss-pause__card, .abyss-result__card { padding: 10px; }
+  .abyss-ready__card h2, .abyss-pause__card h2, .abyss-result__title { font-size: 1.15rem; margin-bottom: 6px; }
+  .abyss-ready__sub { margin-bottom: 8px; }
+  .abyss-pause__btns, .abyss-result__btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .abyss-pause__btns .btn, .abyss-result__btns .btn { padding-inline: 8px; }
+  .abyss-touch {
+    display: flex; position: absolute;
+    inset: auto max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+    justify-content: space-between; align-items: flex-end; pointer-events: none;
+  }
+  :is(.abyss-ready, .abyss-pause, .abyss-result, .abyss-levelup):not([hidden]) ~ .abyss-touch { visibility: hidden; }
   .abyss-touch__stick {
-    width: 100%; height: 100%; border-radius: 50%;
+    width: clamp(64px, 20vw, 100px); aspect-ratio: 1; border-radius: 50%;
     background: rgba(30, 40, 64, 0.45); border: 2px solid rgba(120, 160, 220, 0.4);
-    position: relative; touch-action: none;
+    position: relative; touch-action: none; pointer-events: auto;
   }
   .abyss-touch__knob {
-    position: absolute; left: 50%; top: 50%; width: 46px; height: 46px;
-    margin: -23px 0 0 -23px; border-radius: 50%;
+    position: absolute; left: 28%; top: 28%; width: 44%; height: 44%;
+    border-radius: 50%; pointer-events: none;
     background: radial-gradient(circle at 40% 40%, var(--abyss-accent), var(--abyss-accent2));
     box-shadow: 0 2px 10px rgba(0,0,0,0.5);
   }
-  .abyss-touch__btns { position: absolute; bottom: 18px; right: 12px; display: flex; gap: 8px; }
+  .abyss-canvas-wrap.is-fullscreen .abyss-touch__btns { margin-bottom: 52px; }
   .abyss-touch__btn {
-    width: 52px; height: 52px; border-radius: 50%; pointer-events: auto;
+    width: 46px; height: 46px; border-radius: 50%; pointer-events: auto;
     background: var(--abyss-control); border: 1px solid var(--abyss-border);
     color: var(--abyss-ink); font-size: 1.2rem; cursor: pointer;
   }
