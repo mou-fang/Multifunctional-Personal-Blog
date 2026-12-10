@@ -1,7 +1,7 @@
 {
-  "version": "0.3.0",
+  "version": "0.6.16",
   "rust": "1.97.0",
   "target": "wasm32-unknown-unknown",
-  "sha256": "c7801b45fd5f3a3ca117447428d3ee3615637450d0a4d496f8b0a6a2a96cbb2e",
-  "bytes": 88958
+  "sha256": "effe0bd6b224a8c8bc3ae942dc257e3135c896d1d27ff98ecac1ac3f22461201",
+  "bytes": 153021
 }

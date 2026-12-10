@@ -1,7 +1,7 @@
 /* A fixed, authored Chinese metropolitan composition; landmarks retain their defining geometry. */
-(function(root,factory){var node=typeof module==="object"&&module.exports;var api=factory(node?require("./city-shuttle-geometry.js"):root.CityShuttleGeometry,node?require("./city-shuttle-streets.js"):root.CityShuttleStreets,node?require("./city-shuttle-neighborhoods.js"):root.CityShuttleNeighborhoods,node?require("./city-shuttle-transit.js"):root.CityShuttleTransit);if(node)module.exports=api;if(root)root.CityShuttleCity=api;})(typeof window!=="undefined"?window:globalThis,function(G,Streets,Neighborhoods,Transit){
+(function(root,factory){var node=typeof module==="object"&&module.exports;var api=factory(node?require("./city-shuttle-geometry.js"):root.CityShuttleGeometry,node?require("./city-shuttle-streets.js"):root.CityShuttleStreets,node?require("./city-shuttle-neighborhoods.js"):root.CityShuttleNeighborhoods,node?require("./city-shuttle-transit.js"):root.CityShuttleTransit,node?require("./city-shuttle-sky.js"):root.CityShuttleSky,node?require("./city-shuttle-fabric.js"):root.CityShuttleFabric,node?require("./city-shuttle-events.js"):root.CityShuttleEvents,node?require("./city-shuttle-zoo.js"):root.CityShuttleZoo,node?require("./city-shuttle-club.js"):root.CityShuttleClub,node?require("./city-shuttle-pet-sites.js"):root.CityShuttlePetSites,node?require("./city-shuttle-wetland-walk-sites.js"):root.CityShuttleWetlandWalkSites,node?require("./city-shuttle-street-care-sites.js"):root.CityShuttleStreetCareSites,node?require("./city-shuttle-boardroom-sites.js"):root.CityShuttleBoardroomSites,node?require("./city-shuttle-rain-sites.js"):root.CityShuttleRainSites,node?require("./city-shuttle-woodland-sites.js"):root.CityShuttleWoodlandSites,node?require("./city-shuttle-linen-sites.js"):root.CityShuttleLinenSites,node?require("./city-shuttle-flower-bus-sites.js"):root.CityShuttleFlowerBusSites,node?require("./city-shuttle-opening-sites.js"):root.CityShuttleOpeningSites,node?require("./city-shuttle-ferry-sites.js"):root.CityShuttleFerrySites,node?require("./city-shuttle-river-terrace.js"):root.CityShuttleRiverTerrace,node?require("./city-shuttle-street-visits.js"):root.CityShuttleStreetVisits,node?require("./city-shuttle-balloon-bus-sites.js"):root.CityShuttleBalloonBusSites,node?require("./city-shuttle-finance-show.js"):root.CityShuttleFinanceShow,node?require("./city-shuttle-boat-drive.js"):root.CityShuttleBoatDrive,node?require("./city-shuttle-icey-exhibit.js"):root.CityShuttleIceyExhibit,node?require("./city-shuttle-south-shore.js"):root.CityShuttleSouthShore,node?require("./city-shuttle-cycle.js"):root.CityShuttleCycle,node?require("./city-shuttle-goose-sites.js"):root.CityShuttleGooseSites,node?require("./city-shuttle-irrigation.js"):root.CityShuttleIrrigation,node?require("./city-shuttle-market-routine.js"):root.CityShuttleMarketRoutine,node?require("./city-shuttle-traffic-routine.js"):root.CityShuttleTrafficRoutine,node?require("./city-shuttle-snow-sites.js"):root.CityShuttleSnowSites,node?require("./city-shuttle-heat-sites.js"):root.CityShuttleHeatSites,node?require("./city-shuttle-aurora-sites.js"):root.CityShuttleAuroraSites,node?require("./city-shuttle-aurora-traffic.js"):root.CityShuttleAuroraTraffic,node?require("./city-shuttle-meteor-sites.js"):root.CityShuttleMeteorSites,node?require("./city-shuttle-tsunami-sites.js"):root.CityShuttleTsunamiSites,node?require("./city-shuttle-volcano-sites.js"):root.CityShuttleVolcanoSites,node?require("./city-shuttle-hail-market.js"):root.CityShuttleHailMarket,node?require("./city-shuttle-tornado-sites.js"):root.CityShuttleTornadoSites,node?require("./city-shuttle-lightning-sites.js"):root.CityShuttleLightningSites,node?require("./city-shuttle-visitor-sites.js"):root.CityShuttleVisitorSites,node?require("./city-shuttle-visitor-ship.js"):root.CityShuttleVisitorShip,node?require("./city-shuttle-shift-sites.js"):root.CityShuttleShiftSites,node?require("./city-shuttle-shift-old.js"):root.CityShuttleShiftOld,node?require("./city-shuttle-shift-front.js"):root.CityShuttleShiftFront,node?require("./city-shuttle-swarm-sites.js"):root.CityShuttleSwarmSites,node?require("./city-shuttle-swarm-gallery.js"):root.CityShuttleSwarmGallery,node?require("./city-shuttle-701-sites.js"):root.CityShuttle701Sites,node?require("./city-shuttle-701-pen.js"):root.CityShuttle701Pen,node?require("./city-shuttle-701-machine.js"):root.CityShuttle701Machine,node?require("./city-shuttle-villa-sites.js"):root.CityShuttleVillaSites,node?require("./city-shuttle-villa-house.js"):root.CityShuttleVillaHouse,node?require("./city-shuttle-villa-lower.js"):root.CityShuttleVillaLower);if(node)module.exports=api;if(root)root.CityShuttleCity=api;})(typeof window!=="undefined"?window:globalThis,function(G,Streets,Neighborhoods,Transit,Sky,Fabric,Events,Zoo,Club,PetSites,WetlandWalkSites,StreetCareSites,BoardroomSites,RainSites,WoodlandSites,LinenSites,FlowerBusSites,OpeningSites,FerrySites,RiverTerrace,StreetVisits,BalloonSites,FinanceShow,BoatDrive,IceyExhibit,SouthShore,Cycle,GooseSites,Irrigation,MarketRoutine,TrafficRoutine,SnowSites,HeatSites,AuroraSites,AuroraTraffic,MeteorSites,TsunamiSites,VolcanoSites,HailMarket,TornadoSites,LightningSites,VisitorSites,VisitorShip,ShiftSites,ShiftOld,ShiftFront,SwarmSites,SwarmGallery,PlantSites,PlantPen,PlantMachine,VillaSites,VillaHouse,VillaLower){
   "use strict";
-  if(!G||!Streets||!Neighborhoods||!Transit)throw new Error("City authoring geometry, roads, neighborhoods or transit are missing");
+  if(!G||!Streets||!Neighborhoods||!Transit||!Sky)throw new Error("City authoring dependencies are missing");
   var SOURCES=Object.freeze({
     canton:"https://www.arup.com/globalassets/downloads/insights/a/arups-innovation-legacy/arup-innovation-legacy.pdf",
     shanghai:"https://www.gensler.com/projects/shanghai-tower",jinmao:"https://www.som.com/projects/jin-mao-tower/",
@@ -11,7 +11,17 @@
     opera:"https://www.zaha-hadid.com/wp-content/uploads/2019/12/guangzhouoperahouse.pdf",
     pearl:"https://english.shanghai.gov.cn/en-ScenicSpots/20231205/19a5f5184eca45728fd57a4d4c8efc61.html"
   });
-  var DISTRICTS=Object.freeze([
+  var DISTRICTS=Object.freeze(IceyExhibit.DISTRICTS.concat([{id:OpeningSites.ID,name:OpeningSites.NAME,bounds:OpeningSites.BOUNDS}],Fabric.DISTRICTS,Zoo.DISTRICTS,Club.DISTRICTS,FerrySites.DISTRICTS,[
+    {id:LinenSites.ID,name:LinenSites.NAME,bounds:LinenSites.BOUNDS},
+    {id:WoodlandSites.ID,name:WoodlandSites.NAME,bounds:WoodlandSites.BOUNDS},
+    {id:RainSites.ID,name:RainSites.NAME,bounds:RainSites.BOUNDS},
+    {id:BoardroomSites.ID,name:BoardroomSites.NAME,bounds:BoardroomSites.BOUNDS},
+    {id:RiverTerrace.ID,name:RiverTerrace.NAME,bounds:RiverTerrace.BOUNDS},
+    {id:ShiftSites.SITE.id,name:ShiftSites.SITE.name,bounds:ShiftSites.BOUNDS},
+    {id:SwarmSites.SITE.id,name:SwarmSites.SITE.name,bounds:SwarmSites.BOUNDS},
+    {id:PlantSites.SITE.id,name:PlantSites.SITE.name,bounds:PlantSites.BOUNDS},
+    {id:VillaSites.SITE.id,name:VillaSites.SITE.name,bounds:VillaSites.BOUNDS},
+    SouthShore.DISTRICT,VolcanoSites.DISTRICT,
     {id:"rail",name:"北城轨道与车站",bounds:[-2440,2440,-2305,-2070]},
     {id:"huacheng",name:"花城滨江文化轴",bounds:[500,1690,-450,2380]},
     {id:"pudong",name:"陆家嘴天际线",bounds:[-2125,-550,-1960,585]},
@@ -22,8 +32,8 @@
     {id:"airport",name:"西湾空港",bounds:[-2780,-1450,1120,2735]},
     {id:"park",name:"山海绿廊",bounds:[-2780,-1750,-2460,550]},
     {id:"wetland",name:"东南湿地",bounds:[1700,2780,2030,2735]}
-  ]);
-  var SPAWNS=Object.freeze([
+  ]));
+  var SPAWNS=Object.freeze(Fabric.SPAWNS.concat(Zoo.SPAWNS,Events.SPAWNS,Club.SPAWNS,PetSites.SPAWNS,WetlandWalkSites.SPAWNS,StreetCareSites.SPAWNS,BoardroomSites.SPAWNS,RainSites.SPAWNS,WoodlandSites.SPAWNS,LinenSites.SPAWNS,FlowerBusSites.SPAWNS,OpeningSites.SPAWNS,FerrySites.SPAWNS,RiverTerrace.SPAWNS,StreetVisits.SPAWNS,BalloonSites.SPAWNS,FinanceShow.SPAWN,BoatDrive.SPAWN,[
     {id:"canton-boulevard",name:"广州塔 · 花城大道",x:1000,y:10,z:1950,yaw:0,pitch:.20},
     {id:"canton-sky",name:"小蛮腰 · 观景层",x:1170,y:510,z:1400,yaw:-.83,pitch:-.15},
     {id:"street-people",name:"街头行人 · 近景",x:999.45,y:1.95,z:1441.3,yaw:Math.PI,pitch:0},
@@ -37,9 +47,10 @@
     {id:"raffles",name:"重庆来福士 · 水晶连廊",x:1890,y:255,z:1520,yaw:Math.PI/2,pitch:0},
     {id:"opera",name:"广州大剧院 · 河岸广场",x:1280,y:7,z:640,yaw:-.36,pitch:.05},
     {id:"birdnest",name:"北京鸟巢 · 球场上空",x:-664,y:72,z:-1370,yaw:0,pitch:-.22},
-    {id:"park-lake",name:"山海绿廊 · 湖畔公园",x:-2222,y:8,z:-722,yaw:-.60,pitch:-.06},
+    {id:"park-lake",name:"山海绿廊 · 湖畔公园",x:-2211,y:17,z:-727,yaw:-.66,pitch:-.035},
     {id:"park-children",name:"亲子公园 · 秋千与人物",x:-2330,y:2.15,z:-309,yaw:-.29,pitch:-.055},
-    {id:"rail-station",name:"北城轨道 · 列车与候车",x:-1480,y:16.75,z:-2218.5,yaw:-Math.PI/2,pitch:0},
+    {id:"rail-station",name:"西湾站 · 月台与开门",x:-1462,y:16.9,z:-2218.9,yaw:-.78,pitch:-.03},
+    {id:"rail-approach",name:"西湾站 · 高架双线",x:-1437,y:31,z:-2275,yaw:-2.35,pitch:-.16},
     {id:"airport-terminal",name:"西湾空港 · 候机厅",x:-1828,y:2.1,z:1726,yaw:-Math.PI/4,pitch:0},
     {id:"airport-pilot",name:"空港客机 · 机组近景",x:-2153.2,y:3.25,z:1693.3,yaw:1.12,pitch:-.05},
     {id:"airport-runway",name:"西湾空港 · 跑道与客机",x:-2245,y:18,z:1760,yaw:-.31,pitch:-.10},
@@ -47,12 +58,20 @@
     {id:"river-ferry",name:"滨江 · 水上巴士",x:1290,y:8,z:1000,yaw:-.62,pitch:-.15},
     {id:"green-tunnel",name:"北城绿顶隧道 · 可穿行",x:-1750,y:4.5,z:-1792,yaw:0,pitch:0},
     {id:"garden-cafe",name:"邻里花园 · 咖啡座与喷泉",x:1023,y:2.1,z:1652,yaw:Math.PI,pitch:-.06},
+    {id:"cafe-work",name:"滨江花园 · 咖啡桌办公",x:1021.25,y:2.45,z:1654.7,yaw:1.91,pitch:-.50},
+    {id:"cafe-gold",name:"滨江花园 · 金饰与下午茶",x:1031.55,y:2.15,z:1659.1,yaw:.197,pitch:-.28},
+    {id:"cafe-cat",name:"滨江花园 · 猫耳咖啡师",x:1023.9,y:2.03,z:1660,yaw:.50,pitch:-.12},
     {id:"highway-link",name:"高速接驳 · 匝道与跨区公交",x:1480,y:28,z:2407,yaw:.55,pitch:-.08},
     {id:"rail-depot",name:"铁路车辆段 · 检修与道岔",x:-2320,y:20,z:-2100,yaw:Math.PI/2,pitch:-.08},
     {id:"canal-neighbours",name:"运河社区桥 · 两岸街区",x:365,y:15,z:-1090,yaw:0,pitch:-.10},
     {id:"science-street",name:"科创生活街 · 连续街墙",x:-545,y:3,z:-1050,yaw:-Math.PI/2,pitch:.08},
-    {id:"river-street",name:"南岸滨江 · 住宅与店面",x:-1050,y:4,z:1180,yaw:0,pitch:.1}
-  ]);
+    {id:"river-street",name:"南岸滨江 · 住宅与店面",x:-1050,y:4,z:1180,yaw:0,pitch:.1},
+    {id:"rain-riverfront",name:"雨巷滨江 · 河灯街坊",x:1,y:9.4,z:639,yaw:0,pitch:.065},
+    {id:"port-shift",name:"东港修造街 · 市集与车间",x:2320,y:9,z:-1190,yaw:-Math.PI/2,pitch:.05},
+    {id:"river-flight",name:"滨江低空 · 直升机与鸥群",x:1063,y:137,z:925,yaw:.10,pitch:.27},
+    {id:"plane-cruise",name:"北城上空 · 巡航客机",x:1008,y:903,z:-1835,yaw:-.23,pitch:-.48},
+    {id:"cloud-top",name:"云层边缘 · 蓝天与积云",x:670,y:1140,z:290,yaw:-.40,pitch:-.08}
+  ]));
   function landmark(b,id,name,x,z,description,draw,source){b.site("landmark-"+id,name,x,z,description,draw,{kind:"landmark",source:source});}
   function publicBase(b,label,w,d,tint){
     b.part(label+"-paving",0,.18,0,w,.36,d,tint||"stone",{material:2,wx:3.6,wy:3.1});
@@ -63,24 +82,41 @@
   function authorLandmarks(b){
     landmark(b,"canton","广州塔 · 小蛮腰",1000,1270,"双端错转椭圆形成真正收腰的钢网格，塔冠与天线形成600米轮廓，塔下是滨江商业广场",function(b){
       publicBase(b,"tower-square",238,210,"ivory");
-      b.cylinder("service-core",0,218,0,9.5,436,10.5,"silver",{material:1,wx:2.6,wy:4.2,mask:60319});
-      var columns=24,twist=2.83,ringLevels=[0,12,25,39,55,73,91,111,132,154,177,201,225,250,275,301,327,351,375,396,415,430,440,448];
+      var columns=24,twist=2.12,ringLevels=[0,12,25,39,55,73,91,111,132,154,177,201,225,250,275,301,327,351,375,396,415,430,440,448];
       function outline(f,i){var a=i*Math.PI*2/columns;return [Math.cos(a)*68*(1-f)+Math.cos(a+twist)*45*f,448*f,Math.sin(a)*48*(1-f)+Math.sin(a+twist)*52*f];}
+      var coreLevels=[0,52,117,181,246,310,374,425,448].map(function(y){
+        var points=[];
+        for(var i=0;i<columns;i++){var p=outline(y/448,i);points.push([p[0]*.76,p[2]*.76]);}
+        return {y:y,points:points};
+      });
+      b.loft("service-core",coreLevels,[.26,.43,.49],{material:1,wx:5,wy:6,trim:"silver"});
       for(var i=0;i<columns;i++){
-        b.beam("outer-column-"+i,outline(0,i),outline(1,i),1.5,i%3===0?"pink":i%3===1?"silver":"teal",{material:14,emission:.35,phase:i*.24});
+        b.beam("outer-column-"+i,outline(0,i),outline(1,i),2.1,i%4===0?"teal":"silver",{material:14,emission:.11,phase:i*.24});
       }
-      ringLevels.forEach(function(y,index){var points=[];for(var j=0;j<columns;j++)points.push(outline(y/448,j));b.ring("waist-ring-"+index,points,.8,index<10?"teal":index<18?"pink":"gold",{material:14,emission:.24,phase:index*.17});});
+      ringLevels.forEach(function(y,index){
+        var points=[];
+        for(var j=0;j<columns;j++)points.push(outline(y/448,j));
+        b.ring("waist-ring-"+index,points,1.1,index<18?"silver":"ivory");
+        if(index>0&&index%2===0)for(var k=0;k<columns;k+=2){
+          b.beam("waist-brace-"+index+"-"+k,outline(ringLevels[index-2]/448,k),outline(y/448,(k+2)%columns),1.25,"silver");
+        }
+      });
       b.cylinder("lower-lobby",0,9,0,33,18,27,"glass",{material:1,wx:6,wy:5,mask:65535});
+      b.cylinder("lobby-transfer-deck",0,19,0,54,2.8,39,"silver");
       b.cylinder("observation-floor",0,447,0,46,2.2,53,"silver");
-      b.cylinder("observation-glazing",0,456,0,43,15,50,"glass",{material:1,wx:4.8,wy:5.0,mask:65535});
+      b.cylinder("observation-glazing",0,456.45,0,43,16.7,50,"glass",{material:1,wx:4.8,wy:5.0,mask:65535});
       b.cylinder("observation-roof",0,466,0,43,3,50,"ivory");
-      b.cylinder("upper-crown",0,475,0,39,14,43,"gold",{parameter:.92,material:5,glyph:"|"});
+      b.cylinder("upper-crown",0,474.5,0,39,15,43,"gold",{parameter:.92,material:5,glyph:"|"});
       b.cylinder("antenna-lower",0,510,0,5,66,5,"silver",{parameter:.6});
       b.cylinder("antenna-upper",0,569,0,2.4,62,2.4,"ivory",{parameter:.25});
       b.light("red-beacon",0,600,0,"red",10,{emission:1.3});
       b.part("reflecting-pool",-82,.48,45,34,.25,72,"water",{material:3,solid:false});
-      b.part("cafe-floor",89,1.5,36,46,3,56,"ivory");b.part("cafe-canopy",89,9,36,53,1.2,64,"gold",{pitch:.03});
-      b.glass("cafe-north-front",89,5,8,44,6,.5,"warm",{material:10,wx:6,wy:5.5});
+      b.part("cafe-floor",89,1.5,36,46,3,56,"ivory");b.part("cafe-canopy",89,9,36,53,1.2,64,"gold");
+      b.part("cafe-service-wall",111,5.6,36,1.15,5.6,56,"ivory");
+      [70,108].forEach(function(x,i){b.part("cafe-front-post-"+i,x,5.7,62,.6,5.6,.7,"silver");});
+      b.glass("cafe-north-front",89,5.7,8,44,5.6,.5,"warm",{material:10,wx:6,wy:5.5});
+      b.part("southern-entry-steps",0,.62,101,46,1.2,18,"ivory",{material:2});
+      b.part("south-square-link",0,.19,120,30,.38,26,"stone",{material:2});
       b.part("south-ticket-office",-61,5,83,28,10,19,"glass",{material:1,wx:6,wy:4.4});
       b.text("square-title","CANTON TOWER",0,7,100,"warm",3.4);
       b.tree("square-palm",-89,-54,[[0,0,0,1,9,.6,.8]],[[1,10,.6,5,1.4,4.7],[-3,9.6,1,3,1.1,4],[4,9.4,-1,3.4,1.1,3]],"leaf");
@@ -111,7 +147,7 @@
       });
       b.cylinder("crown-base",0,342,0,17,18,17,"silver",{parameter:.72,material:5,glyph:"|"});
       b.cylinder("crown-lantern",0,362,0,11,24,11,"gold",{parameter:.63,material:1,wx:2,wy:4,mask:65535});
-      b.cylinder("crown-spire",0,398,0,6,46,6,"ivory",{parameter:.03});
+      b.cylinder("crown-spire",0,397,0,6,48,6,"ivory",{parameter:.03});
       b.part("hotel-wing",79,14,-5,47,28,116,"glass",{material:1,wx:6,wy:4.2});b.part("hotel-dropoff",0,.4,89,119,.6,35,"stone",{material:11});
       b.part("hotel-awning",0,7.7,88,98,1.2,24,"gold");b.text("hotel-title","JIN MAO",0,10,97,"warm",3.4);
     },SOURCES.jinmao);
@@ -162,12 +198,24 @@
     },SOURCES.zun);
     landmark(b,"cctv","北京央视总部",0,-1540,"两座倾斜塔腿与悬挑连梁形成三维环路，中部城市门洞有真实空隙和交错结构线",function(b){
       publicBase(b,"media-plaza",267,220,"stone");
-      b.glass("west-inclined-tower",-69,116,-14,55,233,70,"glass",{roll:-.105,yaw:.07,wx:4.1,wy:4.5,trim:"silver"});
-      b.glass("east-inclined-tower",70,94,19,53,190,69,"blue",{roll:.115,yaw:-.05,wx:3.8,wy:4.3,trim:"silver"});
+      [
+        {id:"west",x:-69,y:116,z:-14,w:55,h:233,d:70,roll:-.105,yaw:.07,tint:"glass"},
+        {id:"east",x:70,y:94,z:19,w:53,h:190,d:69,roll:.115,yaw:-.05,tint:"blue"}
+      ].forEach(function(t){
+        b.glass(t.id+"-inclined-tower",t.x,t.y,t.z,t.w,t.h,t.d,t.tint,{roll:t.roll,yaw:t.yaw,wx:4.1,wy:4.5,trim:"silver"});
+        function front(x,y){
+          var rolledX=x*Math.cos(t.roll)-y*Math.sin(t.roll),face=t.d/2+.22;
+          return [t.x+rolledX*Math.cos(t.yaw)+face*Math.sin(t.yaw),t.y+x*Math.sin(t.roll)+y*Math.cos(t.roll),t.z-rolledX*Math.sin(t.yaw)+face*Math.cos(t.yaw)];
+        }
+        for(var row=0;row<6;row++){
+          var bottom=-t.h*.47+row*t.h*.15,top=bottom+t.h*.15;
+          var left=-t.w*.47,right=t.w*.47;
+          b.beam("diagrid-"+t.id+"-"+row+"a",front(left,bottom),front(right,top),1.05,"silver");
+          b.beam("diagrid-"+t.id+"-"+row+"b",front(right,bottom),front(left,top),1.05,"silver");
+        }
+      });
       b.glass("overhanging-top-west",-5,223,-14,144,28,70,"glass",{roll:.025,wx:5.0,wy:4.8,trim:"silver"});
       b.glass("overhanging-top-east",61,205,-5,40,35,115,"glass",{pitch:.11,wx:4.5,wy:4.3,trim:"silver"});
-      [[[-102,8,22],[-60,226,25]],[[-59,11,23],[-104,174,24]],[[42,8,54],[94,176,56]],[[94,17,55],[45,185,54]],
-        [[-99,64,24],[-56,118,25]],[[-101,174,24],[-53,220,25]],[[44,58,54],[95,111,55]],[[44,150,54],[86,181,55]]].forEach(function(v,i){b.beam("diagrid-"+i,v[0],v[1],1.1,"silver");});
       b.part("low-broadcast-block",-74,11,-86,95,22,53,"stone");b.part("east-news-studio",76,15,88,93,30,49,"glass",{material:1,wx:8,wy:5.5});
       b.part("news-studio-awning",76,8,115,100,1.2,14,"silver");b.text("cctv-title","CCTV",0,9,108,"white",4.4);
     },SOURCES.cctv);
@@ -179,7 +227,24 @@
         b.part("tower-crown-"+i,v[0]+(i<4?-6:5),v[2]+1,v[1],v[3]*1.85,2,42,"ivory");
       });
       b.part("crystal-floor",0,248,70,348,1.6,27,"ivory",{material:2,wx:2.6,wy:2.7});
-      b.part("crystal-north-window",0,256,56,344,14,.7,"teal",{material:10,wx:5.5,wy:4.9,trim:"silver"});
+      var connectors=[1,2,3,5,6].map(function(i){
+        var tower=towers[i],x=tower[0]+Math.sin(249/tower[2]*1.3)*(i<4?-7:6),back=tower[1]+17;
+        return {x:x,back:back};
+      }).sort(function(a,c){return a.x-c.x;});
+      var windowStart=-172;
+      connectors.forEach(function(link,i){
+        var x=link.x,z=(link.back+58)/2,length=58-link.back;
+        b.part("crystal-connector-floor-"+i,x,248,z,14,1.6,length,"ivory",{material:2});
+        b.part("crystal-connector-roof-"+i,x,258.8,z,14,1,length,"silver");
+        [-1,1].forEach(function(side){
+          b.part("crystal-connector-glass-"+i+"-"+side,x+side*6.7,253.7,z,.22,9.8,length,"blue",{material:16});
+          b.beam("crystal-truss-"+i+"-"+side,[x+side*6,242,link.back],[x+side*6,247.2,58],1.15,"silver");
+        });
+        b.part("crystal-north-window-"+i,(windowStart+x-6.7)/2,256,56,x-6.7-windowStart,14,.7,"teal",{material:10,wx:5.5,wy:4.9,trim:"silver"});
+        b.part("crystal-door-header-"+i,x,261,56,13.4,4,.7,"silver");
+        windowStart=x+6.7;
+      });
+      b.part("crystal-north-window-end",(windowStart+172)/2,256,56,172-windowStart,14,.7,"teal",{material:10,wx:5.5,wy:4.9,trim:"silver"});
       b.part("crystal-south-window",0,256,84,344,14,.7,"warm",{material:10,wx:5.0,wy:4.9,trim:"silver"});
       var arch=[];for(var i=0;i<13;i++){var a=i*Math.PI/12;arch.push([70+Math.cos(a)*15,262+Math.sin(a)*9]);}
       for(var j=0;j<arch.length-1;j++){var p=arch[j],q=arch[j+1];b.triangle("crystal-roof-"+j+"a",[[-174,p[1],p[0]],[174,p[1],p[0]],[174,q[1],q[0]]],"glass");b.triangle("crystal-roof-"+j+"b",[[-174,p[1],p[0]],[174,q[1],q[0]],[-174,q[1],q[0]]],"glass");}
@@ -206,19 +271,41 @@
   }
   function authorGround(b){
     b.site("city-ground","都市地形",0,0,"五公里尺度的两岸城区、南岸街区与连续河湾，城区边界由山地、湿地和海湾收束",function(b){
-      b.part("surrounding-water",0,-1.1,0,10000,.2,10000,"water",{material:3,solid:false});
+      [[-9000,9000,-9000,-2575],[-9000,-2650,-2575,675],[2810,9000,-2575,675],
+        [-9000,-3175,675,1025],[3175,9000,675,1025]].forEach(function(area,i){
+        var [west,east,north,south]=area;
+        b.part("open-water-"+i,(west+east)/2,-1.1,(north+south)/2,east-west,.2,south-north,"water",{material:3,solid:false});
+      });
       b.part("north-west-land",-1180,-1.1,-950,2940,2,3250,[.19,.25,.22],{material:7});
       b.part("north-east-land",1640,-1.1,-950,2340,2,3250,[.19,.25,.22],{material:7});
-      b.part("south-land",-70,-1.1,1880,5620,2,1710,[.19,.25,.22],{material:7});
       b.part("main-river",0,-.65,850,6350,.15,350,"water",{material:3,solid:false});
-      b.part("north-canal",365,-.65,-1600,150,.15,1120,"water",{material:3,solid:false});
-      b.part("canal-mouth",365,-.65,640,150,.15,170,"water",{material:3,solid:false});
+      b.part("north-canal",380,-.65,-950,180,.15,3250,"water",{material:3,solid:false});
       b.part("west-park-earth",-2250,.02,-1000,720,.14,2210,"green",{material:7});
       b.part("south-east-marsh",2290,.03,2320,700,.14,490,"leaf",{material:7});
       b.part("flower-axis-lawn",1020,.04,254,95,.16,672,"green",{material:7});
     });
   }
-  function build(){var b=new G.Builder("metro");authorGround(b);Streets.author(b);authorLandmarks(b);Neighborhoods.author(b);Transit.author(b);return b.finish();}
-  function district(x,z){for(var i=0;i<DISTRICTS.length;i++){var d=DISTRICTS[i],v=d.bounds;if(x>=v[0]&&x<=v[1]&&z>=v[2]&&z<=v[3])return d.name;}return null;}
-  return Object.freeze({build:build,SPAWNS:SPAWNS,DISTRICTS:DISTRICTS,SOURCES:SOURCES,district:district,ROADS:Streets.ROADS,JUNCTIONS:Streets.JUNCTIONS});
+  function build(){var b=new G.Builder("metro");authorGround(b);SouthShore.author(b);Streets.author(b);authorLandmarks(b);Neighborhoods.author(b);Fabric.author(b);Zoo.author(b);Club.author(b);PetSites.author(b);WetlandWalkSites.author(b);Events.author(b);Transit.author(b);Sky.author(b);StreetCareSites.author(b);BoardroomSites.author(b);RainSites.author(b);WoodlandSites.author(b);LinenSites.author(b);FlowerBusSites.author(b);OpeningSites.author(b);FerrySites.author(b);BoatDrive.author(b);RiverTerrace.author(b);BalloonSites.author(b);FinanceShow.author(b);Cycle.author(b);GooseSites.author(b);Irrigation.author(b);MarketRoutine.author(b);SnowSites.author(b);HeatSites.author(b);AuroraSites.author(b);AuroraTraffic.author(b);MeteorSites.author(b);TsunamiSites.author(b);VolcanoSites.author(b);HailMarket.author(b);TornadoSites.author(b);LightningSites.author(b);VisitorSites.author(b);VisitorShip.author(b,VisitorSites.SITE);ShiftSites.author(b);ShiftOld.author(b,ShiftSites.SITE);ShiftFront.author(b,ShiftSites.SITE);SwarmSites.author(b);SwarmGallery.author(b,SwarmSites.SITE);PlantSites.author(b);PlantPen.author(b,PlantSites.SITE);PlantMachine.author(b,PlantSites.SITE);VillaSites.author(b);VillaHouse.author(b,VillaSites.SITE);VillaLower.author(b,VillaSites.SITE);return b.finish();}
+  function district(x,z){
+    function contains(v){return x>=v[0]&&x<=v[1]&&z>=v[2]&&z<=v[3];}
+    var match=DISTRICTS.find(function(d){return d.regions?d.regions.some(contains):contains(d.bounds);});
+    return match?match.name:null;
+  }
+  var GOLF_SPAWNS=Object.freeze([Club.PAVILION,...Club.PLAY_STATIONS.map(function(site){return site.spawn;})]);
+  var ROUTINE_SPAWNS=Object.freeze([MarketRoutine.SPAWN,RiverTerrace.CAFE_WALK_START,TrafficRoutine.SPAWN,...ShiftSites.SPAWNS]);
+  function mapFeatures(){
+    var landmarks=[],surfaces=[];
+    // Record the same coordinates the city builder receives, without expanding any landmark mesh.
+    authorLandmarks({site:function(id,name,x,z){landmarks.push(Object.freeze({id:id,name:name,x:x,z:z}));}});
+    authorGround({site:function(id,name,x,z,description,draw){draw(this);},part:function(id,x,y,z,width,height,depth,tint,options){
+      surfaces.push(Object.freeze({id:id,x:x,z:z,width:width,depth:depth,water:options.material===3,green:tint==="green"||tint==="leaf"}));
+    }});
+    landmarks.push(SouthShore.MARK,...Sky.helipads.MARKS,...Cycle.MARKS,...FlowerBusSites.MARKS,
+      ...GOLF_SPAWNS,...FerrySites.PASSENGER_PORTS.map(function(port){return port.crew;}),...Transit.WATER_BUS.SPAWNS,
+      IceyExhibit.STORE_SPAWN,...IceyExhibit.RESIDENT_MARKS,IceyExhibit.PHOTO_MARK,GooseSites.SPAWN,RainSites.WEATHER_SPAWN,SnowSites.SPAWN,HeatSites.SPAWN,...AuroraSites.SPAWNS,...MeteorSites.SPAWNS,...TsunamiSites.SPAWNS,...VolcanoSites.SPAWNS,HailMarket.SPAWNS[0],...TornadoSites.MARKS,...LightningSites.MARKS,...ROUTINE_SPAWNS,SwarmSites.SPAWNS[0],PlantSites.SPAWNS[0],VillaSites.SPAWNS[0],...Irrigation.MARKS);
+    return Object.freeze({landmarks:Object.freeze(landmarks),surfaces:Object.freeze(surfaces),
+      coast:SouthShore.MAP_SURFACES.concat(VolcanoSites.MAP_SURFACES),coastalWalk:SouthShore.ROUTE,evacuationWalks:TsunamiSites.PASSAGES,volcanoWalks:VolcanoSites.PASSAGES,windShelterWalks:TornadoSites.PASSAGES,lightningShelterWalks:LightningSites.PASSAGES,helipadWalks:Sky.helipads.ROUTES,golfWalks:Club.TEE_WALKS,
+      gooseWalks:GooseSites.MAP_WALKS,irrigationCanals:Irrigation.MAP_ROUTES,waterBusWalks:Transit.WATER_BUS.WALKS,waterBusRoute:Transit.WATER_BUS.ROUTE});
+  }
+  return Object.freeze({build:build,SPAWNS:SPAWNS,GOLF_SPAWNS:GOLF_SPAWNS,GOOSE_SPAWN:GooseSites.SPAWN,IRRIGATION_SPAWN:Irrigation.SPAWN,RAIN_SPAWN:RainSites.WEATHER_SPAWN,ROUTINE_SPAWNS:ROUTINE_SPAWNS,SNOW_SPAWN:SnowSites.SPAWN,HEAT_SPAWN:HeatSites.SPAWN,AURORA_SPAWNS:AuroraSites.SPAWNS,METEOR_SPAWNS:MeteorSites.SPAWNS,TSUNAMI_SPAWNS:TsunamiSites.SPAWNS,VOLCANO_SPAWNS:VolcanoSites.SPAWNS,HAIL_SPAWNS:HailMarket.SPAWNS,TORNADO_SPAWNS:TornadoSites.SPAWNS,LIGHTNING_SPAWNS:LightningSites.SPAWNS,VISITOR_SPAWNS:VisitorSites.SPAWNS,SWARM_SPAWNS:SwarmSites.SPAWNS,PLANT_SPAWNS:PlantSites.SPAWNS,VILLA_SPAWNS:VillaSites.SPAWNS,DISTRICTS:DISTRICTS,PASSAGES:Fabric.PASSAGES.concat(Zoo.PASSAGES,Club.PASSAGES,PetSites.PASSAGES,WetlandWalkSites.PASSAGES,BoardroomSites.PASSAGES,RainSites.PASSAGES,WoodlandSites.PASSAGES,LinenSites.PASSAGES,OpeningSites.PASSAGES,FerrySites.PASSAGES,RiverTerrace.PASSAGES,TsunamiSites.PASSAGES,VolcanoSites.PASSAGES,TornadoSites.PASSAGES,LightningSites.PASSAGES,ShiftSites.PASSAGES,SwarmSites.PASSAGES,PlantSites.PASSAGES,VillaSites.PASSAGES),SOURCES:SOURCES,district:district,ROADS:Streets.ROADS,JUNCTIONS:Streets.JUNCTIONS,MAP:mapFeatures()});
 });

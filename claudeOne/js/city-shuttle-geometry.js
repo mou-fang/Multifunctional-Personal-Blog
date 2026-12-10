@@ -9,7 +9,7 @@
     green:[.22,.40,.19],leaf:[.19,.37,.23],pink:[.64,.29,.46],violet:[.39,.34,.54],water:[.08,.27,.33]
   });
   function color(value){var result=typeof value==="string"?COLORS[value]:value;if(!result)throw new Error("Unknown city colour: "+value);return result;}
-  function Builder(prefix){this.prefix=prefix||"metro";this.objects=[];this.sites=[];this.current=null;this.ids=new Set();}
+  function Builder(prefix){this.prefix=prefix||"metro";this.objects=[];this.sites=[];this.current=null;this.ids=new Set();this.elevation=0;}
   Builder.prototype.site=function(id,name,x,z,description,draw,metadata){
     if(this.current)throw new Error("Nested site authoring");
     var site=Object.assign({id:this.prefix+"/"+id,name:name,x:x,z:z,description:description,start:this.objects.length,count:0},metadata||{});
@@ -21,10 +21,15 @@
     if(values.length!==STRIDE||values.some(function(v){return !Number.isFinite(v);}))throw new Error("Invalid city geometry: "+id);
     this.ids.add(id);this.objects.push({id:id,owner:this.current.id,values:values});
   };
+  Builder.prototype.atElevation=function(elevation,draw){
+    var previous=this.elevation;
+    this.elevation+=elevation;
+    try{draw(this);}finally{this.elevation=previous;}
+  };
   Builder.prototype.part=function(label,x,y,z,w,h,d,tint,options){
     options=options||{};if(!(w>0&&h>0&&d>0))throw new Error("Nonpositive object: "+label);
     var c=color(tint||"stone"),trim=options.trim?color(options.trim):c.map(function(v){return v*.64;});
-    this.record(label,[this.current.x+x,y,this.current.z+z,w/2,h/2,d/2,options.yaw||0,c[0],c[1],c[2],
+    this.record(label,[this.current.x+x,this.elevation+y,this.current.z+z,w/2,h/2,d/2,options.yaw||0,c[0],c[1],c[2],
       options.material||0,(options.glyph||"#").charCodeAt(0),options.emission||0,options.wx||3.2,options.wy||4.1,
       options.mask==null?54891:options.mask,options.shape||0,options.solid===false?0:1,options.detail||0,
       trim[0],trim[1],trim[2],options.phase||0,options.parameter||0,options.pitch||0,options.roll||0]);
@@ -40,7 +45,7 @@
   };
   Builder.prototype.triangle=function(label,vertices,tint,options){
     options=options||{};var c=color(tint),trim=options.trim?color(options.trim):c.map(function(v){return v*.66;});
-    var v=vertices.map(function(p){return [p[0]+this.current.x,p[1],p[2]+this.current.z];},this);
+    var v=vertices.map(function(p){return [p[0]+this.current.x,p[1]+this.elevation,p[2]+this.current.z];},this);
     var a=v[1].map(function(n,i){return n-v[0][i];}),b=v[2].map(function(n,i){return n-v[0][i];});
     if(Math.hypot(a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])<.001)throw new Error("Degenerate face: "+label);
     this.record(label,[...v[0],...v[1],...v[2],...c,options.material||0,(options.glyph||"#").charCodeAt(0),options.emission||0,
@@ -62,11 +67,36 @@
     },this);}
   };
   Builder.prototype.ring=function(label,points,width,tint,options){for(var i=0;i<points.length;i++)this.beam(label+"-"+i,points[i],points[(i+1)%points.length],width,tint,options);};
-  Builder.prototype.text=function(label,word,x,y,z,tint,size){size=size||2;for(var i=0;i<word.length;i++)if(word[i]!==" ")this.part(label+"-"+i,x+(i-(word.length-1)/2)*size,y,z,size*.85,size*1.6,.22,tint,{material:8,glyph:word[i],emission:.2,solid:false});};
+  Builder.prototype.text=function(label,word,x,y,z,tint,size,options){
+    size=size||2;
+    var yaw=options?.yaw||0,cos=Math.cos(yaw),sin=Math.sin(yaw);
+    for(var i=0;i<word.length;i++){
+      if(word[i]===" ")continue;
+      var advance=(i-(word.length-1)/2)*size;
+      this.part(label+"-"+i,x+advance*cos,y,z-advance*sin,size*.85,size*1.6,.22,tint,
+        {material:8,glyph:word[i],emission:.2,solid:false,yaw:yaw});
+    }
+  };
   Builder.prototype.light=function(label,x,y,z,tint,radius,options){this.part(label,x,y,z,.5,.5,.5,tint||"warm",Object.assign({material:6,emission:2.2,parameter:radius||32,solid:false,glyph:"*"},options));};
-  Builder.prototype.tree=function(label,x,z,stem,crowns,tint,base){
-    base=base||0;stem.forEach(function(s,i){this.beam(label+"-branch-"+i,[x+s[0],base+s[1],z+s[2]],[x+s[3],base+s[4],z+s[5]],s[6],"brick");},this);
-    crowns.forEach(function(c,i){this.ball(label+"-leaves-"+i,x+c[0],base+c[1],z+c[2],c[3],c[4],c[5],c[6]||tint||"leaf",{material:4,phase:c[1]+c[0],solid:false});},this);
+  Builder.prototype.tree=function(label,x,z,stem,crowns,tint,base,crownDetail){
+    base=base||0;
+    stem.forEach(function(s,i){
+      this.beam(label+"-branch-"+i,[x+s[0],base+s[1],z+s[2]],[x+s[3],base+s[4],z+s[5]],s[6],[.32,.25,.18],
+        {parameter:i===0?.71:.47,material:21,glyph:"|",wx:.13,wy:.44});
+    },this);
+    crowns.forEach(function(c,i){
+      var leaf=color(c[6]||tint||"leaf"),detail=crownDetail||6;
+      var yaw=(x+c[0])*.271+(z+c[2])*.391;
+      var options={material:4,phase:c[1]+c[0],detail:detail,yaw:yaw%(Math.PI*2),solid:false};
+      var scale=detail===6&&c[3]>1.7?.83:1;
+      this.ball(label+"-leaves-"+i,x+c[0],base+c[1],z+c[2],c[3]*scale,c[4]*scale,c[5]*scale,leaf,options);
+      if(scale<1){
+        this.ball(label+"-sun-crown-"+i,x+c[0]-c[3]*.38,base+c[1]+c[4]*.29,z+c[2]+c[5]*.13,c[3]*.57,c[4]*.66,c[5]*.71,
+          leaf.map(function(v){return v*1.10;}),options);
+        this.ball(label+"-lower-crown-"+i,x+c[0]+c[3]*.43,base+c[1]-c[4]*.12,z+c[2]-c[5]*.27,c[3]*.57,c[4]*.64,c[5]*.61,
+          leaf.map(function(v){return v*.92;}),options);
+      }
+    },this);
   };
   Builder.prototype.finish=function(){var packed=new Float32Array(this.objects.length*STRIDE);this.objects.forEach(function(o,i){packed.set(o.values,i*STRIDE);});return {objects:this.objects,sites:this.sites,packed:packed,stride:STRIDE};};
   function polygon(rx,rz,count,yaw,shape){var points=[];for(var i=0;i<count;i++){var angle=i*Math.PI*2/count,f=shape?shape(angle):1;var x=Math.cos(angle)*rx*f,z=Math.sin(angle)*rz*f;points.push([x*Math.cos(yaw||0)+z*Math.sin(yaw||0),-x*Math.sin(yaw||0)+z*Math.cos(yaw||0)]);}return points;}

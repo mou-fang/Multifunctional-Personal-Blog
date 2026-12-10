@@ -692,7 +692,7 @@
 
   <!-- Defer preserves dependencies while letting all page templates parse. -->
   <script src="/js/config.js" defer></script>
-  <script src="/js/page-registry.js?v=20261025-current-list" defer></script>
+  <script src="/js/page-registry.js?v=20261210-cape-crossing" defer></script>
   <script src="/js/site-pages.js" defer></script>
   <script src="/js/device-support.js" defer></script>
   <script src="/js/shell.js?v=20261025-release-reveal" defer></script>
@@ -2883,52 +2883,196 @@
   </template>
 
   <template id="page-city-shuttle">
-    <section class="cs-root" data-cs-root>
+    <section class="cs-root" data-cs-root data-cs-ground="true">
       <header class="cs-hero page-chunk" data-reveal-order="2">
         <div>
-          <p class="cs-kicker">CHARACTER CITY // A PLACE TO WANDER</p>
           <h1>字符城市</h1>
-          <p>地标、住宅、街市、公园和车流组成一座可以自由飞行的城市。沿街看看人车，穿过中庭，或越过天际线。</p>
+          <p>从城中村菜市出发，步行穿过握手楼夹巷，沿楼梯和坡道走到滨江、金融区和山地村落。</p>
         </div>
         <div class="cs-hero__telemetry" aria-label="游戏特性">
           <div><small>WORLD</small><strong>原创城市</strong></div>
-          <div><small>FLIGHT</small><strong>自由探索</strong></div>
-          <div><small>VIEW</small><strong>彩色字符</strong></div>
+          <div><small>WALK</small><strong>自由探索</strong></div>
+          <div><small>VIEW</small><strong>实时三维</strong></div>
         </div>
       </header>
 
       <section class="cs-shell page-chunk" data-reveal-order="3">
-        <div class="cs-stage" data-cs-stage role="application" aria-label="字符城市自由飞行">
-          <canvas class="cs-canvas" data-cs-canvas tabindex="0" aria-label="城市飞行画面。W 前行、S 后退、A D 平移、Q E 升降，方向键转向，P 暂停。"></canvas>
+        <div class="cs-stage" data-cs-stage role="application" aria-label="三维城市步行探索">
+          <canvas class="cs-canvas" data-cs-canvas tabindex="0" aria-label="三维城市画面。W A S D 行走，Shift 快跑，按住 C 蹲伏，空格翻越低障碍，方向键转向，V 切换视角，P 暂停。"></canvas>
 
           <div class="cs-stage-actions" aria-label="画面控制">
             <button type="button" data-cs-hud-toggle>显示 / 隐藏信息 (H)</button>
-            <button type="button" data-cs-quality aria-pressed="false">字符：流畅</button>
+            <button type="button" data-cs-quality aria-pressed="false" disabled>画质：标准</button>
+            <button type="button" data-cs-perspective aria-pressed="false" disabled>第三人称 (V)</button>
+            <button type="button" data-cs-open-map aria-haspopup="dialog" disabled>地图 (G)</button>
+            <select data-cs-lighting aria-label="画面光照时段" disabled><option value="auto">昼夜循环</option><option value="dawn">黎明</option><option value="day">日间</option><option value="dusk">黄昏</option><option value="night">夜间</option></select>
+            <select data-cs-weather aria-label="画面天气" disabled><option value="auto">自然天气</option><option value="clear">晴天</option><option value="light">小雨</option><option value="rain">中雨</option><option value="heavy">大雨</option><option value="thunder">连雷暴</option><option value="storm">特大暴雨</option><option value="hail">冰雹</option><option value="giant-hail">超大冰雹</option><option value="flurry">小雪</option><option value="snow">中雪</option><option value="heavy-snow">大雪</option><option value="blizzard">暴雪</option><option value="heatwave">极端热浪</option><option value="aurora">极光夜</option></select>
             <button type="button" data-cs-fullscreen aria-label="进入全屏">全屏 (F)</button>
           </div>
 
           <div class="cs-hud" aria-hidden="true">
             <div class="cs-hud__location">
-              <small>CHARACTER CITY</small>
-              <strong data-cs-district>雨巷大道</strong>
+              <small data-cs-clock>CHARACTER CITY</small>
+              <strong data-cs-district>南倉里</strong>
             </div>
             <div class="cs-hud__flight">
               <div><small>VELOCITY</small><strong data-cs-speed>0 m/s</strong></div>
-              <div><small>ALTITUDE</small><strong data-cs-altitude>12 m</strong></div>
+              <div><small>HEIGHT</small><strong data-cs-altitude>0 m</strong></div>
               <div><small>FRAME RATE</small><strong data-cs-fps>— FPS</strong></div>
             </div>
-            <span class="cs-flight-status" data-cs-status>自由飞行</span>
-            <span class="cs-flight-hint">W 前行 · 松开悬停 · 鼠标 / 方向键转向 · Q / E 升降</span>
+            <span class="cs-flight-status" data-cs-status>自由探索</span>
+            <span class="cs-flight-hint" data-cs-controls-hint>W A S D 行走 · Shift 快跑 · C 蹲伏 · 空格翻越 · E 互动</span>
           </div>
+
+          <canvas class="cs-minimap" data-cs-minimap aria-hidden="true" hidden></canvas>
+          <button class="cs-meteor-notice" data-cs-meteor-notice type="button" title="标记坠落现场" hidden></button>
+          <div class="cs-meteor-restore" data-cs-meteor-restore role="status" hidden><span>现场清运与抢修</span></div>
+          <div class="cs-mining" data-cs-mining hidden>
+            <div><strong data-cs-mining-tool></strong><small data-cs-mining-credit></small></div>
+            <progress max="1" value="0" data-cs-mining-progress aria-label="陨石清理进度"></progress>
+            <p data-cs-mining-hint></p>
+          </div>
+          <span class="cs-mining-aim" data-cs-mining-aim aria-hidden="true" hidden></span>
+          <aside class="cs-tsunami-alert" data-cs-tsunami hidden>
+            <div class="cs-tsunami-alert__heading"><strong data-cs-tsunami-title role="status"></strong><time data-cs-tsunami-time></time></div>
+            <p data-cs-tsunami-status></p>
+            <div class="cs-tsunami-alert__routes">
+              <button type="button" data-cs-tsunami-route></button><button type="button" data-cs-tsunami-route></button>
+            </div>
+          </aside>
+          <section class="cs-tsunami-feed" data-cs-tsunami-feed aria-label="海岸监控" hidden>
+            <header><strong data-cs-tsunami-channel></strong><time data-cs-tsunami-feed-clock></time></header>
+            <div class="cs-villa-flight" data-cs-villa-flight hidden>
+              <span class="cs-villa-flight__aim" aria-hidden="true"></span>
+              <div class="cs-villa-flight__readout">
+                <strong data-cs-villa-guidance></strong>
+                <progress data-cs-villa-lock max="1" value="0" aria-label="岸站接引进度"></progress>
+                <span>W / S 升降，A / D 横移</span>
+              </div>
+            </div>
+            <footer>
+              <button type="button" data-cs-tsunami-control="previous">上一机位</button>
+              <button type="button" data-cs-tsunami-control="next">下一机位</button>
+              <button type="button" data-cs-tsunami-control="close">退出监控（Esc）</button>
+            </footer>
+          </section>
+          <div class="cs-tsunami-blackout" data-cs-tsunami-blackout role="status" hidden>水流截断了步道</div>
+          <aside class="cs-tsunami-alert cs-volcano-alert" data-cs-volcano hidden>
+            <div class="cs-tsunami-alert__heading"><strong data-cs-volcano-title role="status"></strong><time data-cs-volcano-time></time></div>
+            <p data-cs-volcano-note></p>
+            <div class="cs-tsunami-alert__routes"><button data-cs-volcano-route type="button" aria-keyshortcuts="3">3 · 标记观测台</button></div>
+          </aside>
+          <div class="cs-tsunami-blackout" data-cs-volcano-restore hidden>正在转移至观测台</div>
+          <aside class="cs-tsunami-alert cs-tornado-alert" data-cs-tornado hidden>
+            <div class="cs-tsunami-alert__heading"><strong data-cs-tornado-title role="status"></strong><time data-cs-tornado-time></time></div>
+            <p data-cs-tornado-note></p>
+            <div class="cs-tsunami-alert__routes"><button data-cs-tornado-route type="button" aria-keyshortcuts="4">4 · 标记听风值守室</button></div>
+          </aside>
+          <div class="cs-tsunami-blackout" data-cs-tornado-restore hidden>正在转移至听风值守室</div>
+          <aside class="cs-tsunami-alert cs-lightning-alert" data-cs-lightning hidden>
+            <div class="cs-tsunami-alert__heading"><strong data-cs-lightning-title role="status"></strong><time data-cs-lightning-time></time></div>
+            <p data-cs-lightning-note></p>
+            <div class="cs-tsunami-alert__routes"><button data-cs-lightning-route type="button" aria-keyshortcuts="5">5 · 标记雷雨灯站</button></div>
+          </aside>
+          <p class="cs-exhibit-caption" data-cs-exhibit role="status" hidden></p>
+          <aside class="cs-tsunami-alert cs-swarm-alert" data-cs-swarm hidden>
+            <div class="cs-tsunami-alert__heading"><strong data-cs-swarm-title role="status"></strong><time data-cs-swarm-time></time></div>
+            <p data-cs-swarm-note></p>
+            <div class="cs-tsunami-alert__routes"><button type="button" data-cs-swarm-route aria-keyshortcuts="6">6 · 标记防护廊</button></div>
+          </aside>
+          <aside class="cs-tsunami-alert cs-villa-alert" data-cs-villa hidden>
+            <div class="cs-tsunami-alert__heading"><strong data-cs-villa-title role="status"></strong><time data-cs-villa-time></time></div>
+            <p data-cs-villa-note></p>
+            <div class="cs-tsunami-alert__routes"><button type="button" data-cs-villa-route aria-keyshortcuts="7">7 · 标记家门口</button></div>
+          </aside>
+          <section class="cs-duel-hud" data-cs-duel-hud aria-label="雾钟悬台对决" hidden>
+            <header class="cs-duel-score">
+              <div class="cs-duel-vital">
+                <strong>主角</strong>
+                <progress data-duel-health aria-label="主角生命" max="100" value="100"></progress>
+                <progress data-duel-stamina aria-label="主角体力" max="100" value="100"></progress>
+              </div>
+              <div class="cs-duel-title"><h2>雾钟悬台</h2><p data-duel-note role="status">双方就位</p></div>
+              <div class="cs-duel-vital cs-duel-vital--rival">
+                <strong data-duel-rival></strong>
+                <progress data-duel-rival-health aria-label="对手生命" max="100" value="100"></progress>
+              </div>
+            </header>
+            <footer class="cs-duel-actions">
+              <p>WASD 移动 · Q 挥剑 · 空格翻滚 · 按住 Shift 格挡</p>
+              <p><span data-duel-flasks></span> · <span data-duel-globs></span></p>
+              <button type="button" data-duel-leave>返回街头</button>
+            </footer>
+          </section>
+          <div class="cs-visitor-record" data-cs-visitor-record hidden aria-live="polite"></div>
+          <section class="cs-task" data-cs-task aria-label="当前任务" hidden>
+            <strong data-cs-task-title></strong>
+            <p data-cs-task-instruction role="status"></p>
+          </section>
+          <section class="cs-golf" data-cs-golf aria-label="球场记分卡" hidden>
+            <div class="cs-golf__header"><strong data-cs-golf-title></strong><span data-cs-golf-score></span></div>
+            <p data-cs-golf-lie></p>
+            <div class="cs-golf__power" data-cs-golf-power-row hidden>
+              <span data-cs-golf-power-label>力量</span>
+              <progress data-cs-golf-power max="100" value="0" aria-label="击球力量"></progress>
+              <span data-cs-golf-guide hidden></span>
+            </div>
+            <p class="cs-golf__detail" data-cs-golf-detail role="status"></p>
+            <p class="cs-golf__card" data-cs-golf-card hidden></p>
+            <button type="button" data-cs-golf-end>收杆</button>
+          </section>
+          <button class="cs-interact" type="button" data-cs-interact aria-haspopup="dialog" hidden></button>
+          <section class="cs-snow-tools" data-cs-snow hidden aria-label="雪球">
+            <span data-cs-snow-status></span>
+            <button type="button" data-cs-snow-pack>搓雪球 (Q)</button>
+            <button type="button" data-cs-snow-throw>扔雪球 (R)</button>
+          </section>
+          <span class="cs-snow-aim" data-cs-snow-aim aria-hidden="true" hidden></span>
+
+          <dialog class="cs-panel cs-map-panel" data-cs-map-panel aria-labelledby="cs-map-title">
+            <header><div><h2 id="cs-map-title">城市漫游地图</h2><p data-cs-map-location></p></div><button type="button" data-cs-map-close autofocus>关闭</button></header>
+            <canvas class="cs-map-sheet" data-cs-map-sheet aria-label="城市街区、主路与地标总览"></canvas>
+            <footer>
+              <label>标记地点 <select data-cs-map-destination></select></label>
+              <button type="button" data-cs-map-clear disabled>清除标记</button>
+              <span data-cs-map-marker role="status">点击地图可设标记。</span>
+            </footer>
+          </dialog>
+
+          <dialog class="cs-panel cs-talk-panel" data-cs-talk-panel aria-labelledby="cs-talk-speaker">
+            <h2 id="cs-talk-speaker" data-cs-talk-speaker></h2>
+            <p data-cs-talk-text></p>
+            <div data-cs-talk-choices></div>
+          </dialog>
+
+          <section class="cs-photo-view" data-cs-photo-view aria-label="照相亭取景" hidden>
+            <div class="cs-photo-reticle" aria-hidden="true"></div>
+            <div class="cs-photo-controls">
+              <div><strong data-cs-photo-title></strong><p role="status" data-cs-photo-status></p></div>
+              <button type="button" data-cs-photo-shutter>拍照（空格）</button>
+              <button type="button" data-cs-photo-cancel>退出（Esc）</button>
+            </div>
+          </section>
+
+          <dialog class="cs-panel cs-photo-panel" data-cs-photo-panel aria-labelledby="cs-photo-result">
+            <header><h2 id="cs-photo-result" data-cs-photo-result>照相亭明信片</h2><button type="button" data-cs-photo-close autofocus>返回街头</button></header>
+            <img data-cs-photo-image alt="" hidden>
+            <p role="status" data-cs-photo-feedback hidden></p>
+            <a class="cs-photo-download" data-cs-photo-download download hidden>保存 PNG</a>
+          </dialog>
+
+          <dialog class="cs-panel cs-journal-panel" data-cs-journal aria-labelledby="cs-journal-title">
+            <header><h2 id="cs-journal-title">街坊任务</h2><button type="button" data-cs-journal-close autofocus>关闭</button></header>
+            <ul data-cs-journal-list></ul>
+          </dialog>
 
           <div class="cs-overlay" data-cs-overlay>
             <div class="cs-overlay__card">
-              <span class="cs-overlay__kicker">TAKE YOUR TIME // LOOK AROUND</span>
               <h2 data-cs-overlay-title>城市正在载入</h2>
-              <p data-cs-overlay-text role="status">正在准备街道、立面与字符渲染核心…</p>
-              <div class="cs-controls" aria-label="操作说明">
-                <span>鼠标 / 方向键 · 转向</span><span>W / S · 前行 / 后退</span><span>A / D · 左右平移</span><span>Q / E · 下降 / 上升</span>
-                <span>Shift + W · 快速前行</span><span>松开移动键 · 悬停</span><span>H · 隐藏信息</span><span>Esc / P · 暂停</span>
+              <p data-cs-overlay-text role="status">正在准备街道、立面和三维画面…</p>
+              <div class="cs-controls" data-cs-pause-controls aria-label="操作说明">
+                <span>鼠标 / 方向键 · 转向</span><span>W A S D · 行走</span><span>按住 Shift · 快跑</span><span>按住 X · 慢走</span>
+                <span>按住 C · 蹲伏</span><span>空格 · 翻越低障碍</span><span>V · 切换视角</span><span>H · 隐藏信息</span><span>Esc / P · 暂停</span>
               </div>
               <div class="cs-settings">
                 <label>鼠标灵敏度 <input data-cs-sensitivity type="range" min="0.3" max="2" step="0.1" value="1"></label>
@@ -2940,22 +3084,26 @@
           </div>
         </div>
 
-        <div class="cs-toolbar" aria-label="飞行设置">
+        <div class="cs-toolbar" aria-label="探索设置">
           <button type="button" data-cs-pause>暂停 / 继续 (P)</button>
-          <label class="cs-startpoint">从这里看看 <select data-cs-startpoint aria-label="城市出发位置"></select></label>
+          <button type="button" data-cs-open-journal aria-haspopup="dialog" disabled>街坊任务 (J)</button>
+          <label class="cs-startpoint">出发地点 <select data-cs-startpoint aria-label="城市出发位置"></select></label>
           <button type="button" data-cs-reset>返回出发位置</button>
           <button type="button" data-cs-sound aria-pressed="true">声音：开启 (M)</button>
           <label class="cs-volume">音量 <input data-cs-volume type="range" min="0" max="100" step="1" value="55" aria-label="城市音量"></label>
-          <button type="button" data-cs-quality aria-pressed="false">字符：流畅</button>
+          <button type="button" data-cs-quality aria-pressed="false" disabled>画质：标准</button>
+          <label class="cs-lighting">光照 <select data-cs-lighting aria-label="城市光照时段" disabled><option value="auto">昼夜循环</option><option value="dawn">黎明</option><option value="day">日间</option><option value="dusk">黄昏</option><option value="night">夜间</option></select></label>
+          <label class="cs-lighting">天气 <select data-cs-weather aria-label="城市天气" disabled><option value="auto">自然天气</option><option value="clear">晴天</option><option value="light">小雨</option><option value="rain">中雨</option><option value="heavy">大雨</option><option value="thunder">连雷暴</option><option value="storm">特大暴雨</option><option value="hail">冰雹</option><option value="giant-hail">超大冰雹</option><option value="flurry">小雪</option><option value="snow">中雪</option><option value="heavy-snow">大雪</option><option value="blizzard">暴雪</option><option value="heatwave">极端热浪</option><option value="aurora">极光夜</option></select></label>
           <button type="button" data-cs-fullscreen aria-label="进入全屏">全屏 (F)</button>
-          <span>PC 键鼠 · 自由飞行</span>
+          <label class="cs-lighting">对时 <select data-cs-clock-set aria-label="设定城市时刻" disabled><option value="">选择时刻</option><option value="375">06:15 开档</option><option value="480">08:00 通勤</option><option value="735">12:15 午间</option><option value="1120">18:40 收档</option><option value="1380">23:00 夜班</option></select></label>
+          <span>PC 键鼠 · 步行探索</span>
         </div>
       </section>
 
       <section class="cs-info page-chunk" data-reveal-order="4">
-        <article><span>01 / 沿街</span><h3>行人、车流与城市声音</h3><p>沿着生活街慢飞，看看行人的动作、透过车窗看看乘客；越过街区，还能找到公园、市场和交通枢纽。</p></article>
-        <article><span>02 / 向上</span><h3>屋顶上还有另一座城</h3><p>退台、观景层、设备舱与空中连廊，都在同一个可飞行的空间中。</p></article>
-        <article><span>03 / 穿行</span><h3>从中庭到河岸</h3><p>通光廊留有开放的内庭；镜河两岸由弦桥连接，桥下也可以慢慢飞过。</p></article>
+        <article><span>01 / 沿街</span><h3>跟着街坊走进小巷</h3><p>在榕桥菜市下看店主、顾客和路过的行人。沿排水沟转入背巷，抬头能看到楼梯接到架空廊。</p></article>
+        <article><span>02 / 向上</span><h3>沿山路走进梯田</h3><p>沿青岬山谷的坡道走过农舍、茶垄和蜂箱。抬头能看到山脊上的松林。</p></article>
+        <article><span>03 / 穿行</span><h3>从中庭到站台</h3><p>运河步桥连接两岸。西湾站可以近看地铁制动、停靠和开门，站台楼梯通往街区。</p></article>
       </section>
     </section>
   </template>

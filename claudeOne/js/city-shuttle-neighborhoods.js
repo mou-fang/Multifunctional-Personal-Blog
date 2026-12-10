@@ -1,5 +1,6 @@
 /* Individually composed blocks. Helpers describe components, never choose or clone a building. */
-(function(root,factory){var node=typeof module==="object"&&module.exports,api=factory(node?require("./city-shuttle-geometry.js"):root.CityShuttleGeometry);if(node)module.exports=api;if(root)root.CityShuttleNeighborhoods=api;})(typeof window!=="undefined"?window:globalThis,function(G){
+(function(root,factory){var node=typeof module==="object"&&module.exports,api=factory(node?require("./city-shuttle-geometry.js"):root.CityShuttleGeometry,
+  node?require("./city-shuttle-airport.js"):root.CityShuttleAirport);if(node)module.exports=api;if(root)root.CityShuttleNeighborhoods=api;})(typeof window!=="undefined"?window:globalThis,function(G,Airport){
   "use strict";
   function site(b,id,name,x,z,description,draw,kind,source){return b.site("block-"+id,name,x,z,description,draw,{kind:kind||"neighborhood",source:source});}
   function paving(b,id,x,z,w,d,tint){b.part(id,x,.18,z,w,.36,d,tint||"stone",{material:2,wx:2.8,wy:3.1});}
@@ -11,11 +12,20 @@
   function ac(b,id,x,y,z,yaw){b.part(id+"-box",x,y,z,1.0,.7,.47,"silver",{yaw:yaw});b.cylinder(id+"-fan",x+Math.sin(yaw)*.255,y,z+Math.cos(yaw)*.255,.24,.06,.24,"ink",{pitch:Math.PI/2,yaw:yaw,material:5,glyph:"@",solid:false});}
   function balconies(b,id,x,z,width,floors,ys,face){ys.forEach(function(y,i){floors.forEach(function(dx,j){var px=x+dx,pz=z+face*2.1;b.part(id+"-slab-"+i+"-"+j,px,y,pz,width,.22,4.2,"ivory");b.part(id+"-rail-"+i+"-"+j,px,y+.61,pz+face*2.05,width,1.05,.13,"teal",{material:10,wx:1.2,wy:1.4,solid:true});b.part(id+"-divider-"+i+"-"+j,px-width/2,y+.63,pz,.16,1.05,3.8,"stone");});});}
   function storefront(b,id,x,z,w,word,tint){b.part(id+"-front",x,2.55,z,w,4.2,.24,"warm",{material:10,wx:w/3,wy:3.9,trim:"glass",emission:.19});b.part(id+"-awning",x,4.65,z+.9,w+1,.28,2.2,tint||"teal");b.text(id+"-sign",word,x,5.65,z+.2,"warm",Math.min(1.2,w/(word.length+1)));}
-  function roofPlant(b,id,x,z,y,w,d){b.part(id+"-bed",x,y+.35,z,w,.7,d,"stone");b.part(id+"-soil",x,y+.73,z,w-.6,.12,d-.6,"leaf",{material:7});}
-  function roofService(b,id,x,z,y,shape){b.part(id+"-lift",x,y+2,z,shape[0],4,shape[1],"stone");b.cylinder(id+"-tank",x+shape[0]/2+2.2,y+2.7,z,1.8,5.4,1.8,"silver");ac(b,id+"-cooler",x-shape[0]/2-1.4,y+1,z,0);}
+  function roofPlant(b,id,x,z,y,w,d){b.part(id+"-bed",x,y-.06,z,w,1.52,d,"stone");b.part(id+"-soil",x,y+.73,z,w-.6,.12,d-.6,"leaf",{material:7});}
+  function residentialFace(trim,number,pitch,floor){
+    return {material:30,trim:trim,wx:pitch,wy:floor,detail:.72,phase:.62,parameter:.39,mask:number,emission:.04};
+  }
+  function roofService(b,id,x,z,y,shape){
+    b.part(id+"-equipment-plinth",x,y-.38,z,shape[0]+9,1.26,shape[1]+1.6,"roof");
+    b.part(id+"-lift",x,y+2,z,shape[0],4,shape[1],"stone");
+    b.cylinder(id+"-tank",x+shape[0]/2+2.2,y+2.7,z,1.8,5.4,1.8,"silver");
+    b.part(id+"-cooler-foot",x-shape[0]/2-1.4,y+.42,z,1.4,.48,.9,"silver");
+    ac(b,id+"-cooler",x-shape[0]/2-1.4,y+1,z,0);
+  }
   function busStop(b,id,x,z,yaw,name){var sin=Math.sin(yaw),cos=Math.cos(yaw);paving(b,id+"-pad",x,z,5.8,13);b.part(id+"-roof",x,3.35,z,2.8,.22,9.5,"silver",{yaw:yaw});[-3.8,3.8].forEach(function(t,i){b.cylinder(id+"-post-"+i,x+sin*t,1.84,z+cos*t,.10,3.0,.10,"silver");});b.part(id+"-glass",x-cos*1.15,1.85,z+sin*1.15,.14,2.8,8.8,"blue",{material:16,yaw:yaw,solid:false});bench(b,id+"-bench",x-cos*.55,z+sin*.55,yaw+Math.PI/2,"silver");b.part(id+"-timetable",x-cos*1.37,1.9,z+sin*1.37,.18,2.8,1.2,"white",{yaw:yaw,material:5,glyph:"="});b.text(id+"-name",name,x,3.72,z,"warm",.48);}
   function shell(b,id,x,z,w,d,h,door){paving(b,id+"-floor",x,z,w,d,"ivory");b.part(id+"-roof",x,h+.36,z,w,.6,d,"silver");b.part(id+"-rear",x,h/2+.36,z-d/2,w,h,.55,"stone");b.part(id+"-west",x-w/2,h/2+.36,z,.55,h,d,"stone");b.part(id+"-east",x+w/2,h/2+.36,z,.55,h,d,"stone");[-1,1].forEach(function(s){b.part(id+"-front-"+s,x+s*(w+door)/4,h/2+.36,z+d/2,(w-door)/2,h,.5,"glass",{material:10,wx:3.2,wy:3.1});});b.part(id+"-lintel",x,h-.54,z+d/2,door,1.8,.5,"stone");}
-  function pitchedRoof(b,id,x,z,w,d,eave,ridge,tint){var a=[x-w/2,eave,z-d/2],c=[x+w/2,eave,z-d/2],e=[x,eave+ridge,z-d/2],f=[x-w/2,eave,z+d/2],g=[x+w/2,eave,z+d/2],h=[x,eave+ridge,z+d/2];b.triangle(id+"-west-a",[a,e,h],tint);b.triangle(id+"-west-b",[a,h,f],tint);b.triangle(id+"-east-a",[e,c,g],tint);b.triangle(id+"-east-b",[e,g,h],tint);b.triangle(id+"-gable-n",[a,c,e],"ivory");b.triangle(id+"-gable-s",[f,h,g],"ivory");}
+  function pitchedRoof(b,id,x,z,w,d,eave,ridge,tint){var a=[x-w/2,eave,z-d/2],c=[x+w/2,eave,z-d/2],e=[x,eave+ridge,z-d/2],f=[x-w/2,eave,z+d/2],g=[x+w/2,eave,z+d/2],h=[x,eave+ridge,z+d/2];b.part(id+"-eaves",x,eave-.35,z,w,.7,d,tint);b.triangle(id+"-west-a",[a,e,h],tint);b.triangle(id+"-west-b",[a,h,f],tint);b.triangle(id+"-east-a",[e,c,g],tint);b.triangle(id+"-east-b",[e,g,h],tint);b.triangle(id+"-gable-n",[a,c,e],"ivory");b.triangle(id+"-gable-s",[f,h,g],"ivory");}
   function flower(b){
     site(b,"flower-west-terraces","花城西街 · 退台住居",893,1487,"贴近西街的三栋错层住居，以阳台、屋顶庭院和临街茶馆围合步行轴",function(b){
       paving(b,"court",0,0,115,208);volume(b,"north-long-wing",-3,-53,72,38,.36,42,"ivory");volume(b,"north-setback",-3,-62,58,22,42.36,15,"stone");
@@ -32,12 +42,36 @@
       b.part("drying-rack",31,34.1,36,14,.14,.14,"silver");b.part("white-linen",27,32.8,36,3.1,2.4,.06,"white",{solid:false});b.part("blue-linen",33,33.3,36,2.5,1.5,.06,"blue",{solid:false});
       [[-27,17],[2,17],[-27,39],[2,39]].forEach(function(p,i){b.cylinder("shade-support-"+i,p[0],2.47,p[1],.14,4.22,.14,"silver");});plant(b,"courtyard-plane",-10,-3,9.3,4.6,4.1,-.3);bench(b,"garden-seat",-10,8,0);bin(b,"south-bin",-19,81);
     });
-    site(b,"flower-west-gateway","花城西路 · 双翼公寓",719,1494,"两翼高低不同的公寓与斜面塔冠沿社区路布置，入口有雨棚和便利店",function(b){
-      paving(b,"base",0,0,154,202);volume(b,"west-apartment",-38,-31,43,95,.36,76,"stone");volume(b,"east-apartment",30,38,49,92,.36,91,"ivory");
-      b.loft("east-angled-crown",[{y:91.36,points:[[5,-8],[55,-8],[55,84],[5,84]]},{y:108,points:[[5,6],[55,6],[45,66],[14,66]]}],"silver",{material:1,wx:3.8,wy:4.2});
-      balconies(b,"west-balconies",-38,16.5,6.6,[-12,12],[10,20,30,40,50,60,70],1);balconies(b,"east-balconies",30,84,7.4,[-14,14],[11,24,37,50,63,76,89],1);
+    site(b,"flower-west-gateway","花城西路 · 双翼公寓",719,1494,"两翼公寓在不同楼层退台，高处设设备层和种植露台。入口通向有雨棚的便利店。",function(b){
+      var west=residentialFace([.64,.67,.64],28,3.73,3.30),east=residentialFace([.75,.74,.65],50,3.48,3.35);
+      paving(b,"base",0,0,154,202);
+      volume(b,"west-apartment",-38,-31,43,95,.36,38,"stone",west);
+      volume(b,"west-recessed-storeys",-40,-43,34,70,38.36,35,[.47,.55,.54],west);
+      cornice(b,"west-terrace-edge",-38,15.93,43.2,1.15,38.66,[.61,.65,.59]);
+      balconies(b,"west-balconies",-38,16.5,6.6,[-12,12],[10,20,30],1);
+      balconies(b,"west-upper-balconies",-40,-8,5.9,[-9,9],[45,55,65,71],1);
+      roofPlant(b,"west-terrace-beds",-40,10.15,38.36,22,5.1);
+      plant(b,"west-terrace-olive",-45,10.15,3.4,1.9,1.68,.30,"green",39.15);
+      plant(b,"west-terrace-elm",-36,10.38,2.9,1.6,1.48,-.20,"leaf",39.15);
+
+      volume(b,"east-apartment",30,38,49,92,.36,50.4,"ivory",east);
+      volume(b,"east-north-wing",33.1,22.5,36.8,61,50.76,39.6,[.61,.67,.63],east);
+      volume(b,"east-south-wing",26.3,63.4,31,38.2,50.76,20.1,[.71,.67,.56],east);
+      b.loft("east-angled-crown",[{y:90.36,points:[[17.2,-1.6],[49.8,-1.6],[49.8,44],[17.2,44]]},
+        {y:96.46,points:[[20.6,3.7],[46.4,3.7],[43.7,39.2],[20.6,39.2]]}],[.46,.53,.54],{material:1,wx:3.8,wy:4.2});
+      b.part("east-crown-vent",33.7,97.09,21.4,12.8,1.26,19.0,[.43,.49,.48],{material:22,wx:.33,wy:.31});
+      b.part("east-crown-cap",33.7,97.95,21.4,13.1,.52,19.5,[.67,.70,.67],{material:27});
+      b.beam("east-crown-aerial",[32,98.21,15.5],[32,102.81,15.5],.14,"silver",{material:21,glyph:"|"});
+      balconies(b,"east-balconies",30,84,7.4,[-14,14],[11,24,37,48],1);
+      balconies(b,"east-step-balconies",26.3,82.5,6.2,[-9,9],[57,65.5],1);
+      roofPlant(b,"east-south-terrace",26.3,73.0,70.86,20.8,9.4);
+      for(var x of [19.4,26.2,32.9])plant(b,"east-terrace-tree-"+x,x,73,3.35,1.8,1.65,.20,"green",71.64);
+      // The facade's stair bands sit in front of the wall piers.
+      for(var z of [-4,10.5,25.0,39.5]){
+        b.part("east-stair-fin-"+z,51.62,70.55,z,.50,39.5,.41,[.69,.71,.64],{material:27});
+      }
       volume(b,"grocery-podium",11,-67,119,26,.36,7,"glass",{wx:7,wy:5});storefront(b,"convenience",16,-53,42,"MART","teal");b.part("arrival-canopy",21,5.3,-20,47,.45,22,"gold");
-      roofService(b,"west-services",-38,-52,76.7,[8,10]);plant(b,"street-tree",69,-60,11.1,5.1,4.4,.6,"green");plant(b,"entry-tree",-5,19,8.2,4.4,3.9,-.2);bin(b,"arrival-bin",39,-16);
+      roofService(b,"west-services",-40,-52,73.9,[8,10]);plant(b,"street-tree",69,-60,11.1,5.1,4.4,.6,"green");plant(b,"entry-tree",-5,19,8.2,4.4,3.9,-.2);bin(b,"arrival-bin",39,-16);
     });
     site(b,"flower-south-market","南岸邻里菜市场",910,1980,"开放门洞连通的菜市场、分散摊位、沿街药房和屋顶花园，靠近公交与住宅",function(b){
       shell(b,"market-hall",-24,0,78,99,8.4,13);b.part("market-roof-slope",-24,10,0,84,.6,104,"roof",{pitch:-.04});
@@ -69,10 +103,35 @@
       balconies(b,"brick-apartment-front",-330,30,7.3,[-42,-21,0,21,42],[7,14,21],1);roofPlant(b,"stepped-garden",-294,-8,24.4,19,31);roofService(b,"terrace-services",-369,-36,60.4,[9,6]);
       plant(b,"garden-tree",-285,53,10.6,5.3,5.1,.2);plant(b,"garden-flowering-tree",151,-56,7.5,4.1,3.9,-.5,"pink");bench(b,"garden-seat",140,60,0);storefront(b,"laundry",-334,31,31,"LAUNDRY","teal");
     });
-    site(b,"flower-north-river-homes","塔西滨江住居",645,1320,"沿河逐渐降低的住宅和临水餐馆，在滨江绿道与生活横街之间形成有厚度的街区",function(b){
-      paving(b,"river-court",0,0,237,273);volume(b,"river-west-home",-75,-13,47,134,.36,57,"stone");volume(b,"river-east-home",46,38,65,127,.36,82,"silver");volume(b,"river-north-villa",9,-100,84,31,.36,19,"ivory");
-      volume(b,"villa-upper-wing",29,-106,39,20,19.36,9,"roof");balconies(b,"east-home",46,101.5,7.2,[-22,0,22],[9,22,35,48,61,74],1);balconies(b,"west-home",-75,54,6.5,[-13,13],[8,18,28,38,48],1);
-      storefront(b,"fish-restaurant",9,-84,38,"RIVER TABLE","gold");roofService(b,"west-service",-75,-45,57.7,[8,9]);roofPlant(b,"villa-garden",-9,-102,19.9,42,16);plant(b,"river-willow",-9,79,10.3,6.4,4.8,1.1);bench(b,"river-court-seat",-7,95,0);
+    site(b,"flower-north-river-homes","塔西滨江住居",645,1320,"滨江住居的两翼围出通风天井，错层露台和临水餐馆沿步道相连。",function(b){
+      var rise=residentialFace([.62,.69,.66],38,3.5,3.26);
+      var brick=residentialFace([.74,.69,.59],59,3.28,3.26);
+      paving(b,"river-court",0,26,237,212);
+      volume(b,"river-west-home",-75,-13,47,134,.36,57,"stone");
+      volume(b,"river-east-home",46,27,65,112,.36,22.5,[.53,.60,.58],rise);
+      volume(b,"river-east-short-wing",27.8,35.2,28,94.4,22.86,36,[.67,.60,.51],brick);
+      volume(b,"river-east-long-wing",62,14.6,32,87.2,22.86,42.1,[.52,.61,.58],rise);
+      volume(b,"river-east-stair-core",50.8,65.5,49,34,22.86,27.5,[.51,.58,.54],rise);
+      volume(b,"river-east-short-crown",27.9,39,23,65.6,58.86,11.9,[.67,.66,.56],brick);
+      volume(b,"river-east-long-crown",57.8,10,30.4,67.4,64.96,17.4,[.60,.68,.63],rise);
+      for(var z of [-17.6,1.4,21.8,41.25]){
+        b.part("east-sunshade-fin-"+z,78.16,43.9,z,.42,42.02,.51,[.67,.71,.61],{material:27});
+      }
+      for(var y of [35.85,48.96,62.12]){
+        b.part("river-east-belt-"+y,62,y,14.6,32.75,.31,87.9,[.68,.70,.61],{material:27});
+      }
+      balconies(b,"east-home",46,83,7.2,[-22,0,22],[9,22],1);
+      balconies(b,"river-east-short-balconies",27.8,82.4,6.1,[-7.8,7.8],[33.4,46.5,56.7],1);
+      balconies(b,"river-east-core-balconies",54.9,82.5,6.2,[0,11.5],[34.1,47.2],1);
+      balconies(b,"west-home",-75,54,6.5,[-13,13],[8,18,28,38,48],1);
+      roofService(b,"river-east-roof-services",58,13,82.9,[9.6,13.1]);
+      roofPlant(b,"lightwell-terrace-beds",67.3,70.9,50.36,7.7,15.6);
+      plant(b,"lightwell-terrace-tree",67.5,70.8,3.3,1.86,1.77,.28,"green",51.16);
+      b.part("lightwell-terrace-rail",73.2,50.96,67.2,.13,1.19,29.6,"teal",{material:10,wx:1.46,wy:1.40});
+      paving(b,"villa-forecourt",9,-153,115,56);volume(b,"river-north-villa",9,-156,84,31,.36,19,"ivory");
+      volume(b,"villa-upper-wing",29,-162,39,20,19.36,9,"roof");
+      storefront(b,"fish-restaurant",9,-140,38,"RIVER TABLE","gold");roofService(b,"west-service",-75,-45,57.7,[8,9]);roofPlant(b,"villa-garden",-9,-158,19.9,42,16);plant(b,"river-willow",-9,79,10.3,6.4,4.8,1.1);bench(b,"river-court-seat",-7,95,0);
+      walkway(b,"west-road-approach",[[81,.25,62],[109,.25,62],[164,.25,62]],8,"ivory");
     });
     site(b,"flower-street-life","花城街边设施",0,0,"等车亭、步行轴咖啡桌、垃圾分类、井盖与无障碍入口对应实际人物活动的位置",function(b){
       busStop(b,"flower-stop",1128,1742,0,"TOWER / 12");paving(b,"bus-wait-paving",1124,1742,8,22);bin(b,"bus-bin",1123.8,1748);
@@ -81,6 +140,43 @@
       [[1148,1804],[824,1880],[1208,1628]].forEach(function(v,i){b.cylinder("manhole-"+i,v[0],.29,v[1],.58,.04,.58,"silver",{material:5,glyph:"+",solid:false});});
       b.part("vending-machine",1025,1.6,1676,1.3,2.5,.9,"red");b.part("vending-glass",1025,1.7,1676.46,1,1.7,.06,"blue",{material:10,wx:.24,wy:.32,solid:false});b.part("drinking-water",1025,.98,1680,.6,1.2,.5,"silver");
     },"street-furniture");
+  }
+  function riverTerraceTower(b){
+    var stone=[.706,.697,.642],cap=[.786,.782,.733],teal=[.435,.520,.509],dark=[.313,.394,.395];
+    var masonry={material:27,wx:1.3,wy:1.1},metal={material:21,wx:.62,wy:.43};
+    var deckY=64.36;
+    b.part("river-tower-transfer",132,deckY+.15,147,62.6,.30,92.7,cap,masonry);
+    volume(b,"river-tower-west-setback",115,131,22.4,41,deckY+.30,11.5,stone,residentialFace(cap,164,3.78,3.3));
+    volume(b,"river-tower-east-setback",144,156,24.8,55,deckY+.30,18.5,teal,residentialFace(stone,206,3.56,3.15));
+    var westTop=deckY+11.8,eastTop=deckY+18.8;
+    b.part("river-tower-west-coping",115,westTop+.23,131,23.2,.46,41.8,cap,masonry);
+    b.part("river-tower-west-plant-room",113,westTop+2.29,121,13.5,4.12,16.7,teal,metal);
+    b.part("river-tower-west-screen",113,westTop+2.39,129.61,14.3,3.77,.36,dark,{material:22,wx:.38,wy:.43});
+    b.part("river-tower-west-screen-cap",113,westTop+4.56,121,14.75,.42,17.8,cap,metal);
+    b.part("river-tower-east-terrace",144,eastTop+.17,156,25.5,.34,55.7,stone,masonry);
+    var head=eastTop+.34;
+    for(var x of [132.31,155.69])for(var z of [159.32,177.18]){
+      b.part("river-tower-pergola-column-"+x+"-"+z,x,head+2.27,z,.86,4.54,.98,cap,metal);
+    }
+    b.part("river-tower-pergola-roof",144,head+4.83,168.25,25.55,.58,20.4,cap,masonry);
+    b.part("river-tower-pergola-soffit",144,head+4.49,168.25,23.44,.12,18.2,dark,metal);
+    for(var x of [132.04,155.96]){
+      b.part("river-tower-skydeck-side-"+x,x,head+.71,174,.32,1.42,16.5,teal,masonry);
+    }
+    b.part("river-tower-skydeck-base",144,head+.39,183.5,24.25,.78,.42,stone,masonry);
+    b.glass("river-tower-skydeck-rail",144,head+1.09,183.5,23.75,.71,.13,teal,{material:16,solid:true});
+    b.part("river-tower-skydeck-handrail",144,head+1.47,183.5,24.3,.11,.25,dark,metal);
+    b.part("river-tower-south-parapet",132,deckY+.97,193.1,62.15,1.34,.42,stone,masonry);
+    b.part("river-tower-east-parapet",163.06,deckY+.97,147,.42,1.34,91.8,stone,masonry);
+    b.part("river-tower-west-parapet",100.94,deckY+.97,147,.42,1.34,91.8,stone,masonry);
+    roofPlant(b,"river-tower-raised-planter",115.5,181,deckY+.40,19.5,8.9);
+    plant(b,"river-tower-terrace-laurel",115.2,181.1,4.9,3.2,2.9,-.4,[.325,.472,.343],deckY+1.19);
+    for(var y of [36.8,49.7,62.6]){
+      b.part("river-tower-south-loggia-floor-"+y,148.8,y,194.46,25.5,.64,3.18,stone,masonry);
+      b.part("river-tower-south-loggia-liner-"+y,148.8,y+.51,195.89,25.33,.57,.28,teal,metal);
+      b.glass("river-tower-south-loggia-glass-"+y,148.8,y+.98,195.94,25.07,.52,.12,teal,{material:16,solid:true});
+      b.part("river-tower-south-loggia-end-"+y,161.23,y+.77,194.47,.38,1.08,3.12,cap,masonry);
+    }
   }
   function financial(b){
     site(b,"financial-northwest","金融北街 · 切角总部",-1590,-1607,"三个切角、错台、斜冠的总部与商业裙房在西大道和北街之间形成街区",function(b){
@@ -116,7 +212,13 @@
       paving(b,"shopping-court",0,0,365,413);volume(b,"west-retail",-94,-64,80,175,.36,21,"stone");volume(b,"south-retail",-3,133,261,44,.36,17,"ivory");volume(b,"east-office",114,-80,49,114,.36,185,"blue");
       b.loft("office-wave-crown",[{y:185.36,points:G.roundedRectangle(24.5,57,6).map(function(p){return [p[0]+114,p[1]-80];})},{y:207,points:G.roundedRectangle(19,43,5).map(function(p){return [p[0]+118,p[1]-88];})}],"silver",{material:1,wx:3.4,wy:4.1});
       volume(b,"north-apartment",-30,-161,127,37,.36,75,"ivory");balconies(b,"north-balconies",-30,-142.5,6.6,[-40,-20,0,20,40],[9,20,31,42,53,64,73],1);roofPlant(b,"retail-green-roof",-94,-68,22.1,57,131);roofService(b,"apartment-services",-32,-167,76.2,[8,7]);
-      storefront(b,"cinema",-21,156,83,"CINEMA","violet");storefront(b,"south-dining",78,156,49,"NOODLES","gold");b.part("public-stair-a",-91,.72,32,49,.8,18,"stone");b.part("public-stair-b",-91,1.31,27,49,.5,9,"silver");plant(b,"plaza-tree",12,9,12.4,6.3,5.7,.4);bench(b,"plaza-seat",12,28,0);
+      storefront(b,"cinema",-21,156,83,"CINEMA","violet");storefront(b,"south-dining",78,156,49,"NOODLES","gold");
+      // The plaza stair meets the plaza before reaching the south frontage walk.
+      for(var i=0;i<7;i++){
+        var top=.36+(i+1)*.16,edge=34.45-i*.41,back=20;
+        b.part("public-stair-"+i,-91,(top+.36)/2,(edge+back)/2,49-i*.16,top-.36,edge-back,i%2?"silver":"stone");
+      }
+      plant(b,"plaza-tree",12,9,12.4,6.3,5.7,.4);bench(b,"plaza-seat",12,28,0);
     });
     site(b,"financial-west-residential","西城过渡 · 密度较低的住区",-1965,-1604,"三栋不同年代的住宅与口袋绿地在金融大道和公园之间过渡，高层体量向公园一侧下降",function(b){
       paving(b,"housing-ground",0,0,255,610);volume(b,"north-slab",33,-210,67,147,.36,91,"stone");volume(b,"middle-L-main",-45,0,69,163,.36,62,"ivory");volume(b,"middle-L-foot",19,68,74,35,.36,62,"ivory");volume(b,"south-house",34,214,101,59,.36,46,"brick");
@@ -131,6 +233,7 @@
     });
     site(b,"financial-river-homes","西岸滨江 · 住宅与公共泳池",-1460,278,"逐段错开的滨江住宅、公共泳池和社区图书馆，向东方明珠与沿河步道留出观景空隙",function(b){
       paving(b,"riverside-community",0,0,452,507);volume(b,"northwest-home",-132,-116,52,148,.36,117,"ivory");volume(b,"northwest-upper",-139,-136,36,101,117.36,21,"silver");volume(b,"northeast-home",110,-135,65,120,.36,96,"stone");volume(b,"southwest-home",-130,89,71,103,.36,72,"silver");volume(b,"southeast-home",132,147,62,92,.36,64,"ivory");
+      riverTerraceTower(b);
       balconies(b,"northwest-front",-132,-42,7.2,[-16,16],[10,24,38,52,66,80,94,108],1);balconies(b,"northeast-front",110,-75,7.4,[-21,0,21],[8,20,32,44,56,68,80,92],1);balconies(b,"southwest-front",-130,140.5,7.3,[-24,0,24],[8,20,32,44,56,68],1);
       volume(b,"library-wing",20,-37,119,43,.36,13,"brick");b.part("library-broad-roof",20,14.4,-37,128,.6,54,"gold");storefront(b,"library-entry",20,-14,48,"LIBRARY","gold");b.part("outdoor-swim-pool",22,.55,95,58,.15,27,"water",{material:3,solid:false});paving(b,"pool-deck",22,96,78,45,"ivory");b.part("swim-water-surface",22,.57,95,58,.17,27,"water",{material:3,solid:false});
       roofService(b,"northwest-roof",-140,-136,139,[8,10]);plant(b,"river-plane",-10,193,14.1,7,6.8,.8);plant(b,"pool-palm",62,76,10.8,4.7,4.9,-.4);bench(b,"library-seat",18,5,0);bin(b,"pool-bin",58,118);
@@ -173,7 +276,7 @@
       balconies(b,"guesthouse-balconies",-98,53.5,6.1,[-13,13],[8,16,24],1);b.part("tea-window-screen",26,13,-18,68,6,.2,"gold",{material:5,glyph:"+",wx:1.8,wy:1.8});ac(b,"guest-ac",-81,26,54,0);plant(b,"tea-court-tree",-32,22,9.4,5.6,5.1,-.7);bench(b,"tea-seat",-30,37,0);
     });
     site(b,"oldtown-east-north","老城北街 · 曲尺住宅",-337,1322,"曲尺公寓、坡顶小学旧楼与一排沿街杂货共同形成混合社区",function(b){
-      paving(b,"community-ground",0,0,317,206);volume(b,"west-home",-102,9,38,125,.36,35,"ivory");volume(b,"north-home",-26,-64,186,35,.36,35,"stone");volume(b,"east-old-school",111,-6,54,96,.36,23,"brick");volume(b,"south-shops",16,69,141,31,.36,8,"ivory");
+      paving(b,"community-ground",0,0,317,206);volume(b,"west-home",-80,9,38,125,.36,35,"ivory");volume(b,"north-home",-26,-64,186,35,.36,35,"stone");volume(b,"east-old-school",111,-6,54,96,.36,23,"brick");volume(b,"south-shops",16,69,141,31,.36,8,"ivory");
       balconies(b,"north-balcony",-26,-46.5,7,[-61,-30,1,32,63],[8,17,26,33],1);pitchedRoof(b,"old-school-roof",111,-6,60,101,24,7,"roof");storefront(b,"fruit-shop",-20,86,48,"FRUIT","gold");storefront(b,"tailor",53,86,33,"TAILOR","teal");roofService(b,"north-home-roof",17,-64,36.2,[7,6]);
       plant(b,"courtyard-camphor",14,-4,13.1,6.6,6.2,.8);b.part("play-court",26,.43,20,49,.12,44,"green",{material:7});bench(b,"residents-seat",-40,45,0);bin(b,"court-bin",-54,43);
     });
@@ -188,10 +291,9 @@
       shell(b,"neighbourhood-hall",-15,19,98,62,7.3,10);b.text("community-title","COMMUNITY",-15,6.5,51,"warm",2);plant(b,"old-camphor",-46,94,13.5,8.1,6.8,1.4);bench(b,"community-seat",-25,110,0);roofService(b,"east-services",112,5,34,[7,10]);b.part("hall-noticeboard",37,1.7,57,4.5,2.5,.18,"teal",{material:5,glyph:"=",solid:false});
     });
     site(b,"oldtown-market-middle","老城菜市 · 榕树广场",-814,1744,"有顶菜市、低层转角餐馆与错台旧公寓围合榕树广场，沿中街保留连续骑楼通道",function(b){
-      paving(b,"market-square",0,0,335,408);shell(b,"covered-market",-51,-77,143,138,8.5,16);volume(b,"east-terraced-home",119,-13,45,186,.36,38,"ivory");volume(b,"east-terraced-upper",112,-46,31,103,38.36,14,"stone");volume(b,"south-restaurant",-51,148,148,44,.36,14,"brick");
+      paving(b,"market-square",0,0,335,408);volume(b,"east-terraced-home",119,-13,45,186,.36,38,"ivory");volume(b,"east-terraced-upper",112,-46,31,103,38.36,14,"stone");volume(b,"south-restaurant",-51,148,148,44,.36,14,"brick");
       pitchedRoof(b,"south-eating-roof",-51,148,154,50,14.9,5,"roof");storefront(b,"restaurant",-51,172,82,"NIGHT KITCHEN","gold");balconies(b,"east-home-gallery",119,80,6.6,[-13,13],[8,18,28,37],1);roofPlant(b,"terraced-home-garden",126,29,39,13,58);
-      [[-93,-103],[-42,-105],[-89,-46],[-34,-48]].forEach(function(v,i){b.part("market-table-"+i,v[0],1.15,v[1],21,1.6,8,"ivory");b.part("market-produce-"+i,v[0],2.1,v[1],18,.3,6,i%2?"warm":"green",{material:4,solid:false});});
-      plant(b,"square-banyan",-13,58,14.8,10.1,8.6,1.5);bench(b,"square-seat-east",11,64,Math.PI/2);bench(b,"square-seat-south",-11,83,0);bin(b,"market-bin",-94,52);b.light("market-light",-48,6,-68,"warm",40);
+      plant(b,"square-banyan",-13,58,14.8,10.1,8.6,1.5);bench(b,"square-seat-east",-1.7,62,Math.PI/2);bench(b,"square-seat-south",-15,64.3,0);bin(b,"market-bin",23,48);
     },"market");
     site(b,"oldtown-east-middle","旧城东街 · 红砖混合住区",-338,1744,"T形公寓、底层幼儿活动空间和两栋坡顶老楼形成院落，屋顶晾衣与空调表现日常生活",function(b){
       paving(b,"housing-court",0,0,324,410);volume(b,"T-main",-19,-75,192,43,.36,43,"stone");volume(b,"T-stem",-8,12,42,132,.36,43,"ivory");volume(b,"west-old-house",-128,97,38,132,.36,18,"brick");volume(b,"east-old-house",120,89,49,157,.36,25,"ivory");
@@ -213,9 +315,9 @@
       b.part("clinic-canopy",4,5.2,73,111,.4,18,"gold");b.text("clinic-title","CLINIC",4,6.4,76,"warm",2);balconies(b,"north-front",-38,-34.5,7.4,[-54,-27,0,27,54],[9,21,33,45,57],1);pitchedRoof(b,"old-home-roof",106,-4,52,132,33,5.4,"roof");roofService(b,"north-roof",-23,-54,62.1,[8,9]);b.light("clinic-light",4,5,39,"warm",26);plant(b,"clinic-oak",-65,48,10.1,5.2,4.8,.6);bench(b,"waiting-seat",-38,73,0);
     },"health");
     site(b,"oldtown-east-south","老城东街 · 院落公寓与小剧场",100,1900,"开放院落、转角小剧场和高低错开的住居连接老城与南岸生活街",function(b){
-      paving(b,"east-courtyard",0,0,359,477);volume(b,"north-home",-39,-161,157,47,.36,44,"ivory");volume(b,"east-home",125,-10,39,192,.36,55,"stone");volume(b,"south-home",5,184,206,39,.36,34,"brick");
-      balconies(b,"north-home-balconies",-39,-137.5,6.9,[-50,-25,0,25,50],[8,18,28,38],1);balconies(b,"south-home-balconies",5,203.5,6.8,[-71,-43,-15,13,41,69],[7,16,25,33],1);volume(b,"little-theatre",-76,12,107,132,.36,23,"ivory",{wx:9,wy:6});b.loft("theatre-fold-roof",[{y:23.4,points:[[-130,-54],[-22,-54],[-22,78],[-130,78]]},{y:37,points:[[-113,-39],[-40,-39],[-33,61],[-122,61]]}],"gold");
-      storefront(b,"theatre-entry",-76,80,64,"THEATRE","violet");roofService(b,"east-services",126,35,56.1,[7,10]);plant(b,"court-elm",24,-23,13.1,7.2,6.4,-.9);bench(b,"theatre-seat",-49,114,0);bin(b,"theatre-bin",-66,118);
+      paving(b,"north-courtyard",0,-95,359,271);paving(b,"south-courtyard",0,134,359,144);volume(b,"north-home",-39,-161,157,47,.36,44,"ivory");volume(b,"east-home",125,-49,39,120,.36,55,"stone");volume(b,"south-home",5,184,206,39,.36,34,"brick");
+      balconies(b,"north-home-balconies",-39,-137.5,6.9,[-50,-25,0,25,50],[8,18,28,38],1);balconies(b,"south-home-balconies",5,203.5,6.8,[-71,-43,-15,13,41,69],[7,16,25,33],1);volume(b,"little-theatre",-76,-33,107,116,.36,23,"ivory",{wx:9,wy:6});b.loft("theatre-fold-roof",[{y:23.36,points:[[-130,-91],[-22,-91],[-22,25],[-130,25]]},{y:37,points:[[-113,-76],[-40,-76],[-33,8],[-122,8]]}],"gold");
+      storefront(b,"theatre-entry",-76,26,64,"THEATRE","violet");roofService(b,"east-services",126,-26,56.1,[7,10]);plant(b,"court-elm",24,-23,13.1,7.2,6.4,-.9);bench(b,"theatre-seat",-49,35,0);bin(b,"theatre-bin",-34,32);
     });
   }
   function civic(b){
@@ -232,8 +334,26 @@
       b.cylinder("flagpole",128,7.7,112,.10,14.6,.10,"silver");b.part("flag",130.4,13.2,112,4.8,2.2,.08,"red",{solid:false});b.text("school-name","NORTH CITY SCHOOL",-35,17,-69,"warm",3);plant(b,"school-tree-a",165,119,10.9,5.2,4.8,.3);plant(b,"school-tree-b",-186,-126,9.7,4.6,4.4,-.5);bench(b,"school-seat",100,119,0);roofService(b,"lab-roof",-171,0,24.1,[7,8]);
     },"school");
     site(b,"civic-fire-police","消防站与社区警务",1590,-1708,"车库卷帘、训练塔、消防院与警务大厅分别设计，街道入口面向港区联络路",function(b){
-      paving(b,"emergency-yard",0,0,229,496);volume(b,"fire-garage",-14,-105,164,97,.36,14,"brick",{wx:12,wy:5.5});volume(b,"fire-admin",-76,-190,38,59,.36,31,"ivory");volume(b,"training-tower",69,-144,24,31,.36,46,"stone");
-      [-64,-22,20,62].forEach(function(x,i){b.part("garage-door-"+i,x,5.3,-56,31,9,.22,"red",{material:5,glyph:"=",solid:false});});b.text("fire-name","FIRE / 119",-12,12,-55,"white",3.1);b.part("garage-apron",-14,.23,-23,176,.1,57,"asphalt",{material:11});
+      paving(b,"emergency-yard",0,0,229,496);
+      volume(b,"fire-workshop-wing",-14,-121,164,65,.36,14,"brick",{wx:5.5,wy:3.3});
+      b.part("garage-floor",-14,.30,-72,164,.12,32,"stone",{material:24,wx:2.8,wy:3});
+      b.part("garage-roof",-14,9.25,-72,165,.56,34,"silver",{material:22,wy:.24});
+      for(var side of [-1,1])b.part("garage-side-"+side,-14+side*81.75,4.64,-72,.50,8.56,32,"brick",{material:23,wx:.24,wy:.12});
+      b.part("garage-lintel",-14,7.54,-55.75,164,2.95,.55,"ivory");
+      [-86,-70,-54,-38,-22,-6,10,26,42,58].forEach(function(x,i){
+        var start=x-4.7,end=x+4.7,left=i?x-11.3:-96,right=i===9?68:x+11.3;
+        if(i===0)b.part("garage-west-end",(left+start)/2,3.14,-55.75,start-left,5.56,.55,"brick",{material:23});
+        if(i<9)b.part("garage-pier-"+i,(end+right)/2,3.14,-55.75,right-end,5.56,.55,"brick",{material:23});
+        else b.part("garage-east-end",(end+right)/2,3.14,-55.75,right-end,5.56,.55,"brick",{material:23});
+        if(i!==5)b.part("garage-door-"+i,x,3.16,-55.67,9.4,5.6,.16,"red",{material:22,wy:.18});
+        b.part("bay-label-"+i,x,6.55,-55.34,.74,.66,.035,"white",{material:8,glyph:String(i%10),solid:false});
+        b.part("bay-lamp-"+i,x,5.87,-56.02,1.04,.074,.31,"warm",{material:6,emission:1.7,parameter:8,solid:false});
+      });
+      b.part("active-bay-wheel-stop",-6,.44,-84.6,2.3,.16,.25,"gold",{material:21});
+      b.part("active-bay-gear-rack",-12.1,1.46,-73.8,.51,2.05,4.1,"silver",{material:21});
+      [0,1,2].forEach(function(i){b.cylinder("bay-cylinder-"+i,-12.1,1.37,-75+i*1.05,.16,1.36,.16,"gold",{material:21});});
+      volume(b,"fire-admin",-76,-190,38,59,.36,31,"ivory");volume(b,"training-tower",69,-144,24,31,.36,46,"stone");
+      b.text("fire-name","FIRE / 119",-12,10.25,-55,"white",2.1);b.part("garage-apron",-14,.23,-23,176,.1,57,"asphalt",{material:11});
       volume(b,"police-headquarters",16,108,131,118,.36,26,"silver");volume(b,"police-top-wing",41,88,71,77,26.36,14,"blue");shell(b,"police-service-hall",-52,180,76,46,7.3,9);b.text("police-name","POLICE / 110",-45,6.2,204,"warm",1.8);roofService(b,"police-roof",41,88,41.1,[8,7]);plant(b,"yard-tree",-74,36,11.1,5.2,5.6,-.5);bin(b,"yard-bin",-86,64);
     },"emergency");
     site(b,"civic-media-homes","媒体区 · 立体住居",-331,-1667,"一栋曲尺住宅和两座高度不同的公寓沿媒体区生活街布置，沿街餐馆衔接央视总部",function(b){
@@ -250,11 +370,12 @@
       b.cylinder("west-round-crown",-71,123,-35,36,9,36,"gold",{parameter:.76});storefront(b,"north-bank",-18,-70,90,"CITY BANK","teal");roofService(b,"east-services",101,-10,225.1,[8,8]);roofPlant(b,"podium-garden",-11,-85,12.1,145,18);plant(b,"north-oak",29,-20,10.6,5.1,5.6,.4);bench(b,"entry-seat",31,0,0);
     });
     site(b,"civic-north-housing","北城大道 · 高低住区",1174,-2155,"两座圆角住宅与一栋长条公寓在站前大道和高架之间组成连续社区",function(b){
-      paving(b,"north-housing-court",0,0,775,209);volume(b,"west-long-residence",-260,0,64,145,.36,79,"ivory");volume(b,"centre-wide-residence",-7,-16,151,62,.36,63,"stone");volume(b,"east-residence",267,8,76,119,.36,97,"silver");
-      volume(b,"east-upper-residence",278,-6,49,77,97.36,22,"blue");balconies(b,"west-front",-260,72.5,6.8,[-21,0,21],[9,20,31,42,53,64,75],1);balconies(b,"centre-front",-7,15,7.3,[-51,-26,-1,24,49],[9,21,33,45,57],1);balconies(b,"east-front",267,67.5,7.1,[-25,0,25],[9,22,35,48,61,74,87],1);
-      volume(b,"community-retail",126,67,101,31,.36,9,"brick");storefront(b,"station-mart",126,83,67,"STATION MART","gold");roofService(b,"west-roof",-260,-31,80.1,[8,10]);roofPlant(b,"central-green-roof",-4,-14,64.1,114,41);plant(b,"west-yard-tree",-152,17,11.8,5.4,5.9,-.6);plant(b,"east-yard-tree",160,-22,10.3,5.1,4.4,.7);bench(b,"station-seat",-151,35,0);
+      paving(b,"north-housing-court",0,0,775,209);volume(b,"west-long-residence",-260,25,64,124,.36,79,"ivory");volume(b,"centre-wide-residence",-7,-16,151,62,.36,63,"stone");volume(b,"east-residence",267,8,76,119,.36,97,"silver");
+      volume(b,"east-upper-residence",278,-6,49,77,97.36,22,"blue");balconies(b,"west-front",-260,87,6.8,[-21,0,21],[9,20,31,42,53,64,75],1);balconies(b,"centre-front",-7,15,7.3,[-51,-26,-1,24,49],[9,21,33,45,57],1);balconies(b,"east-front",267,67.5,7.1,[-25,0,25],[9,22,35,48,61,74,87],1);
+      volume(b,"community-retail",126,67,101,31,.36,9,"brick");storefront(b,"station-mart",126,83,67,"STATION MART","gold");roofService(b,"west-roof",-260,-19,80.1,[8,10]);roofPlant(b,"central-green-roof",-4,-14,64.1,114,41);plant(b,"west-yard-tree",-152,17,11.8,5.4,5.9,-.6);plant(b,"east-yard-tree",160,-22,10.3,5.1,4.4,.7);bench(b,"station-seat",-151,35,0);
+      walkway(b,"residence-street-approach",[[-260,.25,90],[-260,.25,126]],10,"ivory");
     });
-    site(b,"civic-canal-community","运河西岸 · 口袋住宅",140,-1810,"紧凑的三栋住宅面向运河步道，斜屋顶、小露台和河畔长椅形成连续生活界面",function(b){
+    site(b,"civic-canal-community","运河西岸 · 口袋住宅",208,-1810,"紧凑的三栋住宅面向运河步道，斜屋顶、小露台和河畔长椅形成连续生活界面",function(b){
       paving(b,"canal-edge",0,0,160,326);volume(b,"north-house",-14,-112,100,41,.36,39,"ivory");volume(b,"middle-house",-31,-6,68,73,.36,56,"stone");volume(b,"south-house",-5,108,104,39,.36,32,"brick");
       balconies(b,"north-front",-14,-91.5,6.5,[-31,-10,11,32],[8,18,28,38],1);balconies(b,"south-front",-5,127.5,6.2,[-32,-10,12,34],[7,15,23,31],1);pitchedRoof(b,"south-roof",-5,108,111,44,33.1,5.1,"roof");roofService(b,"middle-roof",-31,-6,57.1,[7,8]);paving(b,"river-path",69,0,12,310);bench(b,"river-seat",69,27,Math.PI/2);plant(b,"river-willow",55,-68,11.2,5.7,5.3,1.1);
     });
@@ -281,7 +402,7 @@
       volume(b,"east-offset-office",104,-21,63,130,.36,153,"glass",{yaw:.08});volume(b,"east-offset-top",109,-33,43,102,153.36,31,"blue",{yaw:.08});volume(b,"south-dining",-3,87,206,43,.36,10,"brick");storefront(b,"business-dining",-3,110,91,"BUSINESS TABLE","gold");roofPlant(b,"restaurant-roof",-4,87,11.1,164,27);plant(b,"bank-square-oak",-3,17,10.3,5.1,4.8,.5);bench(b,"bank-seat",-1,35,0);
     });
     site(b,"culture-east-living","文化轴东侧 · 街墙住区",1567,-330,"两座住宅和社区商业在文化大道东侧组成生活街墙，阳台、晒台与低层花园使办公区有居民生活",function(b){
-      paving(b,"east-court",0,0,197,538);volume(b,"north-home",-3,-174,119,54,.36,82,"ivory");volume(b,"middle-long-home",42,28,45,201,.36,71,"stone");volume(b,"south-home",-13,192,123,45,.36,56,"silver");
+      paving(b,"east-court",0,0,197,538);volume(b,"north-home",-3,-174,119,54,.36,82,"ivory");volume(b,"middle-long-home",42,40,45,171,.36,71,"stone");volume(b,"south-home",-13,192,123,45,.36,56,"silver");
       balconies(b,"north-front",-3,-147,7,[-39,-13,13,39],[9,21,33,45,57,69,80],1);balconies(b,"south-front",-13,214.5,7,[-40,-13,14,41],[8,20,32,44,55],1);volume(b,"community-shop",-44,19,39,111,.36,9,"brick");storefront(b,"home-shop",-44,76,35,"DAILY MART","gold");roofPlant(b,"north-green-roof",-3,-174,83.1,83,33);roofService(b,"middle-roof",42,-20,72.1,[8,11]);plant(b,"yard-camphor",-1,91,12.5,5.9,6.3,-.7);bench(b,"yard-seat",-1,112,0);
     });
     site(b,"culture-east-business","东大道 · 三棱商务楼",1569,-1132,"三棱塔冠和水平退台的办公室沿东大道布置，底层咖啡、前庭与绿化衔接港区",function(b){
@@ -295,7 +416,16 @@
     },"culture");
     site(b,"culture-axis-gardens","文化轴绿带与河岸",0,0,"广场树阵、草地、花坛、可通行的运河步桥和河岸座椅把文化建筑连成公共空间",function(b){
       [[1001,-222,9.8,4.3,4.8],[1044,-128,10.7,5,4.7],[1005,1,11.1,4.8,5.2],[1047,154,11.7,5.6,5.0],[1002,294,12.4,5.5,5.8],[1048,424,10.6,5.1,4.9]].forEach(function(v,i){plant(b,"axis-tree-"+i,v[0],v[1],v[2],v[3],v[4],i%2?.5:-.4);bench(b,"axis-seat-"+i,v[0]+5,v[1]+8,0);});
-      b.part("canal-footbridge",365,2.9,652,174,.6,12,"ivory");b.part("bridge-west-ramp",273,1.68,652,14,.5,12,"stone",{roll:.17});b.part("bridge-east-ramp",457,1.68,652,14,.5,12,"stone",{roll:-.17});b.beam("bridge-north-rail",[280,4.1,646],[450,4.1,646],.15,"silver");b.beam("bridge-south-rail",[280,4.1,658],[450,4.1,658],.15,"silver");
+      var crossing=[[267,.25,652],[299,3.05,652],[465,3.05,652],[496,.25,652]];
+      walkway(b,"canal-footbridge",crossing,12,"ivory");
+      [300,464].forEach(function(x,i){
+        b.part("bridge-abutment-"+i,x,1,652,5,3.88,13,"stone");
+        b.part("bridge-cap-"+i,x,2.78,652,6,.4,13,"silver");
+      });
+      [-1,1].forEach(function(side){
+        var rail=crossing.map(function(p){return [p[0],p[1]+1.2,p[2]+5.9*side];});
+        rail.slice(1).forEach(function(p,i){b.beam("bridge-rail-"+side+"-"+i,rail[i],p,.14,"silver");});
+      });
       b.part("river-rest-platform",1290,.22,648,112,.44,25,"ivory",{material:2});bench(b,"river-seat",1270,649,0);bench(b,"river-seat-east",1309,649,0);bin(b,"river-bin",1318,649);plant(b,"river-plane",1260,638,12.4,5.6,5.4,.7);
     },"park");
   }
@@ -306,10 +436,37 @@
       [[-35,-76,9.8,4.6,4.4],[-19,-38,10.7,4.8,5.1],[-33,28,11.2,5.3,4.7],[-19,67,9.2,4.5,4.8],[35,-77,10.4,4.9,5.2],[24,-10,11.6,5.7,5.1],[37,49,10.1,4.7,4.9],[22,99,9.6,4.5,4.1]].forEach(function(v,i){plant(b,"garden-tree-"+i,v[0],v[1],v[2],v[3],v[4],i%2?.5:-.3,"leaf",.32);});
       [[-40,-45,0],[20,21,Math.PI/2],[-21,78,0],[38,72,0]].forEach(function(v,i){paving(b,"seat-pad-"+i,v[0],v[1],7,7);bench(b,"garden-seat-"+i,v[0],v[1],v[2]);});
       paving(b,"cafe-terrace",22,-113,39,25);b.cylinder("cafe-table-a",23,1.08,-114,.67,.12,.67,"ivory");b.cylinder("cafe-table-b",32,1.08,-112,.63,.12,.63,"ivory");b.cylinder("table-leg-a",23,.75,-114,.08,.6,.08,"silver");b.cylinder("table-leg-b",32,.75,-112,.08,.6,.08,"silver");bench(b,"cafe-bench",23,-115.15,0);bench(b,"cafe-bench-east",32,-113.15,0);
+      b.part("office-laptop-base",23,1.156,-114.46,.366,.026,.272,[.46,.50,.51],{material:21});
+      b.part("office-laptop-keyboard",23,1.172,-114.47,.322,.009,.174,[.15,.18,.19],{material:21,wx:.027,wy:.026});
+      b.part("office-laptop-trackpad",23,1.178,-114.55,.09,.008,.051,[.42,.45,.46],{material:21});
+      b.part("office-laptop-lid",23,1.304,-114.306,.366,.247,.018,[.44,.47,.48],{pitch:.16,material:21});
+      b.part("office-laptop-display",23,1.304,-114.319,.332,.216,.009,[.12,.21,.25],{pitch:.16,material:6,emission:.22,solid:false});
+      [[-.06,.06,.166],[.01,.025,.227],[-.04,-.01,.183],[.026,-.045,.215]].forEach(function(line,i){
+        b.part("office-laptop-document-"+i,23+line[0],1.304+line[1],-114.339-line[1]*.16,line[2],.009,.006,[.59,.68,.65],{material:6,emission:.15,solid:false});
+      });
+      b.cylinder("office-coffee-cup",23.35,1.221,-113.95,.055,.148,.055,[.74,.73,.64],{material:27});
+      b.cylinder("office-coffee",23.35,1.298,-113.95,.043,.008,.043,[.20,.12,.065],{material:26,solid:false});
+      b.beam("office-cup-handle-a",[23.40,1.25,-113.95],[23.44,1.25,-113.95],.018,[.74,.73,.64],{material:27});
+      b.beam("office-cup-handle-b",[23.44,1.25,-113.95],[23.44,1.20,-113.95],.018,[.74,.73,.64],{material:27});
+      b.beam("office-cup-handle-c",[23.44,1.20,-113.95],[23.40,1.20,-113.95],.018,[.74,.73,.64],{material:27});
       b.cylinder("umbrella-mast",27,2.2,-113,.06,3.6,.06,"silver");b.cylinder("umbrella-canopy",27,3.5,-113,3.7,.6,3.7,"gold",{parameter:.05});b.cylinder("fountain-basin",-24,.52,-85,8,.6,8,"silver");b.cylinder("fountain-water",-24,.83,-85,7.4,.06,7.4,"water",{material:3,solid:false});bin(b,"cafe-bin",41,-116);
     },"park");
     site(b,"west-hill-park","山海绿廊 · 山坡公园",-2414,-1350,"山坡、观景平台、坡道和高低错落的林冠形成城市西侧的自然背景，步道与社区相接",function(b){
-      b.loft("north-hill",[{y:.08,points:G.polygon(134,305,24)},{y:42,points:G.polygon(112,251,24).map(function(p){return [p[0]-6,p[1]-12];})},{y:98,points:G.polygon(69,154,24).map(function(p){return [p[0]-18,p[1]-47];})},{y:172,points:G.polygon(19,51,24).map(function(p){return [p[0]-25,p[1]-71];})}],"leaf",{material:7});
+      var contours=[
+        [.08,134,305,0,0],[9,131,294,1,-2],[25,123,270,0,-6],[49,109,236,-5,-14],[76,91,194,-11,-24],
+        [100,74,155,-20,-37],[124,55,119,-25,-48],[143,38,85,-30,-57],[156,24,60,-33,-64],[164,12,35,-34,-72],[167,4,13,-36,-74]
+      ];
+      var hill=contours.map(function(c,i){
+        var points=G.polygon(c[1],c[2],40,0,function(a){return 1+.068*Math.sin(a*3+.27*i)+.039*Math.cos(a*5+.4);});
+        return {y:c[0],points:points.map(function(p){return [p[0]+c[3],p[1]+c[4]];})};
+      });
+      b.loft("north-hill",hill,"leaf",{material:7});
+      var groves=[[1,6],[1,9],[1,13],[1,25],[1,30],[2,3],[2,8],[2,10],[2,16],[2,25],[2,28],[2,33],[3,5],
+        [3,9],[3,13],[3,19],[3,31],[3,36],[4,1],[4,7],[4,11],[4,17],[4,21],[4,32],[5,8],[5,14],[5,24],[5,35],[6,7],[6,20],[6,33],[7,4],[7,13],[7,24]];
+      groves.forEach(function(tree,i){
+        var contour=hill[tree[0]],p=contour.points[tree[1]],height=8.4+(tree[1]%5)*1.32;
+        plant(b,"slope-grove-"+i,p[0],p[1],height,height*.44,height*.41,i%2?.71:-.65,i%3?"leaf":"green",contour.y);
+      });
       walkway(b,"hill-east-trail",[[151,.25,-308],[153,.25,-94],[151,.25,181],[83,.25,326]],5.6);walkway(b,"raised-observation-walk",[[141,.25,-302],[142,12,-207],[138,24,-136],[130,40,-59],[125,51,7]],5.2,"warm");
       b.part("observation-deck",125,51,7,21,.5,19,"warm",{material:2,wx:1.6,wy:1.8});b.beam("deck-east-rail",[135,52.2,-2],[135,52.2,16],.16,"silver");b.beam("deck-south-rail",[115,52.2,16],[135,52.2,16],.16,"silver");
       [[-75,-301,15,7.6,6.4],[-38,-342,17.1,7.4,8.2],[16,-329,14.6,6.4,7.1],[61,-297,16.8,7.1,6.7],[115,-284,14.2,6.3,5.8],[165,-229,13.4,5.6,6.2],[175,-98,16.2,6.7,7.3],[174,45,15.1,6.7,6.4],[168,210,13.9,6.1,6.3],[96,319,14.7,6.2,7.0],[18,357,16.1,7.3,7.0],[-63,323,14.4,6.1,6.9],[-119,261,13.1,5.9,5.8],[-145,117,16.9,7.5,7.1],[-153,-75,15.8,6.5,7.3],[-134,-226,14.8,6.6,6.2]].forEach(function(v,i){plant(b,"forest-tree-"+i,v[0],v[1],v[2],v[3],v[4],i%2?.7:-.8,i%3?"leaf":"green",.09);});
@@ -326,7 +483,16 @@
       walkway(b,"south-walk",[[-142,.25,181],[158,.25,181]],8);walkway(b,"garden-link",[[7,.25,181],[7,.25,52],[7,.25,-26],[24,.25,-73],[24,.25,-159]],5.5);walkway(b,"play-link",[[-85,.25,-27],[-46,.25,-26],[7,.25,-26]],4);walkway(b,"cafe-link",[[-78,.25,181],[-78,.25,157]],6);
       b.part("basketball-court",79,.43,-112,115,.14,76,"teal",{material:7});b.part("court-centre-line",79,.53,-112,.15,.04,72,"ivory",{solid:false});[-1,1].forEach(function(s){b.part("basket-post-"+s,79+s*52,2.4,-112,.15,4,.15,"silver");b.part("backboard-"+s,79+s*50,3.8,-112,.12,1.25,2.15,"ivory");b.cylinder("basket-rim-"+s,79+s*49,3.5,-112,.40,.10,.40,"red",{solid:false});});
       b.part("sand-area",-84,.4,-58,72,.12,57,"warm",{material:7});b.part("play-tower-floor",-85,2.3,-54,8,.3,7,"red");[[-88,-56],[-82,-56],[-88,-51],[-82,-51]].forEach(function(v,i){b.cylinder("play-tower-post-"+i,v[0],1.5,v[1],.14,2.4,.14,"silver");});b.part("slide",-85,1.5,-46,2,.22,9,"gold",{pitch:.35});b.beam("climbing-a",[-101,.5,-66],[-101,3.3,-66],.14,"silver");b.beam("climbing-b",[-96,.5,-66],[-96,3.3,-66],.14,"silver");[.9,1.5,2.1,2.7,3.3].forEach(function(y,i){b.beam("climb-rung-"+i,[-101,y,-66],[-96,y,-66],.10,"teal");});
-      b.beam("swing-frame-a",[-18,.36,32],[-16,3.8,32],.14,"silver");b.beam("swing-frame-b",[-9,.36,32],[-11,3.8,32],.14,"silver");b.beam("swing-top",[-16,3.8,32],[-11,3.8,32],.14,"silver");
+      b.part("swing-safety-surface",-13.5,.386,32,9.7,.05,8.15,[.29,.40,.36],{material:24,wx:.65,wy:.65,glyph:"."});
+      for(var side of [-1,1]){
+        var foot=-13.5+side*3.28,join=-13.5+side*2.18;
+        for(var back of [-1,1]){
+          b.beam("swing-leg-"+side+"-"+back,[foot,.41,32+back*1.47],[join,3.8,32],.119,[.42,.53,.47],{material:21,glyph:"/"});
+          b.cylinder("swing-footing-"+side+"-"+back,foot,.445,32+back*1.47,.169,.10,.166,[.34,.38,.35],{material:21,glyph:":"});
+        }
+        b.part("swing-pivot-"+side,-13.5+side*.27,3.77,32,.10,.129,.14,[.33,.37,.34],{material:21,glyph:"="});
+      }
+      b.beam("swing-top",[-15.78,3.8,32],[-11.22,3.8,32],.144,[.44,.54,.48],{material:21,glyph:"-"});
       shell(b,"park-cafe",-78,115,96,70,6.8,12);b.part("cafe-roof",-78,8,115,103,.6,78,"gold",{pitch:.06});b.text("cafe-title","PARK CAFE",-78,5.8,151,"warm",2);b.light("cafe-light",-74,4.8,134,"warm",29);bench(b,"parent-bench",-46,-26,0);bench(b,"swing-parent-seat",7,44,Math.PI/2);bin(b,"playground-bin",-45,26);
       [[-159,-155,13.3,6.3,6.5],[168,-28,12.7,5.9,6.8],[160,126,11.8,6,5.6],[60,193,14.2,7,6.3],[-161,159,12.9,6.1,5.8],[-176,23,13.1,6.8,6.2],[36,-214,11.9,5.4,5.9],[-52,57,9.7,4.6,5.1],[34,68,10.2,5.2,4.8],[63,24,11.1,5.8,5.3],[-117,29,12.4,5.5,6.2],[104,83,11.5,5.3,5.9],[-20,-145,10.6,5.4,5.1],[106,145,10.2,4.9,5.2]].forEach(function(v,i){plant(b,"play-tree-"+i,v[0],v[1],v[2],v[3],v[4],i%2?.7:-.5,"leaf",.28);});
     },"park");
@@ -373,13 +539,53 @@
     },"construction");
   }
   function airport(b){
-    site(b,"airport-terminal","西湾空港 · 航站楼",-1878,1760,"流线屋顶、开放候机厅、登机廊与落客雨棚连接跑道、空港大道和公共交通",function(b){
-      paving(b,"terminal-ground",0,0,318,787,"ivory");paving(b,"terminal-main-floor",-8,0,188,416,"ivory");b.part("east-glass-facade",86,8.4,0,.15,15.8,404,"blue",{material:16,solid:false});b.part("west-glass-facade",-102,8.4,0,.15,15.8,404,"blue",{material:16,solid:false});
+    site(b,"airport-terminal","西湾空港 · 航站楼",Airport.TERMINAL_X,Airport.TERMINAL_Z,"流线屋顶、开放候机厅、登机廊与落客雨棚连接跑道、空港大道和公共交通",function(b){
+      paving(b,"terminal-ground",0,0,318,787,"ivory");paving(b,"terminal-main-floor",-8,0,188,416,"ivory");b.part("east-glass-facade",86,8.4,0,.15,15.8,404,"blue",{material:16,solid:false});
+      var gates=[-173,-84,7,97,181],glassStart=-202;
+      gates.concat([206]).forEach(function(z,i){
+        var end=z-4;
+        b.part("west-glass-facade-"+i,-102,8.4,(glassStart+end)/2,.15,15.8,end-glassStart,"blue",{material:16,solid:false});
+        glassStart=z+4;
+      });
       [-1,1].forEach(function(end){[-1,1].forEach(function(side){b.part("end-glass-"+end+"-"+side,-8+side*52.75,8.4,end*208,82.5,15.8,.15,"blue",{material:16,solid:false});});b.part("end-lintel-"+end,-8,16.6,end*208,188,.6,.5,"silver");});
-      [-194,-110,-30,51,131,198].forEach(function(z,i){[-99,82].forEach(function(x,j){b.cylinder("hall-column-"+i+"-"+j,x,8.8,z,.42,16.88,.42,"ivory");});});
+      [-194,-110,-30,51,131,198].forEach(function(z,i){[-99,82].forEach(function(x,j){
+        var top=j===0?20.87:23.15;
+        b.cylinder("hall-column-"+i+"-"+j,x,(top+.36)/2,z,.42,top-.36,.42,"ivory");
+      });});
       var roof=[[-116,17],[-94,22],[-59,27],[-7,30],[43,28],[83,23],[110,17]];for(var i=0;i<roof.length-1;i++){var a=roof[i],c=roof[i+1];b.triangle("wing-roof-"+i+"a",[[a[0],a[1],-220],[c[0],c[1],-220],[c[0],c[1],220]],"silver");b.triangle("wing-roof-"+i+"b",[[a[0],a[1],-220],[c[0],c[1],220],[a[0],a[1],220]],"silver");}
-      [-194,-110,-30,51,131,198].forEach(function(z,row){for(var i=0;i<roof.length-1;i++){var a=roof[i],c=roof[i+1];b.beam("roof-rib-"+row+"-"+i,[a[0],a[1]-.4,z],[c[0],c[1]-.4,z],.3,"ivory");}});
-      b.part("arrival-canopy",131,7.3,0,54,.45,440,"gold",{roll:.045});[-173,-84,7,97,181].forEach(function(z,i){b.part("boarding-bridge-"+i,-185,6.2,z,160,3.5,7,"silver",{material:1,wx:4.8,wy:2.8});b.part("boarding-bridge-leg-"+i,-153,3,z,1.6,5.5,1.6,"stone");});
+      [-194,-110,-30,51,131,198].forEach(function(z,row){for(var i=0;i<roof.length-1;i++){var a=roof[i],c=roof[i+1];b.beam("roof-rib-"+row+"-"+i,[a[0],a[1]-.12,z],[c[0],c[1]-.12,z],.30,"ivory");}});
+      b.part("arrival-canopy",131,7.3,0,54,.45,440,"gold",{roll:.045});
+      [-202,-121,-35,56,145,204].forEach(function(z,i){
+        b.part("arrival-post-"+i,153,4.22,z,.48,7.72,.48,"ivory");
+        b.beam("arrival-crossbeam-"+i,[104,5.85,z],[153,8.06,z],.29,"silver");
+        b.part("arrival-inner-post-"+i,104,3.11,z,.42,5.5,.42,"silver");
+      });
+      gates.forEach(function(z,i){
+        // Rise before crossing the service road, then step down inside the hall.
+        var airportGate=Airport.GATE,scenic=i===airportGate.index;
+        var nose=scenic?[airportGate.fixedEnd-Airport.TERMINAL_X,airportGate.deck-.22]:[-268,2.05];
+        var sections=[[nose[0],nose[1],-225,4.72],[-225,4.72,-102,4.72]];
+        sections.forEach(function(s,j){
+          var x=(s[0]+s[2])/2,y=(s[1]+s[3])/2,span=Math.hypot(s[2]-s[0],s[3]-s[1])+.12,roll=Math.atan2(s[3]-s[1],s[2]-s[0]);
+          var id="gate-"+i+"-"+j;
+          b.part(id+"-floor",x,y,z,span,.44,7,"silver",{material:2,roll:roll});
+          b.part(id+"-roof",x,y+3.43,z,span,.38,7.6,"silver",{roll:roll});
+          [-1,1].forEach(function(side){
+            b.part(id+"-glass-"+side,x,y+1.7,z+side*3.44,span,2.97,.12,"blue",{material:16,roll:roll});
+            for(var frame=s[0]+6;frame<s[2]-3;frame+=16){
+              var deck=s[1]+(s[3]-s[1])*(frame-s[0])/(s[2]-s[0]);
+              b.part(id+"-frame-"+side+"-"+frame,frame,deck+1.73,z+side*3.44,.29,3.14,.24,"ivory");
+            }
+          });
+        });
+        [[-238,3.8],[-173,4.55],[-110,4.55]].forEach(function(p,j){b.part("gate-pier-"+i+"-"+j,p[0],p[1]/2,z,1.8,p[1],2.8,"stone");});
+        b.part("gate-landing-"+i,-99,4.72,z,6,.44,7,"ivory",{material:2});
+        for(var step=1;step<=23;step++){
+          var height=(4.94-.36)*(1-step/24);
+          b.part("gate-stair-"+i+"-"+step,-96+(step-.5)*.62,.36+height/2,z,.64,height,6.7,"silver",{material:2});
+        }
+        if(scenic)Airport.gateLayout(b,z);
+      });
       volume(b,"north-service-wing",-19,-294,220,71,.36,12,"ivory");volume(b,"south-service-wing",-25,300,209,65,.36,11,"stone");b.text("terminal-title","WEST BAY AIRPORT",-8,11,209,"warm",3.4);b.text("arrival-title","ARRIVALS",-28,6.5,333,"warm",2.4);
       [-110,-40,31,102,172].forEach(function(z,i){bench(b,"terminal-seat-"+i,44,z,Math.PI/2,"silver");});b.part("check-in-counter",-19,1.6,-167,81,2.4,3.4,"ivory");b.part("departure-board",-15,9.1,-168,43,4,.2,"ink",{material:5,glyph:"=",emission:.1});b.light("terminal-light-a",-13,12,-61,"warm",68);b.light("terminal-light-b",-13,12,113,"warm",68);
       [-110,-40,31,102,172].forEach(function(z,group){[-70,-55].forEach(function(x,row){for(var seat=0;seat<10;seat++){var pz=z+(seat-4.5)*1.08,id="waiting-"+group+"-"+row+"-"+seat;b.part(id+"-seat",x,.91,pz,.68,.16,.92,"blue");b.part(id+"-back",x-.31,1.24,pz,.12,.68,.92,"blue");b.part(id+"-foot",x,.56,pz,.35,.40,.13,"silver");b.part(id+"-arm",x,1.08,pz+.44,.64,.08,.06,"silver");}});b.text("gate-name-"+group,"GATE A"+(group+1),-69,4.3,z-8,"warm",.75);});
@@ -388,17 +594,18 @@
       [[44,-37],[-70,34],[-55,104]].forEach(function(v,i){b.part("luggage-"+i,v[0]+.9,.81,v[1],.42,.83,.57,["red","gold","teal"][i]);b.part("luggage-handle-"+i,v[0]+.9,1.38,v[1],.29,.30,.06,"silver");});
     },"airport");
     site(b,"airport-runway","西湾空港 · 跑道与滑行道",-2305,1910,"带中线、阈值、编号、边灯的长跑道和相连滑行道让机场成为可辨识的城市交通设施",function(b){
-      b.part("runway",0,.12,0,67,.24,1110,"asphalt",{material:11});b.part("taxiway",116,.11,0,19,.22,1080,"asphalt",{material:11});walkway(b,"taxi-link-north",[[0,.12,-391],[116,.12,-391],[176,.12,-311]],17,"asphalt");walkway(b,"taxi-link-south",[[0,.12,393],[116,.12,393],[176,.12,314]],17,"asphalt");
+      b.part("runway",0,.12,0,67,.24,1110,"asphalt",{material:11});b.part("taxiway",116,.11,0,24,.24,1080,"asphalt",{material:11});walkway(b,"taxi-link-north",[[0,.12,-391],[116,.12,-391],[176,.12,-311]],17,"asphalt");walkway(b,"taxi-link-south",[[0,.12,393],[116,.12,393],[176,.12,314]],17,"asphalt");
+      [-391,393].forEach(function(z,i){b.part("taxi-turn-apron-"+i,57,.117,z,153,.234,74,"asphalt",{material:11});});
       for(var z=-503;z<=503;z+=64){b.part("runway-centreline-"+z,0,.26,z,1.4,.05,30,"white",{material:6,emission:.12,solid:false});[-1,1].forEach(function(s){b.light("runway-edge-"+z+"-"+s,s*34,.45,z,"white",9,{emission:1.4});});}
       [-1,1].forEach(function(s){[-22,-14,-6,6,14,22].forEach(function(x,i){b.part("threshold-"+s+"-"+i,x,.26,s*491,3,.04,37,"white",{solid:false});});});b.text("runway-number","09",0,1,-460,"white",8.3);b.part("apron",198,.08,0,129,.16,650,"asphalt",{material:11});
-      b.cylinder("control-tower-shaft",241,22,-466,7,44,7,"ivory",{parameter:.74});b.cylinder("control-room",241,47,-466,14,8,14,"blue",{material:1,wx:5.3,wy:3.6,parameter:1.25});b.cylinder("control-roof",241,53,-466,18,2,18,"silver");b.light("control-beacon",241,56,-466,"red",16,{emission:1.4});
+      b.cylinder("control-tower-shaft",241,22,-466,7,44,7,"ivory",{parameter:.74});b.cylinder("control-room",241,47,-466,14,8,14,"blue",{material:1,wx:5.3,wy:3.6,parameter:1.25});b.cylinder("control-roof",241,52,-466,18,2,18,"silver");b.light("control-beacon",241,53.1,-466,"red",16,{emission:1.4});
     },"airport");
     site(b,"airport-hangars","西湾空港 · 机库与地面服务",-2193,2595,"两座不同屋顶的机库、地勤维修与燃料服务区靠近跑道，库内保留开放通路",function(b){
       paving(b,"hangar-yard",0,0,651,194,"asphalt");shell(b,"west-hangar",-204,-20,125,111,18,31);pitchedRoof(b,"west-hangar-roof",-204,-20,133,119,18.7,8.1,"roof");shell(b,"east-hangar",22,-20,138,117,21,38);b.part("east-hangar-slope-roof",22,23,-20,146,.55,124,"silver",{roll:-.03});
       volume(b,"ground-services",235,-14,134,93,.36,13,"ivory");b.cylinder("fuel-tank",285,5,66,21,9.4,21,"silver");b.part("fuel-pipe",254,1,63,50,1.2,1.2,"teal");b.text("hangar-title","AIR SERVICE",16,14,40,"warm",3.4);b.light("hangar-light",13,13,-25,"warm",45);
     },"airport");
     site(b,"airport-living","空港大道 · 通勤社区",-1758,1317,"旅客酒店、空港宿舍和便利商店在机场北入口形成有人使用的街区",function(b){
-      paving(b,"airport-community",0,0,563,191);volume(b,"west-traveller-hotel",-180,0,81,131,.36,73,"silver");volume(b,"hotel-upper",-188,-14,59,87,73.36,22,"glass");volume(b,"centre-dormitory",-4,-7,121,89,.36,45,"ivory");volume(b,"east-transit-house",181,9,71,119,.36,61,"stone");
+      paving(b,"airport-community",0,0,563,191);volume(b,"west-traveller-hotel",-180,0,81,131,.36,73,"silver");volume(b,"hotel-upper",-188,-14,59,87,73.36,22,"glass");volume(b,"centre-dormitory",-4,-7,121,89,.36,45,"ivory");volume(b,"east-transit-house",204,9,71,119,.36,61,"stone");
       balconies(b,"dormitory-front",-4,37.5,7,[-39,-13,13,39],[8,18,28,38],1);storefront(b,"hotel-food",-180,67,49,"AIRPORT HOTEL","gold");storefront(b,"dormitory-mart",-4,39,52,"MART","teal");roofService(b,"hotel-service",-188,-14,96.1,[9,8]);roofPlant(b,"dormitory-green-roof",-4,-7,46.1,87,59);plant(b,"airport-court-plane",90,41,12.3,6,5.6,.7);bench(b,"hotel-seat",-99,29,0);
     });
   }
@@ -432,6 +639,118 @@
       paving(b,"parking-ground",0,0,166,244,"asphalt");[0,1,2].forEach(function(level){b.part("parking-floor-"+level,-13,level*4+.36,0,131,.45,170,"stone");[-57,-13,31].forEach(function(x,i){[-65,0,65].forEach(function(z,j){b.part("parking-column-"+level+"-"+i+"-"+j,x,level*4+2.3,z,1.1,3.8,1.1,"silver");});});b.part("parking-edge-"+level,-13,level*4+1.1,85,132,1,.25,"teal");});
       b.part("parking-side-ramp",66,4.35,0,11,.45,113,"asphalt",{material:11,pitch:-.071});b.part("charging-stall",-55,1.18,112,1.1,1.6,.6,"teal");b.part("charging-display",-55,1.46,112.32,.78,.55,.05,"blue",{material:6,emission:.2});b.text("parking-title","P / EV",-18,10.7,85,"white",2.8);bin(b,"parking-bin",37,107);
     },"parking");
+  }
+  function foldedMarketRoof(b){
+    var sheet={material:22,wx:.52,wy:.40},metal={material:21,wx:.42,wy:.36};
+    b.part("mart-roof-deck",-3,24.49,168,63.7,.30,47.6,[.48,.48,.43],{material:27});
+    for(var [i,z] of [152,165.2,178.4].entries()){
+      var id="mart-monitor-"+i,low=z-5.4,high=z+4.7,y0=24.65,y1=28.72;
+      var rise=y1-y0,run=high-low,axis=Math.atan2(rise,run);
+      b.part(id+"-fold",-3,(y0+y1)*.5,(low+high)*.5,57,.26,Math.hypot(run,rise)+.18,[.385,.469,.463],
+        Object.assign({pitch:-axis},sheet));
+      b.part(id+"-clerestory",-3,(y0+y1)*.5,high,56.3,rise,.22,[.42,.62,.61],{material:16});
+      for(var x of [-31.3,25.3]){
+        b.triangle(id+"-flashing-"+x,[[x,y0,low],[x,y1,high],[x,y0,high]],[.52,.51,.44],sheet);
+      }
+      for(var x of [-30,-21,-12,-3,6,15,24]){
+        b.part(id+"-glazing-mullion-"+x,x,(y0+y1)*.5,high+.16,.186,rise,.30,[.47,.46,.37],metal);
+      }
+      b.beam(id+"-gutter",[-31.8,y1-.055,high+.22],[25.8,y1-.055,high+.22],.32,[.37,.44,.41],metal);
+    }
+  }
+  function flowerWestHousing(b){
+    var dark=[.39,.44,.44],stone=[.656,.614,.516],ceramic=[.569,.601,.557],liner=[.593,.568,.476];
+    var floor={material:27,wx:1.19,wy:2.10},frame={material:23,wx:.48,wy:.27,detail:2};
+    volume(b,"south-house",3,68,58,81,.36,45,stone,residentialFace(liner,37,3.61,3.12));
+    b.part("south-transfer-deck",3,45.42,68,58.5,.58,81.65,liner,floor);
+    volume(b,"south-west-wing",-11,69,24,67,45.70,30.66,ceramic,residentialFace(liner,69,3.31,3.12));
+    volume(b,"south-east-wing",15,60,23.5,68,45.70,38.01,dark,residentialFace("silver",105,3.52,3.16));
+    b.part("south-west-terrace",-11,76.47,69,24.50,.22,67.45,liner,floor);
+    b.part("south-east-terrace",15,83.82,60,23.93,.22,68.4,ceramic,floor);
+    volume(b,"south-west-lift",-13.5,58,12.2,27.8,76.56,9.32,stone,residentialFace(liner,166,3.21,3.40));
+    b.part("south-west-coping",-13.5,86.12,58,12.9,.53,28.2,dark,floor);
+    b.part("south-east-plant-room",16,86.43,51,15.4,5.27,25.7,dark,
+      {material:22,wx:.62,wy:.52});
+    b.part("south-east-plant-flashing",16,89.13,51,16.05,.35,26.2,"silver",
+      {material:21,wx:.48,wy:.45});
+    balconies(b,"south-front",3,108.5,7,[-18,0,18],[10,24,38],1);
+    balconies(b,"south-west-balconies",-11,102.5,6.5,[-6.4,6.4],[52.36,63.44,73.08],1);
+    balconies(b,"south-east-balconies",15,94,6.8,[-6,6],[54.51,69.28,80.51],1);
+    b.part("south-front-raised-parapet",2.5,46.05,108.54,56,1.04,.20,ceramic,frame);
+    b.part("south-west-terrace-parapet",-11,77.01,102.29,23.40,1.02,.20,liner,frame);
+    b.part("south-east-terrace-parapet",15,84.35,93.79,22.8,1.02,.20,liner,frame);
+    roofPlant(b,"south-green",-12,79,76.63,15.8,10.3);
+    roofPlant(b,"south-low-green",16,105.6,45.77,17,3.38);
+    roofPlant(b,"south-east-green",15.5,82,83.98,15.7,11.5);
+    plant(b,"south-roof-myrtle",-13.7,79.5,4.2,2.3,2.1,.14,[.34,.49,.32],77.48);
+  }
+  function riverHotelCrown(b){
+    var panels={material:1,wx:5.3,wy:3.25,trim:[.59,.63,.588],phase:.73,emission:.075};
+    var steel=[.385,.434,.392],stone=[.59,.55,.446],bronze={material:21,wx:.58,wy:.44};
+    var bottom=[[195,-21],[201,-27],[310,-27],[319,-18],[319,22],[313,27],[202,27],[195,19]];
+    var shoulder=[[201,-18],[207,-24],[303,-24],[311,-17],[311,18],[306,23],[206,25],[201,17]];
+    var roof=[[214,-14],[220,-19],[291,-20],[299,-15],[295,12],[290,16],[220,22],[212,16]];
+    b.loft("hotel-cut-crown",[{y:75.36,points:bottom},{y:81.6,points:shoulder},{y:87,points:roof}],
+      [.331,.448,.440],panels);
+    b.ring("hotel-crown-base",bottom.map(function(p){return [p[0],75.65,p[1]];}),.64,stone,bronze);
+    b.ring("hotel-crown-coping",roof.map(function(p){return [p[0],87.12,p[1]];}),.74,steel,bronze);
+    b.part("hotel-recessed-service-crown",256,88.57,-3.9,47,3.14,21.1,steel,{material:22,wx:.64,wy:.51});
+    b.part("hotel-service-top",256,90.29,-3.9,47.6,.37,21.65,stone,bronze);
+    b.part("hotel-air-intake",251,88.84,6.78,31.12,1.76,.32,[.283,.34,.325],{material:22,wx:.28,wy:.34});
+  }
+  function oldRiverRoofs(b){
+    var brick=[.533,.386,.312],mortar=[.554,.493,.417],stain=[.349,.400,.372];
+    var tin=[.417,.470,.431],rust=[.478,.349,.272],rim=[.401,.355,.312];
+    var wall={material:23,wx:.32,wy:.24,detail:1},deck={material:27,wx:1.18,wy:1.10};
+    var sheet={material:22,wx:.46,wy:.34},metal={material:21,wx:.51,wy:.34};
+    for(var [x,z,height] of [[-259,-12,8.4],[-223,13,10.2]]){
+      b.part("western-flue-stack-"+x,x,39.17+height/2,z,2.8,height,2.0,brick,wall);
+      b.part("western-flue-coping-"+x,x,39.24+height,z,3.08,.42,2.25,mortar,deck);
+      b.cylinder("western-flue-terminal-"+x,x,39.83+height,z,.84,.92,.71,rim,wall);
+    }
+
+    var westTop=52.36;
+    b.part("west-roof-river-parapet",-128,westTop+.59,-27.79,98.95,1.18,.42,mortar,wall);
+    b.part("west-roof-retaining-shoulder",-177.29,westTop+.53,-1,.42,1.06,53.4,tin,wall);
+    b.part("west-roof-stairhead",-116,westTop+1.77,-6,12.6,3.54,9.7,mortar,wall);
+    b.part("west-roof-stairhead-cap",-116,westTop+3.73,-6.1,13.42,.38,10.35,rim,deck);
+    b.part("west-roof-stairhead-louver",-118,westTop+2.59,-10.91,5.21,.72,.19,rust,sheet);
+    b.part("west-roof-tin-shelter",-148,westTop+3.34,-13.3,18.9,.33,16.8,tin,Object.assign({pitch:.076},sheet));
+    b.part("west-roof-rust-patch",-154.82,westTop+3.54,-13.3,4.6,.081,16.4,rust,Object.assign({pitch:.076},sheet));
+    b.part("west-roof-shelter-back",-148,westTop+1.36,-5.48,18.15,2.72,.32,mortar,wall);
+    for(var x of [-156.82,-147.9,-139.32]){
+      b.part("west-roof-shelter-post-"+x,x,westTop+1.878,-20.94,.40,3.756,.45,stain,metal);
+    }
+    b.part("west-roof-shelter-gutter",-148,westTop+3.87,-21.59,19.14,.43,.46,stain,metal);
+    b.part("west-roof-shelter-downpipe",-157.48,westTop+1.93,-21.62,.29,3.86,.30,stain,metal);
+    balconies(b,"west-river-rooms",-128,-28,9.8,[-26,16],[24.8,37.3,48.2],-1);
+
+    var centreTop=67.36;
+    b.part("centre-roof-river-parapet",-9,centreTop+.49,-27.33,109.7,.98,.38,mortar,wall);
+    b.part("centre-roof-river-coping",-9,centreTop+1.02,-27.32,109.8,.15,.56,stain,deck);
+    b.part("centre-roof-drying-bench",31,centreTop+.25,-22.7,12.2,.50,3.82,mortar,deck);
+    for(var x of [25.82,37.35]){
+      b.part("centre-roof-drying-upright-"+x,x,centreTop+1.73,-23.59,.22,2.46,.22,stain,metal);
+      b.beam("centre-roof-drying-brace-"+x,[x,centreTop+2.58,-23.59],[x,centreTop+.51,-21.70],.18,stain,metal);
+    }
+    b.beam("centre-roof-drying-rail",[25.6,centreTop+2.94,-23.59],[37.57,centreTop+2.94,-23.59],.21,stain,metal);
+    for(var [x,w,h,tint] of [[27.15,1.32,1.42,[.746,.710,.617]],[29.2,2.13,1.81,[.469,.569,.522]],
+      [31.98,1.64,1.50,[.653,.498,.410]],[34.26,2.30,1.64,[.670,.668,.574]]]){
+      b.part("centre-roof-drying-cloth-"+x,x,centreTop+2.92-h/2,-23.56,w,h,.045,tint,{material:13,solid:false});
+    }
+
+    var eastTop=46.36;
+    b.part("east-roof-oxide-parapet",116,eastTop+.67,-26.75,106.7,1.34,.48,stain,wall);
+    b.part("east-roof-service-plinth",107,eastTop+.28,-13,29,.56,15.8,mortar,deck);
+    b.part("east-roof-water-stairhead",100,eastTop+2.13,-12.4,10.2,3.70,11.7,brick,wall);
+    b.part("east-roof-water-shed-cap",100,eastTop+4.13,-12.45,11.35,.34,13.2,rust,Object.assign({pitch:-.078},sheet));
+    b.part("east-roof-stand",116,eastTop+1.49,-9.5,7.7,1.86,7.9,mortar,wall);
+    b.part("east-roof-stand-saddle",116,eastTop+2.53,-9.5,8.57,.43,8.83,rim,deck);
+    b.cylinder("east-roof-water-tank",116,eastTop+4.86,-9.5,3.1,4.23,3.18,stain,metal);
+    b.cylinder("east-roof-water-ring",116,eastTop+6.82,-9.5,3.24,.40,3.30,rust,metal);
+    b.cylinder("east-roof-water-lid",116,eastTop+7.05,-9.5,3.35,.38,3.40,tin,metal);
+    b.cylinder("east-roof-vent-neck",115.6,eastTop+7.51,-9.65,.67,.59,.67,mortar,metal);
+    b.beam("east-roof-tank-outlet",[116,eastTop+2.72,-12.45],[116,eastTop+.59,-14.3],.24,rust,metal);
   }
   function fabric(b){
     // Authored street walls close the large voids between the original sites.
@@ -469,33 +788,36 @@
     },"urban-block");
     site(b,"fabric-river-west","西湾滨江 · 拱廊住宅街",-1056,1135,"临河街上的五栋不同退台与屋顶的住宅连续排列，首层餐馆与绿道相通",function(b){
       paving(b,"frontage",0,0,593,73);volume(b,"west-pitched-home",-239,0,97,54,.36,39,"brick");volume(b,"west-courtyard-home",-128,0,99,56,.36,52,"ivory");volume(b,"centre-home",-9,1,110,57,.36,67,"silver");volume(b,"east-courtyard-home",116,0,107,54,.36,46,"stone");volume(b,"east-step-home",234,0,104,55,.36,59,"teal");
-      pitchedRoof(b,"western-gable",-239,0,103,60,39.7,7,"roof");volume(b,"centre-setback",-16,-3,68,41,67.36,17,"glass");volume(b,"east-setback",240,-5,69,38,59.36,14,"ivory");balconies(b,"court-front",-128,28,7.4,[-34,-11,12,35],[8,19,30,41,50],1);balconies(b,"east-front",116,27,7,[-35,-12,11,34],[7,18,29,40],1);
+      pitchedRoof(b,"western-gable",-239,0,103,60,39.7,7,"roof");volume(b,"centre-setback",-16,-3,68,41,67.36,17,[.536,.557,.505],residentialFace([.636,.592,.511],176,3.53,3.17));volume(b,"east-setback",240,-5,69,38,59.36,14,"ivory");balconies(b,"court-front",-128,28,7.4,[-34,-11,12,35],[8,19,30,41,50],1);balconies(b,"east-front",116,27,7,[-35,-12,11,34],[7,18,29,40],1);
+      oldRiverRoofs(b);
       storefront(b,"west-food",-239,28,63,"RIVER KITCHEN","gold");storefront(b,"centre-mart",-9,30,74,"DAILY MART","teal");storefront(b,"east-noodles",234,29,71,"NOODLES","gold");roofService(b,"centre-roof",-16,-3,84.4,[9,8]);roofPlant(b,"east-garden",209,0,59.4,15,33);
     },"urban-block");
     site(b,"fabric-river-east","老城东岸 · 滨江混合街",-72,1134,"四座折角、退台、坡顶街屋把滨江店面接到骑楼北街",function(b){
-      paving(b,"frontage",0,0,680,74);volume(b,"west-guesthouse",-272,0,115,57,.36,31,"ivory");volume(b,"west-top",-284,-7,73,40,31.36,15,"roof");volume(b,"middle-home",-119,0,137,54,.36,61,"brick");volume(b,"east-home",64,0,154,55,.36,47,"stone");volume(b,"east-top",81,-3,91,39,47.36,17,"silver");volume(b,"east-hotel",257,0,124,54,.36,75,"teal");
-      b.loft("hotel-cut-crown",[{y:75.36,points:[[195,-27],[319,-27],[319,27],[195,27]]},{y:88,points:[[214,-21],[304,-21],[291,15],[219,20]]}],"gold");balconies(b,"home-front",-119,27,7.4,[-48,-24,0,24,48],[9,21,33,45,57],1);balconies(b,"east-front",64,27.5,7.4,[-57,-28,1,30,59],[8,20,32,44],1);
+      paving(b,"frontage",0,0,680,74);volume(b,"west-guesthouse",-272,0,115,57,.36,31,"ivory");volume(b,"west-top",-284,-7,73,40,31.36,15,"roof");volume(b,"middle-home",-119,0,137,54,.36,61,"brick");volume(b,"east-home",64,0,154,55,.36,47,"stone");volume(b,"east-top",81,-3,91,39,47.36,17,"silver");volume(b,"east-hotel",257,0,124,54,.36,75,[.402,.503,.467],{wx:5.1,wy:3.54,trim:[.573,.580,.49],phase:2.26});
+      riverHotelCrown(b);balconies(b,"home-front",-119,27,7.4,[-48,-24,0,24,48],[9,21,33,45,57],1);balconies(b,"east-front",64,27.5,7.4,[-57,-28,1,30,59],[8,20,32,44],1);
       storefront(b,"tea",-272,30,85,"TEA HOUSE","teal");storefront(b,"fresh",-119,29,86,"FRESH FOOD","gold");storefront(b,"east-cafe",64,29,98,"RIVER CAFE","gold");storefront(b,"hotel",257,29,80,"GUEST HOUSE","teal");roofService(b,"east-service",83,-3,64.4,[9,8]);
     },"urban-block");
     site(b,"fabric-oldtown-midwest","榕树巷东侧 · 短街屋",-1224,1490,"北街与菜市之间的一排高低街屋缩短空白院落，背后仍留居民通路",function(b){
       paving(b,"lane",0,0,278,79);volume(b,"west-house",-104,0,56,59,.36,26,"brick");volume(b,"middle-house",-26,-4,69,52,.36,38,"ivory");volume(b,"east-house",66,-1,89,55,.36,43,"stone");pitchedRoof(b,"west-gable",-104,0,61,64,26.8,5,"roof");volume(b,"east-step",80,-8,52,39,43.36,12,"silver");
       storefront(b,"repair",-104,31,45,"REPAIR","teal");storefront(b,"bakery",-26,24,48,"BAKERY","gold");storefront(b,"clinic",66,29,60,"CLINIC","teal");balconies(b,"middle-balconies",-26,22,6.6,[-21,0,21],[9,18,27,36],1);roofService(b,"east-roof",80,-8,55.4,[7,6]);
     },"urban-block");
-    site(b,"fabric-oldtown-midcentre","骑楼街 · 花窗后街",-799,1468,"转角住宅、花窗茶楼和老书铺组成紧凑后街，保留市场入口",function(b){
+    site(b,"fabric-oldtown-midcentre","骑楼街 · 花窗后街",-799,1500,"转角住宅、花窗茶楼和老书铺组成紧凑后街，保留市场入口",function(b){
       paving(b,"lane",0,0,358,78);volume(b,"west-rooms",-138,0,63,56,.36,31,"ivory");volume(b,"tea-house",-50,-1,74,58,.36,27,"brick");volume(b,"central-home",53,0,94,55,.36,47,"stone");volume(b,"east-books",147,0,49,57,.36,22,"teal");
       pitchedRoof(b,"tea-gable",-50,-1,80,63,27.8,6,"roof");volume(b,"home-setback",59,-6,61,36,47.36,13,"silver");storefront(b,"tea",-50,30,52,"TEA / CHESS","gold");storefront(b,"books",147,30,39,"OLD BOOKS","teal");balconies(b,"home-front",53,27.5,6.5,[-28,-9,10,29],[8,19,30,41],1);roofService(b,"home-roof",59,-6,60.4,[8,7]);
     },"urban-block");
     site(b,"fabric-oldtown-eastlane","骑楼东街 · 生活后巷",-294,1492,"市场后巷的三段错台住宅和底层食肆围住小广场，与东侧路相通",function(b){
-      paving(b,"block",0,0,277,84);volume(b,"west-home",-99,-4,61,57,.36,49,"brick");volume(b,"centre-home",-5,-4,74,61,.36,35,"ivory");volume(b,"east-home",99,0,59,58,.36,58,"silver");volume(b,"east-step",104,-8,36,40,58.36,12,"glass");pitchedRoof(b,"centre-pitch",-5,-4,80,67,35.8,5,"roof");
-      storefront(b,"west-food",-99,26,43,"NOODLES","gold");storefront(b,"centre-food",-5,28,51,"RICE / TEA","teal");storefront(b,"east-food",99,31,43,"FRUIT","gold");balconies(b,"west-home-front",-99,24.5,6.2,[-20,0,20],[8,20,32,44],1);roofService(b,"east-roof",104,-8,70.4,[7,7]);
+      paving(b,"block",-10,0,257,84);volume(b,"west-home",-99,-4,61,57,.36,49,"brick");volume(b,"centre-home",-5,-4,74,61,.36,35,"ivory");volume(b,"east-home",78,0,59,58,.36,58,"silver");volume(b,"east-step",83,-8,36,40,58.36,12,"glass");pitchedRoof(b,"centre-pitch",-5,-4,80,67,35.8,5,"roof");
+      storefront(b,"west-food",-99,26,43,"NOODLES","gold");storefront(b,"centre-food",-5,28,51,"RICE / TEA","teal");storefront(b,"east-food",78,30,43,"FRUIT","gold");balconies(b,"west-home-front",-99,24.5,6.2,[-20,0,20],[8,20,32,44],1);roofService(b,"east-roof",83,-8,70.4,[7,7]);
     },"urban-block");
-    site(b,"fabric-flower-west","花城西侧 · 连续窄街住居",545,1845,"四座细长住居沿街错开、底层有生活商业，街巷与南岸横街连通",function(b){
-      paving(b,"block",0,0,88,410);volume(b,"north-house",0,-157,57,80,.36,59,"ivory");volume(b,"middle-house",-8,-49,55,72,.36,43,"brick");volume(b,"south-house",3,68,58,81,.36,76,"silver");volume(b,"south-grocery",-3,168,63,47,.36,24,"stone");
-      volume(b,"south-top",7,62,39,61,76.36,17,"blue");pitchedRoof(b,"middle-roof",-8,-49,62,78,43.8,8,"roof");balconies(b,"north-front",0,-117,6.6,[-18,0,18],[9,21,33,45,57],1);balconies(b,"south-front",3,108.5,7,[-18,0,18],[10,24,38,52,66],1);storefront(b,"grocery",-3,193,46,"MART","teal");roofService(b,"north-services",0,-175,59.4,[8,7]);roofPlant(b,"south-green",-12,78,76.4,11,37);
+    site(b,"fabric-flower-west","花城西侧 · 连续窄街住居",545,1845,"错高双翼的住居、带折线气窗的街市和南岸横街相连，保留穿向握手楼的巷口",function(b){
+      paving(b,"block",0,0,88,410);volume(b,"north-house",0,-157,57,80,.36,59,"ivory");volume(b,"middle-house",-8,-49,55,72,.36,43,"brick");
+      volume(b,"south-grocery",-3,168,63,47,.36,24,[.561,.542,.491],{wx:5.8,wy:4.7});
+      flowerWestHousing(b);foldedMarketRoof(b);pitchedRoof(b,"middle-roof",-8,-49,62,78,43.8,8,"roof");
+      balconies(b,"north-front",0,-117,6.6,[-18,0,18],[9,21,33,45,57],1);storefront(b,"grocery",-3,193,46,"MART","teal");roofService(b,"north-services",0,-175,59.4,[8,7]);
     },"urban-block");
     site(b,"fabric-flower-east-north","花城东侧 · 层叠商务社区",1474,1443,"沿邻里路的错角办公楼、弧形住宅和连续餐饮裙房衬托广州塔",function(b){
-      paving(b,"block",0,0,133,455);volume(b,"north-office",-15,-157,78,94,.36,129,"blue");volume(b,"office-setback",-9,-166,54,69,129.36,24,"glass");volume(b,"street-retail",39,-33,24,163,.36,16,"brick");b.cylinder("middle-round-home",-14,48,25,39,95,54,"ivory",{material:1,parameter:.92,wx:3.7,wy:3.6});volume(b,"south-home",-6,170,87,72,.36,73,"stone");
-      balconies(b,"south-balconies",-6,206,7.1,[-28,0,28],[9,21,33,45,57,69],1);storefront(b,"south-cafe",-6,208,62,"NEIGHBOUR CAFE","gold");cornice(b,"office-coping",-9,-166,58,73,153.7);roofService(b,"south-services",-9,157,73.4,[8,9]);plant(b,"street-tree",38,116,11,5,4.6,.5);bench(b,"lunch-seat",36,134,Math.PI/2);
+      paving(b,"block",0,-23,133,382);volume(b,"north-office",-15,-157,78,94,.36,129,"blue");volume(b,"office-setback",-9,-166,54,69,129.36,24,"glass");volume(b,"street-retail",39,-33,24,163,.36,16,"brick");b.cylinder("middle-round-home",-14,48,25,39,95,54,"ivory",{material:1,parameter:.92,wx:3.7,wy:3.6});volume(b,"south-home",-6,110,87,50,.36,73,"stone");
+      balconies(b,"south-balconies",-6,135,7.1,[-28,0,28],[9,21,33,45,57,69],1);storefront(b,"south-cafe",-6,136,62,"NEIGHBOUR CAFE","gold");cornice(b,"office-coping",-9,-166,58,73,153.7);roofService(b,"south-services",-9,103,73.4,[8,9]);plant(b,"street-tree",49,111,11,5,4.6,.5);bench(b,"lunch-seat",32,154,Math.PI/2);
     },"urban-block");
     site(b,"fabric-flower-east-south","花城东侧 · 双庭院社区",1471,1871,"L形社区街墙、低层生活商场与两座不同塔冠的住宅沿邻里路布置",function(b){
       paving(b,"block",0,0,137,431);volume(b,"north-home",-3,-149,83,97,.36,87,"silver");volume(b,"north-step",-11,-160,59,61,87.36,18,"teal");volume(b,"middle-west-home",-36,-11,35,127,.36,58,"ivory");volume(b,"middle-home-foot",0,42,103,30,.36,58,"ivory");volume(b,"south-home",-3,146,89,85,.36,110,"stone");
@@ -516,6 +838,122 @@
       storefront(b,"bakery",-331,36,77,"BAKERY","gold");storefront(b,"books",-161,40,65,"BOOKS / CAFE","teal");storefront(b,"parcel",77,40,83,"PARCEL / DAILY","gold");b.part("court-floor",-35,.24,-1,115,.16,68,"teal",{material:2});b.beam("court-net",[-90,2.1,0],[19,2.1,0],.05,"silver",{solid:false});[-83,-38,13,56,135,190].forEach(function(x,i){bench(b,"waiting-"+i,x,39,0);});plant(b,"west-court-tree",-225,25,7,3.5,3.1,.3);bin(b,"station-bin",156,37);
     },"urban-block");
   }
-  function author(b){flower(b);financial(b);oldtown(b);civic(b);culture(b);parks(b);harbor(b);airport(b);infill(b);fabric(b);}
+  function connectedDistricts(b){
+    site(b,"culture-quay-market","北岸文化街 · 码头市集",730,461,"靠近花城大桥和运河口的滨水街坊，临水市集和街角住宅与北岸步道相接",function(b){
+      paving(b,"quayside-block",0,6,292,226,"stone");
+      volume(b,"west-loft-homes",-106,-45,61,92,.36,48,"brick");
+      volume(b,"west-upper-terrace",-111,-53,43,63,48.36,12,"ivory");
+      volume(b,"east-corner-residence",92,-52,75,93,.36,72,"glass");
+      b.loft("east-cutback-top",[
+        {y:72.36,points:[[61,-93],[123,-93],[123,-11],[61,-11]]},
+        {y:85,points:[[69,-83],[117,-83],[112,-28],[75,-19]]}
+      ],"silver");
+      volume(b,"north-reading-wing",-5,-82,104,44,.36,17,"ivory");
+      shell(b,"waterside-market",0,39,117,62,11.4,19);
+      pitchedRoof(b,"market-roof",0,39,125,70,12.4,7.8,"teal");
+      storefront(b,"west-cafe",-106,2,53,"QUAY CAFE","gold");
+      b.text("market-title","QUAY MARKET",0,8.8,70,"warm",2.0);
+      balconies(b,"west-terraces",-106,1,6.8,[-19,0,19],[9,20,31,42],1);
+      balconies(b,"east-terraces",92,-5.5,7.2,[-24,0,24],[10,23,36,49,62],1);
+      roofService(b,"east-roof",86,-45,85.05,[8,10]);
+      walkway(b,"market-to-quay",[[0,.25,71],[0,.25,135],[0,.25,191]],10,"ivory");
+      walkway(b,"east-street-link",[[73,.25,93],[112,.25,93],[154,.25,93]],8,"ivory");
+      walkway(b,"quay-boardwalk",[[-154,.25,156],[-72,.25,156],[65,.25,156],[130,.25,156]],8,"silver");
+      plant(b,"west-plaza-tree",-70,107,12,5.1,4.5,.5);plant(b,"east-plaza-tree",54,123,11.1,5.3,4.9,-.6);
+      bench(b,"view-seat-west",-33,163,Math.PI);bench(b,"view-seat-east",39,162,Math.PI);bin(b,"quay-bin",50,166);
+    },"culture");
+    site(b,"west-terminal-frontage","西城终点站 · 工坊前街",-2230,-1942,"车站接驳路南口的修造工坊、通勤住居和街角餐馆，朝北城大道留出连续前庭",function(b){
+      paving(b,"station-frontage",0,0,434,103);
+      volume(b,"west-workshop",-145,-10,99,61,.36,15,"brick");
+      pitchedRoof(b,"workshop-roof",-145,-10,103,65,15.76,7,"roof");
+      volume(b,"tool-library",-50,4,62,42,.36,11,"ivory");
+      volume(b,"east-homes",115,-8,97,67,.36,45,"silver");
+      volume(b,"east-home-setback",128,-17,65,43,45.36,12,"blue");
+      balconies(b,"station-balconies",115,25.5,7.1,[-31,0,31],[8,18,28,38],1);
+      storefront(b,"repair-shop",-145,21,71,"RAIL WORKSHOP","teal");
+      storefront(b,"reading-room",-50,26,51,"TOOL LIBRARY","gold");
+      roofService(b,"homes-plant",128,-17,57.5,[8,8]);
+      walkway(b,"station-crossing-path",[[0,.25,-50],[0,.25,49],[53,.25,49],[107,.25,49]],7,"ivory");
+      plant(b,"yard-elm",29,21,10.9,4.7,5,.4);bench(b,"yard-seat",47,23,0);
+      b.part("cycle-shelter",16,3.1,1,13,.25,8,"gold");
+      [-5,5].forEach(function(x,i){b.part("shelter-pier-"+i,16+x,1.65,1,.22,2.7,.25,"silver");});
+    });
+    site(b,"zun-canal-quay","中国尊西侧 · 河畔书房",527,-1868,"运河桥头步道经过社区书房、窄面住居和沿水公共座席，接往尊塔广场",function(b){
+      paving(b,"west-bank-court",20,-8,122,218);
+      volume(b,"north-quay-homes",18,-59,48,77,.36,48,"ivory");
+      volume(b,"home-setback",21,-65,30,52,48.36,13,"teal");
+      shell(b,"reading-pavilion",25,43,75,42,9,12);
+      pitchedRoof(b,"reading-roof",25,43,81,47,9.95,5.1,"roof");
+      b.text("quay-library-sign","QUAY READING ROOM",25,7.3,65,"warm",1.35);
+      balconies(b,"quay-front",18,-20.5,6.3,[-14,14],[10,20,30,40],1);
+      roofService(b,"north-roof",21,-65,61.45,[7,8]);
+      walkway(b,"bank-walk",[[-37,.25,-126],[-37,.25,-34],[-37,.25,69],[5,.25,97],[49,.25,97],[110,.25,97]],7,"silver");
+      plant(b,"north-willow",-22,-46,10.8,5,5.6,.8);
+      plant(b,"south-willow",-12,79,9.2,5,4.8,.3);bench(b,"quay-seat",-23,71,Math.PI/2);
+    });
+    site(b,"port-repair-yard","东港修造街 · 两座车间",2070,-1348,"修造街北侧的锯齿车间、装配雨棚和轮班入口，场地连通物流干道",function(b){
+      paving(b,"repair-court",0,8,530,245,"stone");
+      shell(b,"western-machine-hall",-178,0,101,133,21,24);
+      pitchedRoof(b,"machine-gable",-178,0,109,141,21.95,12,"roof");
+      volume(b,"east-assembly",92,-34,176,115,.36,24,"brick",{wx:8,wy:5});
+      b.part("assembly-monitor",91,26,-37,148,4.2,21,"glass",{material:1,wx:5,wy:4});
+      volume(b,"dispatch-office",203,71,52,69,.36,38,"silver");
+      storefront(b,"dispatch-entry",203,106,42,"DISPATCH","gold");
+      b.part("loading-canopy",92,8,41,139,.55,37,"gold");
+      [-58,0,57].forEach(function(x,i){b.part("loading-column-"+i,92+x,4.1,57,.5,7.8,.5,"silver");});
+      b.part("shift-gate",-84,3.9,119,22,.6,5,"blue");
+      [-93,-75].forEach(function(x,i){b.part("gatepost-"+i,x,2.02,119,.8,3.88,.8,"ivory");});
+      walkway(b,"shift-route",[[-84,.25,145],[-84,.25,67],[-121,.25,67]],8,"ivory");
+      b.text("workshop-title","EAST DOCK WORKS",-178,14,67,"warm",2.2);
+    });
+    site(b,"port-shift-market","东港修造街 · 轮班市集",2042,-1013,"市集、工人宿舍和便民服务围绕公交与两条装卸街，有开放庭院和完整的临街门面",function(b){
+      paving(b,"shift-square",0,0,506,285);
+      volume(b,"west-shift-housing",-175,12,87,187,.36,49,"ivory");
+      volume(b,"west-wing",-110,54,43,103,.36,29,"brick");
+      volume(b,"east-hostel",152,-34,91,158,.36,68,"silver");
+      volume(b,"east-hostel-setback",161,-53,67,108,68.36,15,"teal");
+      shell(b,"shift-market",3,82,130,74,10,17);pitchedRoof(b,"market-roof",3,82,138,82,10.96,6,"gold");
+      balconies(b,"hostel-front",152,45,7,[-29,0,29],[9,21,33,45,57,66],1);
+      b.text("market-title","SHIFT MARKET",3,7.6,119,"warm",1.8);
+      storefront(b,"corner-dining",-175,106,69,"DOCK KITCHEN","teal");
+      roofService(b,"hostel-roof",161,-53,83.5,[8,9]);roofPlant(b,"west-roof-garden",-175,-18,49.5,41,99);
+      walkway(b,"north-alley",[[15,.25,-163],[15,.25,-56],[35,.25,15]],9);
+      walkway(b,"south-market-entry",[[3,.25,118],[3,.25,138]],7);
+      plant(b,"market-shade",38,20,11.4,5.7,4.9,-.5);bench(b,"market-seat",49,20,0);
+    });
+    site(b,"port-riverfront","东港滨江 · 街市与船坞住居",2055,433,"沿江市场、维修铺和三段高低街屋由滨江社区路接入主港区，南门直通岸边",function(b){
+      paving(b,"riverfront-block",0,-2,529,322);
+      volume(b,"west-homes",-183,-60,83,155,.36,59,"stone");
+      volume(b,"west-homes-step",-194,-82,50,96,59.36,12,"glass");
+      volume(b,"east-home",163,-60,104,122,.36,73,"silver");
+      volume(b,"east-low-wing",175,34,118,58,.36,18,"brick");
+      shell(b,"fish-market",-23,-92,137,81,11,18);
+      pitchedRoof(b,"fish-market-roof",-23,-92,149,89,11.95,7,"teal");
+      volume(b,"boat-service",-76,69,109,71,.36,13,"ivory");
+      storefront(b,"boat-tools",-76,106,67,"BOAT SUPPLY","gold");
+      b.text("market-title","RIVERSIDE MARKET",-23,8.3,-51,"warm",2.4);
+      balconies(b,"river-home-front",163,1,7.2,[-34,0,34],[9,22,35,48,61,71],1);
+      roofService(b,"west-roof",-194,-82,71.42,[9,8]);roofPlant(b,"workshop-roof-garden",-76,62,13.51,63,42);
+      walkway(b,"river-link",[[79,.25,-164],[79,.25,43],[62,.25,116],[62,.25,219]],10,"ivory");
+      plant(b,"riverside-plane",9,86,13,6.3,5.6,.7);bench(b,"water-seat",23,105,0);bin(b,"water-bin",33,102);
+    });
+    site(b,"rain-riverfront","雨巷滨江 · 河灯街坊",0,524,"旧城主街尽头的码头餐饮、独立社区商铺与通水绿廊组成紧凑入口街景",function(b){
+      paving(b,"west-court",-123,0,182,152);paving(b,"east-court",124,7,181,173);
+      volume(b,"west-guesthouse",-92,-35,92,65,.36,43,"brick");
+      volume(b,"guesthouse-top",-109,-46,55,44,43.36,12,"ivory");
+      volume(b,"west-dining",-140,51,86,31,.36,10,"ivory");
+      pitchedRoof(b,"dining-roof",-140,51,91,36,10.75,5,"roof");
+      volume(b,"east-homes",112,-25,113,86,.36,53,"teal");
+      volume(b,"east-home-terrace",135,-33,61,58,53.36,16,"silver");
+      storefront(b,"west-cafe",-140,67,58,"RIVER TEA","gold");
+      storefront(b,"east-market",112,20,80,"LANE MARKET","teal");
+      balconies(b,"west-front",-92,-2.5,6.5,[-28,0,28],[9,19,29,39],1);
+      roofService(b,"east-roof",137,-40,69.5,[8,8]);
+      walkway(b,"south-approach",[[0,.25,85],[0,.25,127]],12,"silver");
+      walkway(b,"east-quay-link",[[32,.25,9],[32,.25,115],[156,.25,115],[156,.25,128]],7,"ivory");
+      plant(b,"street-camphor",34,54,10.7,5.3,5.1,.4);bench(b,"east-forecourt-seat",60,41,0);
+    });
+  }
+  function author(b){flower(b);financial(b);oldtown(b);civic(b);culture(b);parks(b);harbor(b);airport(b);infill(b);fabric(b);connectedDistricts(b);}
   return Object.freeze({author:author});
 });

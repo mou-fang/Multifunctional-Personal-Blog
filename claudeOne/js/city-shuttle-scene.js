@@ -2,11 +2,29 @@
  * Helpers describe geometry; they never select, scatter, or clone building variants.
  */
 (function (root, factory) {
-  var city=typeof module==="object"&&module.exports?require("./city-shuttle-city.js"):root.CityShuttleCity;
-  var scene = factory(city);
+  var node=typeof module==="object"&&module.exports;
+  var scene = factory(node?require("./city-shuttle-city"):root.CityShuttleCity,
+    node?require("./city-shuttle-geometry"):root.CityShuttleGeometry,
+    node?require("./city-shuttle-delivery"):root.CityShuttleDelivery,
+    node?require("./city-shuttle-water-room"):root.CityShuttleWaterRoom,
+    node?require("./city-shuttle-water-fixtures"):root.CityShuttleWaterFixtures,
+    node?require("./city-shuttle-low-passage"):root.CityShuttleLowPassage,
+    node?require("./city-shuttle-traversal-sites"):root.CityShuttleTraversalSites,
+    node?require("./city-shuttle-ferry-sites"):root.CityShuttleFerrySites,
+    node?require("./city-shuttle-duel-stage"):root.CityShuttleDuelStage,
+    node?require("./city-shuttle-icey-exhibit"):root.CityShuttleIceyExhibit,
+    node?require("./city-shuttle-boardroom-sites"):root.CityShuttleBoardroomSites,
+    node?require("./city-shuttle-street-care-errand"):root.CityShuttleStreetCareErrand,
+    node?require("./city-shuttle-apiary-errand"):root.CityShuttleApiaryErrand,
+    node?require("./city-shuttle-flower-bus-sites"):root.CityShuttleFlowerBusSites,
+    node?require("./city-shuttle-transit"):root.CityShuttleTransit,
+    node?require("./city-shuttle-airport"):root.CityShuttleAirport,
+    node?require("./city-shuttle-south-shore"):root.CityShuttleSouthShore,
+    node?require("./city-shuttle-helipads"):root.CityShuttleHelipads,
+    node?require("./city-shuttle-cycle"):root.CityShuttleCycle);
   if (typeof module === "object" && module.exports) module.exports = scene;
   if (root) root.CityShuttleScene = scene;
-})(typeof window !== "undefined" ? window : globalThis, function (City) {
+})(typeof window !== "undefined" ? window : globalThis, function (City,G,Delivery,Water,WaterFixtures,LowPassage,Traversal,FerrySites,DuelStage,IceyExhibit,BoardroomSites,StreetCareErrand,ApiaryErrand,FlowerBusSites,Transit,Airport,SouthShore,Helipads,Cycle) {
   "use strict";
   var STRIDE = 26;
   var PALETTE = {
@@ -39,9 +57,30 @@
     {id:"shaft",site:"vertical-lightwell",points:[[222,28,26],[222,28,-38],[222,64,-38],[176,64,-38]]},
     {id:"gold-window",site:"gold-lattice",points:[[60,100,-405],[60,100,-515]]},
     {id:"underbridge",site:"canal-bridge",points:[[365,3,225],[365,4.6,145]]}
-  ]);
-  if(!City)throw new Error("City definition was not loaded");
+  ].concat(City.PASSAGES));
   SPAWNS=Object.freeze(City.SPAWNS.concat(SPAWNS));
+  var PLAYER_SPAWNS=Object.freeze([
+    "nancang-market-entry","dieyan-lanes-market","shijing-wellback-market","shijing-wellback-water-bay","shiqu-stone-steps","litchi-market",
+    "ferry-village","loom-court-market","dock-village","finance-quay-arcade","shidong-mending-hall",
+    "silver-terraces-passage","park-children","qing-cape-bridge","qing-cape-terraces-footpath",
+    "qing-cape-foothill-slope-link","qing-cape-foothill-mid-court","ferry-gallery-drying-deck",
+    "bronze-court-terrace","finance-promenade","oldtown-launch"
+  ].map(function(id){
+    var point=SPAWNS.find(function(spawn){return spawn.id===id;});
+    return point&&Object.assign({},point,{y:point.y-1.30,pitch:id==="finance-promenade"?point.pitch:-.10});
+  }).filter(Boolean).concat([
+    {id:"road-taxi-start",name:"雨巷大道 · 路边出租车",x:8.87,y:.23,z:112.65,yaw:-Math.PI/2,pitch:-.12},
+    {id:"city-shift-taxi-start",name:"雨巷大道 · 出租车交班点",x:-11.36,y:.23,z:153.35,yaw:Math.PI/2,pitch:-.12},
+    Delivery.SPAWN,LowPassage.SPAWN,BoardroomSites.MEETING_WALK_START,StreetCareErrand.SPAWN,ApiaryErrand.SPAWN,
+    FlowerBusSites.RIDE_SPAWN,FlowerBusSites.DRIVE_SPAWN,
+    {id:"road-bus-start",name:"雨巷大道 · 停靠公交",x:-10.24,y:.23,z:249.4,yaw:Math.PI/2,pitch:-.12},
+    {id:"road-truck-start",name:"东港 · 停靠消防车",x:1572.825,y:.36,z:-1732.4,yaw:Math.PI/2,pitch:-.12},
+    {id:"road-van-start",name:"西湾空港 · 机场保障车",x:-2053.96,y:.16,z:1690.35,yaw:Math.PI/2,pitch:-.12},
+    {id:"metro-drive",name:"西湾站 · 北侧驾驶入口",x:-1463.75,y:16.76,z:-2222.12,yaw:0,pitch:-.06},
+    Transit.PASSENGER_SPAWN,Airport.SPAWN,SouthShore.SPAWN,Helipads.SPAWN,Helipads.ARRIVAL,
+    {id:"airport-training-apron",name:"西湾空港 · 教练机坪",x:-2205,y:.234,z:1503,yaw:0,pitch:-.10}
+  ],Traversal.SPAWNS,FerrySites.PASSENGER_PORTS.flatMap(function(port){return [port.spawn,port.crew];}),
+    Transit.WATER_BUS.SPAWNS,IceyExhibit.SPAWNS,IceyExhibit.STORE_SPAWN,Cycle.SPAWNS,City.GOLF_SPAWNS,City.GOOSE_SPAWN,City.IRRIGATION_SPAWN,City.RAIN_SPAWN,City.ROUTINE_SPAWNS,City.SNOW_SPAWN,City.HEAT_SPAWN,City.AURORA_SPAWNS,City.METEOR_SPAWNS,City.TSUNAMI_SPAWNS,City.VOLCANO_SPAWNS,City.HAIL_SPAWNS,City.TORNADO_SPAWNS,City.LIGHTNING_SPAWNS,City.VISITOR_SPAWNS,City.SWARM_SPAWNS,City.PLANT_SPAWNS,City.VILLA_SPAWNS));
   function build() {
     var objects = [], sites = [], current = null;
     function site(id, name, description, x, z, draw) {
@@ -77,10 +116,7 @@
     }
     // Infrastructure is drawn from measured, named segments rather than a tile grid.
     site("ground", "城市基底", "海湾中的深色地台、镜河水面与三片有边界的绿地，飞出街区后仍有连续的水面", 0,0,function(){
-      part("outer-bay",0,-1,-100,3000,.2,3000,[.045,.16,.19],{material:3,solid:false});
-      part("west-land",-290,-1.1,-170,1140,2,1500,"ink",{material:2,wx:11,wy:13});
-      part("east-quay",635,-1.1,-235,430,2,1270,"ink",{material:2,wx:8,wy:11});
-      part("mirror-river",365,-.8,-260,150,.3,1640,"water",{material:3,solid:false});
+      part("east-quay",455,-.44,-225,52,.88,1310,"concrete",{material:2,wx:8,wy:11});
       part("garden-earth",-373,.05,134,191,.2,266,"leaf",{material:7});
       part("north-courtyard",-328,.08,-539,126,.2,102,[.17,.35,.18],{material:7});
       part("quay-green",568,.04,207,154,.2,127,[.18,.31,.15],{material:7});
@@ -94,7 +130,7 @@
       part("west-lane-south",-215,.04,163.75,18,.38,351.5,[.11,.14,.16],{material:11});
       part("quay-walk",273,.05,-217,25,.15,1260,[.25,.31,.30],{material:2,wx:2.5,wy:4});
       rail("avenue-west-curb",-15.4,.2,-240,.8,1260,"white");rail("avenue-east-curb",15.4,.2,-240,.8,1260,"steel");
-      rail("west-bank-wall",290,1.2,-210,1.8,1250,"concrete");rail("east-bank-wall",440,1.3,-240,2,1310,"steel");
+      rail("west-bank-wall",290,1.2,-210,1.8,1250,"concrete");rail("east-bank-wall",429,1.3,-225,2,1310,"steel");
       // Crosswalks have three independently placed groups and different crossing widths.
       [["south",183,12,6],["market",-73,11,5],["station",-359,14,7]].forEach(function(c){for(var i=0;i<c[3];i++)part(c[0]+"-crosswalk-"+i,-c[2]+i*4,.15,c[1],1.6,.12,10,"white",{solid:false});});
       [["south-line",251,52],["mid-line",59,86],["north-line",-212,104],["terminal-line",-541,171]].forEach(function(c){rail(c[0],0,.14,c[1],.35,c[2],"amber");});
@@ -359,7 +395,7 @@
     site("quay-lighthouse","镜河灯台","六边感的四重错转底座、玻璃光室与偏置检修阳台",531,254,function(){
       part("plinth",0,3,0,19,6,19,"white",{yaw:.15});part("shaft-low",0,16,0,12,23,12,"coral",{yaw:.27});
       part("shaft-high",0,32,0,9,12,9,"white",{yaw:.38});glass("lantern-room",0,42,0,13,9,13,"gold",3.1,4.0,65535,{trim:"steel"});
-      part("cap",0,48,0,17,2,17,"teal",{yaw:.27});part("balcony",3,38,0,23,1,20,"steel");rail("balcony-edge",14,39,0,.4,20,"white");
+      part("cap",0,47.5,0,17,2,17,"teal",{yaw:.27});part("balcony",3,38,0,23,1,20,"steel");rail("balcony-edge",14,39,0,.4,20,"white");
       light("lamp",0,43,0,4,5,4,"amber","*");
     });
     site("tide-glass","汐光公馆","向河面展开的三层裙房、贯穿塔身的偏心窄槽与双层蓝绿顶冠",489,-269,function(){
@@ -371,11 +407,11 @@
       part("river-deck",-42,14,6,25,2,44,"steel");rail("river-deck-edge",-54,16,6,.4,45,"cyan");
       light("waterline",-31,25,14,.6,17,49,"cyan","|");text("plinth-title","TIDEGLASS",0,9,36,"cyan",1.5);
     });
-    site("mariner","航海会馆","转角红色厚壁、蓝色侧翼、独立海图大厅与不对称天线桅杆",581,-394,function(){
+    site("mariner","航海会馆","转角红色厚壁、蓝色侧翼、独立海图大厅与不对称天线桅杆",581,-329,function(){
       glass("coral-tower",0,52,0,38,104,49,"coral",4.3,5.0,48179,{trim:"amber"});
       glass("blue-wing",-26,31,5,23,62,41,"blue",6.7,3.9,58943,{trim:"steel"});
       part("chart-hall",4,8,32,54,16,23,"steel");glass("chart-front",4,8,45,48,12,1,"cyan",7.4,6,65535,{trim:"white"});
-      part("roof-deck",0,106,0,46,2,54,"white");part("mast-a",-8,122,-14,1.3,31,1.3,"steel");part("mast-b",10,119,13,.8,24,.8,"amber");
+      part("roof-deck",0,105,0,46,2,54,"white");part("mast-a",-8,121,-14,1.3,31,1.3,"steel");part("mast-b",10,118,13,.8,24,.8,"amber");
       part("antenna-boom",-8,133,-14,19,.7,1,"coral");light("mast-beacon",-8,138,-14,1.4,2,1.4,"coral","+");
       text("chart-sign","MARINER",4,18,46,"amber",1.3);
     });
@@ -573,7 +609,7 @@
       part("academy-cross",661,.1,-197,305,.18,18,"concrete",{material:2,wx:4.2,wy:3});
       part("salt-cross",687,.1,-558,219,.18,17,"steel",{material:2,wx:3.7,wy:3.4});
       part("library-court",482,.18,100,74,.3,22,"white",{material:2,wx:3,wy:3.8});
-      part("mariner-court",580,.18,-332,71,.3,25,"concrete",{material:2,wx:3.6,wy:4.1});
+      part("mariner-court",580,.18,-263,71,.3,48,"concrete",{material:2,wx:3.6,wy:4.1});
       part("west-mill-yard",-305,.14,-381,89,.22,39,"steel",{material:2,wx:4.3,wy:5});
     });
     site("street-life","街边陈设","逐个定位的路灯、树木、路牌、亭子、车辆和货物",0,0,function(){
@@ -600,9 +636,25 @@
       part("market-planter",23,1.1,-48,2.7,2.2,5,"concrete");part("market-fern",23,3,-48,3.5,2.7,5.7,"leaf",{shape:1,material:4,solid:false});
       text("avenue-wayfinding","RAIN AVE",-20,3.8,191,"white",.85);text("canal-wayfinding","MIRROR",264,4.4,173,"cyan",.9);
     });
-    var extension=City.build(),offset=objects.length;
-    extension.sites.forEach(function(site){sites.push(Object.assign({},site,{start:site.start+offset}));});
-    objects=objects.concat(extension.objects);
+    var delivery=new G.Builder("delivery");
+    Delivery.author(delivery);
+    var waters=new G.Builder("wellback-service");
+    Water.author(waters);
+    waters.site("water-room-fittings","井背巷水房配件",0,0,"锈蚀管线、旧水表和不同年代的修补墙砖",
+      function(b){WaterFixtures.author(b,Water.ROOM);});
+    var passage=new G.Builder("wellback-low");
+    LowPassage.author(passage);
+    var traversal=new G.Builder("traversal");
+    Traversal.author(traversal);
+    var arena=new G.Builder("arena");
+    DuelStage.author(arena);
+    var exhibit=new G.Builder("exhibit");
+    IceyExhibit.author(exhibit);
+    for(var extension of [City.build(),delivery.finish(),waters.finish(),passage.finish(),traversal.finish(),arena.finish(),exhibit.finish()]){
+      var offset=objects.length;
+      extension.sites.forEach(function(site){sites.push(Object.assign({},site,{start:site.start+offset}));});
+      objects=objects.concat(extension.objects);
+    }
     var ids = new Set();
     objects.forEach(function(object) {
       if (ids.has(object.id)) throw new Error("Duplicate authored object: " + object.id);
@@ -613,5 +665,5 @@
     objects.forEach(function(o,i){packed.set(o.values,i*STRIDE);});
     return { objects: objects, sites: sites, packed: packed, spawns: SPAWNS, passages: PASSAGES, stride: STRIDE };
   }
-  return Object.freeze({ build: build, SPAWNS: SPAWNS, PASSAGES:PASSAGES, STRIDE: STRIDE });
+  return Object.freeze({ build: build, SPAWNS: SPAWNS, PLAYER_SPAWNS:PLAYER_SPAWNS, PASSAGES:PASSAGES, STRIDE: STRIDE });
 });

@@ -1,0 +1,322 @@
+/* 石井围 links the east edge of the old town to the older southern villages. */
+(function(root,factory){
+  var node=typeof module==="object"&&module.exports;
+  var api=factory(node?require("./city-shuttle-alley.js"):root.CityShuttleAlley,
+    node?require("./city-shuttle-stool-lane-sites.js"):root.CityShuttleStoolLaneSites,
+    node?require("./city-shuttle-lighting.js"):root.CityShuttleLighting);
+  if(node)module.exports=api;
+  if(root)root.CityShuttleShijing=api;
+})(typeof window!=="undefined"?window:globalThis,function(Alley,StoolSites,Lighting){
+  "use strict";
+  var ID="shijing-wai",NAME="石井围",FLOOR=.3775,ROAD_EDGE=366.1;
+  var CONCRETE=[.40,.41,.37],IRON=[.33,.38,.36],CANVAS=[.64,.59,.44];
+
+  // Each section has its own block edges, narrow and wide rows, and offset inner lane.
+  // A token is the existing facade type, relative frontage, and height in metres.
+  var SECTORS=[
+    {id:"well",bounds:[363.85,521.8,1245.7,1449.6],gap:1.98,
+      shops:[["BUN","TEA","NOOD","SEW"],["HERB","SOAP","KEY","BARBER"]],rows:[
+        [1248,1274.4,0,[368.5,432.1,"c16/34 j11/45 w15/36 r13/29"],[436.6,516.8,"r14/29 w18/37 b22/48 v13/34"]],
+        [1276.6,1301.4,0,[367.95,430.8,"v13/37 b18/52 c13/39 j12/43"],[434.8,518.4,"j16/37 c13/38 r15/27 w17/44 b12/49"]],
+        [1303.7,1328.5,1,[368.6,425.2,"w20/37 j16/42 r14/29"],[429.9,517.1,"b23/50 r17/31 v16/42 c22/40"]],
+        [1335.2,1360.1,-1,[368.35,425.8,"c18/37 b20/48 j16/37"],[430.0,519.1,"w21/39 v18/44 j16/35 r18/29"]],
+        [1362.4,1386.9,0,[368.85,431.4,"j16/39 r12/34 v13/49 c16/41"],[435.7,518.3,"v15/46 c16/38 w16/34 b24/57 j12/48"]],
+        [1389.2,1417.5,0,[368.3,434.4,"b19/56 c14/36 w15/39 r12/28"],[438.6,519.7,"j17/37 r14/32 c15/44 j14/40 v15/46"]],
+        [1420.0,1447.3,0,[368.4,438.0,"r14/32 v17/42 w13/36 j16/46"],[442.8,518.8,"c17/35 b21/47 r15/32 w19/38"]]]},
+    {id:"herbs",bounds:[363.85,519.4,1453.6,1610.5],gap:1.92,
+      shops:[["HERB","SOUP","TOFU","MEND"],["TEA","RICE","MILK","FAN"]],rows:[
+        [1456.0,1482.9,0,[369.1,438.0,"w17/34 r14/42 b16/51 j17/44"],[442.8,515.8,"v15/42 c18/49 j15/38 w14/34 r11/29"]],
+        [1485.2,1514.0,0,[368.75,434.3,"c16/39 w15/36 j13/45 v17/48"],[438.6,517.1,"r15/31 b17/54 j13/38 c16/46 w13/37"]],
+        [1516.4,1548.5,1,[368.3,429,"j21/42 b19/47 r13/32"],[433.4,517.2,"c20/41 j16/36 w16/40 v17/47"]],
+        [1555.5,1580.2,-1,[368.55,429.4,"w16/39 c20/43 b17/46"],[433.85,516.3,"r18/30 j20/40 v14/45 c19/39"]],
+        [1582.5,1608.0,0,[368.15,424.65,"r12/34 j14/43 c12/38 w14/48"],[429.35,515.8,"b18/52 w16/42 j17/46 v18/53 r13/35"]]]},
+    {id:"mill",bounds:[363.85,494.0,1648.6,1848.4],gap:2.03,
+      shops:[["WOK","KEY","SHOE","SEW"],["FAN","EGG","NOOD","RICE"]],rows:[
+        [1651.0,1678.4,0,[369.15,421.7,"b15/52 w12/34 r11/31 j12/43"],[425.9,491.6,"j16/46 c15/42 v14/51 r14/31"]],
+        [1680.7,1706.3,0,[368.4,421.0,"c13/36 v16/51 w13/41 r12/34"],[425.7,490.6,"j15/43 b17/58 c14/44 j13/39"]],
+        [1708.6,1736.6,1,[368.8,421.9,"j16/40 c18/37 b18/49"],[426.3,492.0,"r17/31 w20/40 c21/42"]],
+        [1744.0,1775.2,-1,[368.9,420.6,"r15/31 j20/43 v18/46"],[425.1,489.4,"w18/42 b24/56 c18/39"]],
+        [1777.6,1806.8,0,[368.3,424.4,"w14/41 b16/56 j13/44 c13/40"],[428.6,490.95,"v17/54 r13/36 w14/48 j16/46"]],
+        [1809.1,1845.8,0,[368.7,427.5,"j14/45 r12/32 c14/39 w15/43"],[431.7,491.6,"b23/58 v19/48 c16/39"]]]},
+    {id:"tiles",bounds:[363.85,494.9,1852.3,2092.4],gap:1.94,
+      shops:[["NOOD","TOFU","SOAP","SEW"],["BARBER","BUN","TEA","KEY"]],rows:[
+        [1855.1,1883.8,0,[368.7,428.5,"v16/51 c14/40 r13/34 j15/45"],[432.8,492.3,"j16/48 w15/43 v14/45 r13/33"]],
+        [1886.0,1915.6,0,[368.25,428.7,"r18/30 j19/44 j17/44"],[432.9,492.5,"w14/40 r12/37 j14/45 b17/54"]],
+        [1917.75,1946.5,1,[368.9,430.5,"c20/38 b21/51 j16/44"],[434.8,492.5,"v19/47 w19/42 r16/30"]],
+        [1953.5,1986.0,-1,[368.6,430.8,"b23/52 r18/32 c17/41"],[435.2,492.1,"j20/44 w16/37 b21/52"]],
+        [1988.3,2015.5,0,[368.5,428.5,"j15/48 c13/40 v15/49 w14/42"],[432.95,491.45,"c15/39 r12/34 w13/46 v16/48"]],
+        [2017.85,2051.3,0,[368.3,425.9,"w14/37 b16/56 j12/45 r13/35"],[430.1,493.0,"v16/52 j14/41 r14/35 c15/46"]],
+        [2053.65,2089.75,0,[368.5,423.8,"j13/46 v15/53 w12/41 c13/38"],[428.15,492.3,"w15/46 b17/58 j14/48 r13/34"]]]}
+  ];
+
+  // Upper rooms straddle the same surveyed wall gap as the paved pedestrian route.
+  var COVERED_ROOMS={
+    well:[{id:"well-pottery-loft",lane:"4-0",z:1374.7,length:6.4,bottom:4.32,height:3.10,tint:[.57,.52,.44],mask:23}],
+    herbs:[{id:"herb-stock-loft",lane:"2-1",z:1539.7,length:7.9,bottom:4.06,height:2.81,tint:[.41,.53,.45],mask:34}],
+    mill:[{id:"mill-tiled-kitchen",lane:"3-0",z:1750.92,length:6.3,bottom:3.91,height:6.03,tint:[.59,.54,.43],mask:48},
+      {id:"mill-caged-porch",lane:"3-0",z:1764.62,length:6.9,bottom:4.41,height:2.92,tint:[.44,.45,.42],mask:67}],
+    tiles:[{id:"tile-sewing-loft",lane:"4-0",z:2004.55,length:8.1,bottom:4.39,height:3.25,tint:[.55,.41,.37],mask:91}]
+  };
+
+  // The tiled spans stop before the recessed side doors on these two alley runs.
+  var SERVICE_LANES={
+    herbs:{lane:"2-1",from:1546.8,name:"药材坊水表弄",walls:[
+      {face:1,from:1541.82,to:1547.44,meters:1545.05,drain:1542.90,count:4,number:"31",tile:[.345,.459,.391]},
+      {face:-1,from:1542.27,to:1547.24,meters:1546.42,drain:1543.35,count:2,number:"30",tile:[.523,.392,.259]}]},
+    tiles:{lane:"4-0",from:2013.05,name:"瓦坊缝纫楼底巷",walls:[
+      {face:1,from:2004.45,to:2014.53,meters:2010.48,drain:2007.71,count:3,number:"18",tile:[.441,.490,.439]},
+      {face:-1,from:1999.68,to:2006.91,meters:2005.43,drain:2002.88,count:2,number:"17",tile:[.331,.408,.417]}]}
+  };
+
+  function point(x,z,y){return [x,y??FLOOR,z];}
+  function over(points,lift){return points.map(function(p){return [p[0],p[1]+lift,p[2]];});}
+  var CONNECTORS=[
+    {id:"flower-passage",axis:"x",start:433.15,end:490.3,cross:1630,low:.36,high:.27,width:3.55},
+    {id:"south-pavement",axis:"z",start:2089.9,end:2154.7,cross:366.1,low:.36,high:.36,width:3.75},
+    {id:"mill-entry",axis:"z",start:1629.0,end:1652.5,cross:424,low:.36,high:.36,width:4.2},
+    {id:"herb-entry",axis:"z",start:1607,end:1631,cross:427,low:.36,high:.36,width:4.15},
+    {id:"flower-bend",axis:"x",start:424,end:433.2,cross:1630,low:.36,high:.36,width:3.55}
+  ];
+  function create(styles,litchiGate){
+    var lanes=[],walks=[],spawns=[],passages=[],vendors=[],bridge,water,stoolLane;
+    function walk(id,points,people,corridor,phase){
+      walks.push({id:ID+"-"+id,points:points,people:people,speed:1.09,spread:Math.min(.57,corridor*.72),corridor:corridor,phase:phase});
+    }
+    function passage(id,points){passages.push({id:ID+"-"+id,site:"metro/"+ID,precise:true,points:points});}
+    function spawn(id,name,p,yaw,pitch){spawns.push({id:ID+"-"+id,name:NAME+" · "+name,x:p[0],y:p[1],z:p[2],yaw:yaw,pitch:pitch});}
+    spawn("roofs","四坊屋顶",point(464,2136,83),-.12,-.29);
+    walk("oldtown-sidewalk",[point(ROAD_EDGE,1246,.36),point(ROAD_EDGE,2149,.36)],31,.69,.55);
+    walk("flower-crossover",[point(427,1606),point(427,1630,.36),point(452,1630,.33),point(490,1630,.27)],5,.91,.47);
+    var plans=SECTORS.map(function(sector){
+      var district=Object.assign({name:NAME},sector);
+      district.id=ID+"-"+sector.id;
+      var rows=Alley.parcels(district,styles),network=Alley.network(district,rows);
+      network.roads.forEach(function(r){
+        if(r.axis==="x"){
+          r.start=ROAD_EDGE;r.end=sector.bounds[1]-.78;
+        }
+      });
+      lanes.push(...network.roads);
+      walks.push(...network.walks);
+      var spine=[],east=sector.bounds[1]-1.12;
+      rows.forEach(function(row,i){
+        var spec=sector.rows[i],mid=(spec[3][1]+spec[4][0])/2;
+        var previous=rows[i-1],next=rows[i+1],from=previous?(previous.south+row.north)/2:sector.bounds[2]+.90;
+        var to=next?(row.south+next.north)/2:sector.bounds[3]-.85;
+        if(spine.length&&Math.abs(spine.at(-1)[0]-mid)<.001)spine.pop();
+        spine.push(point(mid,from),point(mid,to));
+        if(previous?.street===1&&row.street===-1){
+          walk(sector.id+"-market",[point(ROAD_EDGE+.22,from,.36),point(east,from)],11,1.12,.54);
+        }
+        row.lots.forEach(function(lot){
+          var vendor=Alley.vendor(lot);
+          if(vendor){
+            vendor.id=district.id+"-"+vendor.id;
+            vendors.push(vendor);
+          }
+        });
+      });
+      walk(sector.id+"-inner-lane",spine,Math.ceil((sector.bounds[3]-sector.bounds[2])/13),.89,.49);
+      walk(sector.id+"-east-back",[point(east,sector.bounds[2]+2,.36),point(east,sector.bounds[3]-2,.36)],8,.67,.47);
+      walk(sector.id+"-north-rim",[point(ROAD_EDGE+.25,(sector.bounds[2]+rows[0].north)*.5,.36),point(east,(sector.bounds[2]+rows[0].north)*.5,.36)],4,.60,.43);
+      walk(sector.id+"-south-rim",[point(ROAD_EDGE+.25,(sector.bounds[3]+rows.at(-1).south)*.5,.36),point(east,(sector.bounds[3]+rows.at(-1).south)*.5,.36)],4,.60,.57);
+      var rooms=COVERED_ROOMS[sector.id].map(function(room){
+        var lane=network.roads.find(function(l){return l.id===district.id+"-side-alley-"+room.lane;});
+        return Object.assign({x:lane.cross,width:lane.width},room);
+      });
+      var plan={sector:sector,district:district,rows:rows,lanes:network.roads,rooms:rooms};
+      var services=SERVICE_LANES[sector.id];
+      if(services){
+        var stretch=network.roads.find(function(r){return r.id===district.id+"-side-alley-"+services.lane;});
+        plan.serviceLane={road:stretch,walls:services.walls};
+        spawn(sector.id+"-service-lane",services.name,point(stretch.cross,services.from,2.13),0,-.075);
+        passage(sector.id+"-service-lane",[point(stretch.cross,services.from,2.13),point(stretch.cross,stretch.start+1.10,2.13)]);
+      }
+      if(sector.id==="mill"){
+        stoolLane=StoolSites.connect({district:district,rows:rows,network:network});
+        spawns.push(...stoolLane.spawns);
+        passages.push(...stoolLane.passages);
+        var marketZ=(rows[2].south+rows[3].north)*.5;
+        var lane=network.roads.find(function(r){return r.id===district.id+"-side-alley-3-0";});
+        var bend=[point(lane.cross,marketZ),point(lane.cross-13,marketZ)];
+        spawn("market","榨坊市集",point(406.3,marketZ,2.17),1.33,.028);
+        spawn("side-lane","握手楼夹巷",point(lane.cross,marketZ+12,2.13),0,.06);
+        var coveredWalk=[point(lane.cross,1772.4),...bend];
+        spawn("covered-lane","榨坊楼底折巷",over(coveredWalk,1.76)[0],0,0);
+        passage("covered-dogleg",over(coveredWalk,1.76));
+        passage("alley-turn",over([point(lane.cross,marketZ+12),...bend],1.76));
+        passage("mill-spine",over(spine.slice(2,-2),1.80));
+        water={x:397.3,z:rows[3].north-.025};
+        walk("mill-standpipe",[point(water.x-4.7,marketZ),point(water.x,marketZ),point(water.x,water.z-.98)],1,.35,.21);
+        walks.at(-1).visit={mode:"wash",seconds:4.7,tap:[water.x+.07,1.10,water.z-.251,.852]};
+      }
+      if(sector.id==="tiles"){
+        var west=rows[1].lots[1],right=rows[1].lots[2];
+        bridge={id:"tile-roof-bridge",x0:west.right+.14,x1:right.left-.14,y0:west.h+.84,y1:right.h+.84,
+          z:west.north+4.65,tint:IRON};
+        var link=[point(bridge.x0-1.25,bridge.z,bridge.y0),point(bridge.x0,bridge.z,bridge.y0),
+          point(bridge.x1,bridge.z,bridge.y1),point(bridge.x1+1.30,bridge.z,bridge.y1)];
+        walk("tile-roof-bridge",link,1,.31,.67);
+        passage("tile-roof-bridge",over(link,1.49));
+        spawn("rooftop-link","瓦屋连桥",over(link,1.61)[0],Math.PI/2,-.10);
+        var south=spine.at(-1)[0],gateX=litchiGate.cross;
+        walk("litchi-crossing",[point(south,2090.3),point(south,2123.4,.36),point(gateX,2123.4,.36),
+          point(gateX,2155.6,.41),point(gateX,2159.5,.27),point(gateX,2180.5,.27),
+          point(gateX,2183.2,.41),point(gateX,2185.4),point(gateX,2193.7)],6,.58,.52);
+        plan.southApproach=[
+          {id:"tile-lane-approach",axis:"z",start:2090.7,end:2125.3,cross:south,low:.36,high:.36,width:3.9},
+          {id:"litchi-crossing-turn",axis:"x",start:south-.1,end:gateX+.12,cross:2123.4,low:.36,high:.36,width:3.8},
+          {id:"litchi-north-sidewalk",axis:"z",start:2121.6,end:2156.15,cross:gateX,low:.36,high:.41,width:3.7},
+          {id:"litchi-north-gutter",axis:"z",start:2159.35,end:2160.15,cross:gateX,low:.27,high:.27,width:3.78},
+          {id:"litchi-south-gutter",axis:"z",start:2179.85,end:2180.65,cross:gateX,low:.27,high:.27,width:3.78},
+          {id:"litchi-south-kerb",axis:"z",start:2182.7,end:litchiGate.start+.13,cross:gateX,low:.41,high:.3775,width:2.3}
+        ];
+      }
+      return plan;
+    });
+    return Object.freeze({author:function(b,building){author(b,plans,bridge,water,litchiGate.cross,building);},
+      district:{id:ID,name:NAME,regions:SECTORS.map(function(s){return s.bounds;})},
+      lanes:lanes,walks:walks,vendors:vendors,passages:passages,spawns:spawns,stoolLane:stoolLane});
+  }
+
+  function coveredRoom(b,room){
+    var {id,x,z,width,length,bottom,height,tint,mask}=room;
+    var top=bottom+.25+height,weather={material:23,detail:1,wx:.39,wy:.27,glyph:":"};
+    var sheet={material:22,wx:.32,wy:.26,glyph:"/"};
+    var steel={material:21,glyph:"|"};
+    b.part(id+"-soffit",x,bottom+.12,z,width+.28,.24,length+.39,tint,weather);
+    b.part(id+"-enclosure",x,bottom+.24+height*.5,z,width+.16,height,length,tint,
+      {material:30,wx:width*.49,wy:3.01,detail:.68,phase:.59,parameter:.16,mask:mask,trim:CANVAS});
+    b.part(id+"-flashing",x,top+.058,z,width+.31,.116,length+.56,IRON,sheet);
+    b.part(id+"-conduit",x-width*.30,bottom-.086,z,.062,.061,length+.53,IRON,steel);
+    var near=z+length*.5;
+    b.part(id+"-light-housing",x-width*.29,bottom-.141,z+.36,.18,.080,.83,IRON,steel);
+    var mill=id.startsWith("mill-");
+    b.part(id+"-tube",x-width*.29,bottom-.187,z+.36,.11,.032,.72,mill?[.99,.78,.45]:[.78,.76,.59],
+      {material:6,detail:mill?Lighting.ALLEY_LENS:0,parameter:mill?7.6:6.2,emission:mill?12:1.93,glyph:"-",solid:false});
+    for(var side of [-1,1]){
+      var lip=z+side*length*.5,y=bottom+1.05;
+      b.part(id+"-sill-"+side,x,y,lip+side*.065,width+.22,.15,.29,CANVAS,weather);
+      b.part(id+"-awning-"+side,x,bottom+2.25,lip+side*.14,width+.13,.079,.56,tint,
+        {material:22,wx:.24,wy:.19,pitch:-side*.13,glyph:"/"});
+      var edge=x+side*width*.5;
+      b.beam(id+"-bracket-"+side,[edge,bottom-.63,near-.13],[edge-side*.44,bottom+.03,near-.13],.12,IRON,steel);
+      b.part(id+"-grille-"+side,x+side*width*.30,y+.48,near+.142,.05,1.03,.08,IRON,steel);
+    }
+    b.beam(id+"-clothesline",[x-width*.51,bottom-.04,near+.56],[x+width*.51,bottom-.22,near+.91],.027,IRON,
+      {material:21,solid:false,glyph:"-"});
+    b.part(id+"-cloth",x+width*.09,bottom-.38,near+.78,.48,.48,.038,CANVAS,{material:13,glyph:"~",solid:false});
+    b.part(id+"-gutter",x+width*.21,FLOOR+.004,near+.70,.72,.012,.21,IRON,
+      {material:21,wx:.084,wy:.13,glyph:"=",solid:false});
+  }
+
+  function millSconces(b,lane){
+    var wall=lane.cross-lane.width*.5,y=3.37;
+    for(var [index,z] of [1755.32,1770.51].entries()){
+      var id="mill-sconce-"+index;
+      b.part(id+"-backplate",wall+.042,y+.06,z,.105,.27,.39,IRON,{material:21,solid:false});
+      b.part(id+"-hood",wall+.145,y+.133,z,.23,.072,.37,[.435,.370,.284],{material:21,solid:false});
+      b.part(id+"-lens",wall+.158,y+.060,z,.136,.078,.245,[.99,.62,.28],
+        {material:6,detail:Lighting.ALLEY_LENS,parameter:8.6,emission:17,glyph:"-",solid:false});
+      for(var end of [-1,1])b.beam(id+"-guard-"+end,[wall+.23,y+.12,z+end*.130],[wall+.21,y-.019,z+end*.130],.027,IRON,
+        {material:21,solid:false});
+    }
+  }
+
+  function serviceWall(b,road,layout){
+    var face=layout.face,wall=road.cross-face*road.width*.5,id=road.id+"-service-"+face;
+    var steel={material:21,wx:.24,wy:.35},tile={material:23,detail:1,wx:.192,wy:.205};
+    var oldIron=[.279,.314,.285],z=layout.drain;
+    function part(name,at,y,width,height,depth,offset,tint,finish){
+      b.part(id+"-"+name,wall+face*offset,y,at,depth,height,width,tint,finish);
+    }
+    function pipe(name,a,c,width,tint){
+      b.beam(id+"-"+name,[wall+face*a[0],a[1],a[2]],[wall+face*c[0],c[1],c[2]],width,tint,steel);
+    }
+    var length=layout.to-layout.from,center=(layout.from+layout.to)*.5;
+    part("tile-dado",center,FLOOR+.475,length,.95,.044,.020,layout.tile,tile);
+    part("cement-foot",center,FLOOR+.094,length,.188,.065,.026,[.450,.450,.380],{material:27,wx:.65,wy:.41});
+    part("glazed-cap",center,FLOOR+.948,length,.043,.061,.025,layout.tile.map(function(v){return v*.70;}),tile);
+    part("replacement-tile",layout.from+length*.24,FLOOR+.522,.57,.38,.017,.050,[.566,.535,.425],tile);
+    part("mortar-repair",layout.from+length*.76,FLOOR+.310,.714,.224,.016,.049,[.368,.355,.307],{material:27,wx:.36,wy:.28});
+
+    pipe("cast-vertical",[.070,1.29,z],[.070,3.76,z],.085,oldIron);
+    pipe("patched-bend",[.070,1.29,z],[.074,1.04,z+.17],.079,[.579,.546,.453]);
+    pipe("galvanised-foot",[.074,1.04,z+.17],[.074,.546,z+.17],.081,[.505,.483,.409]);
+    pipe("downturned-outlet",[.074,.546,z+.17],[.154,.449,z+.17],.072,oldIron);
+    for(var [i,y] of [1.43,2.35,3.07].entries())part("riser-clamp-"+i,z,y,.124,.048,.116,.065,[.591,.566,.476],steel);
+
+    // Surface grate and rear ledge are paired to the offset outlet at the wall.
+    var drainX=wall+face*.162,drainZ=z+.17;
+    b.part(id+"-cast-frame",drainX,FLOOR+.011,drainZ,.232,.024,.48,[.331,.334,.278],{material:21,solid:false});
+    b.part(id+"-drain-slot",drainX,FLOOR+.024,drainZ,.175,.009,.419,[.075,.090,.070],{material:21,solid:false});
+    for(var i=0;i<8;i++)b.part(id+"-grate-bar-"+i,drainX,FLOOR+.032,drainZ+(i-3.5)*.048,.183,.014,.023,oldIron,
+      {material:21,solid:false});
+
+    var meters=layout.meters,span=layout.count*.298;
+    part("meter-board",meters,1.564,span+.21,.532,.054,.036,[.435,.385,.286],{material:26,wx:.21,wy:.44});
+    part("galvanised-drip-hood",meters,1.866,span+.283,.081,.136,.062,[.470,.484,.443],steel);
+    pipe("meter-manifold",[.086,1.281,meters-span*.55],[.086,1.281,meters+span*.55],.045,oldIron);
+    for(var i=0;i<layout.count;i++){
+      var at=meters+(i-(layout.count-1)*.5)*.298;
+      part("meter-case-"+i,at,1.572,.231,.280,.089,.059,i===1?[.474,.430,.335]:oldIron,steel);
+      part("meter-dial-"+i,at,1.602,.164,.090,.018,.114,[.661,.655,.528],{material:24,wx:.17,wy:.16});
+      part("meter-digits-"+i,at,1.61,.102,.021,.008,.125,[.154,.180,.144],steel);
+      part("meter-seal-"+i,at+.083,1.443,.028,.032,.027,.112,[.623,.320,.215],steel);
+      pipe("meter-feed-"+i,[.083,1.282,at],[.083,1.451,at],.033,[.483,.436,.322]);
+    }
+    part("enamel-address",meters,2.13,.379,.228,.028,.034,[.689,.672,.504],tile);
+    b.text(id+"-address-number",layout.number,wall+face*.055,2.134,meters,[.175,.287,.240],.092,{yaw:face*Math.PI/2});
+  }
+
+  function author(b,plans,bridge,water,litchiX,building){
+    b.site(ID,NAME,0,0,"四片旧商住街坊，夹巷从悬出的住家下穿过，再转进市集。",function(){
+      plans.forEach(function(plan){
+        var [x0,x1,z0,z1]=plan.sector.bounds,id=plan.sector.id;
+        b.part(id+"-foundation",(x0+x1)*.5,.18,(z0+z1)*.5,x1-x0,.36,z1-z0,CONCRETE,{material:24,wx:1.49,wy:1.75});
+        Alley.pavement(b,plan.lanes);
+        (plan.southApproach||[]).forEach(function(link){Alley.approach(b,link);});
+        plan.rows.forEach(function(row){row.lots.forEach(function(lot){
+          var joinsBridge=plan.sector.id==="tiles"&&row===plan.rows[1]&&
+            (lot===row.lots[1]||lot===row.lots[2]);
+          var roofStock=joinsBridge?undefined:Alley.villageRoofStock(lot);
+          building(b,Object.assign({},lot,{id:id+"-"+lot.id,roofStock:roofStock}),true);
+        });});
+        plan.rooms.forEach(function(room){coveredRoom(b,room);});
+        if(plan.serviceLane)for(var wall of plan.serviceLane.walls)serviceWall(b,plan.serviceLane.road,wall);
+        if(id==="mill")millSconces(b,plan.lanes.find(function(lane){return lane.id===plan.district.id+"-side-alley-3-0";}));
+        // Taller wires and lower drainboards share real walls while leaving the alley floor clear.
+        [0,2,4].forEach(function(row,i){
+          var lane=plan.lanes.find(function(l){return l.id===plan.district.id+"-side-alley-"+row+"-"+(i+1);});
+          Alley.overheadCable(b,lane,id+"-wall-cable-"+i,.34+i*.12,7.15+i*.62,8.12+i*.62,.45);
+        });
+      });
+      Alley.approach(b,{id:"oldtown-sidewalk",axis:"z",cross:ROAD_EDGE,start:1245.9,end:2092.2,low:.36,high:.36,width:4.48});
+      CONNECTORS.forEach(function(c){Alley.approach(b,c);});
+      for(var stripe=0;stripe<11;stripe++){
+        b.part("litchi-crosswalk-"+stripe,litchiX,.276,2160.5+stripe*1.9,3.55,.012,.75,[.68,.66,.54],
+          {material:6,emission:.06,glyph:"=",solid:false});
+      }
+      Alley.roofBridge(b,bridge);
+      Alley.servicePoint(b,"mill-tap",water.x,water.z,-1);
+      var x=414.0,z=1744;
+      b.part("mill-awning-cover",x,4.18,z-1.83,7.75,.21,3.74,[.46,.38,.31],{material:22,pitch:-.10,glyph:"/"});
+      for(var side of [-1,1])b.beam("mill-awning-hanger-"+side,[x+side*3.73,5.43,z-.045],[x+side*3.73,4.18,z-3.50],.088,IRON,{material:21});
+      b.part("mill-lightbox",x,3.61,z-3.56,2.81,.63,.18,IRON,{material:21,glyph:"="});
+      b.text("mill-lightbox-text","NOODLES",x,3.62,z-3.66,CANVAS,.28,{yaw:Math.PI});
+      var laneX=(bridge.x0+bridge.x1)*.5;
+      for(var side of [-1,1]){
+        b.part("tile-laundry-stand-"+side,laneX+side*1.36,bridge.y0+.85,bridge.z+4.65,.09,1.79,.11,IRON,{material:21,glyph:"|"});
+        b.beam("tile-laundry-rail-"+side,[laneX+side*1.36,bridge.y0+1.72,bridge.z+3.72],
+          [laneX+side*1.36,bridge.y0+1.72,bridge.z+5.63],.052,IRON,{material:21});
+      }
+      for(var k=0;k<3;k++){
+        var y=bridge.y0+1.75-k*.04,at=bridge.z+3.8+k*.83;
+        b.beam("tile-clothesline-"+k,[laneX-1.35,y+.07,at],[laneX+1.35,y-.055,at+.18],.047,IRON,{material:21,solid:false});
+        b.part("tile-laundry-"+k,laneX+.21-k*.52,y-.32,at+.07,.51+k*.062,.61,.052,k%2?CANVAS:[.56,.61,.58],{material:13,glyph:"~",solid:false});
+      }
+    },{kind:"urban-village",bounds:[363.85,521.8,1245.7,2092.4],regions:SECTORS.map(function(s){return s.bounds;})});
+  }
+
+  return Object.freeze({create:create});
+});

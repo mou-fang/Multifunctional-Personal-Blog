@@ -1,47 +1,728 @@
 /* One frame in flight at a time. Rust owns simulation, BVH and surface sampling. */
 "use strict";
-var engine = null, life = null, generation = 0;
-importScripts("city-shuttle-geometry.js?v=20261011-clarity-2","city-shuttle-streets.js?v=20261011-clarity-2","city-shuttle-neighborhoods.js?v=20261011-clarity-2","city-shuttle-actors.js?v=20261011-clarity-2","city-shuttle-transit.js?v=20261011-clarity-2","city-shuttle-city.js?v=20261011-clarity-2","city-shuttle-scene.js?v=20261011-clarity-2","city-shuttle-life.js?v=20261011-clarity-2");
+var engine = null, life = null, originalScene = null, generation = 0;
+var weather=null,observedRain=0,clockOffset=0;
+var snowPlay=null,snowControl=null;
+var heatLife=null;
+var auroraWatch=null,auroraTraffic=null;
+var meteor=null;
+var tsunami=null,volcano=null,hail=null,hailMarket=null,tornado=null,lightning=null,visitor=null,swarm=null,plant=null,villa=null,visitorDuel=false;
+var walking = false, allowAscii = true, avatar = null, interactions = null, driving = null, golf = null;
+var odometer = new Map();
+var traversalSequence = 0;
+var duel=null,duelInvite=null,duelYaw=0,duelOrbit=0,duelNumber=0;
+var duelResidents=[];
+var exhibitZone=null,exhibitChime=0,iceyDirection=null,photoReceipt=null;
+importScripts("city-shuttle-geometry.js?v=20261120-city-mending-hall","city-shuttle-lighting.js?v=20261202-market-hall-shift","city-shuttle-weather.js?v=20261203-city-thunder", "city-shuttle-streets.js?v=20261201-flower-geese","city-shuttle-goose-sites.js?v=20261201-flower-geese","city-shuttle-airport.js?v=20261128-airport-scenic-fit", "city-shuttle-neighborhoods.js?v=20261128-airport-scenic","city-shuttle-wardrobe.js?v=20261117-balloon-coach","city-shuttle-street-visits.js?v=20261117-balloon-coach","city-shuttle-actors.js?v=20261203-city-meteor-r2","city-shuttle-cycle.js?v=20261129-city-cycle","city-shuttle-helipads.js?v=20261129-city-rotorcraft-r2", "city-shuttle-rotorcraft.js?v=20261129-city-rotorcraft-r2", "city-shuttle-sky.js?v=20261129-city-rotorcraft-r2","city-shuttle-waterbus-sites.js?v=20261201-water-bus-03","city-shuttle-transit.js?v=20261201-water-bus-03","city-shuttle-alley.js?v=20261203-city-hail-r3","city-shuttle-amenities.js?v=20261120-city-mending-hall","city-shuttle-stool-lane-sites.js?v=20261117-city-lights","city-shuttle-litchi-court.js?v=20261117-market-hoist", "city-shuttle-litchi.js?v=20261117-market-hoist","city-shuttle-shijing.js?v=20261118-village-frontage","city-shuttle-mill-sites.js?v=20261117-balloon-coach", "city-shuttle-passage-sites.js?v=20261120-city-mending-hall","city-shuttle-market-villages.js?v=20261120-city-mending-hall","city-shuttle-flower-bus-sites.js?v=20261201-flower-crew", "city-shuttle-flower-bus.js?v=20261201-flower-crew", "city-shuttle-bus-ride.js?v=20261201-flower-crew", "city-shuttle-fish-sign.js?v=20261118-foothill-streets", "city-shuttle-steps-quarter.js?v=20261118-foothill-streets","city-shuttle-wellback.js?v=20261120-city-mending-hall","city-shuttle-eaves-roofs.js?v=20261117-balloon-coach","city-shuttle-stair-supper-sites.js?v=20261117-balloon-coach","city-shuttle-fan-repair.js?v=20261118-village-frontage", "city-shuttle-eaves.js?v=20261118-village-frontage", "city-shuttle-aquarium-sites.js?v=20261117-balloon-coach","city-shuttle-river-terrace.js?v=20261202-city-routines", "city-shuttle-block-buildings.js?v=20261117-balloon-coach", "city-shuttle-frontages.js?v=20261118-foothill-streets", "city-shuttle-fabric.js?v=20261202-market-hall-shift","city-shuttle-events.js?v=20261203-city-meteor-impact-r2","city-shuttle-westland.js?v=20261120-city-mending-hall", "city-shuttle-foothill.js?v=20261118-foothill-streets", "city-shuttle-mountain-village.js?v=20261127-apiary-r2","city-shuttle-irrigation-gate.js?v=20261202-shikan-irrigation","city-shuttle-irrigation.js?v=20261202-shikan-irrigation-r2", "city-shuttle-apiary-errand.js?v=20261127-apiary-r2", "city-shuttle-apiary-work.js?v=20261127-apiary-r2","city-shuttle-capybara-sites.js?v=20261117-balloon-coach","city-shuttle-zoo.js?v=20261118-foothill-streets","city-shuttle-animal-models.js?v=20261117-balloon-coach","city-shuttle-capybaras.js?v=20261117-balloon-coach","city-shuttle-wildlife.js?v=20261117-balloon-coach","city-shuttle-deer-escape.js?v=20261117-balloon-coach","city-shuttle-course.js?v=20261117-balloon-coach","city-shuttle-club.js?v=20261201-shallow-bay-round-r5","city-shuttle-golf.js?v=20261201-shallow-bay-round-r5","city-shuttle-golf-play.js?v=20261201-shallow-bay-round-r5","city-shuttle-pet-sites.js?v=20261117-balloon-coach","city-shuttle-dog-models.js?v=20261117-balloon-coach","city-shuttle-pets.js?v=20261129-duel-roster","city-shuttle-wetland-walk-sites.js?v=20261117-balloon-coach","city-shuttle-wetland-walks.js?v=20261117-balloon-coach","city-shuttle-street-care-sites.js?v=20261117-balloon-coach", "city-shuttle-street-care-errand.js?v=20261127-banyan-carry-r2","city-shuttle-street-care.js?v=20261127-banyan-carry-r2","city-shuttle-boardroom-sites.js?v=20261126-copper-seat-r3","city-shuttle-pigeon.js?v=20261117-balloon-coach","city-shuttle-boardroom.js?v=20261126-copper-seat-r3", "city-shuttle-boardroom-errand.js?v=20261126-copper-seat-r3","city-shuttle-rain-sites.js?v=20261202-city-rain-front", "city-shuttle-rain.js?v=20261202-city-heat", "city-shuttle-woodland-sites.js?v=20261117-balloon-coach", "city-shuttle-woodland.js?v=20261117-balloon-coach", "city-shuttle-linen-sites.js?v=20261117-balloon-coach", "city-shuttle-linen.js?v=20261117-balloon-coach", "city-shuttle-balloon-bus-sites.js?v=20261117-balloon-coach", "city-shuttle-stool-lane.js?v=20261117-stool-lane", "city-shuttle-balloon-bus.js?v=20261117-balloon-coach", "city-shuttle-opening-sites.js?v=20261117-balloon-coach", "city-shuttle-opening.js?v=20261117-balloon-coach", "city-shuttle-ferry-sites.js?v=20261201-river-07-helm-r2", "city-shuttle-finance-show.js?v=20261120-city-mending-hall", "city-shuttle-boat-drive.js?v=20261201-river-07-helm-r2", "city-shuttle-icey-fish-sites.js?v=20261201-icey-stone-pot","city-shuttle-icey-neighborhood.js?v=20261201-icey-stone-pot", "city-shuttle-icey-arts.js?v=20261128-icey-portrait-r2", "city-shuttle-icey-show.js?v=20261126-icey-show", "city-shuttle-icey-visitors.js?v=20261202-icey-cut-lanes","city-shuttle-icey-fish.js?v=20261201-icey-stone-pot", "city-shuttle-icey-show-errand.js?v=20261126-icey-show", "city-shuttle-icey-monument.js?v=20261128-icey-portrait-r3", "city-shuttle-icey-errand.js?v=20261126-icey-plaza-r3", "city-shuttle-icey-resident-frontages.js?v=20261202-icey-cut-lanes","city-shuttle-icey-resident-sites.js?v=20261202-icey-cut-lanes","city-shuttle-icey-photo-sites.js?v=20261202-icey-photo-r2","city-shuttle-icey-service-frontage.js?v=20261202-icey-service-lanes","city-shuttle-icey-service-lanes.js?v=20261202-icey-service-lanes","city-shuttle-icey-arrow-stalls.js?v=20261202-icey-arrow-market","city-shuttle-icey-arrow-swap.js?v=20261202-icey-arrow-market-r3","city-shuttle-icey-arrow-market.js?v=20261202-icey-arrow-market-r3","city-shuttle-icey-exhibit.js?v=20261202-icey-arrow-market", "city-shuttle-south-shore.js?v=20261128-south-shore-waterline", "city-shuttle-market-routine.js?v=20261202-market-hall-shift", "city-shuttle-traffic-routine.js?v=20261202-city-routines-r2", "city-shuttle-snow-sites.js?v=20261202-city-snow-r3", "city-shuttle-snow-play.js?v=20261202-city-snow-r2", "city-shuttle-heat-sites.js?v=20261202-city-heat", "city-shuttle-heat-life.js?v=20261202-city-heat", "city-shuttle-aurora-sites.js?v=20261203-city-aurora", "city-shuttle-aurora-watch.js?v=20261203-city-aurora", "city-shuttle-aurora-traffic.js?v=20261203-city-aurora", "city-shuttle-meteor-sites.js?v=20261204-meteor-fall-r2", "city-shuttle-meteor-vfx.js?v=20261204-meteor-fall-r2", "city-shuttle-meteor-mining.js?v=20261203-city-meteor-impact-r2", "city-shuttle-meteor-tools.js?v=20261203-city-meteor-impact-r2", "city-shuttle-meteor-station.js?v=20261203-city-meteor-impact-r2", "city-shuttle-meteor-fire.js?v=20261204-meteor-fall-r2", "city-shuttle-meteor.js?v=20261204-meteor-fall-r2", "city-shuttle-tsunami-sites.js?v=20261203-city-tsunami", "city-shuttle-tsunami-wave.js?v=20261203-city-tsunami", "city-shuttle-tsunami-residents.js?v=20261203-city-tsunami", "city-shuttle-tsunami.js?v=20261203-city-tsunami", "city-shuttle-volcano-sites.js?v=20261203-city-volcano-r2", "city-shuttle-volcano-flow.js?v=20261203-city-volcano-r2", "city-shuttle-volcano-plume.js?v=20261203-city-volcano-r2", "city-shuttle-volcano.js?v=20261203-city-hail-r3", "city-shuttle-hail.js?v=20261203-city-hail-r3", "city-shuttle-hail-market.js?v=20261203-city-hail-r3", "city-shuttle-tornado-sites.js?v=20261203-city-tornado", "city-shuttle-tornado-cloud.js?v=20261203-city-tornado", "city-shuttle-tornado.js?v=20261203-city-tornado", "city-shuttle-lightning-sites.js?v=20261203-city-thunder", "city-shuttle-lightning-bolts.js?v=20261203-city-thunder", "city-shuttle-lightning.js?v=20261203-city-thunder", "city-shuttle-visitor-sites.js?v=20261204-city-visitor", "city-shuttle-visitor-ship.js?v=20261204-city-visitor", "city-shuttle-visitor-convoy.js?v=20261204-city-visitor", "city-shuttle-visitor.js?v=20261204-city-visitor", "city-shuttle-shift-sites.js?v=20261204-shift-lane-r2", "city-shuttle-shift-old.js?v=20261204-shift-lane-r2", "city-shuttle-shift-front.js?v=20261204-shift-lane-r2", "city-shuttle-shift.js?v=20261204-shift-lane-r2", "city-shuttle-swarm-sites.js?v=20261204-city-swarm-r3", "city-shuttle-swarm-gallery.js?v=20261204-city-swarm-r3", "city-shuttle-swarm-creatures.js?v=20261205-forest-701", "city-shuttle-swarm.js?v=20261204-city-swarm-r3", "city-shuttle-701-sites.js?v=20261205-forest-701", "city-shuttle-701-pen.js?v=20261205-forest-701", "city-shuttle-701-machine.js?v=20261205-forest-701", "city-shuttle-701.js?v=20261205-forest-701", "city-shuttle-villa-sites.js?v=20261210-cape-crossing", "city-shuttle-villa-house.js?v=20261210-cape-crossing", "city-shuttle-villa-lower.js?v=20261210-cape-crossing", "city-shuttle-villa.js?v=20261210-cape-crossing", "city-shuttle-city.js?v=20261210-cape-crossing","city-shuttle-delivery.js?v=20261127-banyan-carry-r2","city-shuttle-water-fixtures.js?v=20261120-city-mending-hall","city-shuttle-water-room.js?v=20261120-city-mending-hall","city-shuttle-low-passage.js?v=20261120-city-mending-hall","city-shuttle-traversal-sites.js?v=20261120-city-mending-hall","city-shuttle-duel-stage.js?v=20261126-city-duel-residents", "city-shuttle-duel.js?v=20261204-city-visitor","city-shuttle-duel-contacts.js?v=20261129-duel-roster", "city-shuttle-duel-actors.js?v=20261204-city-visitor", "city-shuttle-scene.js?v=20261210-cape-crossing","city-shuttle-stair-supper.js?v=20261117-balloon-coach","city-shuttle-aquarium.js?v=20261117-balloon-coach","city-shuttle-ferry.js?v=20261201-river-07-helm-r2", "city-shuttle-ferry-ride.js?v=20261201-river-07-helm-r2","city-shuttle-waterbus.js?v=20261201-water-bus-03","city-shuttle-ferry-drive.js?v=20261201-river-07-helm-r2", "city-shuttle-mill.js?v=20261117-balloon-coach", "city-shuttle-litchi-hoist.js?v=20261117-market-hoist", "city-shuttle-interactions.js?v=20261201-icey-stone-pot", "city-shuttle-passage-life.js?v=20261120-city-mending-hall","city-shuttle-goose-models.js?v=20261201-flower-geese","city-shuttle-geese.js?v=20261201-flower-geese","city-shuttle-icey-resident-errand.js?v=20261202-icey-cut-lanes","city-shuttle-icey-photo-errand.js?v=20261202-icey-photo","city-shuttle-icey-service-errand.js?v=20261202-icey-service-lanes","city-shuttle-irrigation-errand.js?v=20261202-shikan-irrigation","city-shuttle-weather-people.js?v=20261202-city-rain-front","city-shuttle-life.js?v=20261210-cape-crossing", "city-shuttle-road-drive.js?v=20261201-flower-crew","city-shuttle-bus-drive.js?v=20261201-flower-crew", "city-shuttle-rail-drive.js?v=20261128-metro-passenger", "city-shuttle-train-ride.js?v=20261128-metro-passenger-reseat", "city-shuttle-air-drive.js?v=20261128-airport-scenic", "city-shuttle-plane-ride.js?v=20261128-airport-scenic", "city-shuttle-helicopter-drive.js?v=20261129-city-rotorcraft-r3", "city-shuttle-vehicle-control.js?v=20261201-water-bus-03");
+function resetPosition(spawn){
+  if(!walking){engine.reset_flight(spawn.x,spawn.y,spawn.z,spawn.yaw,spawn.pitch);return true;}
+  if(!engine.reset_player(spawn.x,spawn.y,spawn.z,spawn.yaw,spawn.pitch))return false;
+  duelResidents=[];
+  avatar={bodyYaw:spawn.yaw,travel:0,gaitCycles:0,crouch:0,eyeHeight:engine.player_eye_height()};
+  return true;
+}
+function bodyState(){return new Float32Array(engine.memory.buffer,engine.state_ptr(),8);}
+function traversalState(){
+  var values=new Float32Array(engine.memory.buffer,engine.player_traversal_ptr(),6);
+  return values[0]?{kind:values[0],progress:values[1],yaw:values[2],contact:[values[3],values[4],values[5]]}:null;
+}
+function feet(){
+  var p=bodyState();
+  return {x:p[0],y:p[1],z:p[2],yaw:p[3]};
+}
+function groundHeight(x,z,above,depth){return engine.floor_height(x,z,above,depth??2);}
+function clearSpace(x,y,z,r){return engine.static_space_clear(x,y,z,r)===1;}
+function cameraClear(from,to){return engine.static_camera_distance(...from,...to);}
+function miningSight(from,to){
+  var delta=to.map(function(value,index){return value-from[index];});
+  var samples=Math.max(1,Math.ceil(Math.hypot(...delta)/.13));
+  for(var i=1;i<=samples;i++){
+    var t=i/samples;
+    if(!clearSpace(from[0]+delta[0]*t,from[1]+delta[1]*t,from[2]+delta[2]*t,.053))return false;
+  }
+  return true;
+}
+function localTrafficBlocked(pose,id){
+  return life.trafficNear(pose.x,pose.z,pose.y,1.13,id,driving?.render.road);
+}
+var golfHooks={ground:groundHeight,clear:clearSpace,placePlayer:resetPosition,sight:function(from,to){
+  return engine.static_camera_distance(from.x,from.y+.89,from.z,to[0],to[1]+.89,to[2])>.98;
+}};
+function createDriving(){
+  var rail=self.CityShuttleRailDrive.create(life),air=self.CityShuttleAirDrive.create(life);
+  var planeRide=self.CityShuttlePlaneRide.create(air);
+  var controllers={
+    road:self.CityShuttleRoadDrive.create(life,self.CityShuttleLife.PARKED),
+    cycle:self.CityShuttleCycle.create(),
+    rail:rail,
+    air:air,
+    helicopter:self.CityShuttleHelicopterDrive.create(),
+    boat:self.CityShuttleBoatDrive.create(life),
+    ferry:self.CityShuttleFerryRide.create(life.ferry),
+    ferryDrive:self.CityShuttleFerryDrive.create(life.ferry),
+    waterBus:life.waterBus,
+    busDrive:self.CityShuttleBusDrive.create(life.flowerBus),
+    busRide:self.CityShuttleBusRide.create(life.flowerBus),
+    trainRide:self.CityShuttleTrainRide.create(rail),
+    planeRide:planeRide
+  };
+  return self.CityShuttleVehicleControl.create(controllers,{
+    time:function(){return engine.world_time();},
+    ground:groundHeight,
+    clear:function(x,y,z,r){return clearSpace(x,y,z,r)&&(!villa||villa.garageAllows(x,y,z,r));},
+    floorMaterial:function(x,z,above,depth){return engine.floor_material(x,z,above,depth??2);},
+    traffic:function(x,z,y,r,id){return life.trafficNear(x,z,y,r,id,controllers.road)||controllers.cycle.blocks(x,z,y,r,id);},
+    launch:function(){return controllers.boat.vehicle()?.pose;},
+    people:function(x,z,y,r){return life.peopleNear(x,z,y,r);},
+    cameraClear:cameraClear,
+    runwayAvailable:function(){return planeRide.runwayAvailable(engine.world_time());},
+    placePlayer:resetPosition
+  });
+}
+function viewForPlayer(body,firstPerson,dt,moved,flags,traversal){
+  var [x,y,z,yaw,pitch,,speed]=body,eyeHeight=engine.player_eye_height(),crouched=engine.player_crouched()===1;
+  var mode=speed>2.75?"run":speed>.08?"walk":"wait";
+  var wasTraversing=avatar.traversal;
+  var landed=wasTraversing&&!traversal&&wasTraversing.progress>.73;
+  if(traversal){
+    if(!wasTraversing)traversalSequence++;
+    mode=traversal.kind===1?"vault":"climb";
+  }
+  avatar.traversal=traversal;
+  var blend=1-Math.exp(-dt*14),crouchTarget=crouched?1:0;
+  avatar.crouch+=(crouchTarget-avatar.crouch)*blend;
+  avatar.eyeHeight+=(eyeHeight-avatar.eyeHeight)*blend;
+  // When entering a low space, the rendered head and view both obey its actual clearance.
+  var lowCeiling=crouched&&engine.static_camera_distance(x,y+eyeHeight,z,x,y+1.75,z)<.995;
+  if(lowCeiling){
+    avatar.crouch=1;
+    avatar.eyeHeight=eyeHeight;
+  }
+  if(Math.abs(crouchTarget-avatar.crouch)<.001){avatar.crouch=crouchTarget;avatar.eyeHeight=eyeHeight;}
+  var A=self.CityShuttleActors;
+  if(moved>0&&!traversal&&!wasTraversing)avatar.gaitCycles+=moved/A.stride(mode,A.PROFILES[0],avatar.crouch);
+  var eye=y+avatar.eyeHeight;
+  var player={x:x,y:y,z:z,yaw:yaw,speed:speed,
+    mode:mode,bodyYaw:avatar.bodyYaw,travel:avatar.travel,gaitCycles:avatar.gaitCycles,crouch:avatar.crouch,
+    crouched:crouched,headroomBlocked:crouched&&!(flags&1024)};
+  if(traversal)player.traversal=traversal;
+  if(landed)player.landing=traversalSequence;
+  var view=[x,eye,z,yaw,pitch,0,speed,body[7]];
+  if(!firstPerson){
+    var reach=4.15-1.50*avatar.crouch,side=.61-.24*avatar.crouch;
+    var target=[x-Math.sin(yaw)*Math.cos(pitch)*reach+Math.cos(yaw)*side,
+      lowCeiling?eye-.02:eye-Math.sin(pitch)*reach+.36-.28*avatar.crouch,
+      z+Math.cos(yaw)*Math.cos(pitch)*reach+Math.sin(yaw)*side];
+    var clear=engine.player_camera_distance(...target);
+    var distance=avatar.cameraClear==null||clear<avatar.cameraClear?clear:
+      avatar.cameraClear+(clear-avatar.cameraClear)*(1-Math.exp(-dt*12));
+    avatar.cameraClear=distance;
+    if(distance>.27){
+      for(var i=0;i<3;i++)view[i]+=(target[i]-view[i])*distance;
+      player.showBody=true;
+    }
+  }else avatar.cameraClear=null;
+  return {state:view,player:player};
+}
+function playerEye(){
+  var p=bodyState();
+  return {x:p[0],y:p[1]+engine.player_eye_height(),z:p[2]};
+}
+function missionRoad(id){return driving?.render.road.lookup(id,groundHeight)||null;}
+function drivenDistance(id){return odometer.get(id)||0;}
+function canReach(p,zone){return engine.static_camera_distance(p.x,p.y,p.z,zone.x,zone.y,zone.z)>.98;}
+function roofed(x,y,z){return engine.static_camera_distance(x,y,z,x,y+24,z)<.985;}
+var hailHooks={ground:groundHeight,material:function(x,z,above,depth){return engine.floor_material(x,z,above,depth);}};
+function snowFeet(){
+  return walking&&!driving?.current()&&!golf?.locked()&&!traversalState()&&!carriedLoad()?feet():null;
+}
+var snowHooks={ground:function(x,z,above){return groundHeight(x,z,above);},
+  blocked:function(a,b){return engine.static_camera_distance(...a,...b)<.98;}};
+function inCabin(controlled,firstPerson){
+  if(!controlled?.vehicle||!firstPerson)return false;
+  var vehicle=controlled.vehicle,kind=vehicle.kind;
+  if(kind==="cycle"||kind==="boat")return false;
+  if((kind==="ferry"||kind==="ferry-drive")&&vehicle.passenger)
+    return Math.abs(vehicle.passenger.z-vehicle.pose.z)<6.1;
+  if(kind==="water-bus-drive"&&vehicle.passenger)
+    return vehicle.phase!=="boarding"&&vehicle.phase!=="leaving";
+  return true;
+}
+function missionContext(vehicle){
+  var now=engine.world_time(),irrigation=self.CityShuttleLife.IRRIGATION_ERRAND;
+  var shift=self.CityShuttleShift.ID;
+  var field=interactions&&irrigation.view(interactions,now);
+  var arrowSwap=interactions&&self.CityShuttleLife.ICEY_ARROW_ERRAND.view(interactions,now);
+  var run=interactions?.outcome(self.CityShuttleIceyPhotoSites.ID)?.run;
+  return {vehicle:vehicle,road:missionRoad,driven:drivenDistance,time:now,canReach:canReach,
+    carry:carriedLoad(),shiftMinutes:self.CityShuttleLighting.clock(now+clockOffset).minutes,
+    shiftMealSettled:interactions?.step(shift)==="done"&&interactions.seconds(shift,now)<16,swarm:swarm?.status(),plant:plant?.status(),villa:villa?.status(),
+    geese:life?.geese.state(),photo:photoReceipt?.run===run?photoReceipt:null,arrowSwap:arrowSwap,rainAtLane:observedRain,
+    heatHost:heatLife?.host(),auroraHost:auroraWatch?.host(),...meteor?.targets(),tsunamiConsole:tsunami?.consoleTarget(),volcano:volcano?.targets(),hailMarket:hailMarket?.targets(),tornado:tornado?.targets(),lightning:lightning?.targets(),visitor:visitor?.targets(),
+    irrigation:{id:irrigation.ID,arrived:self.CityShuttleIrrigation.progress(field).arrived}};
+}
+function activePhoto(state){
+  var sites=self.CityShuttleIceyPhotoSites;
+  if(state?.step!=="develop"||!state.run||photoReceipt?.run===state.run)return null;
+  var shot=sites.SHOTS[state.selection];
+  return shot?{...shot,id:sites.ID,run:state.run,selection:state.selection}:null;
+}
+function uploadGeometry(packed,dynamic){
+  var stride=self.CityShuttleScene.STRIDE,solid=17;
+  if(packed.length%stride!==0)throw new Error("城市几何记录不完整");
+  var count=packed.length/stride;
+  if(!allowAscii){
+    count=0;
+    for(var source=solid;source<packed.length;source+=stride)if(packed[source]>.5)count++;
+  }
+  var pointer=dynamic?engine.dynamic_buffer(count):engine.scene_buffer(count);
+  if(!pointer)throw new Error(dynamic?"城市活动超出碰撞容量":"城市超出静态场景容量");
+  var destination=new Float32Array(engine.memory.buffer,pointer,count*stride);
+  if(allowAscii)destination.set(packed);
+  else {
+    // Both triangles and primitives use the same solidity slot as Rust's decoder.
+    // Transfer contiguous runs so the complete render buffer stays untouched.
+    var start=0,written=0;
+    while(start<packed.length){
+      if(!(packed[start+solid]>.5)){start+=stride;continue;}
+      var end=start+stride;
+      while(end<packed.length&&packed[end+solid]>.5)end+=stride;
+      destination.set(packed.subarray(start,end),written);
+      written+=end-start;start=end;
+    }
+  }
+  var committed=dynamic?engine.dynamic_commit(count):engine.scene_commit(count);
+  if(committed!==count)throw new Error(dynamic?"城市活动数据不完整":"城市数据不完整");
+  return committed;
+}
+function carriedLoad(){
+  if(!interactions)return null;
+  var delivery=self.CityShuttleDelivery,streetCare=self.CityShuttleStreetCareErrand,apiary=self.CityShuttleApiaryErrand,fish=self.CityShuttleIceyFish;
+  if(delivery.carrying(interactions.step(delivery.ID)))return "parcel";
+  if(streetCare.carrying(interactions.step(streetCare.ID)))return streetCare.CARRY_ID;
+  if(apiary.carrying(interactions.step(apiary.ID)))return apiary.CARRY_ID;
+  if(fish.carrying(interactions.step(fish.ID)))return fish.CARRY_ID;
+  var shift=self.CityShuttleShift;
+  if(shift.carrying(interactions.step(shift.ID)))return shift.CARRY_ID;
+  var yard=self.CityShuttle701;
+  if(yard.carrying(interactions.step(yard.ID)))return yard.CARRY_ID;
+  var geese=self.CityShuttleGeese;
+  return geese.carrying(interactions.step(geese.ID))?geese.CARRY_ID:null;
+}
+function duelObserver(player){
+  duelResidents=[];
+  if(!player||player.traversal||player.carry||driving?.current()||golf?.locked())return;
+  var reach=self.CityShuttleDuelStage.GUIDE.reach,contacts=self.CityShuttleDuelContacts;
+  return function(id,pose,profile,mode,name){
+    if(id!=="controlled-player"&&contacts.eligible(player,pose,profile,mode,reach)){
+      duelResidents.push({id:id,pose:pose,profile:profile,mode:mode,name:name||pose.name});
+    }
+  };
+}
+function duelContacts(){
+  if(!walking||driving?.current()||golf?.locked()||traversalState()||carriedLoad())return [];
+  return self.CityShuttleDuelContacts.reachable(duelResidents,feet(),playerEye(),self.CityShuttleDuelStage.GUIDE,
+    canReach,interactions.residentName);
+}
+function sendDuelFrame(message,elapsed,start){
+  if(visitorDuel)visitor.stepDuel(elapsed);
+  var intro=visitorDuel&&visitor.intro();
+  var before=duel.snapshot(),player=before.player,rival=before.rival;
+  var origin=visitorDuel?visitor.arena():self.CityShuttleDuelStage.ORIGIN;
+  var heading=Math.atan2(rival.x-player.x,player.z-rival.z);
+  duelOrbit=Math.max(-.72,Math.min(.72,duelOrbit+(message.turnX||0)*elapsed*.98));
+  var turn=heading+duelOrbit-duelYaw;
+  duelYaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-elapsed*8));
+  if(!intro)duel.step(elapsed,message.flags,duelYaw);
+  var view=duel.snapshot(),p=view.player,q=view.rival;
+  var back=5.65+Math.min(3.6,Math.hypot(p.x-q.x,p.z-q.z)*.24);
+  var offset=[p.x-Math.sin(duelYaw)*back,p.z+Math.cos(duelYaw)*back];
+  var radius=Math.hypot(...offset);
+  if(radius>19.3)offset=offset.map(function(value){return value*19.3/radius;});
+  var eye=[origin[0]+offset[0],origin[1]+3.30,origin[2]+offset[1]];
+  var aim=[p.x+(q.x-p.x)*.37,p.z+(q.z-p.z)*.37];
+  var dx=aim[0]-offset[0],dz=aim[1]-offset[1];
+  var camera=[...eye,Math.atan2(dx,-dz),Math.atan2(-2.15,Math.hypot(dx,dz)),0,p.speed||0,0];
+  if(intro){
+    var p=self.CityShuttleVisitorSites.SITE.visitor;
+    camera=[p.x-11,p.y+2.7,p.z-15,Math.atan2(11,-15),.034,0,0,0];
+  }
+  var b=new self.CityShuttleGeometry.Builder("duel-live");
+  b.skinPoses=[];b.skinEye=camera;
+  var encounter=visitorDuel?visitor.draw(b,camera):null;
+  if(!intro)self.CityShuttleDuelActors.draw(b,origin,view,camera);
+  if(intro)view.intro=true;
+  var packed=b.finish().packed;
+  var sound=[{id:"duel-score",kind:"duel-score",x:eye[0],y:eye[1],z:eye[2],radius:80,gain:.54}];
+  if(encounter)sound.push(...encounter.audio);
+  var contact=view.effects.findLast(function(event){return ["hit","block","break"].includes(event.kind);});
+  if(contact&&view.time-contact.time<.17)sound.push({id:"duel-impact",kind:"duel-clash",x:origin[0]+contact.x,
+    y:origin[1]+contact.y,z:origin[2]+contact.z,radius:30,gain:.72,oneShot:true,event:duelNumber*100000+contact.id});
+  var frame={type:"frame",view:"original",state:camera,serial:message.serial,geometry:packed,people:b.skinPoses,
+    time:engine.world_time(),clock:self.CityShuttleLighting.clock(engine.world_time()+clockOffset),elapsed:performance.now()-start,duel:view,events:[],audio:sound};
+  self.postMessage(frame,[packed.buffer]);
+}
 self.onmessage = async function(event) {
   var message = event.data;
   if(message.type === "init") {
     var ticket = ++generation;
     try {
       var response = await fetch(message.wasmUrl);
-      if(!response.ok) throw new Error("飞行核心加载失败（" + response.status + "）");
+      if(!response.ok) throw new Error("城市核心加载失败（" + response.status + "）");
       var instance = await WebAssembly.instantiate(await response.arrayBuffer(), {});
       if(ticket !== generation) return;
       engine = instance.instance.exports;
       if(!engine.scene_stride||engine.scene_stride()!==message.stride)throw new Error("城市与渲染核心的版本不一致，请刷新页面。");
-      if(engine.engine_version()<3||!engine.dynamic_buffer||!engine.floor_height||!engine.static_space_clear)throw new Error("城市动态核心未更新，请刷新页面。");
+      if(engine.engine_version()<5||!engine.dynamic_buffer||!engine.floor_height||!engine.static_space_clear)throw new Error("城市渲染核心未更新，请刷新页面。");
+      walking=message.control==="walk";
+      allowAscii=message.allowAscii!==false;
+      iceyDirection=null;
+      photoReceipt=null;
+      if(walking&&(engine.engine_version()<7||!engine.player_eye_height||!engine.player_crouched||!engine.player_traversal_ptr))throw new Error("城市操控核心未更新，请刷新页面。");
+      interactions=walking?self.CityShuttleInteractions.createSession([
+        self.CityShuttleDelivery.MISSION,self.CityShuttleWaterRoom.MISSION,self.CityShuttleIceyErrand.MISSION,
+        self.CityShuttleIceyShowErrand.MISSION,self.CityShuttleBoardroomErrand.MISSION,self.CityShuttleStreetCareErrand.MISSION,
+        self.CityShuttleApiaryErrand.MISSION,self.CityShuttleIceyFish.MISSION,self.CityShuttleGeese.MISSION,self.CityShuttleRain.MISSION,
+        self.CityShuttleLife.ICEY_RESIDENT_ERRAND.MISSION,self.CityShuttleLife.ICEY_PHOTO_ERRAND.MISSION,self.CityShuttleLife.ICEY_SERVICE_ERRAND.MISSION,self.CityShuttleLife.ICEY_ARROW_ERRAND.MISSION,self.CityShuttleLife.IRRIGATION_ERRAND.MISSION,
+        self.CityShuttleHeatLife.MISSION,self.CityShuttleAuroraWatch.MISSION,self.CityShuttleMeteor.MISSION,self.CityShuttleTsunami.MISSION,self.CityShuttleVolcano.MISSION,self.CityShuttleHailMarket.MISSION,self.CityShuttleTornado.MISSION,self.CityShuttleLightning.MISSION,self.CityShuttleVisitor.MISSION,self.CityShuttleShift.MISSION,self.CityShuttleSwarm.MISSION,self.CityShuttle701.MISSION,self.CityShuttleVilla.MISSION
+      ]):null;
+      odometer.clear();
+      traversalSequence=0;
+      duel=null;duelInvite=null;visitorDuel=false;
+      exhibitZone=null;exhibitChime=0;
       var scene = message.scene || self.CityShuttleScene.build().packed;
-      var count = scene.length / message.stride;
-      var ptr = engine.scene_buffer(count);
-      new Float32Array(engine.memory.buffer,ptr,scene.length).set(scene);
-      var loaded = engine.scene_commit(count);
-      if(loaded !== count) throw new Error("城市数据不完整");
-      var spawn = message.spawn;
-      engine.reset_flight(spawn.x,spawn.y,spawn.z,spawn.yaw,spawn.pitch);
-      life=new self.CityShuttleLife.World();
-      self.postMessage({type:"ready",objects:loaded,version:engine.engine_version()});
+      var loaded=uploadGeometry(scene,false);
+      originalScene=message.allowOriginal===false?null:scene;
+      if(!resetPosition(message.spawn))throw new Error("无法在这个入口站立，请刷新页面。");
+      auroraTraffic=walking?self.CityShuttleAuroraTraffic.create():null;
+      meteor=walking?self.CityShuttleMeteor.create():null;
+      tsunami=walking?self.CityShuttleTsunami.create():null;
+      volcano=walking?self.CityShuttleVolcano.create():null;
+      volcano?.arm(message.spawn);
+      hail=walking?self.CityShuttleHail.create():null;
+      hailMarket=walking?self.CityShuttleHailMarket.create():null;
+      tornado=walking?self.CityShuttleTornado.create():null;
+      tornado?.arm(message.spawn);
+      lightning=walking?self.CityShuttleLightning.create():null;
+      lightning?.arm(message.spawn);
+      visitor=walking?self.CityShuttleVisitor.create():null;
+      swarm=walking?self.CityShuttleSwarm.create():null;
+      swarm?.arm(message.spawn);
+      plant=walking?self.CityShuttle701.create():null;
+      plant?.arm(message.spawn);
+      villa=walking?self.CityShuttleVilla.create():null;
+      villa?.arm(message.spawn);
+      life=new self.CityShuttleLife.World({streetShift:walking,auroraTraffic:auroraTraffic,meteor:meteor,tsunami:tsunami,volcano:volcano,hail:hail,hailMarket:hailMarket,tornado:tornado,lightning:lightning,visitor:visitor,swarm:swarm,plant:plant,villa:villa});
+      weather=new self.CityShuttleWeather.Controller();
+      snowPlay=walking?self.CityShuttleSnowPlay.create(self.CityShuttleSnowSites.SITE):null;
+      heatLife=walking?self.CityShuttleHeatLife.create(self.CityShuttleHeatSites.SITE):null;
+      auroraWatch=walking?self.CityShuttleAuroraWatch.create(self.CityShuttleAuroraSites.SITE):null;
+      snowControl=null;
+      observedRain=0;
+      clockOffset=0;
+      driving=walking?createDriving():null;
+      golf=walking?self.CityShuttleGolfPlay.create():null;
+      self.postMessage({type:"ready",objects:scene.length/message.stride,collisionObjects:allowAscii?undefined:loaded,version:engine.engine_version()});
     } catch(error) {self.postMessage({type:"error",message:error.message});}
   } else if(message.type === "frame" && engine) {
     try {
+      if(!allowAscii&&message.view!=="original")throw new Error("当前场景使用原图渲染，请刷新页面。");
       var start = performance.now();
-      var remaining = Math.min(0.1,Math.max(0,message.dt));
-      while(remaining>0) {var dt=Math.min(remaining,1/60);engine.flight_tick(dt,message.flags,message.turnX,message.turnY);remaining-=dt;}
-      var state = Array.from(new Float32Array(engine.memory.buffer,engine.state_ptr(),8));
-      var ground=function(x,z,y){return engine.floor_height(x,z,y,2);};
-      life.update(engine.world_time(),{ground:ground,clear:function(x,y,z,r){return engine.static_space_clear(x,y,z,r)===1;}});var live=life.frame(state,ground,message.aspect);
-      var movingCount=live.packed.length/engine.scene_stride();
-      var movingPtr=engine.dynamic_buffer(movingCount);new Float32Array(engine.memory.buffer,movingPtr,live.packed.length).set(live.packed);
-      if(engine.dynamic_commit(movingCount)!==movingCount)throw new Error("城市活动数据不完整");
-      var ptr = engine.render_ascii(message.columns,message.rows,message.aspect);
-      var pixels = new Uint8Array(message.columns*message.rows*4);
-      pixels.set(new Uint8Array(engine.memory.buffer,ptr,pixels.length));
-      self.postMessage({type:"frame",pixels:pixels,columns:message.columns,rows:message.rows,state:state,elapsed:performance.now()-start,serial:message.serial,life:live.metrics,audio:live.audio,time:live.time},[pixels.buffer]);
+      var elapsed = Math.min(0.1,Math.max(0,message.dt)), remaining=elapsed;
+      if(duel){sendDuelFrame(message,elapsed,start);return;}
+      var tick=walking?engine.player_tick:engine.flight_tick;
+      var inVehicle=driving?.current();
+      var golfing=golf?.locked();
+      var flags=message.flags,carry=walking&&!inVehicle?carriedLoad():null;
+      if(carry)flags&=~2048;
+      if(carry==="banyan-bundle")flags=(flags&~16)|128;
+      if(carry===self.CityShuttleApiaryErrand.CARRY_ID||carry===self.CityShuttleIceyFish.CARRY_ID||carry===self.CityShuttleGeese.CARRY_ID)flags&=~16;
+      if(carry===self.CityShuttle701.CARRY_ID)flags&=~16;
+      if(swarm?.slowed()&&!inVehicle)flags=0;
+      var prior=walking?feet():null;
+      while(remaining>1e-6) {
+        var dt=Math.min(remaining,1/60);
+        if(inVehicle)tick(dt,0,0,0);
+        else if(golfing)tick(dt,0,0,0);
+        else tick(dt,flags,message.turnX,message.turnY);
+        driving?.update(dt,message.flags);
+        remaining-=dt;
+      }
+      var now=engine.world_time();
+      golf?.update(elapsed,message.golfTurn,now,golfHooks,inVehicle?.pose||feet());
+      var state=Array.from(bodyState());
+      var player=null;
+      var controlled=driving?.frame(message.perspective==="first",elapsed,message.turnX,message.turnY);
+      var golfView=golf?.playerPose(message.perspective==="first",now,self.CityShuttleLife.PLAYER_PROFILE,cameraClear);
+      if(controlled){
+        state=controlled.state;player=controlled.player;
+      }else if(golfView){
+        state=golfView.state;player=golfView.player;
+      }else if(walking){
+        var traversal=traversalState();
+        var dx=state[0]-prior.x,dz=state[2]-prior.z,moved=inVehicle||golfing?0:Math.hypot(dx,dz);
+        avatar.travel+=moved;
+        if(traversal)avatar.bodyYaw=traversal.yaw;
+        else if(elapsed>0){
+          var facing=moved>.001?Math.atan2(dx,-dz):state[3];
+          var angle=facing-avatar.bodyYaw;
+          avatar.bodyYaw+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-elapsed*(moved>.001?16:8)));
+        }
+        var view=viewForPlayer(state,message.perspective==="first",elapsed,moved,flags,traversal);
+        state=view.state;player=view.player;
+      }
+      var original=message.view==="original";
+      if(original&&walking){
+        tsunami?.update(elapsed,now,player,state,groundHeight);
+        volcano?.update(elapsed,now,player,message.reducedMotion===true);
+        tornado?.update(elapsed,now,player,message.reducedMotion===true);
+        swarm?.update(elapsed,now,!controlled?player:null,state,groundHeight,message.reducedMotion);
+        plant?.update(elapsed,now,player,message.reducedMotion);
+        var refuge=tsunami?.rescue()||volcano?.rescue()||tornado?.rescue();
+        if(refuge&&resetPosition(refuge)){
+          driving?.reset();controlled=null;
+          interactions?.dismiss(playerEye());
+          var relocated=viewForPlayer(Array.from(bodyState()),message.perspective==="first",0,0,0,null);
+          state=relocated.state;player=relocated.player;
+        }
+        if(!controlled)tornado?.sway(state);
+        if(!controlled&&!message.reducedMotion)swarm?.shake(state);
+      }
+      var lighting=self.CityShuttleLighting,minute=message.clockMinute;
+      if(original&&Number.isFinite(minute)&&minute>=0&&minute<1440)clockOffset=lighting.secondsAtMinute(minute)-now;
+      var clock=lighting.clock(now+clockOffset);
+      if(original)villa?.update(elapsed,now,player,driving?.current(),message.pilot|0,clock);
+      if(original&&visitor){
+        visitor.update(elapsed,now,player?clock:null,player,message.reducedMotion===true);
+        var visitorExit=visitor.recover();
+        if(visitorExit&&resetPosition(visitorExit)){
+          driving?.reset();controlled=null;
+          interactions?.dismiss(playerEye());
+          var afterVisitor=viewForPlayer(Array.from(bodyState()),message.perspective==="first",0,0,0,null);
+          state=afterVisitor.state;player=afterVisitor.player;
+        }
+      }
+      var precipitation=weather.update(now,original?message.weather:"clear",clock.seconds);
+      if(original&&lightning){
+        lightning.update(elapsed,now,player,precipitation,life.people,roofed,message.reducedMotion===true);
+        var regionalLightning=lightning.exposure(state);
+        precipitation={...precipitation,rain:Math.max(precipitation.rain,regionalLightning.rain),
+          wetness:Math.max(precipitation.wetness,regionalLightning.wet)};
+      }
+      var controls={...driving?.render,weather:precipitation,clock:clock,reducedMotion:message.reducedMotion===true};
+      if(original&&volcano)controls.volcanoAsh=volcano.weatherAt(state)?.local||0;
+      if(original&&meteor){
+        var freeMiner=!controlled&&!golfView&&!player?.traversal&&!carry&&!tsunami?.feed()&&!swarm?.feed()&&!villa?.feed()?player:null;
+        meteor.update(elapsed,now,freeMiner,state,{eyeHeight:engine.player_eye_height(),
+          firstPerson:message.perspective==="first",profile:self.CityShuttleLife.PLAYER_PROFILE,
+          clear:miningSight,ground:groundHeight,blocked:localTrafficBlocked,reducedMotion:message.reducedMotion===true},message.mineHeld===true);
+        var tool=controls.meteorTool=meteor.toolPose();
+        if(tool?.active&&message.perspective==="first"&&!message.reducedMotion){
+          var [x,y,z]=tool.point,run=Math.hypot(x-state[0],z-state[2]);
+          var focus=Math.atan2(y-state[1],Math.max(run,.25))-state[4];
+          if(focus<-.10)state[4]+=Math.max(-.24,focus*.47)*Math.sin(Math.PI*tool.phase);
+        }
+        if(!message.reducedMotion)meteor.shake(state);
+      }
+      heatLife?.update(elapsed,now,precipitation,{x:state[0],z:state[2]},groundHeight);
+      auroraWatch?.update(elapsed,now,precipitation);
+      auroraTraffic?.update(elapsed,precipitation,state,{ground:groundHeight,blocked:localTrafficBlocked});
+      if(original){controls.heatLife=heatLife;controls.auroraWatch=auroraWatch;}
+      var mission;
+      if(interactions){
+        var vehicle=driving.current();
+        if(inVehicle&&vehicle?.id===inVehicle.id&&Number.isFinite(vehicle.travel)){
+          odometer.set(vehicle.id,drivenDistance(vehicle.id)+Math.max(0,vehicle.travel-inVehicle.travel));
+        }
+        mission=missionContext(vehicle);
+        interactions.tick(mission);
+        var delivery=self.CityShuttleDelivery;
+        var water=self.CityShuttleWaterRoom,icey=self.CityShuttleIceyErrand,show=self.CityShuttleIceyShowErrand;
+        var apiary=self.CityShuttleApiaryErrand,honey=self.CityShuttleApiaryWork;
+        if(!controlled&&carry){
+          player.carry=carry;
+          if(carry==="parcel")player.parcel=true;
+        }
+        controls={...controls,delivery:{draw:delivery.draw,state:{step:interactions.step(delivery.ID),road:missionRoad}},
+          waterRoom:water.view(interactions.step(water.ID),interactions.seconds(water.ID,mission.time)),
+          iceyErrand:{draw:icey.draw,step:interactions.step(icey.ID),seconds:interactions.seconds(icey.ID,mission.time)},
+          iceyShow:{state:show.view(interactions,mission.time),draw:self.CityShuttleIceyShow.draw,drawCard:show.drawCard},
+          boardroomErrand:self.CityShuttleBoardroomErrand.view(interactions,mission.time),
+          streetCareErrand:self.CityShuttleStreetCareErrand.view(interactions,mission.time),
+          shiftStep:interactions.step(self.CityShuttleShift.ID),shiftMealSettled:mission.shiftMealSettled,
+          stoneFish:self.CityShuttleIceyFish.view(interactions,mission.time),
+          iceyResident:self.CityShuttleLife.ICEY_RESIDENT_ERRAND.view(interactions,mission.time),
+          iceyPhoto:{...self.CityShuttleLife.ICEY_PHOTO_ERRAND.view(interactions,mission.time),exposing:message.photoShutter===true},
+          iceyService:self.CityShuttleLife.ICEY_SERVICE_ERRAND.view(interactions,mission.time),
+          iceyArrow:self.CityShuttleLife.ICEY_ARROW_ERRAND.view(interactions,mission.time),
+          irrigation:self.CityShuttleLife.IRRIGATION_ERRAND.view(interactions,mission.time),
+          geese:{...self.CityShuttleGeese.view(interactions,mission.time),player:controlled?null:player},
+          apiaryWork:{state:apiary.view(interactions,mission.time),draw:honey.draw,carryHands:honey.carryHands,carryId:apiary.CARRY_ID},
+          golfPlay:{...golf.world(now,golfView?.golfAction),draw:self.CityShuttleGolfPlay.draw},
+          iceyDirection:iceyDirection};
+      }
+      life.update(engine.world_time(),{ground:groundHeight,clear:clearSpace},state,controls);
+      if(controlled&&["bus-ride","bus-drive"].includes(controlled.vehicle.kind)){
+        // The same traffic update that positions the bus also moves its passenger.
+        var synced=driving.frame(message.perspective==="first",0,0,0);
+        if(synced){controlled=synced;state=synced.state;player=synced.player;}
+      }
+      var shot=original&&!controlled&&!golfView?activePhoto(controls?.iceyPhoto):null;
+      var feed=original&&!shot&&!controlled?(tsunami?.feed()||swarm?.feed()||villa?.feed()):null;
+      var observeResident=duelObserver(original&&!shot&&!feed&&!controlled&&player);
+      var visitorPlayback=original?visitor?.playback():null;
+      var eye=visitorPlayback?.state||feed?.state||shot?.state||state;
+      var climate=original?life.rain.weather(precipitation,eye):null;
+      if(climate){
+        var ash=volcano?.weatherAt(eye),windstorm=tornado?.weatherAt(eye),thunder=lightning?.exposure(eye);
+        var covered=(climate.rain>0||climate.wetness>0||climate.snow>0||climate.snowCover>0||climate.hail>.001||climate.heat>.001||ash?.local>.001)&&
+          (inCabin(controlled,message.perspective==="first")||roofed(...eye.slice(0,3)));
+        var meteorDust=meteor?.dustAt(eye)||0;
+        if(meteorDust>.008&&(covered||inCabin(controlled,message.perspective==="first")||roofed(...eye.slice(0,3))))meteorDust*=.21;
+        climate={...climate,volcanicAsh:ash,windstorm:windstorm,lightning:thunder,meteorDust:meteorDust,label:thunder?.cloud>.44?"连雷暴":windstorm?.dust>.12?"龙卷风扬尘":ash?.local>.12?"落火山灰":
+          self.CityShuttleWeather.label(climate.rain,climate.snow,climate.heat,climate.aurora,climate.hail,climate.hailWarning),exposure:covered?0:1};
+        if(hail&&hailMarket){
+          hail.update(elapsed,now,{...climate,reducedMotion:message.reducedMotion===true},eye,hailHooks,self.CityShuttleHailMarket.CATCHER);
+          hailMarket.update(elapsed,now,climate,hail.latestImpacts());
+        }
+        if(climate.heat>.001){
+          var floor=groundHeight(eye[0],eye[2],eye[1]-.18,36);
+          if(Number.isFinite(floor))climate.ground=floor;
+          if(!shot&&!controlled&&player&&eye[1]-floor<5){
+            var head=player.y+engine.player_eye_height(),sun=lighting.sample("auto",clock.seconds).sun;
+            var shaded=roofed(player.x,head,player.z);
+            var sunlit=!shaded&&sun[1]>.18&&engine.static_camera_distance(player.x,head,player.z,
+              player.x+sun[0]*125,head+sun[1]*125,player.z+sun[2]*125)>.985;
+            climate.heatFeel=shaded?"檐下较凉":sunlit?"日头正晒":sun[1]>.18?"背阴处闷热":"露天闷热";
+          }
+        }
+        controls.visibleWeather=climate;
+        controls.roofed=roofed;
+      }
+      observedRain=climate?.rain||0;
+      if(mission)mission.rainAtLane=observedRain;
+      if(snowPlay&&climate){
+        var walker=shot||feed?null:snowFeet();
+        var outside=walker&&(climate.snow||climate.snowCover)&&!roofed(walker.x,walker.y+1.62,walker.z);
+        var snowClimate={...climate,exposure:outside?1:0};
+        if(!walker)snowPlay.drop?.();
+        snowControl={camera:state,climate:snowClimate};
+        snowPlay.tick(elapsed,walker,state,snowClimate,snowHooks);
+        controls.snowPlay=snowPlay;
+        controls.snowFirstPerson=message.perspective==="first";
+      }
+      var live=life.frame(eye,groundHeight,message.aspect,original,shot||feed||visitorPlayback?null:player,controls,observeResident);
+      uploadGeometry(live.packed,true);
+      var audio=feed?live.audio.map(function(source){return {...source,gain:source.gain*.56};}):live.audio;
+      var frame={type:"frame",state:visitorPlayback?.state||feed?.state||state,serial:message.serial,life:live.metrics,audio:audio,time:live.time,clock:clock,events:live.events};
+      if(original&&meteor){frame.meteor=meteor.notice();frame.mining=meteor.status();}
+      if(original&&volcano)frame.volcano=volcano.notice(player);
+      if(original&&tornado)frame.tornado=tornado.notice(player);
+      if(original&&lightning)frame.lightning=lightning.notice(player);
+      if(original&&swarm)frame.swarm=swarm.notice(player);
+      if(original&&plant)frame.plant=mission?.plant||null;
+      if(original&&villa)frame.villa=villa.notice(player);
+      if(original&&visitor){
+        frame.visitor=visitor.status();
+        if(visitorPlayback)frame.visitorPlayback={label:visitorPlayback.label,progress:visitorPlayback.progress};
+      }
+      if(original&&tsunami)frame.tsunami=tsunami.notice(player);
+      if(feed)frame.tsunamiFeed={index:feed.index,total:feed.total,name:feed.name,kind:feed.kind,guidance:feed.guidance};
+      if(climate){
+        frame.weather=climate;
+        if(climate.rain>.001)frame.audio.unshift({id:"city-weather-rain",kind:"rain",x:state[0],y:state[1],z:state[2],
+          gain:climate.rain*(climate.exposure?.84:.28),pitch:climate.exposure?1:.71,radius:36});
+        if(climate.hail>.025)frame.audio.unshift({id:"city-weather-hail",kind:"hail-bed",x:eye[0],y:eye[1],z:eye[2],
+          gain:climate.hail*(climate.exposure?.53:.38),pitch:climate.exposure?1:.83,muffle:climate.exposure?0:.78,radius:49});
+        if(climate.snow>.19)frame.audio.unshift({id:"city-weather-snow",kind:"wind",x:state[0],y:state[1],z:state[2],
+          gain:climate.snow*(climate.exposure?.32:.074),pitch:.82,radius:6});
+        if(snowControl)frame.snow=snowPlay.view(walker,snowControl.climate,snowControl.camera);
+      }
+      if(shot)frame.photo={...shot,exposing:controls.iceyPhoto.exposing};
+      if(player)frame.player=player;
+      if(interactions){
+        frame.interaction=interactions.snapshot(controlled||golfView||feed||visitorPlayback||player?.traversal?null:playerEye(),mission);
+        if(!controlled&&original&&self.CityShuttleDuelStage)frame.duelNear=duelContacts()[0]||null;
+        var exhibit=original&&!controlled&&player&&self.CityShuttleIceyExhibit.status(player);
+        frame.exhibit=exhibit||null;
+        if(exhibit?.id!==exhibitZone){
+          exhibitZone=exhibit?.id;
+          if(exhibit)frame.audio.unshift({id:"exhibit-narrator",kind:"browse-bell",x:exhibit.x,y:exhibit.y+1,z:exhibit.z,
+            gain:.42,pitch:exhibit.id==="icey-exhibit-after"?.83:1.15,radius:22,oneShot:true,event:++exhibitChime});
+        }
+      }
+      if(driving){
+        frame.vehicle=controlled?.vehicle||null;
+        frame.vehicleNearby=controlled||golfView||player?.carry||player?.traversal?null:driving.nearby(player);
+        if(!controlled){
+          frame.ferryStatus=driving.status(player);frame.busStatus=driving.busStatus(player);
+          frame.railStatus=driving.railStatus(player);frame.planeStatus=driving.planeStatus(player);
+        }
+      }
+      if(golf){
+        var golfPlayer=controlled||player?.carry||player?.traversal||player?.crouched?null:feet();
+        frame.golf=golf.hud(golfPlayer,now,golfHooks);
+      }
+      var transfer=[];
+      if(original){
+        frame.view="original";frame.geometry=live.packed;frame.people=live.people;transfer.push(live.packed.buffer);
+        if(originalScene){frame.scene=originalScene;transfer.push(originalScene.buffer);originalScene=null;}
+      }else{
+        frame.view="ascii";frame.columns=message.columns;frame.rows=message.rows;
+        var ptr=engine.render_ascii(message.columns,message.rows,message.aspect);
+        frame.pixels=new Uint8Array(message.columns*message.rows*4);
+        frame.pixels.set(new Uint8Array(engine.memory.buffer,ptr,frame.pixels.length));
+        transfer.push(frame.pixels.buffer);
+      }
+      frame.elapsed=performance.now()-start;
+      self.postMessage(frame,transfer);
     } catch(error) {self.postMessage({type:"error",message:error.message});}
+  } else if(message.type==="snow-action"&&snowPlay&&snowControl&&!duel){
+    var walker=snowFeet();
+    if(walker)snowPlay.action(message.action,walker,snowControl.camera,snowControl.climate,snowHooks);
+  } else if(message.type==="tsunami-feed"&&!duel){
+    var viewer=tsunami?.feed()?tsunami:swarm?.feed()?swarm:villa?.feed()?villa:null;
+    if(message.action==="close")viewer?.closeCamera();
+    else if(message.action==="next"||message.action==="previous")viewer?.selectCamera?.(message.action==="next"?1:-1);
+    self.postMessage({type:"tsunami-feed",action:message.action});
+  } else if(message.type==="photo-result"&&interactions){
+    var shot=activePhoto(self.CityShuttleLife.ICEY_PHOTO_ERRAND.view(interactions,engine.world_time()));
+    if(!shot||shot.id!==message.id||shot.run!==message.run)return;
+    photoReceipt={id:shot.id,run:shot.run,ready:message.ready===true,failed:message.ready!==true};
+    interactions.tick(missionContext(driving?.current()));
   } else if(message.type === "reset" && engine) {
-    var point=message.spawn;engine.reset_flight(point.x,point.y,point.z,point.yaw,point.pitch);
+    if(duel)return;
+    duelInvite=null;
+    if(!resetPosition(message.spawn))self.postMessage({type:"spawn-blocked"});
+    else {
+      snowPlay?.drop?.();
+      snowControl=null;
+      meteor?.clearStroke();
+      meteor?.arm(message.spawn.id);
+      tsunami?.closeCamera();
+      swarm?.closeCamera();
+      swarm?.arm(message.spawn);
+      plant?.arm(message.spawn);
+      villa?.closeCamera();
+      villa?.arm(message.spawn);
+      tsunami?.arm(message.spawn);
+      volcano?.arm(message.spawn);
+      tornado?.arm(message.spawn);
+      lightning?.arm(message.spawn);
+      hail?.reset();
+      driving?.reset();
+      golf?.resetView(engine.world_time(),message.spawn);
+      interactions?.dismiss(playerEye());
+    }
+  } else if(message.type==="duel"&&walking&&interactions){
+    if(message.action==="leave"&&duel){
+      if(visitorDuel)visitor.finishDuel(duel.snapshot().phase);
+      duel=null;duelInvite=null;visitorDuel=false;
+      self.postMessage({type:"duel",action:"leave"});
+    }else if(message.action==="talk"&&!duel){
+      var contacts=duelContacts(),invited=message.id?contacts.find(function(person){return person.id===message.id;}):contacts[0];
+      if(invited){
+        duelInvite=invited;
+        self.postMessage({type:"duel",action:"talk",invite:invited,contacts:contacts.map(function(person){
+          return {id:person.id,name:person.name,distance:person.distance};
+        })});
+      }else if(duelInvite){duelInvite=null;self.postMessage({type:"duel",action:"unavailable"});}
+    }else if(message.action==="cancel")duelInvite=null;
+    else if(message.action==="start"&&!duel&&duelInvite){
+      var rival=duelContacts().find(function(person){return person.id===duelInvite.id;});
+      duelInvite=null;
+      if(!rival){self.postMessage({type:"duel",action:"unavailable"});return;}
+      visitorDuel=false;
+      duel=self.CityShuttleDuel.create(rival);
+      duelYaw=0;duelOrbit=0;duelNumber++;
+      interactions.dismiss();
+      self.postMessage({type:"duel",action:"start"});
+    }
+  } else if(message.type==="golf"&&golf&&!duel){
+    var golfFeet=!driving?.current()&&!traversalState()&&!carriedLoad()&&engine.player_crouched()!==1?feet():null;
+    var golfChanged=golf.action(message.action,message.id,golfFeet,engine.world_time(),golfHooks);
+    if(golfChanged&&message.action==="activate"){interactions.dismiss();duelInvite=null;}
+    self.postMessage({type:"golf",changed:golfChanged,action:message.action});
+  } else if(message.type==="vehicle"&&driving&&!duel&&!golf?.locked()){
+    var changed=message.action==="leave"?driving.leave():
+      message.action==="board"&&!carriedLoad()&&!traversalState()&&driving.board(message.id,feet());
+    if(changed)interactions.dismiss();
+    self.postMessage({type:"vehicle",changed:changed,action:message.action});
+  } else if(message.type==="interaction"&&interactions&&!duel&&!visitor?.playback()&&!swarm?.feed()&&!villa?.feed()){
+    var vehicle=driving?.current(),eye=vehicle||traversalState()||golf?.locked()?null:playerEye(),context=missionContext(vehicle),result=null;
+    var swarmApi=self.CityShuttleSwarm,plantApi=self.CityShuttle701,homeApi=self.CityShuttleVilla;
+    if(message.action==="track")result=interactions.track(message.id,eye,context);
+    else if(!eye)return;
+    else if(message.action==="open"){
+      if(meteor&&message.targetId===self.CityShuttleMeteor.WORK&&
+        interactions.nearby(eye,context)?.id===message.targetId&&meteor.useStation())
+        result=interactions.dismiss(eye,context);
+      else {
+        result=interactions.interact(eye,message.targetId,context);
+        var direct=result?.dialogue?.targetId,plantAction=plantApi.DIRECT[direct];
+        var action=plantAction||swarmApi.DIRECT[direct];
+        if(action){
+          var taskId=plantAction?plantApi.ID:swarmApi.ID,station=plantAction?plant:swarm;
+          var before=interactions.step(taskId);
+          result=interactions.respond(action,eye,context);
+          if(result&&interactions.step(taskId)!==before)station.perform(action);
+          result=interactions.snapshot(eye,missionContext(vehicle));
+        }else if(villa&&homeApi.DIRECT[direct]){
+          villa.operate(homeApi.DIRECT[direct],feet(),vehicle);
+          result=interactions.dismiss(eye,missionContext(vehicle));
+        }
+      }
+    }
+    else if(message.action==="dismiss")result=interactions.dismiss(eye,context);
+    else if(message.action==="choose"){
+      var reliefStep=interactions.step(swarmApi.ID),plantStep=interactions.step(plantApi.ID);
+      var homeTalk=message.choice.startsWith("villa-")?interactions.snapshot(eye,context).dialogue?.targetId:null;
+      result=interactions.respond(message.choice,eye,context);
+      if(result&&homeTalk===homeApi.DEVICE.bedroom&&(message.choice==="villa-dawn"||message.choice==="villa-dusk")){
+        clockOffset=self.CityShuttleLighting.secondsAtMinute(message.choice==="villa-dawn"?370:1115)-engine.world_time();
+      }
+      if(result&&homeTalk===homeApi.DEVICE.console&&villa.operate(message.choice,feet(),vehicle)&&message.choice==="villa-fly"){
+        self.postMessage({type:"tsunami-feed",action:"open",interaction:interactions.dismiss(eye,missionContext(vehicle))});return;
+      }
+      if(result&&interactions.step(swarmApi.ID)!==reliefStep){
+        swarm.perform(message.choice);
+        result=interactions.snapshot(eye,missionContext(vehicle));
+      }
+      if(result&&interactions.step(plantApi.ID)!==plantStep){
+        plant.perform(message.choice);
+        result=interactions.snapshot(eye,missionContext(vehicle));
+      }
+      if(result?.dialogue?.targetId===swarmApi.MONITOR&&message.choice==="swarm-watch"&&swarm.openCamera()){
+        self.postMessage({type:"tsunami-feed",action:"open",interaction:interactions.dismiss(eye,context)});return;
+      }
+      var meteorApi=self.CityShuttleMeteor;
+      if(meteor&&result?.dialogue?.targetId===meteorApi.GUARD&&message.choice==="meteor-permit"){
+        meteor.permit();context=missionContext(vehicle);
+        result=interactions.snapshot(eye,context);
+      }else if(meteor&&result?.dialogue?.targetId===meteorApi.HANDOFF&&message.choice==="meteor-finish"&&meteor.finish())
+        result=interactions.dismiss(eye,missionContext(vehicle));
+      if(tsunami&&result?.dialogue?.targetId===self.CityShuttleTsunami.CONSOLE&&message.choice==="tsunami-feed"&&tsunami.openCamera()){
+        result=interactions.dismiss(eye,context);
+        self.postMessage({type:"tsunami-feed",action:"open",interaction:result});return;
+      }
+      if(tornado&&result?.dialogue&&message.choice==="tornado-file")tornado.deliver();
+      if(lightning&&result?.dialogue&&message.choice==="lightning-backup")lightning.switchBackup();
+      if(visitor&&result?.dialogue){
+        var visiting=visitor.choose(message.choice);
+        if(visiting==="duel"){
+          visitorDuel=true;
+          duel=self.CityShuttleDuel.create({profile:"visitor",id:"night-visitor-witness",name:"第九号观察员",
+            appearance:{scale:1.09,width:.88}});
+          duelYaw=0;duelOrbit=0;duelNumber++;duelInvite=null;
+          interactions.dismiss(playerEye());
+          self.postMessage({type:"duel",action:"start"});return;
+        }
+        if(visiting==="finale")result=interactions.dismiss(playerEye(),missionContext(vehicle));
+        else if(visiting==="continue")result=interactions.snapshot(playerEye(),missionContext(vehicle));
+      }
+      var direction=self.CityShuttleIceyErrand.DISPLAY_CHOICES[message.choice];
+      if(result?.dialogue&&direction)iceyDirection=direction;
+    }
+    self.postMessage({type:"interaction",action:message.action,state:result||interactions.snapshot(eye,context)});
   }
 };

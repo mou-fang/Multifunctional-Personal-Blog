@@ -1,0 +1,1017 @@
+/* Authored parcel rows for the villages and the blocks between existing landmarks. */
+(function(root,factory){var node=typeof module==="object"&&module.exports,api=factory(node?require("./city-shuttle-alley.js"):root.CityShuttleAlley,node?require("./city-shuttle-amenities.js"):root.CityShuttleAmenities,node?require("./city-shuttle-litchi.js"):root.CityShuttleLitchi,node?require("./city-shuttle-shijing.js"):root.CityShuttleShijing,node?require("./city-shuttle-market-villages.js"):root.CityShuttleMarketVillages,node?require("./city-shuttle-steps-quarter.js"):root.CityShuttleStepsQuarter,node?require("./city-shuttle-wellback.js"):root.CityShuttleWellback,node?require("./city-shuttle-eaves.js"):root.CityShuttleEaves,node?require("./city-shuttle-aquarium-sites.js"):root.CityShuttleAquariumSites,node?require("./city-shuttle-river-terrace.js"):root.CityShuttleRiverTerrace,node?require("./city-shuttle-block-buildings.js"):root.CityShuttleBlockBuildings,node?require("./city-shuttle-frontages.js"):root.CityShuttleFrontages,node?require("./city-shuttle-lighting.js"):root.CityShuttleLighting);if(node)module.exports=api;if(root)root.CityShuttleFabric=api;})(typeof window!=="undefined"?window:globalThis,function(Alley,Amenities,Litchi,Shijing,MarketVillages,StepsQuarter,Wellback,Eaves,AquariumSites,RiverTerrace,BlockBuildings,Frontages,Lighting){
+  "use strict";
+  // Each parcel specifies a facade, relative frontage width and actual height (for example j17/21).
+  // A break between strips reserves a continuous north–south lane. The spaces between rows run east–west.
+  var STYLES={
+    j:{wall:[.34,.54,.48],trim:[.52,.73,.61],roof:[.27,.48,.46],form:"tin",pitch:2.9,floor:3.05},
+    c:{wall:[.64,.48,.32],trim:[.80,.67,.45],roof:[.43,.33,.26],form:"tank",pitch:3.25,floor:3.18},
+    r:{wall:[.64,.36,.30],trim:[.82,.56,.46],roof:[.49,.30,.27],form:"gable",pitch:3.05,floor:3.28},
+    b:{wall:[.33,.47,.60],trim:[.48,.65,.78],roof:[.25,.43,.56],form:"stair",pitch:3.45,floor:3.22},
+    w:{wall:[.68,.67,.57],trim:[.83,.80,.65],roof:[.46,.44,.39],form:"terrace",pitch:3.1,floor:2.98},
+    v:{wall:[.47,.41,.56],trim:[.68,.53,.65],roof:[.37,.31,.46],form:"aerial",pitch:2.65,floor:3.05},
+    g:{wall:[.31,.47,.51],trim:[.47,.67,.70],roof:[.34,.43,.47],form:"setback",pitch:4.4,floor:3.86},
+    s:{wall:[.48,.57,.64],trim:[.64,.72,.76],roof:[.37,.47,.55],form:"pavilion",pitch:5.3,floor:4.15},
+    a:{wall:[.62,.54,.42],trim:[.77,.69,.53],roof:[.54,.47,.37],form:"terrace",pitch:4.65,floor:3.65}
+  };
+  var SHIJING=Shijing.create(STYLES,Litchi.LANES.find(function(lane){return lane.id==="litchi-lanes-north-door";}));
+  var MARKET_VILLAGES=MarketVillages.create(STYLES);
+  var STEPS_QUARTER=StepsQuarter.create(STYLES);
+  var WELLBACK=Wellback.create(STYLES);
+  var EAVES=Eaves.create(STYLES);
+  function perimeter(west,east,north,south){return [[west,north],[east,north],[east,south],[west,south]];}
+  var MARKET={x:-865,z:1669,west:-71.5,east:71.5,north:-71,south:67};
+  var MARKET_STALLS=[
+    [-53,-1,"vegetables"],[-41,1,"fruit"],[-21,-1,"vegetables"],[-9.0,1,"fruit"],
+    [9.8,-1,"fish"],[21,1,"fish"],[37,-1,"vegetables"],[51,1,"fruit"]
+  ].flatMap(function(row,i){
+    return [-1,1].flatMap(function(wing){
+      return [8.1,16.2,24.1,43.8,52,61.2].map(function(offset,j){
+        return {x:offset*wing,z:row[0],side:row[1],goods:i===3&&wing>0?"fish":row[2],operator:j%3!==((i+wing+3)%3)};
+      });
+    });
+  });
+  var MARKET_COUNTERS=Object.freeze(MARKET_STALLS.map(function(stall,index){
+    return Object.freeze({...stall,index:index,x:MARKET.x+stall.x,z:MARKET.z+stall.z,marketX:MARKET.x,marketZ:MARKET.z});
+  }));
+  // These five measured rows occupy the former oversized market apron. The central
+  // north–south street reaches the restaurant; two short rows open around the old banyan.
+  var MARKET_QUARTER={id:"banyan-lanes",name:"榕樹里 · 菜市南坊",gap:3.1,detailed:true,
+    shops:[["TEA","BUN","KEY","HERB","SEW","NOOD","SOAP","BARBER"],
+      ["RICE","SHOE","FAN","TOFU","MEND","EGG","SOUP","MILK"]],rows:[
+      [1746.8,1760,1,[-935.1,-870.8,"j16/22 c15/25 r14/19 w16/24"],
+        [-859.5,-723,"c17/24 j14/19 b16/27 r15/21 w17/25 v13/22 c18/28 j14/20"]],
+      [1766.3,1783.2,-1,[-935.1,-870.8,"r15/25 w16/28 j14/21 c17/30"],
+        [-859.5,-842,"w17/19"],[-814.5,-791.5,"c11/23 j12/19"],[-788,-723,"j16/23 b17/30 c14/26 r15/21"]],
+      [1786.5,1807,1,[-935.1,-870.8,"c17/28 b14/32 r16/23 j15/26"],
+        [-859.5,-842,"r17/22"],[-814.5,-791.5,"w12/24 r11/21"],[-788,-723,"w17/24 c15/29 v14/20 j16/27"]],
+      [1813.4,1832.4,-1,[-935.1,-870.8,"w16/24 j15/27 c17/31 v14/21"],
+        [-859.5,-723,"j15/22 c17/29 w16/25 r14/20 b17/31 c15/26 j16/24 w15/28"]],
+      [1835.7,1855.7,1,[-935.1,-870.8,"b15/29 r16/23 w15/26 c17/31"],
+        [-859.5,-723,"r16/24 w15/28 c17/30 j14/22 v15/23 b17/32 c16/26 r15/21"]]
+    ]};
+  var VILLAGES=[
+    {id:"rongqiao",name:"榕桥村",bounds:[-1426,-1075,2182,2412],gap:3.1,
+      perimeters:[perimeter(-1423.85,-1076.35,2183.08,2410.15)],
+      rows:[
+        [2185,2204, 0,[-1421,-1253,"c18/22 j17/18 b15/24 w19/15 r19/20 v15/26 j16/17 r18/23"],[-1247,-1080,"b18/21 w16/14 v20/26 j18/19 c20/16 r17/23 w19/18 b15/25"]],
+        [2207,2231, 0,[-1420,-1252.6,"b21/27 v17/21 w16/16 j16/29 r20/19 c23/26 j18/16 w16/22"],[-1246.9,-1079,"r20/19 c20/23 w17/18 b16/27 j21/17 v17/24 r16/22 c19/28"]],
+        [2235,2261, 0,[-1422,-1253,"j21/16 c17/19 w19/24 v22/29 r15/16 b18/28 c18/23 j14/21"],[-1247,-1080,"w19/25 r18/18 c16/17 v21/28 j18/19 b18/24 w22/20 r15/15"]],
+        [2264.5,2280, 0,[-1420,-1252.5,"w17/19 j20/25 v16/21 r17/26 b16/21 c22/24 w16/18 j19/27"],[-1247,-1142,"r17/21 j21/30 b17/24 w16/15 c19/22"],[-1138,-1079,"v18/24 j19/19 r15/15"]],
+        [2283.4,2301.1,1,[-1421,-1253,"j17/24 r21/18 w19/22 v15/27 b19/16 c18/28 j19/20 w19/23"],[-1247,-1079,"c19/20 r16/26 j17/25 b19/22 w18/16 c21/19 v18/24 j15/21"]],
+        [2307,2329,-1,[-1420,-1253,"r18/19 b19/27 j15/21 w19/24 c20/17 v15/24 w16/20 j17/25"],[-1246.8,-1081,"w20/21 j18/23 b19/26 v17/20 r18/29 c17/21 r16/16 w18/23"]],
+        [2332.2,2354,0,[-1422,-1252.8,"c23/26 w16/20 r19/17 j17/22 b18/29 c16/18 v18/21 w19/16"],[-1247,-1080,"j20/25 v19/16 r17/20 c17/25 b19/22 w16/21 j20/18 r17/24"]],
+        [2358,2380,0,[-1420,-1253,"j19/21 v20/24 b17/29 r16/20 c20/25 w17/15 j19/22 v17/27"],[-1247,-1078,"r16/16 c21/22 v17/26 j20/21 w18/19 b21/28 c17/21 j15/22"]],
+        [2383.4,2408,0,[-1422,-1252.8,"w18/13 c18/22 j19/20 b17/25 r18/15 v17/24 w17/17 j19/27"],[-1247,-1080,"c17/22 r17/18 j21/20 v15/27 b20/24 w20/16 c19/18 j15/24"]]
+      ],
+      shops:[["TEA","RICE","TOFU","FIX","HERB","BUN","KEY","FAN"],["NOOD","BARBER","SOUP","SEW","MEND","FISH","TEA","SOAP"]],
+      wires:[[-1412,2304,5.9,7.4],[-1386,2304,5.9,9.7],[-1356,2304,5.9,8.1],[-1319,2304,5.9,10.6],[-1285,2304,5.9,8.8],[-1229,2304,5.9,7.7],[-1194,2304,5.9,9.3],[-1160,2304,5.9,8.6],[-1109,2304,5.9,10.1]],
+      stalls:[[-1404,2301.64,"vegetables"],[-1391,2306.48,"fruit"],[-1362,2301.64,"fruit"],[-1331,2306.48,"vegetables"],[-1292,2301.64,"vegetables"],[-1219,2306.48,"fruit"],[-1144,2301.64,"vegetables"]]},
+    {id:"tangxi",name:"棠西里",bounds:[-1046,-554,2184,2413],gap:3.4,
+      perimeters:[perimeter(-1044.67,-559.88,2185.06,2411.03)],
+      rows:[
+        [2187,2209,0,[-1040,-841,"j17/25 r22/20 w17/19 b22/32 c22/24 v17/21 r17/28 j19/23 w19/16"],[-834,-562,"c20/21 b18/28 w18/16 j22/26 r22/29 v16/24 w21/20 c22/25 j19/31 r22/23 b18/27"]],
+        [2212.8,2236,0,[-1041,-841,"c22/26 j19/29 b20/35 w21/19 v17/27 r19/22 j18/24 b19/30 c19/23"],[-834,-562,"v18/29 r22/21 c23/25 j20/18 w22/23 b19/28 r19/27 j18/24 c20/21 b18/33 w19/22"]],
+        [2240,2267,0,[-1043,-841,"b21/30 r19/23 v18/28 w22/17 c19/24 r20/18 j22/27 b17/29 c18/23"],[-834,-562,"w21/25 c22/18 b22/32 v16/26 j22/23 c21/27 r17/19 w19/24 b18/30 j18/20 v20/29"]],
+        [2271,2292.6,1,[-1040,-841,"c19/20 w19/18 j23/26 r18/23 b20/28 v17/30 j17/22 c20/25 b17/29"],[-834,-562,"b21/30 j21/21 w19/18 r18/24 c20/21 v18/28 r21/20 w22/17 j19/26 b20/30 c16/22"]],
+        [2299.4,2324,-1,[-1043,-841,"w22/18 v19/25 r18/23 c20/27 b22/32 w18/21 j20/26 r22/19 v16/22"],[-834,-562,"j19/24 c22/18 v17/25 b20/29 w21/21 r20/26 c21/25 j18/20 b19/27 w22/23 v18/28"]],
+        [2328,2351.4,0,[-1041,-841,"v20/26 j22/23 c21/19 b20/33 r18/20 w19/24 b18/29 c18/22 r18/26"],[-834,-562,"w18/20 b21/28 j20/22 r20/27 c20/19 w19/24 v17/28 r22/19 j22/25 c20/28 b20/31"]],
+        [2355.4,2377,0,[-1043,-841,"r19/23 w20/20 j22/25 b18/30 c22/25 w18/21 v18/28 j19/19 b18/27"],[-834,-562,"c20/25 v18/28 w22/20 r18/25 j19/22 w20/23 b20/32 c18/20 v18/29 j22/23 r21/21"]],
+        [2381,2409,0,[-1040,-841,"c20/24 j20/21 r19/17 w17/22 b22/34 r21/26 v18/30 c20/21 j17/22"],[-834,-562,"b19/28 j20/24 c23/25 r19/22 v19/28 w18/17 c20/23 j19/27 b21/33 w22/20 r16/18"]]
+      ],
+      shops:[["KEY","CAFE","WOK","RICE","DYE","OIL"],["TEA","BUN","SHOE","BAG","MEND","MILK"]],
+      wires:[[-1027,2296,6.8,8.3],[-977,2296,6.8,9.5],[-925,2296,6.8,10.2],[-869,2296,6.8,7.8],[-795,2296,6.8,8.7],[-717,2296,6.8,10.5],[-635,2296,6.8,9.6]],
+      stalls:[[-1027,2293.2,"fruit"],[-970,2298.8,"vegetables"],[-885,2293.2,"tools"],[-789,2298.8,"tools"],[-657,2293.2,"fruit"]]},
+    {id:"ferry-village",name:"渡口村",bounds:[-867,-538,426,638],gap:3.3,
+      perimeters:[perimeter(-865.72,-541.86,431.86,636.14)],
+      rows:[
+        [434,458,0,[-863,-707,"w21/24 c22/28 j18/21 b19/34 r20/25 w19/20 v17/27"],[-701,-545,"b22/32 v18/26 j19/25 w21/24 r20/29 c18/22 j19/20"]],
+        [461.8,482.4,0,[-864,-707,"b21/33 j21/23 w18/22 r19/28 c20/25 v19/27 j17/20"],[-701,-545,"r19/25 c21/28 w18/24 b21/30 j19/23 v19/27 c20/22"]],
+        [486.3,507.2,0,[-863,-707,"v19/27 r21/22 c21/28 j18/20 b18/32 w19/24 r19/25"],[-701,-544,"w22/19 b21/32 v18/29 j17/20 r19/24 c22/25 j19/21"]],
+        [511,529.8,1,[-863,-707,"j20/24 c21/21 w19/18 r18/25 v17/27 b22/31 j18/25"],[-701,-545,"c18/25 j20/19 w21/23 v17/27 b20/30 r19/22 c19/23"]],
+        [535.8,560,-1,[-864,-707,"r19/21 j18/22 c21/25 v18/28 w19/19 b22/29 r18/24"],[-701,-544,"b21/27 r18/22 c21/23 w18/24 j20/19 v18/29 w20/21"]],
+        [564,583.5,0,[-863,-707,"b22/34 v17/28 c21/23 w19/18 j20/25 r19/20 v17/26"],[-701,-545,"j20/24 w20/22 b21/30 v16/26 c22/25 r18/22 j18/23"]],
+        [587.3,610,0,[-864,-707,"j21/19 r19/23 w19/18 c21/28 b21/25 v17/29 r18/20"],[-701,-545,"w22/19 c20/25 j19/22 b19/31 r19/22 j18/25 v18/27"]],
+        [614,634,0,[-862,-707,"c20/20 w19/16 r21/24 j19/18 v19/23 b19/27 w18/19"],[-701,-545,"r21/22 j19/19 w20/20 v18/24 c21/27 b19/29 w18/17"]]
+      ],
+      shops:[["FISH","NET","ICE","BOAT","TEA"],["BUN","SOUP","ROPE","RICE","FAN"]],
+      wires:[[-849,532.8,6,8.0],[-814,532.8,6,9.6],[-766,532.8,6,8.4],[-678,532.8,6,9.2],[-627,532.8,6,8.2],[-569,532.8,6,9.5]],
+      stalls:[[-851,530.39,"fish"],[-831,535.25,"fish"],[-803,530.39,"vegetables"],[-755,535.25,"fish"],[-649,530.39,"fish"],[-579,535.25,"fruit"]]},
+    {id:"dock-village",name:"东港机修村",bounds:[1469,1723,-838,-639],gap:3.5,
+      perimeters:[perimeter(1471.16,1720.10,-834.12,-642.81)],
+      rows:[
+        [-832,-809,0,[1473,1588,"b19/22 r19/17 j20/26 c21/21 v19/25"],[1595,1718,"w21/24 v20/26 r19/18 b22/29 c21/23"]],
+        [-805,-783,0,[1473,1588,"w20/19 j19/23 c21/27 v18/20 b23/28"],[1595,1718,"c20/25 j21/23 w19/18 b21/27 r20/20"]],
+        [-779,-752.4,1,[1473,1588,"r20/21 b20/25 w18/20 j21/24 c22/18"],[1595,1718,"j22/24 c20/28 v19/20 r18/24 b23/29"]],
+        [-745.6,-724,-1,[1473,1588,"v19/23 c21/22 r19/18 b22/27 j19/22"],[1595,1718,"b22/25 w20/19 r19/22 j20/24 c21/20"]],
+        [-719.6,-694,0,[1473,1588,"b21/29 w20/19 j22/24 c20/21 r17/20"],[1595,1718,"v19/26 j21/21 r21/23 b22/28 w19/16"]],
+        [-690,-667,0,[1473,1588,"j22/25 c22/22 v18/24 r19/19 b20/28"],[1595,1718,"r20/20 b23/27 w19/18 c21/25 j18/22"]],
+        [-663.2,-645,0,[1473,1588,"c23/23 b22/25 r19/20 w18/17 v17/24"],[1595,1718,"w19/20 v19/24 c22/23 j21/20 r22/25"]]
+      ],
+      shops:[["FIX","PART","WELD","TYRE"],["TOOLS","OIL","BOLT","TEA"]],
+      wires:[[1485,-749,6.8,7.9],[1526,-749,6.8,8.7],[1562,-749,6.8,8.1],[1620,-749,6.8,9.6],[1667,-749,6.8,9.1],[1705,-749,6.8,8.0]],
+      stalls:[[1489,-751.86,"tools"],[1517,-746.18,"tools"],[1552,-751.86,"tools"],[1622,-746.18,"tools"],[1661,-751.86,"fruit"]]},
+    // The former loom workshops occupy the L between the school and 榕树巷.
+    {id:"loom-court",name:"榕桥北坊 · 棉织巷",bounds:[-1436,-1074,1970,2156],gap:2.28,
+      perimeters:[perimeter(-1436.79,-1345.26,2116.62,2157.15),
+        [[-1128.77,1972.12],[-1073.25,1972.12],[-1073.25,2157.15],[-1222.75,2157.15],
+          [-1222.75,2116.58],[-1128.77,2116.58]]],
+      regions:[[-1128,-1074,1970,2116],[-1436,-1345,2116,2156],[-1223,-1074,2116,2156]],
+      crossings:{1:[[-1127,-1075]],2:[[-1127,-1075]],3:[[-1127,-1075]],4:[[-1127,-1075]],
+        5:[[-1127,-1075]],6:[[-1127,-1075]],7:[[-1127,-1075]],8:[[-1434,-1346],[-1221,-1075]]},
+      rows:[
+        [1974.0,1990.3,0,[-1127,-1103.60,"j12/23 c10/29"],[-1097.50,-1075,"r9/24 b11/34"]],
+        [1993.3,2011.2,0,[-1127,-1103.60,"b11/36 r12/31"],[-1097.50,-1075,"c11/27 v10/34"]],
+        [2014.0,2031.8,0,[-1127,-1103.60,"w10/29 v12/41"],[-1097.50,-1075,"j11/33 r9/27"]],
+        [2034.5,2052.7,0,[-1127,-1103.60,"j10/32 c12/34"],[-1097.50,-1075,"b12/34 w9/29"]],
+        [2055.6,2073.2,0,[-1127,-1103.60,"r12/35 b10/42"],[-1097.50,-1075,"v10/32 j11/29"]],
+        [2076.4,2092.7,0,[-1127,-1103.60,"v10/37 w11/25"],[-1097.50,-1075,"c10/28 r10/31"]],
+        [2095.5,2115.4,0,[-1127,-1103.60,"c11/32 j10/34"],[-1097.50,-1075,"w9/28 b12/37"]],
+        [2118.4,2133.3,1,[-1435,-1347,"w11/18 j13/25 r12/21 c15/29 b10/33 v13/28"],
+          [-1221,-1103.60,"j13/31 r12/22 w14/28 v10/36 c13/28 j10/34 b13/39 w10/26"],[-1097.50,-1075,"r11/26 c10/30"]],
+        [2139.1,2155.3,-1,[-1435,-1347,"r12/25 v13/28 c10/33 w14/20 j10/26 b14/36"],
+          [-1221,-1103.60,"c13/28 b10/39 r14/32 j11/27 v12/35 w11/28 c12/33 r12/25"],[-1097.50,-1075,"j11/28 b10/34"]]
+      ],
+      shops:[["SEW","DYE","KEY","BUN","TEA","FAN","SOAP","TOFU"],["NOOD","MEND","RICE","SHOE","HERB","WOK","BAG","SOUP"]],
+      wires:[[-1421,2136.2,5.8,8.7],[-1392,2136.2,5.8,10.5],[-1358,2136.2,5.8,8.3],
+        [-1201,2136.2,5.8,8.6],[-1173,2136.2,5.8,10.6],[-1147,2136.2,5.8,9.3],[-1118,2136.2,5.8,10.9]],
+      stalls:[[-1413,2134.11,"tools"],[-1383,2138.29,"fruit"],[-1211,2134.11,"vegetables"],[-1171,2138.29,"tools"],[-1124,2134.11,"fruit"]]},
+    // The north half opens directly into the market. The school street divides the two blocks.
+    {id:"nancang",name:"南倉里",bounds:[-1048,-943,1561,2155],gap:2.68,
+      regions:[[-1048,-943,1561,1941],[-1048,-943,1959,2155]],
+      perimeters:[perimeter(-1046.25,-945.15,1563.15,1939.35),perimeter(-1046.25,-945.15,1961.95,2153.60)],
+      crossings:{10:[]},
+      rows:[
+        [1565.3,1598.4,0,[-1043.4,-995.6,"w12/23 b13/32 c13/27"],[-987.4,-948.7,"r11/19 j12/28"]],
+        [1602,1630.7,0,[-1042.7,-996.4,"c13/31 v11/39 b13/33"],[-986.7,-949.6,"w11/22 j13/28 r10/24"]],
+        [1634.4,1664.8,1,[-1043.6,-995.6,"b13/38 c12/24 j14/31"],[-986.9,-948.4,"r10/25 w13/20"]],
+        [1673.2,1701.7,-1,[-1042.9,-996.1,"v13/40 w11/22 c12/28"],[-987.6,-948.5,"j11/34 b12/38 c10/29"]],
+        [1705.3,1734.4,0,[-1041.6,-996.5,"r12/28 j15/34"],[-986.8,-947.8,"c11/24 b12/42 r10/33"]],
+        [1739.1,1776.3,0,[-1043.4,-995.4,"b13/38 w11/27 v13/43"],[-987.8,-948.3,"j11/28 c14/35"]],
+        [1780.5,1812.7,1,[-1043.9,-995.2,"j14/29 v11/36 r11/31"],[-986.1,-947.8,"c13/27 w12/22"]],
+        [1819.1,1851.9,-1,[-1042.8,-996.7,"c14/28 r12/25 w12/23"],[-987.2,-948.2,"b12/36 v11/41 j11/31"]],
+        [1856.3,1892.7,0,[-1042.3,-995.5,"v12/37 j13/25 c12/31"],[-987.6,-948.6,"w11/24 r14/30"]],
+        [1897.6,1936.5,0,[-1043.3,-995.8,"c13/25 b11/38 j12/32"],[-986.8,-949.5,"r11/26 j12/33"]],
+        [1964.4,2000.1,0,[-1042.7,-996.0,"w12/21 r11/30 j12/26"],[-987.3,-949.2,"c12/32 b14/37"]],
+        [2004.8,2039.1,1,[-1043.5,-996.6,"j12/30 b13/42 c13/26"],[-987.7,-948.5,"w13/23 r12/31"]],
+        [2046.1,2078.9,-1,[-1042.3,-995.8,"c13/34 r14/25"],[-987.1,-947.9,"j11/27 b12/43 w11/28"]],
+        [2083.3,2116.4,0,[-1042.7,-995.2,"b13/37 j12/27 r11/31"],[-986.6,-948.4,"c12/34 v14/38"]],
+        [2120.8,2151.0,0,[-1043.4,-995.9,"r12/27 v11/41 w12/24"],[-987.2,-948.7,"b13/39 j12/28"]]
+      ],
+      shops:[["SEW","BUN","TEA","FISH","HERB"],["BARBER","SOAP","SHOE","NOOD","MEND"]],
+      wires:[[-1027,1669,9.9,7.54],[-1005,1669,10.0,8.63],[-977,1669,9.6,8.37],
+        [-1028,1815.9,7.2,7.79],[-974,1815.9,7.2,8.21],[-1022,2042.6,7.8,7.25],[-973,2042.6,7.8,8.16]],
+      stalls:[[-1034.1,1665.52,"vegetables"],[-1007,1672.46,"fruit"],[-976,1665.53,"fish"],
+        [-1018,1813.43,"tools"],[-972,1818.39,"fruit"],[-1027,2039.83,"fruit"],[-967,2045.39,"vegetables"]]}
+  ];
+  var BLOCKS=[
+    {id:"oldtown-courts",name:"骑楼南院",gap:7.5,northSidewalk:2182.45,rows:[
+      [2191,2221,0,[-512,-197,"a32/26 c28/29 s31/44 w25/24 g33/39 r28/23 a34/32 b26/41"]],
+      [2230,2256,0,[-510,-198,"r30/26 g28/38 a35/31 c26/27 s32/49 w27/22 a32/33 j25/25"]],
+      [2265,2300,0,[-516,-198,"g38/42 r30/29 w29/23 a31/34 b29/36 s39/54 c28/27"]],
+      [2309,2340,0,[-515,-197,"a35/33 c30/27 g31/47 b27/36 w28/25 s32/53 r28/31 a30/36"]],
+      [2349,2376,0,[-513,-198,"s34/50 a31/34 r27/28 g33/42 c29/26 w24/24 b27/38 a31/30"]],
+      [2386,2415,0,[-514,-197,"c28/24 s34/49 a31/31 g31/40 r27/29 a33/36 b28/36 w26/25"]]
+    ]},
+    {id:"oldtown-east-courts",name:"东榆里",gap:8,northSidewalk:2182.45,rows:[
+      [2193,2220,0,[-149,59,"g31/47 a29/32 w25/23 c27/26 s35/55 b27/39"],[70,324,"a36/31 g33/44 c28/29 w26/25 s35/51 b27/36 r25/28"]],
+      [2229,2264,0,[-149,59,"a35/33 c26/27 s34/53 b30/43 w25/24 g31/46"],[70,324,"s36/47 a32/32 g32/42 r26/29 c27/30 g34/39 w26/25"]],
+      [2273,2307,0,[-150,59,"c32/28 w28/25 g35/45 s34/52 a34/37"],[70,324,"w28/24 a33/31 r29/28 g35/47 a36/38 s34/54"]],
+      [2317,2351,0,[-148,59,"g33/44 b28/36 c29/31 a36/37 w24/23 r26/29"],[70,324,"g35/44 a34/33 w25/24 s36/50 r26/28 c29/30 g32/43"]],
+      [2359,2385,0,[-150,59,"s38/54 a33/36 c27/29 w29/26 b30/35"],[70,326,"a32/32 s35/49 c27/27 w25/22 g33/46 a34/34 b28/38"]],
+      [2393,2418,0,[-149,59,"a34/38 g32/43 w27/24 r28/27 c29/30 b28/40"],[70,325,"r28/25 a31/31 s37/50 b30/39 w24/24 g35/46 c27/28"]]
+    ]},
+    {id:"west-river-blocks",name:"西岸临江街坊",gap:10,rows:[
+      [466,502,0,[-1726,-1364,"a35/42 g42/76 s40/86 a37/40 c31/35 g38/65 r32/32 a35/47"],[-1287,-911,"b37/56 g40/72 s44/88 a34/47 w30/35 g36/65 a36/40 s41/79"]],
+      [514,551,0,[-1727,-1320,"g41/64 a37/44 s44/82 w31/39 g40/78 s43/92 a35/46 c32/37 r34/36"],[-1304,-912,"a36/37 s45/87 g40/70 w34/36 g38/63 a35/42 b34/52 c34/37"]],
+      // The south plinth stops behind the north sidewalk of the bridge approach.
+      [565,594.8,0,[-1728,-1365,"s42/78 a34/46 w29/34 g36/61 a37/43 c35/37 s40/72 g39/67"],[-1348,-913,"g42/66 a37/40 w30/34 s46/83 a37/46 c30/36 s40/72 a36/48 g37/63"]]
+    ]},
+    // Keep the north entrance of the last western block east of the public stair.
+    {id:"financial-south-blocks",name:"金融城南巷",gap:11,northEntries:{"parcel-5-1-0":.145},rows:[
+      [-605,-565,0,[-1717,-1325,"s45/95 a38/53 g45/80 a36/47 s40/89 b34/58 g42/72 a35/46"],[-1307,-914,"g41/77 s49/96 a39/53 w31/38 g41/83 a37/54 s46/91 c34/39"]],
+      [-549,-508,0,[-1475,-1284,"s39/88 g42/75 a40/52 g37/64"],[-1101,-914,"g39/69 s44/91 a38/51 g35/65"]],
+      [-494,-452,0,[-1623,-1285,"g40/73 a41/47 s47/103 a37/48 b33/55 g42/74 s40/84"]],
+      [-429,-393,0,[-1466,-1285,"a38/52 g42/76 s47/105 g39/68"],[-1190,-1062,"g42/70 a37/51 s42/87"]],
+      [-367,-334,0,[-1463,-1285,"s40/93 g41/69 a36/43 a38/46"],[-1190,-1062,"a34/49 s44/82 g43/67"]],
+      [-321,-280,0,[-1461,-1244,"g43/73 s47/93 a38/52 g38/71 b36/59"],[-1229,-921,"a40/55 s48/101 g42/77 a37/53 b38/60 g45/85"]]
+    ]},
+    {id:"east-river-blocks",name:"金融城东岸",gap:9,rows:[
+      [-604,-567,0,[-867,-300,"g43/67 s44/90 a37/49 w32/38 s46/82 a41/54 g45/77 b37/57 a35/49 g42/67 s45/92 a35/42"]],
+      [-554,-518,0,[-866,-301,"s46/89 a38/51 g44/81 b35/56 g42/67 w35/41 s44/91 a40/48 g39/70 a36/45 s44/94"]],
+      [-506,-464,0,[-864,-362,"a37/43 g43/76 s43/93 g39/72 c30/39 s44/97 a39/55 g41/78 w31/41 s41/88"]],
+      [-433,-395,0,[-865,-576,"s43/90 b38/56 g43/76 a38/45 w33/38 a38/53"]],
+      [-380,-341,0,[-866,-576,"g41/74 a41/46 s47/85 a39/49 g41/70 b37/51"]],
+      [-324,-287,0,[-865,-438,"a37/47 s47/102 g42/75 a39/54 s44/89 b35/54 g43/77 w34/43 a39/49"]],
+      [-261,-225,0,[-866,-433,"g42/73 a39/43 b35/61 s46/95 g43/80 a38/49 s43/90 a37/48 g39/78"]],
+      [-155,-118,0,[-863,-456,"b36/47 s44/89 a38/53 g43/79 a40/47 b38/55 g43/68 w33/39 a34/45"]],
+      [235,275,0,[-862,-291,"g40/65 a38/52 s45/84 w34/40 g45/72 a39/50 s45/88 b36/52 g42/74 c32/36 a38/51 s45/86"]]
+    ]},
+    {id:"north-courts",name:"北城槐荫街坊",gap:10,rows:[
+      [-1637,-1601,0,[924,1131,"g42/53 a34/36 w32/30 s39/67 a34/40"],[1147,1415,"a37/40 b34/48 s42/65 w34/30 g38/52 a36/43"]],
+      [-1587,-1549,0,[923,1131,"s40/66 a38/38 g39/51 a33/44 c31/32"],[1147,1416,"g40/49 s42/63 a36/38 c32/33 a35/45 w32/30"]],
+      [-1536,-1497,0,[924,1131,"a38/44 g42/55 a37/41 b32/46 w30/32"],[1147,1416,"w32/31 a38/40 b34/50 s41/62 g37/52 c31/32"]],
+      [-1483,-1441,0,[923,1131,"c33/33 s42/65 a37/45 w31/31 g42/51"],[1147,1415,"a37/37 s42/62 c32/34 g41/53 w31/29 b34/49"]]
+    ]},
+    {id:"port-mixed",name:"东港后街",gap:9,rows:[
+      [-2073,-2031,0,[2410,2631,"a35/34 b34/45 g40/58 c31/28 s38/60"]],
+      [-2018,-1981,0,[2410,2632,"w34/28 a39/38 s41/62 c30/33 g39/52"]],
+      [-1968,-1928,0,[2410,2632,"b36/46 a37/38 g39/49 w32/29 s39/65"]],
+      [-1914,-1873,0,[2410,2631,"g37/52 c32/31 s42/59 a38/41 b33/47"]],
+      [-1859,-1820,0,[2410,2632,"a39/40 g40/50 b34/47 c33/31 a39/41"]],
+      [-1806,-1766,0,[2410,2631,"w34/29 s40/58 a38/39 b32/46 g38/54"]],
+      [-1751,-1711,0,[2410,2631,"c33/32 a36/40 s42/66 w33/26 g38/53"]],
+      [-1697,-1655,0,[2410,2632,"s41/63 c31/31 g40/53 a39/41 b33/45"]],
+      [-1641,-1600,0,[2410,2631,"g40/55 a40/38 w33/30 s42/64 a36/43"]],
+      [-1587,-1545,0,[2410,2632,"a37/39 s42/61 b34/46 a37/40 g38/55"]]
+    ]},
+    {id:"oldtown-midrise",name:"老城夹街",gap:9,rows:[
+      [1464,1496,0,[-147,322,"a35/36 c31/31 g40/51 r29/30 a35/41 b35/45 s41/65 w31/29 g38/56 a38/40 c31/33"]],
+      [1510,1541,0,[-147,324,"g41/54 w32/29 a38/41 s43/66 a36/37 c30/31 b35/44 g38/51 w31/28 a39/42 b33/45"]],
+      [1565,1600,0,[-147,323,"w32/29 g40/51 a37/42 b34/45 c31/31 a37/37 s42/64 r29/28 a36/43 g40/55"]],
+      [1614,1648,0,[-148,323,"r31/28 a37/40 s42/65 a34/36 w30/31 g39/50 c32/32 b34/46 g40/56 a38/41 c30/33"]],
+      [1962,1997,0,[-147,324,"g40/57 a36/41 b33/44 w31/30 s42/65 a36/39 c32/33 g40/52 r30/29 a37/43 b33/44"]],
+      [2010,2049,0,[-146,323,"a38/39 s43/64 w31/29 g40/56 b36/46 a35/41 c30/31 a36/42 g41/55 w31/28"]]
+    ]}
+  ];
+  var STREET_SPAWNS=Object.freeze([
+    {id:"rongqiao-roofs",name:"榕桥村 · 密集屋顶",x:-1389,y:73,z:2348,yaw:.77,pitch:-.34},
+    {id:"rongqiao-market",name:"榕桥村 · 菜市窄巷",x:-1409,y:2.43,z:2303.95,yaw:1.53,pitch:.064},
+    {id:"rongqiao-tea",name:"榕桥村 · 檐下茶档横弄",x:-1365.9,y:2.10,z:2303.55,yaw:-.24,pitch:.045},
+    {id:"rongqiao-turn",name:"榕桥村 · 握手楼转角",x:-1140,y:2.45,z:2262.75,yaw:Math.PI,pitch:0},
+    {id:"rongqiao-passage",name:"榕桥村 · 水喉巷与天桥",x:-1250,y:2.40,z:2228.2,yaw:Math.PI+.12,pitch:.075},
+    {id:"ferry-village",name:"渡口村 · 滨江夹巷",x:-857,y:3.25,z:532.8,yaw:Math.PI/2,pitch:.045},
+    {id:"ferry-gallery",name:"渡口村 · 渔具街架空廊",x:-704,y:2.30,z:483,yaw:Math.PI-.08,pitch:.09},
+    {id:"dock-village",name:"东港机修村 · 后街",x:1480,y:3.3,z:-749,yaw:Math.PI/2,pitch:.06},
+    {id:"tangxi-gallery",name:"棠西里 · 电器街楼梯",x:-837.5,y:2.39,z:2234,yaw:Math.PI+.065,pitch:.08},
+    {id:"dock-gallery",name:"东港机修村 · 工棚天桥",x:1591.5,y:2.42,z:-781.8,yaw:Math.PI-.11,pitch:.075},
+    {id:"loom-court-gate",name:"棉织巷 · 楼底连桥",x:-1100.55,y:2.34,z:2069.8,yaw:-.012,pitch:.085},
+    {id:"loom-court-market",name:"棉织巷 · 修鞋档与小食街",x:-1214,y:2.21,z:2136.20,yaw:1.57,pitch:.026},
+    {id:"loom-court-roofs",name:"棉织巷 · 屋顶密排",x:-1100.55,y:63,z:2148,yaw:-.13,pitch:-.43},
+    {id:"dense-overlook",name:"老城南 · 跨街区远眺",x:-72,y:182,z:2504,yaw:-.40,pitch:-.205},
+    {id:"rongqiao-north-verge",name:"榕桥村 · 北门环行步道",x:-1417.2,y:2.25,z:2183.08,yaw:1.64,pitch:.013},
+    {id:"oldtown-south-verge",name:"骑楼南坊 · 门廊与背街",x:-508.1,y:2.45,z:2189.35,yaw:1.62,pitch:.025},
+    {id:"oldtown-market-sun",name:"榕樹廣場 · 行人與日光",x:-850.4,y:3.20,z:1763.1,yaw:-.58,pitch:-.12},
+    {id:"banyan-market-street",name:"榕樹里 · 菜市南街",x:-865.2,y:2.21,z:1740.8,yaw:Math.PI,pitch:.055},
+    {id:"banyan-court",name:"榕樹里 · 老樹街坊",x:-818.8,y:2.21,z:1787.8,yaw:-1.18,pitch:.07},
+    {id:"banyan-side-alley",name:"榕樹里 · 補貨背弄",x:-902.95,y:2.12,z:1784.85,yaw:0,pitch:.025},
+    {id:"banyan-supply-corner",name:"榕樹里 · 待清運的後街",x:-937.95,y:2.05,z:1821.6,yaw:-2.852,pitch:-.10}
+  ]);
+  var GALLERIES=[
+    {district:"rongqiao",id:"north-covered-gallery",walk:"rongqiao-terrace",x:-1250,z:2241.8,y:4.65,span:6,width:4.8,north:2219.7,south:2260.6,deck:[.37,.39,.37],roof:[.29,.34,.32]},
+    {district:"tangxi",id:"electric-street-gallery",walk:"tangxi-terrace",x:-837.5,z:2248.8,y:4.75,span:7,width:5,north:2222.6,south:2266.15,deck:[.43,.42,.35],roof:[.39,.42,.32]},
+    {district:"ferry-village",id:"ferry-gallery",walk:"ferry-village-terrace",x:-704,z:489.8,y:4.45,span:6,width:4.4,north:465.8,south:506.65,deck:[.36,.43,.42],roof:[.26,.42,.43]},
+    {district:"dock-village",id:"workshop-gallery",walk:"dock-village-terrace",x:1591.5,z:-773.85,y:5.12,span:7,width:4.5,north:-803.1,south:-753.8,deck:[.49,.45,.37],roof:[.41,.38,.30]},
+    {district:"loom-court",id:"loom-workers-gallery",walk:"loom-workers-terrace",x:-1100.55,z:2043.7,y:5.54,span:6.1,width:4.22,north:2024.1,south:2064.7,deck:[.42,.36,.29],roof:[.36,.41,.38]},
+    {district:"nancang",id:"nancang-gallery",walk:"nancang-terrace",x:-991.60,z:1757.50,y:4.30,span:7.60,width:4.14,north:1740.10,south:1775.20,deck:[.44,.42,.34],roof:[.32,.39,.37]}
+  ].map(function(site,i){
+    var start=site.z+site.width*.5-.19,end=start+3.68;
+    site.drying={id:site.id+"-drying-deck",x:site.x-.28,y:site.y+.112,start:start,end:end,lineZ:end-.68,
+      cloth:[[.65,.58,.48],[.53,.63,.63],[.56,.60,.50],[.57,.48,.39],[.57,.54,.65],[.49,.61,.62]][i]};
+    return site;
+  });
+  var APPROACHES=[
+    {district:"rongqiao",id:"oldtown-rongqiao-entry",axis:"z",cross:-1250,start:2183.65,end:2187.85,low:.414,high:.379,width:4.12},
+    {district:"tangxi",id:"oldtown-tangxi-entry",axis:"z",cross:-837.5,start:2183.65,end:2188.55,low:.414,high:.379,width:4.30},
+    {district:"ferry-village",id:"river-walk-entry",axis:"z",cross:-704,start:636.90,end:646.85,low:.363,high:.371,width:4.36},
+    {district:"dock-village",id:"dock-sidewalk-entry",axis:"x",cross:-749,start:1456.5,end:1472.8,low:.414,high:.379,width:4.70},
+    {district:"loom-court",id:"south-street-entry",axis:"z",cross:-1100.55,start:2150.8,end:2157.05,low:.3775,high:.41,width:4.62},
+    {district:"loom-court",id:"school-side-entry",axis:"z",cross:-1100.55,start:1956.7,end:1977.8,low:.405,high:.3775,width:4.42}
+  ];
+  var ALLEY_CABLES={
+    rongqiao:[["2-7",.16,6.94,7.42,1.08],["2-6",.45,6.58,7.05,.57],["1-7",.54,7.61,7.36,.78],["3-7",.62,6.71,7.21,.95]],
+    tangxi:[["2-8",.16,7.33,7.82,.90],["2-9",.42,6.89,6.48,.65],["1-8",.57,7.16,7.69,.87],["3-8",.52,6.84,7.23,1.03]],
+    "ferry-village":[["2-6",.16,7.23,7.51,1.05],["2-5",.51,6.64,7.18,.82],["1-6",.51,7.64,7.89,.85],["3-6",.62,6.99,6.76,.74]],
+    "dock-village":[["2-4",.07,7.54,7.71,1.02],["2-3",.54,6.85,7.31,.57],["1-4",.59,7.21,6.88,1.20],["3-4",.64,7.61,7.27,.98]],
+    "loom-court":[["3-1",.27,7.75,8.16,.73],["3-0",.53,6.64,6.94,.70],["4-1",.46,7.36,7.84,1.16],["2-1",.54,6.81,7.33,.69]],
+    nancang:[["5-2",.25,7.31,7.76,1.14],["5-3",.54,6.81,7.23,.60],["4-1",.60,7.49,8.01,1.04],["6-2",.47,7.13,6.88,.75]]
+  };
+  var INNER_STREETS=[
+    {id:"rain-exchange-lane",name:"雨巷 · 交易所后街",axis:"z",cross:90.5,start:15.8,end:37.2,width:6,kind:"side",
+      people:3,grade:[-.098,-.098],fixtures:[[88.07,26.6],[92.87,29.6]]},
+    {id:"silver-mill-lane",name:"银坊 · 云桥工人巷",axis:"z",cross:-348.25,start:-419.3,end:-399.4,width:10.5,kind:"side",
+      people:3,grade:[-.098,.252],fixtures:[[-352.92,-408.6],[-343.54,-406.8]]},
+    {id:"flower-gateway-lane",name:"花城 · 滨江便民巷",axis:"x",cross:1408.5,start:663,end:732,width:11,kind:"side",
+      people:6,fixtures:[[689,1403.57],[707,1413.43]]},
+    {id:"oldtown-noodle-lane",name:"骑楼 · 粉面后弄",axis:"z",cross:-440.25,start:1334,end:1400,width:8.5,kind:"side",
+      people:6,fixtures:[[-443.93,1359.8],[-436.56,1381.9]]}
+  ].concat([
+    ["ribbon-court-lane","雨巷 · 丝带夹巷","z",46.75,49,75.0,3.5,3,[-.098,-.098]],
+    ["tide-fin-west-lane","雨巷 · 潮翼西弄","z",55,-185,-145.32,4,4,[-.098,null]],
+    ["tide-fin-east-lane","雨巷 · 潮翼东弄","z",75.75,-178.5,-145.70,5.5,4,[-.098,null]],
+    ["lattice-pier-lane","金格塔 · 双墩步道","z",58.25,-486.9,-443.15,11.5,5,[-.098,-.098]],
+    ["canopy-campus-lane","林荫书院 · 教学楼夹道","z",670.5,-288.0,-234.5,8,5,[-.098,-.098]],
+    ["quartz-south-court","石英庭 · 西侧通道","z",220.5,-531.5,-505.2,12,4,[-.098,-.098]],
+    ["quartz-east-court","石英庭 · 东侧通道","z",238.25,-531.5,-510.2,5.5,3,[-.098,-.098]],
+    ["lightwell-west-lane","光井楼 · 西入口","z",205.5,-66.5,-54.6,3,2,[.245,-.098]],
+    ["lightwell-east-lane","光井楼 · 东入口","z",238.5,-66.5,-54.6,3,2,[-.098,-.098]],
+    ["flower-terrace-lane","花城 · 梯台画室后巷","x",1459,915,930,12,3],
+    ["flower-hotel-lane","花城 · 酒店餐饮夹街","z",1245.5,1436.8,1521.8,3,7],
+    ["flower-living-lane","花城 · 西坊住宅弄","x",1997,630.6,659.2,11,4],
+    ["arcade-kitchen-lane","骑楼 · 粉档灶房后巷","x",1401,-456.3,-440.5,10,3],
+    ["oldtown-guest-lane","骑楼 · 客栈后弄","z",-871.5,1359.5,1375.5,10,3],
+    ["oldtown-east-grocery-lane","骑楼 · 东坊小店弄","z",-394.75,1371.6,1397.0,6.5,4],
+    ["hospital-west-lane","北城 · 西病区步道","x",-1736.25,1015.5,1034.5,8.5,3],
+    ["hospital-east-lane","北城 · 东病区连巷","z",1240.5,-1736,-1708,4,4],
+    ["fire-station-lane","北城 · 消防办公楼夹道","x",-1865,1491,1537,7,5],
+    ["media-editing-lane","北城 · 编辑楼与录音棚","z",63.75,-1925.5,-1906.8,5.5,3],
+    ["culture-office-lane","文化轴 · 商务楼后街","x",-310.25,1084.5,1134.5,10.5,5],
+    ["flower-axis-lane","花城 · 西轴转角住宅巷","x",1729.5,873.3,887.0,5,2],
+    ["science-court-lane","科创街 · 围院与住区","z",-694.25,-1300,-1273.0,11.5,4],
+    ["media-studio-lane","传媒街 · 摄影棚夹巷","z",128.25,-1170.1,-1136.5,2.5,4],
+    ["canal-grocery-lane","镜河 · 杂货店与住屋","z",630.25,-1357.5,-1324.7,6.5,4],
+    ["financial-dining-west-lane","金融城 · 西餐铺后街","z",-1597.25,-685.0,-646.6,8.5,5],
+    ["financial-dining-east-lane","金融城 · 东餐铺后街","z",-1395.5,-685.0,-646.6,9,5],
+    ["flower-office-north-lane","花城 · 北办公楼零售巷","z",1499.5,1325,1336.8,3,2],
+    ["culture-reading-lane","滨水文化街 · 书房后巷","z",780.75,358.5,404.8,7.5,5],
+    ["port-riverfront-lane","东港 · 河边住区夹巷","x",436,2167,2274,4,8]
+  ].map(function(v){
+    return {id:v[0],name:v[1],axis:v[2],cross:v[3],start:v[4],end:v[5],width:v[6],people:v[7],grade:v[8],kind:"side"};
+  }));
+  function innerWalk(street){
+    var mid=street.axis==="z"?function(x,y){return [street.cross,y,x];}:function(x,y){return [x,y,street.cross];};
+    return {id:street.id,points:[mid(street.start+.46,.3775),mid(street.end-.46,.3775)],speed:1.12,people:street.people,
+      corridor:Math.min(1.3,street.width*.34),spread:.59,phase:.41};
+  }
+  function upperWalk(site){
+    var west=site.x-site.span/2+1,east=site.x+site.span/2-1,top=site.y+.11,z=site.z;
+    return {id:site.walk,points:[[west,.3775,site.north],[west,top,z-site.width/2+.02],[west,top,z],
+      [east,top,z],[east,top,z+site.width/2-.02],[east,.3775,site.south]],speed:.87,people:1,spread:.12,corridor:.21,phase:.66};
+  }
+  function dryingWalk(site){
+    var d=site.drying,z=site.z;
+    return {id:d.id+"-walk",points:[[site.x-1.63,d.y,z+.35],[d.x-.28,d.y,z+.48],[d.x,d.y,z+.98],
+      [d.x,d.y,d.lineZ-.42]],speed:.81,people:1,spread:.18,corridor:.35,phase:.24,
+      profiles:[16],visit:{mode:"hang",seconds:6.4}};
+  }
+  function dryingSpawn(site){
+    var d=site.drying,district=VILLAGES.find(function(village){return village.id===site.district;});
+    return {id:d.id,name:district.name+" · 連廊曬台",x:d.x,y:d.y+1.40,z:site.z-.58,yaw:Math.PI,pitch:-.055};
+  }
+  function layout(district,rows){
+    var network=Alley.network(district,rows),frontage=Alley.frontagePaths(district,rows,network);
+    return {district:district,rows:rows,network:network,frontage:frontage};
+  }
+  var MARKET_VERANDAHS={
+    "parcel-2-0-0":[.58,1.32,[.54,.62,.59]],
+    "parcel-2-0-2":[.48,1.09,[.57,.53,.44]],
+    "parcel-2-1-0":[.62,1.22,[.57,.45,.38]],
+    "parcel-3-0-1":[.57,1.36,[.61,.61,.48]],
+    "parcel-3-1-1":[.46,1.16,[.47,.56,.61]]
+  };
+  var LAYOUTS=VILLAGES.map(function(village){
+    var rows=Alley.parcels(village,STYLES);
+    if(village.id==="rongqiao")rows[4].lots.find(function(lot){return lot.id==="parcel-4-0-2";}).court=true;
+    if(village.id==="nancang")rows.forEach(function(row){
+      row.lots.forEach(function(lot){lot.verandah=MARKET_VERANDAHS[lot.id];});
+    });
+    return layout(village,rows);
+  });
+  var SIDE_ROOMS=Object.freeze(Amenities.attach(LAYOUTS));
+  var loomPlan=LAYOUTS.find(function(plan){return plan.district.id==="loom-court";});
+  var AQUARIUM=AquariumSites.create(loomPlan);
+  var SERVICE_PASSAGES=[
+    {id:"rongqiao-washroom",name:"榕桥村 · 街坊水房穿巷",district:"rongqiao",lot:"parcel-0-0-4",type:"water",north:2183.08,south:2205.5},
+    {id:"loom-cycle-passage",name:"棉织巷 · 单车修理间",district:"loom-court",lot:"parcel-2-0-0",type:"cycle",north:2012.6,south:2033.15},
+    {id:"ferry-meter-passage",name:"渡口村 · 配电门洞",district:"ferry-village",lot:"parcel-7-1-1",type:"power",north:612,south:636.14}
+  ].map(function(room){
+    var district=LAYOUTS.find(function(layout){return layout.district.id===room.district;});
+    var lot=district.rows.flatMap(function(row){return row.lots;}).find(function(lot){return lot.id===room.lot;});
+    lot.utility=room.type;
+    return Object.assign(room,{x:Alley.entrance(lot)});
+  });
+  var ROOF_LINKS=[
+    {district:"rongqiao",id:"rongqiao-roof-link",name:"榕桥村 · 水箱间的屋顶桥",west:"parcel-2-1-1",east:"parcel-2-1-2",z:2237.83,tint:[.32,.37,.34]},
+    {district:"tangxi",id:"tangxi-roof-link",name:"棠西里 · 北排屋顶步梯",west:"parcel-7-0-7",east:"parcel-7-0-8",z:2383.14,tint:[.38,.42,.41]},
+    {district:"ferry-village",id:"ferry-roof-link",name:"渡口村 · 同高屋顶连桥",west:"parcel-3-0-6",east:"parcel-3-1-0",z:513.62,tint:[.33,.43,.41]},
+    {district:"dock-village",id:"dock-roof-link",name:"东港机修村 · 棚顶接驳桥",west:"parcel-3-0-0",east:"parcel-3-0-1",z:-738.83,tint:[.40,.37,.31]},
+    {district:"loom-court",id:"loom-roof-link",name:"棉织巷 · 两栋握手楼之间",west:"parcel-3-0-1",east:"parcel-3-1-0",z:2038.9,tint:[.38,.40,.34]}
+  ].map(function(link){
+    var lots=LAYOUTS.find(function(layout){return layout.district.id===link.district;}).rows.flatMap(function(row){return row.lots;});
+    var west=lots.find(function(lot){return lot.id===link.west;}),east=lots.find(function(lot){return lot.id===link.east;});
+    var left=Alley.upperPlot(west),right=Alley.upperPlot(east);
+    return Object.assign(link,{x0:left.x+left.w/2+.155,x1:right.x-right.w/2-.155,y0:west.h+.84,y1:east.h+.84});
+  });
+  function roofWalk(link){
+    return {id:link.id+"-walk",points:[[link.x0-1.46,link.y0,link.z],[link.x0,link.y0,link.z],
+      [link.x1,link.y1,link.z],[link.x1+1.46,link.y1,link.z]],speed:.82,people:1,spread:.16,corridor:.33,phase:.72};
+  }
+  var loomTightLane=loomPlan.network.roads
+    .find(function(road){return road.id==="loom-court-side-alley-3-0";});
+  var loomAlleyStart={id:"loom-court-tight-lane",name:"棉织巷 · 两米侧弄",x:loomTightLane.cross,y:2.10,z:2054.15,yaw:0,pitch:0};
+  var SPAWNS=Object.freeze(STREET_SPAWNS.concat([loomAlleyStart,
+    {id:"nancang-market-entry",name:"南倉里 · 菜市西口",x:-956.2,y:2.21,z:1669,yaw:Math.PI/2,pitch:-.02},
+    {id:"nancang-market-floor",name:"老城街市 · 鮮貨攤檔",x:-891.5,y:2.16,z:1673.35,yaw:2.727,pitch:-.115},
+    {id:"nancang-terraces",name:"南倉里 · 密排天台",x:-1052,y:52.6,z:1815.9,yaw:1.20,pitch:-.205},
+    {id:"nancang-school-lane",name:"南倉里 · 小學橫街",x:-991.65,y:2.19,z:1961.95,yaw:Math.PI,pitch:.015},
+    {id:"nancang-gallery",name:"南倉里 · 握手樓下",x:-991.65,y:2.27,z:1744.8,yaw:Math.PI,pitch:.025},
+    {id:"nancang-window-lane",name:"南倉里 · 窗臺與巷線",x:-991.60,y:8.57,z:1741.55,yaw:Math.PI-.035,pitch:-.09}
+  ],SERVICE_PASSAGES.map(function(room){
+    return {id:room.id,name:room.name,x:room.x,y:2.12,z:room.north,yaw:Math.PI,pitch:.01};
+  }),ROOF_LINKS.map(function(link){
+    return {id:link.id,name:link.name,x:link.x0-.14,y:link.y0+2.18,z:link.z,yaw:Math.PI/2,pitch:-.13};
+  }),SIDE_ROOMS.filter(function(room){return room.district==="nancang"||room.district==="loom-court";}).map(Amenities.spawn),GALLERIES.map(dryingSpawn)));
+  var tea=LAYOUTS[0].rows[4].lots.find(function(lot){return lot.court;});
+  var teaEntry=Alley.entrance(tea),teaSide=tea.right+VILLAGES[0].gap/2;
+  var TEA_WALK=[[teaEntry,.3775,2303.8],[teaEntry,.425,tea.south-3.48],[teaSide,.425,tea.south-3.48],[teaSide,.3775,tea.south-6.35]];
+  var INFILL=BLOCKS.map(function(block){
+    var rows=Alley.parcels(block,STYLES);
+    if(block.id==="west-river-blocks")rows[2].lots.forEach(function(lot){lot.riverTerrace=Object.hasOwn(RiverTerrace.RIVER_FORMS,lot.id);});
+    return layout(block,rows);
+  });
+  var MARKET_QUARTER_LAYOUT=layout(MARKET_QUARTER,Alley.parcels(MARKET_QUARTER,STYLES));
+  var PARCELS=LAYOUTS.concat(INFILL,[MARKET_QUARTER_LAYOUT]);
+  var NANCANG_LAYOUT=LAYOUTS.find(function(plan){return plan.district.id==="nancang";});
+  var EARLIER_PARCELS=PARCELS.filter(function(plan){return plan!==NANCANG_LAYOUT&&plan!==MARKET_QUARTER_LAYOUT;});
+  var MARKET_CROSS_WALK=[[-1052.5,.41,1669],[-1046.25,.389,1669],[-944.9,.389,1669],[-865,.38,1669],[-779,.36,1669]];
+  var MARKET_SQUARE_WALK=[[-865,.38,1590],[-865,.38,1669],[-865,.38,1738.9],[-865,.36,1763.1],[-837.5,.36,1763.1]];
+  var QUARTER_WALKS=[
+    {id:"banyan-market-street",points:[[-865,.3775,1738.9],[-865,.3775,1865.8],[-790,.3775,1865.8]],speed:1.08,people:16,spread:.55,corridor:1.18},
+    {id:"banyan-tree-court",points:[[-837.5,.3775,1763.1],[-837.5,.3775,1785.6],[-818.1,.3775,1785.6],
+      [-818.1,.3775,1810.2],[-837.5,.3775,1810.2],[-837.5,.3775,1785.6]],speed:1.02,people:10,spread:.43,corridor:.83}
+  ];
+  var NANCANG_WALKS=[
+    {id:"nancang-market-through",points:MARKET_CROSS_WALK,speed:1.09,people:23,spread:.67,corridor:1.45},
+    {id:"nancang-market-square",points:MARKET_SQUARE_WALK,speed:1.05,people:15,spread:.63,corridor:1.42},
+    {id:"nancang-market-fresh",points:[[-929,.38,1673.5],[-897.8,.38,1673.5],[-897.8,.38,1726.6],[-920.1,.38,1726.6]],speed:.96,people:8,spread:.50,corridor:1.03},
+    {id:"nancang-market-veg",points:[[-800,.38,1664.2],[-832,.38,1664.2],[-832,.38,1609],[-809.6,.38,1609]],speed:.95,people:8,spread:.51,corridor:1.03},
+    {id:"nancang-spine",points:[[-991.65,.41,1558.35],[-991.65,.389,1563.15],[-991.65,.389,1939.35],[-991.65,.41,1944.2],
+      [-991.65,.27,1946.1],[-991.65,.27,1953.9],[-991.65,.41,1955.8],[-991.65,.389,1961.95],[-991.65,.389,2153.6],[-991.65,.41,2158.35]],
+      speed:1.10,people:29,spread:.69,corridor:1.27},
+    {id:"nancang-tailor-row",points:[[-1044.9,.3775,1815.9],[-945.8,.3775,1815.9]],speed:1.11,people:9,spread:.54,corridor:1.09},
+    {id:"nancang-south-row",points:[[-1044.9,.3775,2042.6],[-945.8,.3775,2042.6]],speed:1.04,people:8,spread:.48,corridor:.95}
+  ];
+  // Keep the existing path order because it also assigns resident profiles.
+  var WALK_PATHS=Object.freeze([
+    {id:"rongqiao-market",points:[[-1420,.36,2304],[-1083,.36,2304]],speed:1.16,people:27,spread:.65,corridor:1.5},
+    {id:"rongqiao-cross",points:[[-1250,.41,2182.4],[-1250,.3775,2188],[-1250,.36,2407]],speed:1.09,people:15,spread:.52,corridor:1.15},
+    {id:"rongqiao-tea-corner",points:TEA_WALK,speed:.99,people:1,spread:.41,corridor:.72,phase:.57},
+    {id:"tangxi-workshops",points:[[-1035,.36,2296],[-568,.36,2296]],speed:1.2,people:29,spread:.72,corridor:1.55},
+    {id:"tangxi-spine",points:[[-837.5,.41,2182.4],[-837.5,.3775,2188.65],[-837.5,.36,2410]],speed:1.15,people:10,spread:.53,corridor:1.15},
+    {id:"ferry-village-market",points:[[-862,.36,532.8],[-548,.36,532.8]],speed:1.13,people:19,spread:.62,corridor:1.3},
+    {id:"ferry-village-spine",points:[[-704,.36,431],[-704,.36,636],[-704,.37,649.5]],speed:1.14,people:11,spread:.52,corridor:1.15},
+    {id:"dock-village-market",points:[[1456.1,.41,-749],[1473,.3775,-749],[1715,.36,-749]],speed:1.14,people:17,spread:.65,corridor:1.4},
+    {id:"dock-village-spine",points:[[1591.5,.36,-834],[1591.5,.36,-642]],speed:1.13,people:9,spread:.52,corridor:1.15},
+    {id:"loom-court-spine",points:[[-1100.55,.405,1957.2],[-1100.55,.3775,1977.8],[-1100.55,.3775,2150.8],[-1100.55,.407,2156.7]],speed:1.08,people:15,spread:.52,corridor:.82},
+    {id:"loom-market-west",points:[[-1433,.3775,2136.2],[-1348,.3775,2136.2]],speed:1.08,people:9,spread:.43,corridor:1.05},
+    {id:"loom-market-east",points:[[-1220,.3775,2136.2],[-1077,.3775,2136.2]],speed:1.07,people:16,spread:.47,corridor:1.04}
+  ].concat(INNER_STREETS.map(innerWalk),GALLERIES.filter(function(site){return site.district!=="nancang";}).map(upperWalk),ROOF_LINKS.map(roofWalk),
+    ...EARLIER_PARCELS.map(function(layout){return layout.network.walks;}),...EARLIER_PARCELS.map(function(layout){return layout.frontage.walks;}),
+    SERVICE_PASSAGES.map(function(room){
+      return {id:room.id+"-walk",points:[[room.x-3.45,.378,room.north],[room.x-.54,.378,room.north],
+        [room.x,.378,room.north+.63],[room.x,.378,room.south-.63],[room.x+.54,.378,room.south],
+        [room.x+3.45,.378,room.south]],speed:1.03,people:2,corridor:.53,spread:.40,phase:.57};
+    }),NANCANG_WALKS,NANCANG_LAYOUT.network.walks,NANCANG_LAYOUT.frontage.walks,
+    GALLERIES.filter(function(site){return site.district==="nancang";}).map(upperWalk),SIDE_ROOMS.map(Amenities.walk),GALLERIES.map(dryingWalk),
+    MARKET_QUARTER_LAYOUT.network.walks,MARKET_QUARTER_LAYOUT.frontage.walks,QUARTER_WALKS));
+  var LANES=Object.freeze(PARCELS.flatMap(function(layout){return layout.network.roads.concat(layout.frontage.roads);}).concat(INNER_STREETS));
+  var VENDORS=Object.freeze(LAYOUTS.flatMap(function(layout){
+    return layout.rows.flatMap(function(row){
+      return row.lots.map(Alley.vendor).filter(Boolean).map(function(person){
+        person.id=layout.district.id+"-"+person.id;return person;
+      });
+    });
+  }).concat(MARKET_STALLS.flatMap(function(stall,i){
+    if(!stall.operator)return [];
+    return [{id:"oldtown-stall-"+i,x:MARKET.x+stall.x+.15,y:.382,z:MARKET.z+stall.z-stall.side*1.23,
+      yaw:stall.side>0?0:Math.PI,profile:stall.goods==="fish"?21:i%4===0?11:16,mode:"vendor",hallPitch:MARKET_COUNTERS[i]}];
+  })).concat(MARKET_QUARTER_LAYOUT.rows.flatMap(function(row){
+    return row.lots.map(Alley.vendor).filter(Boolean).map(function(person){person.id="banyan-lanes-"+person.id;return person;});
+  })));
+  var PASSAGES=Object.freeze([
+    {id:"banyan-supply-alley",site:"metro/banyan-lanes",precise:true,
+      points:[[-902.95,2.12,1784.85],[-902.95,2.12,1763.1],[-865,2.12,1763.1]]},
+    {id:"banyan-market-street",site:"metro/banyan-lanes",precise:true,
+      points:[[-865,2.20,1738.9],[-865,2.20,1865.8],[-790,2.20,1865.8]]},
+    {id:"banyan-market-court",site:"metro/banyan-lanes",precise:true,
+      points:[[-918,2.20,1763.1],[-837.5,2.20,1763.1],[-837.5,2.20,1785.6],[-818.1,2.20,1785.6],[-818.1,2.20,1810.2]]},
+    {id:"rongqiao-shortcut",site:"metro/rongqiao",precise:true,points:[[-1250,2.45,2262.75],[-1140,2.45,2262.75],[-1140,2.45,2281.7],[-1250,2.45,2281.7],[-1250,2.45,2304]]},
+    {id:"rongqiao-tea-pass",site:"metro/rongqiao",precise:true,points:TEA_WALK.map(function(p){return [p[0],2.10,p[2]];})},
+    {id:"loom-court-market-turn",site:"metro/loom-court",precise:true,points:[[-1136,2.23,2136.20],[-1100.55,2.23,2136.20],[-1100.55,2.23,2122.5]]},
+    {id:"loom-court-tight-turn",site:"metro/loom-court",precise:true,points:[
+      [loomAlleyStart.x,loomAlleyStart.y,loomAlleyStart.z],[loomAlleyStart.x,loomAlleyStart.y,2033.15],[-1125.8,loomAlleyStart.y,2033.15]]},
+    {id:"nancang-market-to-square",site:"metro/oldtown-market-hall",precise:true,
+      points:[[-990.5,2.20,1669],[-865,2.20,1669],[-865,2.20,1741.8]]},
+    {id:"nancang-market-two-doors",site:"metro/oldtown-market-hall",precise:true,
+      points:[[-953.4,2.20,1669],[-779,2.20,1669]]},
+    {id:"nancang-school-crossing",site:"metro/nancang",precise:true,
+      points:[[-991.65,2.20,1933],[-991.65,2.20,1972]]}
+  ].concat(SERVICE_PASSAGES.map(function(room){
+    return {id:room.id,site:"metro/"+room.district,precise:true,points:[[room.x,2.12,room.north],[room.x,2.12,room.south]]};
+  }),GALLERIES.map(function(site){
+    return {id:site.id+"-underpass",site:"metro/"+site.district,precise:true,points:[[site.x,2.42,site.north],[site.x,2.42,site.south]]};
+  }),ROOF_LINKS.map(function(link){
+    return {id:link.id+"-flight",site:"metro/"+link.district,precise:true,
+      points:[[link.x0-.14,link.y0+2.18,link.z],[link.x1+.14,link.y1+2.18,link.z]]};
+  }),SIDE_ROOMS.map(Amenities.passage),GALLERIES.map(function(site){
+    var d=site.drying;
+    return {id:d.id+"-flight",site:"metro/"+site.district,precise:true,
+      points:[[d.x,d.y+1.40,site.z-.58],[d.x,d.y+1.40,d.lineZ-.63]]};
+  })));
+
+  function roof(b,id,x,z,w,d,top,style,village,eastAccess,customRoof,roofStock){
+    var form=style.form,cap={material:village?22:5,glyph:"/",wx:village?.37:2.1,wy:village?.38:1.7,trim:style.trim};
+    var surveyed=roofStock!==undefined;
+    if(village){
+      var concrete=surveyed?Alley.villageDeck(style.roof,roofStock):style.roof.map(function(v,i){return v*.46+[.43,.42,.37][i]*.54;});
+      b.part(id+"-roof-slab",x,top+.24,z,w+.31,.48,d+.31,concrete,{material:27,wx:1.23,wy:1.58,glyph:"."});
+      if(form!=="gable"){
+        b.part(id+"-roof-parapet-north",x-w*.10,top+.78,z-d*.49,w*.79,.60,.15,concrete,{material:23,glyph:":"});
+        b.part(id+"-roof-parapet-east",x+w*.49,top+.78,z+d*.13,.15,.60,d*.70,concrete,{material:23,glyph:":"});
+      }
+    }else b.part(id+"-parapet",x,top+.24,z,w+.36,.48,d+.36,style.roof,cap);
+    if(customRoof)return;
+    if(form==="gable"){
+      if(surveyed){Alley.villageGable(b,id+"-roof-gable",x,z,w,d,top+.48,style.roof,roofStock);return;}
+      var pitch=.26,height=top+1.05;
+      b.part(id+"-north-tiles",x,height,z-d*.22,w*.88,.3,d*.46,style.roof,Object.assign({pitch:-pitch},cap));
+      b.part(id+"-south-tiles",x,height,z+d*.22,w*.88,.3,d*.46,style.roof,Object.assign({pitch:pitch},cap));
+    }else if(form==="tank"){
+      b.part(id+"-tank-plinth",x-w*.22,top+.83,z+d*.23,w*.31,.72,d*.34,style.wall,cap);
+      b.cylinder(id+"-water-tank",x-w*.24,top+2.03,z+d*.24,w*.085,2.5,d*.08,"silver",{material:5,glyph:":",wx:1.8});
+      b.part(id+"-roof-shed",x+w*.18,top+1.23,z-d*.17,w*.28,2.1,d*.27,style.roof,cap);
+    }else if(form==="terrace"){
+      b.part(id+"-roof-porch",x-w*.16,top+1.26,z-d*.16,w*.53,2.04,d*.46,style.wall,cap);
+      b.part(id+"-roof-railing",x+w*.12,top+.88,z+d*.42,w*.70,.82,.16,style.trim,{material:10,wx:1.2,wy:1.6});
+      if(surveyed)Alley.villageSheet(b,id+"-porch-tin",[x-w*.16,top+2.37,z-d*.16],[w*.57,d*.52],.03,style.roof,roofStock);
+    }else if(form==="tin"){
+      var shedX=x+w*(eastAccess?-.15:.16);
+      var siding=surveyed?Alley.villageDeck(style.roof,roofStock+1):style.roof;
+      b.part(id+"-tin-shed",shedX,top+1.36,z-d*.13,w*.48,2.24,d*.56,siding,cap);
+      if(surveyed)Alley.villageSheet(b,id+"-tin-overhang",[shedX,top+2.59,z-d*.13],
+        [w*.57,d*.62],roofStock%2?.030:-.034,style.trim,roofStock);
+      else b.part(id+"-tin-overhang",shedX,top+2.56,z-d*.12,w*.57,.28,d*.62,style.trim,Object.assign({pitch:.13},cap));
+    }else if(form==="stair"||form==="aerial"){
+      var side=form==="stair"?1:-1,step=top+(form==="stair"?1.63:1.05);
+      b.part(id+"-roof-stairs",x+w*.24*side,step,z+d*.19,w*.29,(step-top)*2,d*.43,style.roof,cap);
+      if(surveyed)Alley.villageSheet(b,id+"-stair-tin",[x+w*.24*side,step*2-top+.083,z+d*.19],
+        [w*.33,d*.48],side*.024,style.roof,roofStock);
+      b.beam(id+"-aerial-mast",[x-w*.17*side,top,z-d*.22],[x-w*.17*side,top+4.2,z-d*.22],.13,style.trim,{material:5,glyph:"|"});
+      b.part(id+"-aerial-crossbar",x-w*.17*side,top+3.64,z-d*.22,3.1,.12,.17,style.trim,{material:5,glyph:"-"});
+    }else{
+      var tall=form==="setback"?6.4:4.1;
+      b.part(id+"-roof-pavilion",x+w*.08,top+tall/2,z-d*.08,w*.72,tall,d*.66,style.wall,{material:1,wx:style.pitch,wy:style.floor,trim:style.trim,detail:2});
+      b.part(id+"-roof-coping",x+w*.08,top+tall+.36,z-d*.08,w*.74,.72,d*.69,style.trim,cap);
+      b.part(id+"-mechanical-box",x-w*.22,top+tall+1.38,z-d*.19,w*.17,1.4,d*.21,style.roof,{material:5,glyph:":"});
+    }
+  }
+  function building(b,lot,village,finish){
+    var id=lot.id,x=lot.x,z=lot.z,w=lot.w,d=lot.d,h=lot.h,style=lot.style,base=.36,top=base+h;
+    if(village){
+      var plot=Alley.facade(b,lot);
+      if(lot.verandah)marketVerandah(b,lot);
+      if(lot.sideRoom){
+        if(lot.sideRoom.author)lot.sideRoom.author(b);else Amenities.draw(b,lot.sideRoom);
+      }
+      roof(b,id,plot.x,plot.z,plot.w,plot.d,top,style,true,lot.roofEastAccess,lot.customRoof,lot.roofStock);
+      return;
+    }
+    var podium=lot.type==="s"?4.65:3.55;
+    if(lot.riverTerrace)RiverTerrace.office(b,lot,base,podium);
+    else if(finish)BlockBuildings.draw(b,lot,base,podium,finish);
+    else{
+      roof(b,id,x,z,w,d,top,style,false);
+      b.part(id+"-wall",x,base+podium+(h-podium)/2,z,w,h-podium,d,style.wall,Alley.windowOptions(lot));
+      b.part(id+"-roof-equipment-screen",x-w*.23,top+1.08,z+d*.32,w*.32,1.12,.13,style.trim,{material:10,wx:1.28,wy:1.55,glyph:"|"});
+    }
+    b.part(id+"-street-cornice",x,base+podium,z,w+.42,.31,d+.42,finish?finish.frame:style.trim,{material:5,glyph:"-"});
+    Alley.frontages(b,lot,podium,finish);
+  }
+  function marketVerandah(b,lot){
+    var id=lot.id+"-verandah",side=lot.street,x=lot.x-lot.w*.025,face=lot.z+lot.d*.5*side;
+    var span=lot.w*lot.verandah[0],depth=lot.verandah[1],tile=lot.verandah[2];
+    var middle=face+side*depth*.47,edge=face+side*depth,steel=[.36,.39,.35];
+    b.part(id+"-soffit",x,5.69,middle,span+.23,.25,depth+.19,tile,{material:27});
+    b.part(id+"-skirt",x,6.08,edge,span,.56,.14,tile,{material:23,wx:.205,wy:.151,glyph:":"});
+    var glass=Object.assign(Alley.windowOptions(lot),{wx:span/3,wy:2.21,detail:.82,phase:.76,parameter:.13});
+    b.part(id+"-enclosure",x,7.37,middle,span,2.21,depth+.09,tile,glass);
+    b.part(id+"-cornice",x,8.56,middle,span+.22,.18,depth+.16,tile,{material:27});
+    b.part(id+"-rain-flashing",x,8.67,middle,span+.30,.076,depth+.21,steel,{pitch:side*.062,material:22,wy:.18});
+    for(var end of [-1,1]){
+      var bearing=x+end*(span/2-.18);
+      b.beam(id+"-bracket-"+end,[bearing,4.98,face+.022*side],[bearing,5.57,edge-.11*side],.09,steel,{material:21});
+      b.part(id+"-rail-upright-"+end,bearing,7.19,edge+.076*side,.054,1.26,.064,steel,{material:21});
+    }
+    b.part(id+"-rail",x,7.75,edge+side*.086,span-.26,.055,.051,steel,{material:21});
+    b.part(id+"-towel",x+span*.22,7.32,edge+side*.14,.51,.64,.028,[.69,.53,.37],{material:13,glyph:"~",solid:false});
+  }
+  function clothesline(b,wire,i){
+    var x=wire[0],z=wire[1],half=wire[2]/2,y=wire[3],id="laundry-"+i;
+    b.beam(id+"-north",[x-.65,y,z-half],[x,y-.31,z],.09,"silver",{material:5,glyph:"/"});
+    b.beam(id+"-south",[x,y-.31,z],[x+.65,y,z+half],.09,"silver",{material:5,glyph:"/"});
+    b.part(id+"-sheet",x-.28,y-.82,z-half*.47,.13,1.13,1.17,i%2?"pink":"ivory",{material:5,glyph:"-"});
+    b.part(id+"-shirt",x+.45,y-.63,z+half*.61,.12,.74,.82,i%2?"teal":"gold",{material:5,glyph:":"});
+  }
+  function marketStall(b,stall,index){
+    var x=stall[0],z=stall[1],goods=stall[2],fittings=stall[3],id="stall-"+index;
+    if(goods==="tools"){
+      b.part(id+"-workbench",x,1.02,z,1.96,1.31,.92,"silver",{material:5,glyph:"-",trim:"blue"});
+      b.cylinder(id+"-compressor",x+.52,1.89,z,.26,.88,.23,"teal",{material:5,glyph:":"});
+      b.cylinder(id+"-tire",x-1.22,.69,z,.42,.65,.36,"ink",{material:5,glyph:"o"});
+      return;
+    }
+    var wood=goods==="fish"?[.34,.39,.36]:[.43,.32,.22];
+    var surface=fittings?{material:21,glyph:"-"}:{material:26,glyph:"-"};
+    for(var leg of [[-.98,-.33],[-.98,.33],[.98,-.33],[.98,.33]]){
+      b.part(id+"-leg-"+leg.join("-"),x+leg[0],.82,z+leg[1],.091,.90,.095,wood,{material:26,glyph:"|"});
+    }
+    b.part(id+"-worktop",x,1.29,z,2.28,.14,.91,fittings||wood,surface);
+    b.part(id+"-lower-rack",x,.68,z,2.03,.075,.71,wood,surface);
+    b.part(id+"-box-under-counter",x-.58,.84,z+.04,.73,.25,.53,[.36,.39,.31],{material:22,wy:.057,glyph:"="});
+    b.part(id+"-scale-base",x+.94,1.375,z-.29,.29,.092,.24,[.49,.53,.49],{material:21,glyph:"="});
+    b.part(id+"-scale-tray",x+.94,1.46,z-.29,.28,.039,.21,[.66,.69,.66],{material:21,glyph:"-"});
+    var colors=goods==="fish"?[[.56,.64,.62],[.33,.47,.52],[.72,.72,.64]]:
+      goods==="fruit"?[[.76,.46,.15],[.59,.24,.15],[.74,.57,.26]]:[[.32,.46,.21],[.44,.53,.26],[.24,.39,.27]];
+    [-.69,0,.69].forEach(function(offset,i){
+      var tray=fittings||[.60,.46,.29],cx=x+offset,cy=1.39;
+      b.part(id+"-tray-"+i,cx,cy,z,.64,.087,.74,tray,surface);
+      for(var side of [-1,1]){
+        b.part(id+"-rim-x-"+i+"-"+side,cx+side*.303,cy+.083,z,.033,.15,.74,tray,{material:22,glyph:"-"});
+        b.part(id+"-rim-z-"+i+"-"+side,cx,cy+.083,z+side*.354,.64,.15,.033,tray,{material:22,glyph:"-"});
+      }
+      for(var j=0;j<6;j++){
+        var px=cx+(j%3-1)*.176,pz=z+(j<3?-.16:.15),tag=id+"-goods-"+i+"-"+j;
+        var tint=colors[(i+j%2)%colors.length],py=cy+.113+(j%2)*.017;
+        if(goods==="fish"){
+          var heading=(j%2?1:-1),slip=.035*heading;
+          b.ball(tag,px,py,pz,.063,.057,.161,tint,{material:21,yaw:slip,solid:false});
+          b.triangle(tag+"-tail",[[px-.048,py,pz-.197],[px+.047,py,pz-.202],[px,py+.022,pz-.12]],tint,{material:21,solid:false});
+          b.ball(tag+"-eye",px+.018,py+.043,pz+.119,.011,.010,.009,"ink",{solid:false});
+        }else if(goods==="fruit"){
+          var size=.064+((i+j)%3)*.007;
+          b.ball(tag,px,py,pz,size,size*.95,size,tint,{material:4,phase:j,solid:false});
+          b.ball(tag+"-stem",px+.012,py+size*.91,pz,.011,.017,.011,[.27,.24,.15],{solid:false});
+        }else{
+          b.ball(tag,px,py,pz,.104,.080,.102,tint,{material:4,phase:j,solid:false});
+          b.ball(tag+"-top-leaf",px+.027,py+.055,pz-.014,.068,.030,.066,tint.map(function(v){return v*1.21;}),
+            {material:4,phase:j,solid:false,yaw:j*.63});
+        }
+      }
+    });
+    b.part(id+"-basket",x+1.56,.60,z,.52,.44,.62,wood,{material:22,wy:.052,glyph:":"});
+  }
+  function oldtownMarket(b){
+    var m=MARKET,paint=[.53,.58,.49],base=[.32,.44,.38],steel=[.30,.35,.34],tile=[.54,.53,.45];
+    var posts={material:21,glyph:"|"},screen={material:10,wx:.75,wy:.78,glyph:"+"};
+    b.site("oldtown-market-hall","老城街市 · 南倉里",m.x,m.z,
+      "四面开门的有顶街市，鲜货、时菜和生果分摊陈列，十字通道接南倉里与榕树广场",function(){
+      var middle=(m.north+m.south)/2,length=m.south-m.north;
+      b.part("washable-floor",0,.278,middle,143.4,.208,length+.4,tile,{material:24,wx:1.12,wy:1.18});
+      b.part("main-aisle-terrazzo",0,.381,0,143.0,.008,9.8,[.41,.44,.41],{material:24,wx:.83,wy:.87,solid:false});
+      b.part("square-aisle-terrazzo",0,.386,middle,9.4,.008,length,[.43,.46,.42],{material:24,wx:.83,wy:.87,solid:false});
+      for(var side of [-1,1]){
+        b.part("west-apron-gutter-"+side,-76.6,.389,side*4.66,10.6,.014,.16,steel,{material:22,wy:.085,solid:false});
+        b.part("hall-gutter-"+side,side*5.42,.386,middle,.18,.012,length-1.8,steel,{material:22,wx:.091,solid:false});
+      }
+      [m.north,m.south,m.west,m.east].forEach(function(at,face){
+        var across=face<2,low=across?m.west:m.north,high=across?m.east:m.south,door=across?5.15:5.45;
+        var outside=face%2?1:-1,id="face-"+face;
+        function wall(tag,along,y,width,height,depth,tint,options,out){
+          b.part(id+"-"+tag,across?along:at+(out||0),y,across?at+(out||0):along,
+            across?width:depth,height,across?depth:width,tint,options);
+        }
+        [[low,-door],[door,high]].forEach(function(span,wing){
+          var len=span[1]-span[0],x=(span[0]+span[1])/2,tag="wing-"+wing;
+          wall(tag+"-glazed-brick",x,1.28,len,1.80,.66,base,{material:23,wx:.41,wy:.235});
+          wall(tag+"-sloped-sill",x,2.21,len,.16,.78,[.61,.60,.51],{material:27});
+          wall(tag+"-security-screen",x,3.12,len,1.72,.19,steel,screen);
+          wall(tag+"-upper-band",x,4.36,len,.80,.50,paint,{material:23,wx:.41,wy:.235});
+          wall(tag+"-vent-shadow",x,6.47,len,3.44,.34,[.30,.35,.31],{material:22,wy:.21});
+          for(var bay=0;bay<=6;bay++){
+            var p=span[0]+len*bay/6;
+            wall(tag+"-pier-"+bay,p,4.43,.61,8.10,.78,paint,{material:27,glyph:"|"});
+          }
+        });
+        wall("entry-head",0,6.46,door*2,3.52,.56,paint,{material:23,wx:.41,wy:.235});
+        wall("drip-moulding",(low+high)/2,8.31,high-low,.21,.84,steel,{material:21});
+        wall("sunshade",0,4.44,door*2+.94,.22,2.70,[.41,.45,.38],{material:22,wy:.28},outside*1.05);
+        for(var end of [-1,1]){
+          var jamb=end*(door-.05),start=at+outside*.39,tip=at+outside*2.09;
+          b.beam(id+"-bracket-"+end,across?[jamb,3.47,start]:[start,3.47,jamb],
+            across?[jamb,4.33,tip]:[tip,4.33,jamb],.105,steel,posts);
+        }
+        var yaw=[Math.PI,0,-Math.PI/2,Math.PI/2][face],signAt=at+outside*2.32;
+        Alley.chineseSign(b,id+"-market-sign",across?0:signAt,4.85,across?signAt:0,5.8,1.08,yaw,23,steel,false);
+      });
+      var frames=[-64,-45,-26,-7,7,26,45,63],bays=[-72.65,-36,0,36,72.65];
+      bays.slice(1).forEach(function(right,bay){
+        var left=bays[bay],ridge=(left+right)/2,eave=8.61,rise=[2.39,3.42,2.76,2.08][bay];
+        var half=(right-left)/2,roll=Math.atan2(rise,half),roof=[.33+bay*.023,.40+bay*.015,.39+bay*.016];
+        for(var side of [-1,1]){
+          var tag="roof-"+bay+"-"+side,edge=ridge+side*half,glass=bay===1||bay===2?1.25:.63;
+          b.part(tag+"-steel",(edge+ridge+side*glass)/2,eave+rise*(half-glass)/(2*half),middle,
+            (half-glass+.04)/Math.cos(roll),.15,length+2.6,roof,{roll:-side*roll,material:22,wx:.36,wy:.32,glyph:"/"});
+          b.glass(tag+"-skylight",ridge+side*glass/2,eave+rise*(1-glass/(2*half)),middle,glass/Math.cos(roll),.11,length+.8,
+            [.53,.63,.61],{roll:-side*roll,material:16});
+          [m.north,m.south].forEach(function(z,i){
+            b.triangle(tag+"-gable-"+i,[[edge,eave-.34,z],[ridge,eave-.34,z],[ridge,eave+rise,z]],paint,{material:22,wy:.20});
+          });
+        }
+        b.part("ridge-"+bay,ridge,eave+rise+.095,middle,.26,.18,length+2.7,steel,{material:21,glyph:"-"});
+        frames.forEach(function(z,i){
+          var id="frame-"+bay+"-"+i;
+          b.beam(id+"-tie",[left,eave-.43,z],[right,eave-.43,z],.25,steel,posts);
+          b.beam(id+"-west-rafter",[left,eave-.18,z],[ridge,eave+rise-.19,z],.19,steel,posts);
+          b.beam(id+"-east-rafter",[ridge,eave+rise-.19,z],[right,eave-.18,z],.19,steel,posts);
+          b.beam(id+"-king-post",[ridge,eave-.43,z],[ridge,eave+rise-.19,z],.13,steel,posts);
+          if(bay===1||bay===3){
+            b.part(id+"-column",left,4.25,z,.42,7.74,.45,steel,posts);
+            b.part(id+"-column-shoe",left,.62,z,.67,.476,.66,base,{material:23,glyph:"+"});
+          }
+        });
+      });
+      frames.forEach(function(z,i){
+        var id="aisle-portal-"+i;
+        b.part(id+"-head",0,7.91,z,11.86,.51,.43,steel,posts);
+        for(var side of [-1,1]){
+          b.part(id+"-post-"+side,side*5.74,4.15,z,.41,7.54,.45,steel,posts);
+          b.part(id+"-base-"+side,side*5.74,.62,z,.62,.476,.64,base,{material:23});
+          b.beam(id+"-brace-"+side,[side*5.70,6.91,z],[side*4.39,7.72,z],.13,steel,posts);
+        }
+      });
+      for(var x of [-36,36]){
+        b.part("valley-tray-"+x,x,8.47,middle,.83,.16,length+2.8,steel,{material:21});
+        for(var z of [m.north-1.02,m.south+1.02]){
+          b.cylinder("downpipe-"+x+"-"+z,x,4.52,z,.13,7.76,.13,steel,posts);
+          b.part("catchpit-"+x+"-"+z,x,.39,z,.56,.021,.48,steel,{material:22,wx:.08,solid:false});
+        }
+      }
+      MARKET_STALLS.forEach(function(stall,i){
+        var x=stall.x,z=stall.z,side=stall.side,tag="pitch-"+i;
+        var back=z-side*2.68,fish=stall.goods==="fish";
+        marketStall(b,[x,z,stall.goods,fish?[.57,.66,.65]:null],i);
+        b.part(tag+"-rack",x,1.07,back,2.38,1.36,.56,fish?steel:base,{material:22,wy:.14});
+        b.part(tag+"-worktop",x,1.78,back,2.42,.12,.63,paint,{material:21});
+        b.part(tag+"-stacked-crates",x-.75,2.03,back,.68,.38,.48,fish?[.46,.61,.60]:[.58,.40,.25],{material:22,wy:.065});
+        var fascia=fish?[.30,.56,.57]:i%3===0?[.72,.30,.20]:[.72,.49,.24],lit=i%3!==2;
+        b.part(tag+"-price-strip",x,2.71,z,2.12,.28,.055,fascia,{material:23,glyph:"="});
+        b.part(tag+"-strip-light",x,2.54,z,.92,.063,.13,fish?[.84,.91,.91]:[.94,.86,.67],
+          {material:6,emission:lit?2.36:1.39,parameter:lit?10:0,detail:i%11===0?0:Lighting.MARKET_LENS,solid:false,glyph:"-"});
+        b.part(tag+"-strip-housing",x,2.62,z,1.10,.10,.19,steel,posts);
+        for(var end of [-1,1]){
+          var upright=x+end*1.09;
+          b.part(tag+"-upright-"+end,upright,2.42,back,.058,1.50,.065,steel,posts);
+          b.beam(tag+"-cantilever-"+end,[upright,3.13,back],[upright,2.86,z],.062,steel,posts);
+          b.beam(tag+"-knee-"+end,[upright,2.62,back],[upright,3.02,back+side*1.18],.053,steel,posts);
+        }
+        b.part(tag+"-fitting-rail",x,2.87,z,2.21,.095,.089,steel,posts);
+        b.part(tag+"-fitting-post",x,2.729,z,.09,.173,.074,steel,posts);
+        if(fish){
+          b.part(tag+"-sink-back",x+.67,1.86,back,.82,.13,.49,[.57,.63,.62],{material:21});
+          b.beam(tag+"-tap-neck",[x+.88,1.91,back-side*.15],[x+.88,2.15,back-side*.15],.055,steel,posts);
+          b.beam(tag+"-tap-spout",[x+.88,2.15,back-side*.15],[x+.88,2.13,back+side*.079],.044,steel,posts);
+          b.beam(tag+"-sink-drain",[x+1.16,1.72,back],[x+1.16,.42,back],.065,[.55,.54,.44],posts);
+        }else if(i%3!==1){
+          var cloth=[.58,.35,.24],gutter=z-side*1.06;
+          if(i%3===2)cloth=[.58,.60,.42];
+          b.part(tag+"-canvas",x,3.005,gutter,2.22,.054,2.25,cloth,{pitch:side*.106,material:13,solid:false});
+          b.part(tag+"-canvas-hem",x,2.865,z+side*.061,2.22,.16,.028,cloth,{material:13,solid:false});
+        }
+        for(var price of [-.71,.71]){
+          var ticket=[.88,.82,.60];
+          b.part(tag+"-paper-tag-"+price,x+price,1.585,z+side*.32,.118,.116,.015,ticket,{material:23,solid:false,glyph:":"});
+        }
+      });
+      for(var side of [-1,1]){
+        Alley.chineseSign(b,"seafood-"+side,side*30.8,3.65,7.7,4.05,.74,Math.PI,24,steel,true);
+        Alley.chineseSign(b,"produce-"+side,side*30.8,3.65,-7.7,4.05,.74,0,25,steel,true);
+        for(var dz of [-1,1]){
+          for(var dx of [-1,1]){
+            b.beam("sign-suspension-"+side+"-"+dz+"-"+dx,[side*30.8+dx*1.46,4,dz*7.7],
+              [side*30.8+dx*1.46,8.39,dz*7],.039,steel,posts);
+          }
+        }
+      }
+      [[-66.2,-29.3],[67.3,31.6]].forEach(function(p,i){
+        var id="delivery-trolley-"+i,x=p[0],z=p[1],frame=[.37,.47,.44];
+        b.part(id+"-deck",x,.69,z,1.09,.10,1.53,frame,{material:21,glyph:"-"});
+        for(var end of [-1,1]){
+          for(var side of [-1,1]){
+            b.cylinder(id+"-caster-"+end+"-"+side,x+side*.45,.535,z+end*.63,.159,.065,.159,"ink",
+              {yaw:Math.PI/2,pitch:Math.PI/2,material:21,glyph:"o"});
+          }
+          b.beam(id+"-handle-post-"+end,[x+end*.44,.70,z-.61],[x+end*.44,1.62,z-.73],.059,frame,posts);
+        }
+        b.beam(id+"-handle",[x-.44,1.62,z-.73],[x+.44,1.62,z-.73],.062,frame,posts);
+        b.part(id+"-crate",x,.91,z+.12,.88,.33,.96,[.48,.40,.26],{material:22,wy:.065});
+        b.part(id+"-foam-box",x,1.10,z+.12,.82,.074,.92,[.72,.73,.62],{material:24,glyph:"-"});
+      });
+    },{kind:"market"});
+  }
+  function nancangCrossings(b){
+    b.site("nancang-crossings","南倉里 · 路口",0,0,"街市西口接南倉里，小學橫街兩側有緩坡與行人過路線",function(){
+      Alley.approach(b,{id:"market-west-apron",axis:"x",cross:1669,start:-946.8,end:-936.3,low:.389,high:.382,width:10.55});
+      Alley.approach(b,{id:"yung-shu-pavement",axis:"x",cross:1669,start:-1051.5,end:-1046.2,low:.41,high:.389,width:4.7});
+      var x=-991.65;
+      Alley.approach(b,{id:"centre-street-entry",axis:"z",cross:x,start:1558.3,end:1563.3,low:.41,high:.389,width:4.36});
+      Alley.approach(b,{id:"south-street-entry",axis:"z",cross:x,start:2153.45,end:2158.4,low:.389,high:.41,width:4.36});
+      Alley.approach(b,{id:"crossing-north-sidewalk",axis:"z",cross:x,start:1938.7,end:1944.87,low:.389,high:.41,width:3.9});
+      Alley.approach(b,{id:"crossing-north-ramp",axis:"z",cross:x,start:1944.85,end:1946.08,low:.41,high:.27,width:3.9});
+      Alley.approach(b,{id:"crossing-south-ramp",axis:"z",cross:x,start:1953.92,end:1955.15,low:.27,high:.41,width:3.9});
+      Alley.approach(b,{id:"crossing-south-sidewalk",axis:"z",cross:x,start:1955.13,end:1962.2,low:.41,high:.389,width:3.9});
+      for(var i=0;i<9;i++){
+        b.part("zebra-"+i,x,.286,1946.4+i*.90,3.74,.018,.43,[.78,.76,.65],{material:8,glyph:"-",solid:false});
+      }
+      for(var side of [-1,1]){
+        b.part("tactile-"+side,x,.418,1950+side*5.81,3.68,.026,.42,[.64,.51,.31],
+          {material:24,wx:.091,wy:.104,glyph:"+",solid:false});
+      }
+    },{kind:"crossing"});
+  }
+  function marketQuarterDetails(b){
+    b.site("banyan-court-life","榕樹里 · 街邊生活",0,0,"舊牆塗鴉、修補告示、停放單車與待清運雜物沿真實牆面佈置，保留榕樹小院與補貨通道",function(){
+      var steel=[.31,.35,.33],paper=[.64,.61,.48],rust=[.43,.28,.19],wood=[.43,.33,.24];
+      b.part("notice-cabinet",-841.82,1.92,1796.8,2.04,1.12,.11,steel,{yaw:Math.PI/2,material:21});
+      b.part("notice-cork",-841.75,1.92,1796.8,1.87,.96,.022,[.39,.31,.21],{yaw:Math.PI/2,material:26});
+      [[-.54,.16,.38,.39],[.02,.09,.43,.50],[.57,-.08,.36,.48]].forEach(function(p,i){
+        b.part("notice-paper-"+i,-841.727,1.92+p[1],1796.8+p[0],p[2],p[3],.014,paper,{yaw:Math.PI/2,material:24,solid:false});
+        for(var row=0;row<3;row++)b.part("notice-writing-"+i+"-"+row,-841.714,2.01+p[1]-row*.07,1796.8+p[0],p[2]*.72,.012,.008,steel,{yaw:Math.PI/2,material:21,solid:false});
+      });
+      b.part("notice-rain-cap",-841.66,2.54,1796.8,2.21,.081,.46,steel,{yaw:Math.PI/2,pitch:.07,material:22,wy:.11});
+      Alley.repairBike(b,"neighbour-bicycle",-790.25,1801.5);
+      Alley.repairBike(b,"delivery-bicycle",-790.10,1804.1);
+      b.part("delivery-basket",-790.10,1.22,1804.81,.43,.31,.42,wood,{material:22,wy:.073});
+      b.part("basket-liner",-790.10,1.40,1804.81,.44,.045,.43,[.55,.53,.43],{material:13});
+      b.part("repainted-wall-patch",-870.713,1.69,1793.2,.018,1.89,5.92,[.43,.45,.37],{material:23,wx:.43,wy:.34,solid:false});
+      var strokes=[[[0,1.1],[.18,.27],[.76,.16]],[[.97,.22],[.91,.91],[1.18,1.25],[1.61,1.10],[1.63,.43],[1.30,.18],[.97,.22]],
+        [[1.94,.24],[1.91,1.06],[2.29,1.22],[2.65,.98],[2.63,.43],[2.29,.18],[1.94,.24]],[[2.98,.14],[3.01,1.19],[3.58,1.18],[3.76,.84],[3.56,.60],[3.04,.61]]];
+      strokes.forEach(function(line,i){for(var at=1;at<line.length;at++){
+        var a=line[at-1],c=line[at];
+        b.beam("wall-tag-outline-"+i+"-"+at,[-870.682,.79+a[1],1790.8+a[0]],[-870.682,.79+c[1],1790.8+c[0]],.145,[.24,.29,.26],{material:13,solid:false});
+        b.beam("wall-tag-paint-"+i+"-"+at,[-870.602,.79+a[1],1790.8+a[0]],[-870.602,.79+c[1],1790.8+c[0]],.073,[.57,.55,.37],{material:13,solid:false});
+      }});
+      b.part("refuse-bin",-939.45,.97,1826.8,.92,1.19,2.05,steel,{material:21,wx:.23,wy:.17});
+      b.part("refuse-bin-rust",-938.979,.70,1826.45,.025,.39,.67,rust,{material:23,solid:false});
+      b.part("refuse-bin-lid",-939.45,1.62,1826.8,1.01,.12,2.13,[.24,.29,.27],{pitch:.035,material:22});
+      for(var side of [-1,1])b.cylinder("bin-wheel-"+side,-939.45,.48,1826.8+side*.81,.16,.11,.16,[.17,.18,.16],{roll:Math.PI/2,material:13});
+      [[-939.54,1828.84,.30],[-940.0,1827.62,.26]].forEach(function(p,i){
+        b.ball("refuse-bag-"+i,p[0],.37+p[2]*.72,p[1],p[2],p[2]*.76,p[2]*.82,i%2?[.24,.27,.23]:[.34,.34,.29],{material:13});
+        b.part("bag-knot-"+i,p[0],.39+p[2]*1.49,p[1],.10,.12,.08,steel,{material:13});
+      });
+      b.part("crate-seat",-939.9,.64,1823.1,.82,.54,1.13,wood,{material:26});
+      b.part("folded-cardboard",-940.04,.379,1822.2,.81,.028,.74,[.49,.38,.24],{yaw:.16,material:24,solid:false});
+      b.cylinder("rolled-sleeping-mat",-940.14,.55,1822.2,.17,.73,.17,[.37,.39,.32],{pitch:Math.PI/2,material:13});
+      for(var end of [-1,1])b.part("mat-strap-"+end,-940.14,.55,1822.2+end*.22,.35,.35,.034,wood,{material:13});
+      b.cylinder("enamel-mug",-939.21,.45,1822.47,.065,.14,.065,[.57,.60,.50],{material:27});
+    },{kind:"street-furniture"});
+  }
+  function marketShelter(b,id,x,z,length,width,accent){
+    var x0=x-length/2,x1=x+length/2,z0=z-width/2,z1=z+width/2,frame=[.29,.32,.28];
+    for(var p of [[x0,z0],[x0,z1],[x1,z0],[x1,z1]]){
+      b.beam(id+"-post-"+p.join("-"),[p[0],.36,p[1]],[p[0],3.86,p[1]],.085,frame,{material:21,glyph:"|"});
+    }
+    b.beam(id+"-ridge",[x0,4.37,z],[x1,4.37,z],.095,frame,{material:21,glyph:"-"});
+    for(var side of [-1,1]){
+      var end=z+side*width/2;
+      var corners=[[x0,3.85,end],[x1,3.85,end],[x1,4.37,z],[x0,4.37,z]];
+      b.triangle(id+"-sheet-a-"+side,[corners[0],corners[1],corners[2]],accent,{material:22,wx:.24,wy:.24,glyph:"/"});
+      b.triangle(id+"-sheet-b-"+side,[corners[0],corners[2],corners[3]],accent,{material:22,wx:.24,wy:.24,glyph:"/"});
+      b.beam(id+"-eave-"+side,corners[0],corners[1],.085,frame,{material:21,glyph:"-"});
+    }
+    b.part(id+"-cross-beam",x,3.91,z,.11,.091,width,frame,{material:21,glyph:"-"});
+    b.part(id+"-lamp",x,3.82,z,.69,.092,.106,[.92,.83,.57],{material:6,emission:2.09,parameter:9,glyph:"-",solid:false});
+  }
+  function shortcutDetails(b){
+    b.beam("shortcut-laundry",[-1142,7.72,2275],[-1138,7.5,2275.3],.12,"silver",{material:5,glyph:"-"});
+    b.part("shortcut-laundry-blue",-1140.64,7.06,2275.16,1.02,1.07,.12,"blue",{material:5,glyph:"/"});
+    b.part("shortcut-laundry-white",-1139.47,7.09,2275.25,.91,.92,.12,"ivory",{material:5,glyph:"-"});
+    b.part("shortcut-east-air-unit",-1138.16,4.84,2274.1,.57,.82,1.38,"silver",{material:5,glyph:":"});
+    b.part("shortcut-west-light-bracket",-1141.74,4.81,2279.6,.58,.26,.23,"red",{material:5,glyph:"-"});
+    b.light("shortcut-west-light",-1141.46,4.62,2279.6,"warm",10);
+    Alley.underpass(b,{id:"east-covered-gallery",x:-1140,z:2271.4,span:4,width:3.35,y:7.22});
+    Alley.annex(b,"north-pump-room",-1141.13,2267.1,1,[.44,.39,.33]);
+    Alley.annex(b,"south-meter-room",-1138.87,2276.1,-1,[.38,.42,.39]);
+    Alley.servicePoint(b,"communal-standpipe",-1258.35,2231.14,1);
+    Alley.servicePoint(b,"market-standpipe",-1372.5,2301.18,1);
+    Alley.chineseSign(b,"lane-number-22",-1138.04,2.33,2276.8,.78,.40,Math.PI/2,13,[.54,.53,.45]);
+    var black=[.29,.30,.27];
+    [[-1252.82,4.28,2221],[-1252.82,4.28,2231],[-1252.82,3.88,2235.6],[-1247.18,3.99,2235.9],[-1247.18,4.40,2251]].forEach(function(p,i,a){
+      if(i)b.beam("market-water-main-"+i,a[i-1],p,.19,black,{material:21,glyph:"-"});
+    });
+    marketShelter(b,"west-market-canopy",-1397.4,2304,6.6,4.82,[.34,.42,.31]);
+    marketShelter(b,"centre-market-canopy",-1343.6,2304,9.3,4.74,[.47,.40,.27]);
+    b.beam("market-sign-cross-member",[-1400.75,4.12,2301.68],[-1400.75,4.12,2306.32],.085,[.34,.37,.32],{material:21,glyph:"-"});
+    b.beam("market-sign-ridge-hanger",[-1400.70,4.12,2304],[-1400.70,4.37,2304],.085,[.34,.37,.32],{material:21,glyph:"|"});
+    Alley.chineseSign(b,"market-entrance-label",-1400.78,4.35,2304,3.38,.66,-Math.PI/2,15,[.41,.48,.39],true);
+    for(var hang of [2302.82,2305.18]){
+      b.beam("market-strip-mount-"+hang,[-1400.82,4.64,hang],[-1401.02,4.78,hang],.054,[.34,.37,.32],{material:21,glyph:"/"});
+    }
+    b.part("market-entrance-strip-lamp",-1401.02,4.78,2304,.125,.062,2.84,[.88,.82,.63],{material:6,emission:1.9,parameter:6,glyph:"-",solid:false});
+  }
+  function loomCourtDetails(b){
+    var steel=[.34,.38,.35],shade=[.27,.38,.33],brick=[.42,.33,.27];
+    marketShelter(b,"east-market-rain-shed",-1209.5,2136.20,9.2,4.68,shade);
+    marketShelter(b,"cobbler-shed",-1172.1,2136.20,5.6,3.86,brick);
+    b.beam("market-sign-crosspiece",[-1214.15,4.22,2134.12],[-1214.15,4.22,2138.28],.09,steel,{material:21,glyph:"-"});
+    Alley.chineseSign(b,"market-lane-board",-1214.22,4.27,2136.20,2.78,.68,Math.PI/2,19,steel,true);
+    Alley.servicePoint(b,"cobbler-standpipe",-1185.4,2133.57,1);
+    Alley.servicePoint(b,"north-standpipe",-1103.28,2059.24,1);
+    b.beam("laundry-gap-supply",[-1103.58,11.18,2058.28],[-1097.51,11.42,2058.28],.154,steel,{material:21,glyph:"/"});
+    b.beam("grey-water-return",[-1103.58,10.84,2058.61],[-1097.51,11.09,2058.61],.172,brick,{material:21,glyph:"/"});
+    for(var end of [-1,1]){
+      var x=-1100.55+end*2.83;
+      b.part("pipe-bracket-"+end,x,10.9,2058.45,.43,.18,.72,steel,{material:21,glyph:"="});
+    }
+    b.part("north-wall-lamp-hood",-1103.31,3.94,2061.44,.48,.13,.36,shade,{material:21,glyph:"-"});
+    b.part("north-wall-lamp-tube",-1103.25,3.83,2061.44,.23,.088,.22,[.92,.78,.49],{material:6,emission:1.96,parameter:10,glyph:"-",solid:false});
+  }
+  function authorDistrict(b,plan,village){
+    var district=plan.district,rows=plan.rows,detailed=village||district.detailed;
+    var finish=BlockBuildings.FINISHES[district.id];
+    var bounds=district.bounds||district.rows.reduce(function(bounds,row){
+      row.slice(3).forEach(function(strip){bounds[0]=Math.min(bounds[0],strip[0]-2);bounds[1]=Math.max(bounds[1],strip[1]+2);});
+      bounds[2]=Math.min(bounds[2],row[0]-2);bounds[3]=Math.max(bounds[3],row[1]+2);
+      return bounds;
+    },[Infinity,-Infinity,Infinity,-Infinity]);
+    b.site(district.id,district.name,0,0,district.detailed?"五排商住樓縮小菜市外空地，以三米側弄、補貨背街和榕樹小院接回老城菜市與餐館":village?"沿相连窄巷排列的城中村民居与街市":"地标之间的街墙、院落与街坊",function(){
+      if(village){
+        (district.regions||[bounds]).forEach(function(pad,i){
+          var id=i?"foundation-"+i:"foundation";
+          b.part(id,(pad[0]+pad[1])/2,.18,(pad[2]+pad[3])/2,pad[1]-pad[0],.36,pad[3]-pad[2],[.36,.36,.32],{material:24,wx:2.1,wy:1.7});
+        });
+        APPROACHES.filter(function(site){return site.district===district.id;}).forEach(function(site){Alley.approach(b,site);});
+      }
+      if(district.northSidewalk!=null){
+        // Grade the planted margin up to a kerb below the connecting paths.
+        var vergeNorth=district.northSidewalk+1.20,vergeSouth=rows[0].north;
+        district.rows[0].slice(3).forEach(function(strip,i){
+          b.part("planted-verge-"+i,(strip[0]+strip[1])/2,.063,(vergeNorth+vergeSouth)/2,
+            strip[1]-strip[0],.488,vergeSouth-vergeNorth,[.25,.34,.26],{material:7});
+        });
+      }
+      Alley.pavement(b,plan.network.roads,finish);
+      Alley.pavement(b,plan.frontage.roads,finish);
+      rows.forEach(function(row){row.lots.forEach(function(lot){
+        var shutterPaint=district.id==="dock-village"?Frontages.paintFor(lot.id):undefined;
+        if(shutterPaint!=null)lot=Object.assign({},lot,{shutterPaint:shutterPaint});
+        building(b,lot,detailed,finish);
+      });});
+      if(village){
+        ROOF_LINKS.filter(function(link){return link.district===district.id;}).forEach(function(link){Alley.roofBridge(b,link);});
+        GALLERIES.filter(function(site){return site.district===district.id;}).forEach(function(site){
+          var p=upperWalk(site).points;
+          Alley.underpass(b,Object.assign({stairs:true},site));
+          Alley.dryingTerrace(b,site);
+          Alley.stairs(b,site.id+"-west-stair",p[0][0],p[0][2],p[1][2],p[0][1],p[1][1]);
+          Alley.stairs(b,site.id+"-east-stair",p[4][0],p[4][2],p[5][2],p[4][1],p[5][1]);
+        });
+        ALLEY_CABLES[district.id].forEach(function(run,i){
+          var laneId=district.id+"-side-alley-"+run[0];
+          var lane=plan.network.roads.find(function(road){return road.id===laneId;});
+          Alley.overheadCable(b,lane,"utility-crossing-"+i,run[1],run[2],run[3],run[4]);
+        });
+        district.wires.forEach(function(wire,i){clothesline(b,wire,i);});
+        district.stalls.forEach(function(stall,i){marketStall(b,stall,i);});
+        if(district.id==="rongqiao")shortcutDetails(b);
+        if(district.id==="loom-court")loomCourtDetails(b);
+      }
+    },{kind:village?"urban-village":detailed?"market-quarter":"infill",bounds:bounds,regions:district.regions});
+  }
+  function author(b){
+    LAYOUTS.forEach(function(plan){authorDistrict(b,plan,true);});
+    INFILL.forEach(function(plan){authorDistrict(b,plan,false);});
+    oldtownMarket(b);
+    authorDistrict(b,MARKET_QUARTER_LAYOUT,false);
+    marketQuarterDetails(b);
+    nancangCrossings(b);
+    Litchi.author(b);
+    SHIJING.author(b,building);
+    Frontages.author(b,Alley);
+    MARKET_VILLAGES.author(b,building);
+    STEPS_QUARTER.author(b,building);
+    WELLBACK.author(b,building);
+    EAVES.author(b,building);
+    INNER_STREETS.forEach(function(street){
+      b.site(street.id,street.name,0,0,"贴着现有两栋楼之间的便民通道，带铺地、排水、照明和小型街具",function(){
+        if(street.grade){
+          Alley.approach(b,{id:"bed",axis:street.axis,cross:street.cross,start:street.start,end:street.end,low:.366,high:.366,width:street.width-.18});
+          if(street.grade[0]!=null)Alley.approach(b,{id:"north-entry",axis:street.axis,cross:street.cross,start:street.start-4.9,end:street.start+.02,low:street.grade[0],high:.368,width:Math.min(3.95,street.width-.15)});
+          if(street.grade[1]!=null)Alley.approach(b,{id:"south-entry",axis:street.axis,cross:street.cross,start:street.end-.02,end:street.end+4.7,low:.368,high:street.grade[1],width:Math.min(3.95,street.width-.15)});
+        }
+        Alley.pavement(b,[street]);
+        var fixtureOffset=street.width/2-.28,mid=(street.start+street.end)/2;
+        var fixture=street.axis==="z"?[street.cross-fixtureOffset,mid]:[mid,street.cross-fixtureOffset];
+        (street.fixtures||[fixture]).forEach(function(p,i){
+          var tag="fixture-"+i,shade=[.43,.45,.38],foot=i===0?[.39,.40,.36]:[.39,.32,.23];
+          b.part(tag+"-base",p[0],.44,p[1],.34,.16,.35,foot,{material:21,glyph:"="});
+          b.cylinder(tag+"-post",p[0],1.81,p[1],.057,2.65,.057,shade,{material:21,glyph:"|"});
+          b.part(tag+"-lamp",p[0],3.175,p[1],.19,.085,.44,[.88,.79,.52],{material:6,emission:1.87,parameter:6,glyph:"-",solid:false});
+          b.part(tag+"-lamp-hood",p[0],3.251,p[1],.29,.11,.56,shade,{material:21,glyph:"-"});
+          if(street.width<5.5)return;
+          var along=street.axis==="z";
+          b.part(tag+"-bench-top",p[0]+(along?0:1.4),.83,p[1]+(along?1.4:0),along?.38:1.49,.10,along?1.49:.38,foot,{material:22,glyph:"-"});
+          for(var leg of [-1,1]){
+            b.part(tag+"-bench-leg-"+leg,p[0]+(along?0:1.4+leg*.55),.58,p[1]+(along?1.4+leg*.55:0),.104,.405,.102,shade,{material:21,glyph:"|"});
+          }
+        });
+      },{kind:"inner-street"});
+    });
+  }
+  var DISTRICTS=Object.freeze(VILLAGES.map(function(d){return {id:d.id,name:d.name,bounds:d.bounds,regions:d.regions};}).concat(Litchi.DISTRICT,SHIJING.district,MARKET_VILLAGES.districts,STEPS_QUARTER.district,WELLBACK.district,EAVES.district));
+  return Object.freeze({author:author,SPAWNS:Object.freeze(EAVES.spawns.concat(WELLBACK.spawns,MARKET_VILLAGES.spawns,SHIJING.spawns,Litchi.SPAWNS,STEPS_QUARTER.spawns,SPAWNS,AQUARIUM.spawns,MARKET_VILLAGES.mill.spawns,BlockBuildings.SPAWNS,Frontages.SPAWNS)),DISTRICTS:DISTRICTS,
+    WALK_PATHS:Object.freeze(WALK_PATHS.concat(Litchi.WALK_PATHS,SHIJING.walks,MARKET_VILLAGES.walks)),STEPS_WALKS:STEPS_QUARTER.walks,WELLBACK_WALKS:WELLBACK.walks,EAVES_WALKS:EAVES.walks,
+    SUPPER:EAVES.supper,FAN_REPAIR:EAVES.fanRepair,AQUARIUM:AQUARIUM,MILL:MARKET_VILLAGES.mill,MENDING_HALL:MARKET_VILLAGES.mendingHall,
+    MARKET_COUNTERS:MARKET_COUNTERS,VENDORS:Object.freeze(VENDORS.concat(Litchi.VENDORS,SHIJING.vendors,MARKET_VILLAGES.vendors,STEPS_QUARTER.vendors,WELLBACK.vendors,EAVES.vendors)),
+    PASSAGES:Object.freeze(PASSAGES.concat(Litchi.PASSAGES,SHIJING.passages,MARKET_VILLAGES.passages,STEPS_QUARTER.passages,WELLBACK.passages,EAVES.passages,AQUARIUM.passages,MARKET_VILLAGES.mill.passages)),LANES:Object.freeze(LANES.concat(Litchi.LANES,SHIJING.lanes,MARKET_VILLAGES.lanes,STEPS_QUARTER.lanes,WELLBACK.lanes,EAVES.lanes)),SIGNS:Alley.SIGNS,
+    STOOL_LANE:SHIJING.stoolLane,LITCHI_COURT_WALK:Litchi.COURT_WALK,SIDE_ROOMS:Object.freeze(SIDE_ROOMS.concat(STEPS_QUARTER.rooms,WELLBACK.rooms,EAVES.rooms,SHIJING.stoolLane.rooms))});
+});

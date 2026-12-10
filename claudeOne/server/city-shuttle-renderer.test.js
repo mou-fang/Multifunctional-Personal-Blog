@@ -14,7 +14,28 @@ test("tapered circular geometry narrows with height and does not fill its square
   const e=await engine(build(b=>b.cylinder("taper",0,10,0,10,20,10,"teal",{parameter:.45})));
   assert.equal(e.is_space_clear(7,2,0,.2),0);assert.equal(e.is_space_clear(7,18,0,.2),1);
   assert.equal(e.is_space_clear(8,10,8,.2),1,"empty cylinder corners are not solid rectangles");
-  e.reset_flight(0,10,30,0,0);assert.notEqual(centre(frame(e))[0],32);
+  e.reset_flight(0,10,30,0,0);
+  assert.ok(centre(frame(e))[2]<140,"the ray hits the shaded teal cylinder before the bright sky");
+});
+
+test("daylight has a blue gradient, clouds have depth, and a sub-cell bird hides behind a building",async()=>{
+  const e=await engine();
+  e.reset_flight(0,20,0,0,0);
+  const daylight=frame(e),zenith=daylight.subarray(90*4,90*4+4),horizon=centre(daylight);
+  assert.ok(zenith[3]>zenith[2]&&zenith[2]>zenith[1]&&horizon[1]>zenith[1]);
+  load(e,build(b=>b.ball("cloud",0,128,-380,107,61,90,"white",{material:17,solid:false})),true);
+  e.reset_flight(0,20,0,0,.28);
+  const cloud=centre(frame(e));
+  load(e,new Float32Array(0),true);
+  const clear=centre(frame(e));
+  assert.ok("~:o.-".includes(String.fromCharCode(cloud[0])),"the visible cloud uses a printable glyph");
+  assert.ok(cloud[1]>clear[1]+26&&cloud[2]>clear[2],"cloud ink is lighter than the sky ink behind it");
+  load(e,build(b=>b.ball("bird",.7,20,-220,.16,.12,.3,"ivory",{material:18,glyph:"v",solid:false})),true);
+  e.reset_flight(0,20,0,0,0);
+  const hasBird=pixels=>pixels.some((v,i)=>i%4===0&&v===118);
+  assert.ok(hasBird(frame(e)),"a bird smaller than a glyph keeps a readable mark");
+  load(e,build(b=>b.part("roofline",0,16,-99,26,17,2,"stone")),false);
+  assert.equal(hasBird(frame(e)),false,"the wall occludes the world position of the bird");
 });
 
 test("authored triangle faces keep their actual outline and stop swept flight",async()=>{

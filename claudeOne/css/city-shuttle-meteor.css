@@ -1,0 +1,20 @@
+.cs-mining {
+  position:absolute;z-index:4;right:14px;top:162px;width:min(248px,calc(100% - 28px));
+  box-sizing:border-box;padding:9px 11px;border:1px solid var(--border);border-radius:10px;
+  background:var(--surface);color:var(--ink);box-shadow:var(--shadow-out);pointer-events:none;
+}
+.cs-mining>div { display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 8px; }
+.cs-mining strong,.cs-mining small { font-size:11px;line-height:1.35;font-variant-numeric:tabular-nums; }
+.cs-mining progress { display:block;width:100%;height:5px;margin:6px 0;accent-color:#4788a8; }
+.cs-mining p { margin:0;color:inherit;font-size:11px;line-height:1.4; }
+.cs-mining-aim {
+  position:absolute;z-index:3;left:50%;top:50%;width:9px;height:9px;translate:-50% -50%;
+  border:1px solid #f8ffff;border-radius:3px;box-shadow:0 0 0 1px #243c4f99;pointer-events:none;
+}
+body[data-theme="liquid-glass"] .cs-mining {
+  background:rgba(242,249,255,.9);border-color:rgba(255,255,255,.88);
+  box-shadow:0 7px 19px #2b4b6f38,inset 0 1px 0 #fff;
+}
+.cs-mining[hidden],.cs-mining-aim[hidden],
+.cs-root:is([data-hud="false"],[data-duel="true"]) :is(.cs-mining,.cs-mining-aim),
+.cs-taking-photo :is(.cs-mining,.cs-mining-aim),.cs-tsunami-watching :is(.cs-mining,.cs-mining-aim) { display:none; }
