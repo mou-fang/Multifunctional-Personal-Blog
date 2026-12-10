@@ -3,7 +3,7 @@
   "use strict";
   var RATE=22050,TAU=Math.PI*2;
   var SONG="icey-plaza-song",REVERSE_SONG="icey-plaza-song-reverse";
-  var KINDS=Object.freeze(["car","truck","bus","rail","boat","plane","helicopter","machinery","footsteps","cycle","voice","crowd","birds","water","fountain","wind","interior","horn","brake","door","ball","swing","siren","fire","hose","radio","elephant","golf-strike","golf-cup","golf-cart","golf-splash","dog-bark","dog-lap","browse-bell","trail-stamp","sweeper","paper-rustle","pigeon-coo","vote-tap","boardroom-call","boardroom-filed","rain","hail-bed","hail-impact","hail-metal","tornado-wind","tornado-metal","thunder-roll","lightning-breaker","boar-grunt","macaque-contact","cart-rattle","goose-honk","feed-rattle","opening-sizzle","opening-clap","apiary-crank","apiary-pour","duel-score","duel-clash","meteor-entry","meteor-ground","meteor-impact","meteor-debris","volcano-rumble",SONG,REVERSE_SONG]);
+  var KINDS=Object.freeze(["car","truck","bus","rail","boat","plane","helicopter","machinery","footsteps","puddle-step","cycle","voice","crowd","birds","water","fountain","wind","interior","horn","brake","door","ball","swing","siren","fire","hose","radio","elephant","golf-strike","golf-cup","golf-cart","golf-splash","dog-bark","dog-lap","browse-bell","trail-stamp","sweeper","paper-rustle","pigeon-coo","vote-tap","boardroom-call","boardroom-filed","rain","hail-bed","hail-impact","hail-metal","tornado-wind","tornado-metal","thunder-roll","lightning-breaker","boar-grunt","macaque-contact","cart-rattle","goose-honk","feed-rattle","opening-sizzle","opening-clap","apiary-crank","apiary-pour","duel-score","duel-clash","meteor-entry","meteor-ground","meteor-impact","meteor-debris","volcano-rumble",SONG,REVERSE_SONG]);
   var ONE_SHOT_LENGTH=Object.freeze({"meteor-ground":2.1,"meteor-impact":5.4,"volcano-rumble":5.6,"hail-impact":.32,"hail-metal":.55,"tornado-metal":1.17,"thunder-roll":7.8,"lightning-breaker":.62,elephant:1.5,"opening-clap":1.5,"pigeon-coo":.81,"boardroom-call":.84,
     "boardroom-filed":.65,"boar-grunt":.53,"macaque-contact":.53,"goose-honk":.65,"feed-rattle":.68,horn:.42});
   var SCORE_ROOTS=[55,48.999,51.913,43.654],SCORE_PHRASE=12.8;
@@ -138,6 +138,11 @@
       else if(kind==="plane")value=brown*.31+low*.37+noise*.10+Math.sin(TAU*fundamental*t)*.08+Math.sin(TAU*467*t)*.021;
       else if(kind==="helicopter"){var blade=(1+Math.cos(TAU*11.65*t))**3/8;value=blade*(low*.32+Math.sin(TAU*46.6*t)*.21)+brown*.12+Math.sin(TAU*215*t)*.021;}
       else if(kind==="footsteps"){var beat=t%.3927,envelope=Math.exp(-beat*43);value=envelope*(low*.66+Math.sin(TAU*(88+variant*7)*t)*.18)+Math.exp(-beat*17)*high*.032;}
+      else if(kind==="puddle-step"){
+        var contact=Math.min(1,t*660)*Math.exp(-t*34),splash=Math.min(1,t*53)*Math.exp(-t*16);
+        var bubble=TAU*((374+31*variant)*t-360*t*t);
+        value=contact*(.31*low+.15*noise)+splash*(.14*high+.13*brown)+Math.sin(bubble)*.13*splash*Math.exp(-t*10);
+      }
       else if(kind==="cycle")value=low*.034+Math.exp(-(t%.28)*70)*high*.15;
       else if(kind==="voice"||kind==="crowd"){
         var voices=kind==="crowd"?5:1;for(var j=0;j<voices;j++){var v=t+j*.67,syllable=Math.max(0,Math.sin(v*5.1+j)*Math.sin(v*2.2+.8)),f0=102+j*21+variant*5+11*Math.sin(v*3.2),pulse=Math.sin(TAU*f0*t);
@@ -284,7 +289,7 @@
         out[j]=out[sampleCount+j]*(1-blend)+out[j]*blend;
       }
       out=out.subarray(0,sampleCount);
-    }else if(!["horn","brake","door","ball","golf-strike","golf-cup","golf-splash","dog-bark","dog-lap","browse-bell","trail-stamp"].includes(kind)){
+    }else if(!["horn","brake","door","ball","puddle-step","golf-strike","golf-cup","golf-splash","dog-bark","dog-lap","browse-bell","trail-stamp"].includes(kind)){
       var fade=Math.min(Math.floor(rate*.04),Math.floor(out.length/4));
       var sharpAttack=meteorPulse(kind)||kind==="thunder-roll"||kind==="lightning-breaker";
       for(var j=0;j<fade;j++){

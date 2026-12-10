@@ -9,6 +9,7 @@
   "use strict";
   var ID="banyan-hail-desk",VENDOR="banyan-hail-vendor",PAN="banyan-hail-pan";
   var X=-775.2,Y=.62,Z=1879.52;
+  var CHECKOUT_Z=1881.42;
   var CATCHER=Object.freeze({x:X,y:Y+.82,z:1877.35});
   var SPAWNS=Object.freeze([
     {id:"hail-market",name:"榕樹里 · 天降冰块摊",x:-780.1,y:Y,z:1875.35,yaw:2.21,pitch:-.11},
@@ -21,9 +22,9 @@
     {...Actors.PROFILES[10],top:[.68,.40,.29],bottom:[.26,.29,.25],cloth:[2,2]}
   ];
   var ROUTES=[
-    {open:[-773.66,1878.28],cover:[-773.66,1879.78],yaw:-1.58},
-    {open:[-777.55,1875.39],cover:[-777.52,1879.13],yaw:1.30},
-    {open:[-771.56,1876.66],cover:[-771.56,1880.04],yaw:-1.37}
+    {open:[-773.66,1878.28],cover:[-773.66,CHECKOUT_Z+.03],yaw:-1.88},
+    {open:[-777.55,1875.39],cover:[-777.52,CHECKOUT_Z+.02],yaw:2.16},
+    {open:[-771.56,1876.66],cover:[-771.56,CHECKOUT_Z+.05],yaw:-1.94}
   ];
   var WOOD={material:26,wx:.39,wy:.24},STEEL={material:21,wx:.18,wy:.13},PAINT={material:22,wx:.75,wy:.32};
   var OLD=[.39,.27,.18],TAN=[.74,.65,.47],INK=[.13,.18,.19],BLUE=[.21,.43,.49],RED=[.67,.25,.16];
@@ -54,18 +55,28 @@
     "hail-done":{text:"卖完这阵，我把秤擦干再卖伞。你要收据就拿副联，正联得挂回天上。",choices:[CLOSE]}
   }};
   var RECEIPT={material:24,wx:.14,wy:.21,solid:false};
+  function checkout(b){
+    var z=CHECKOUT_Z-Z;
+    b.part("cash-crate",.15,Y+.37,z,1.27,.74,.43,OLD,WOOD);
+    b.part("checkout-shelf",.15,Y+.771,z,1.38,.083,.56,TAN,WOOD);
+    for(var j=0;j<3;j++)b.part("cart-lath-"+j,.15,Y+.18+j*.212,z-.221,1.25,.165,.026,
+      j===1?BLUE:OLD,WOOD);
+    for(var x of [-.49,.79])b.part("counter-corner-"+x,x,Y+.367,z-.228,.052,.682,.038,INK,STEEL);
+    b.part("receipt-box",.40,Y+.826,z+.02,.32,.079,.235,INK,PAINT);
+    b.part("paper-offcut",.40,Y+.876,z+.02,.24,.011,.161,[.86,.828,.72],RECEIPT);
+    b.part("mending-pad",-.23,Y+.822,z-.02,.45,.017,.343,[.236,.308,.310],
+      {material:13,solid:false});
+    b.cylinder("thread-spool",-.357,Y+.865,z+.052,.055,.074,.055,RED,WOOD);
+    b.beam("replacement-rib",[-.36,Y+.841,z-.13],[.02,Y+.841,z+.047],.019,INK,STEEL);
+    b.beam("spare-rib",[-.33,Y+.842,z-.093],[.031,Y+.842,z+.080],.019,INK,STEEL);
+    b.beam("umbrella-handle",[-.42,Y+.838,z+.085],[-.20,Y+.838,z+.159],.046,OLD,WOOD);
+    Alley.chineseSign(b,"stall-sign",.12,Y+2.07,z,1.94,.56,Math.PI,SIGN,BLUE,true);
+    for(var x of [-.65,.89])b.beam("sign-hanger-"+x,[x,Y+2.31,z],[x,3.41,z+.19],.033,BLUE,STEEL);
+  }
   function author(b){
-    b.site(ID,"天降冰块摊",X,Z,"铁檐下修伞，檐外的倒伞接冰，重冰落入弹簧秤盘。",function(){
+    b.site(ID,"天降冰块摊",X,Z,"修伞柜靠铁檐内侧，过路的人能从檐廊中间穿过去。檐外的倒伞把冰雹接入弹簧秤盘。",function(){
       var z=CATCHER.z-Z;
-      b.part("cash-crate",.15,Y+.37,.29,1.27,.74,.50,OLD,WOOD);
-      b.part("checkout-shelf",.15,Y+.771,.29,1.38,.083,.60,TAN,WOOD);
-      for(var j=0;j<3;j++)b.part("cart-lath-"+j,.15,Y+.18+j*.212,.561,1.25,.165,.026,
-        j===1?BLUE:OLD,WOOD);
-      b.part("receipt-box",.40,Y+.826,.284,.32,.079,.235,INK,PAINT);
-      b.part("paper-offcut",.40,Y+.876,.284,.24,.011,.161,[.86,.828,.72],RECEIPT);
-      Alley.chineseSign(b,"stall-sign",.12,Y+2.065,.27,1.94,.56,Math.PI,SIGN,BLUE,true);
-      b.beam("sign-rail-l",[-.75,Y+.80,.30],[-.75,Y+2.18,.30],.074,BLUE,STEEL);
-      b.beam("sign-rail-r",[.98,Y+.80,.30],[.98,Y+2.18,.30],.074,BLUE,STEEL);
+      checkout(b);
       b.part("scale-base",0,Y+.08,z,.62,.16,.61,INK,STEEL);
       b.cylinder("scale-leg",0,Y+.385,z,.091,.55,.091,BLUE,STEEL);
       b.part("scale-housing",0,Y+.640,z,.61,.26,.49,BLUE,PAINT);
@@ -80,7 +91,7 @@
         b.beam("umbrella-rib-"+i,[0,Y+.84,z],left,.018,TAN,STEEL);
       }
       b.part("warning-stripe",.0,Y+.018,z-.45,1.38,.016,.067,TAN,RECEIPT);
-    },{kind:"weather-stall",bounds:[X-5,X+5,Z-6,Z+2]});
+    },{kind:"weather-stall",bounds:[X-5,X+5,Z-6,CHECKOUT_Z+.55]});
   }
   function displayMass(b,grams){
     var numerals=["012456","25","02346","02356","1235","01356","013456","025","0123456","012356"];

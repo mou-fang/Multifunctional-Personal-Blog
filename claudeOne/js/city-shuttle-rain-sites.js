@@ -41,7 +41,8 @@
     spawn("grate","排水口",-7.08,2.12,-.93,Math.PI,-.30)
   ];
   var WEATHER_SPAWN=spawn("weather","鐵簷前看雨",-17,RIM,-7.90,2.70,-.12);
-  var OPEN_BAYS=[-24,-22,-20,-15.5,-13,-11,-9.5,-7,-4.5];
+  // The middle approach passes between the iron post and the outdoor hail scale.
+  var OPEN_BAYS=[-24,-22,-20,-17.6,-13,-11,-9.5,-7,-4.5];
   var PASSAGES=[
     trip("roofed-footway",[point(-27.9,-4.24,2.24),point(-2.81,-4.24,2.24),point(1.72,-4.24,2.24)]),
     trip("pair-of-yards",[point(-27.1,.03,2.21),point(-1.48,.35,2.21),point(27.01,.35,2.21)])
@@ -126,6 +127,28 @@
         {material:21,glyph:"+",solid:false});
     }
   }
+  function galleryFloor(b){
+    var west=-28.52,east=-.94,north=-5.755,south=-2.545;
+    var start=-23.58,end=-13.23,back=-5.34,front=-5.12;
+    function pave(id,x0,x1,z0,z1,y,tint){
+      slab(b,id,(x0+x1)/2,(z0+z1)/2,x1-x0,z1-z0,y,tint||CONCRETE);
+    }
+    pave("old-covered-walk-west",west,start,north,south,RIM);
+    pave("old-covered-walk-east",end,east,north,south,RIM);
+    pave("old-covered-walk-rim",start,end,north,back,RIM);
+    pave("old-covered-walk-inner",start,end,front,south,RIM);
+    pave("old-covered-channel-bed",start,end,back,front,RIM-.033,SOOT);
+    var mid=(front+back)/2;
+    for(var z of [back+.013,front-.013])
+      b.part("covered-grate-rib-"+z,(start+end)/2,RIM-.014,z,end-start,.028,.027,IRON,METAL);
+    var panels=6,panel=(end-start)/panels;
+    for(var i=0;i<panels;i++){
+      var x=start+i*panel;
+      b.part("covered-grate-join-"+i,x+.035,RIM-.014,mid,.067,.028,.194,i%3===1?RUST:IRON,METAL);
+      for(var j=1;j<=11;j++)b.part("covered-grate-bar-"+i+"-"+j,x+j*panel/12,RIM-.013,mid,
+        .031,.026,.194,(i+j)%7===0?RUST:IRON,METAL);
+    }
+  }
   function topography(b){
     for(var i=0;i<BASINS.length;i++){
       var zone=BASINS[i],tint=i===0?OLD:LIGHT;
@@ -142,7 +165,7 @@
     slab(b,"old-west-landing",-27.18,.08,3.00,5.23,RIM,CONCRETE);
     slab(b,"shared-dry-square",.246,.048,6.887,5.22,RIM,[.558,.578,.529]);
     slab(b,"new-east-landing",27.22,.05,2.625,5.21,RIM,LIGHT);
-    slab(b,"old-covered-walk",-14.73,-4.15,27.58,3.21,RIM,CONCRETE);
+    galleryFloor(b);
     slab(b,"new-sidewalk",14.16,-4.10,30.48,3.11,RIM,LIGHT);
     slab(b,"southern-rim",.04,3.64,56.84,2.01,RIM,[.499,.503,.454]);
     slab(b,"old-workshop-floor",-17.76,6.36,21.81,4.13,RIM,OLD);
@@ -155,7 +178,7 @@
     slab(b,"gully-step-connection",STEPS.x,2.396,1.20,.33,STEPS.floor,CONCRETE);
     for(var i=0;i<7;i++){
       var x=-23.47+i*3.05;
-      b.part("covered-joint-"+i,x,RIM+.006,-4.195,.039,.012,2.62,SOOT,
+      b.part("covered-joint-"+i,x,RIM+.006,-3.995,.039,.012,2.22,SOOT,
         {material:21,glyph:"|",solid:false});
     }
     for(var i=0;i<14;i++){

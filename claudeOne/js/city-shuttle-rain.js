@@ -3,10 +3,11 @@
   var node=typeof module==="object"&&module.exports;
   var api=factory(node?require("./city-shuttle-streets.js"):root.CityShuttleStreets,
     node?require("./city-shuttle-actors.js"):root.CityShuttleActors,
-    node?require("./city-shuttle-rain-sites.js"):root.CityShuttleRainSites);
+    node?require("./city-shuttle-rain-sites.js"):root.CityShuttleRainSites,
+    function(){return node?require("./city-shuttle-weather-people.js"):root.CityShuttleWeatherPeople;});
   if(node)module.exports=api;
   if(root)root.CityShuttleRain=api;
-})(typeof window!=="undefined"?window:globalThis,function(Streets,Actors,Sites){
+})(typeof window!=="undefined"?window:globalThis,function(Streets,Actors,Sites,weatherPeople){
   "use strict";
   var BASINS=Sites.BASINS,GRATE=BASINS[0].grate,STEPS=Sites.STEPS,SHELF=Sites.DUCK_SHELF,BIN=Sites.BIN;
   var REACH_FILM=26.4,LIFT_FILM=29.4,TRASH_RELEASE=38.95;
@@ -29,10 +30,10 @@
     "rain-dancer-boots":{text:"早进了。我一抬脚就有沙锤，左脚比右脚还饱满。",choices:[{id:"close",label:"回到巷子"}]}
   }};
   var RESIDENTS=[
-    {profile:Object.assign({},PROFILES[7],{worn:true}),speed:.93,side:-.34,start:1.4,delay:0},
-    {profile:PROFILES[16],speed:1.18,side:.35,start:0,delay:15},
-    {profile:PROFILES[3],speed:1.29,side:-.34,start:0,delay:25},
-    {profile:PROFILES[18],speed:1.10,side:.35,start:7.33,delay:0}
+    {profile:Object.assign({},PROFILES[7],{worn:true}),speed:.93,side:-.34,start:1.4,delay:0,gear:"none"},
+    {profile:PROFILES[16],speed:1.18,side:.35,start:0,delay:15,gear:"umbrella"},
+    {profile:PROFILES[3],speed:1.29,side:-.34,start:0,delay:25,gear:"coat"},
+    {profile:PROFILES[18],speed:1.10,side:.35,start:7.33,delay:0,gear:"none"}
   ];
   var PEOPLE_COUNT=RESIDENTS.length+2;
   function clamp(n,a,b){return Math.min(b,Math.max(a,n));}
@@ -86,6 +87,10 @@
     return rows.at(-1)[3][2];
   }
   function route(points){var r={points:points};r._path=Streets.segments(r);return r;}
+  function underAwning(p){
+    var bounds=Sites.COVER;
+    return p.x>bounds.west+.23&&p.x<bounds.east-.23&&p.z>bounds.north+.23&&p.z<bounds.south-.23;
+  }
   function population(){
     return RESIDENTS.map(function(spec,i){
       var west=i%2===0,start=west?Sites.FRONT:Sites.BACK,finish=west?Sites.BACK:Sites.FRONT;
@@ -97,30 +102,66 @@
       var reverse=Object.fromEntries(Object.entries(paths).map(function(entry){return [entry[0],route(entry[1].points.slice().reverse())];}));
       var waiting=spec.delay>0;
       return {spec:spec,paths:paths,reverse:reverse,way:"low",along:spec.start,travel:spec.start,
-        out:true,rest:spec.delay,speed:waiting?0:spec.speed,choices:0,pose:Streets.sample(paths.low,spec.start)};
+        gait:spec.start/Actors.stride("walk",spec.profile),out:true,rest:spec.delay,speed:waiting?0:spec.speed,
+        mode:waiting?"wait":"walk",choices:0,pose:Streets.sample(paths.low,spec.start),offset:0,
+        pause:0,settled:false,umbrella:0,coat:false};
     });
   }
-  function walk(person,dt,levels,closed,ground){
+  function stepPose(r,along,offset,hooks,p,budget){
+    var next=Streets.sample(r,along,offset),dx=next.x-p.x,dz=next.z-p.z;
+    var ratio=Math.min(1,budget/(Math.hypot(dx,dz)||1));
+    next.x=p.x+dx*ratio;
+    next.z=p.z+dz*ratio;
+    next.y=Sites.height(BASINS[0],next.x,next.z);
+    var x=Sites.X+next.x,z=Sites.Z+next.z;
+    if(hooks?.ground){
+      var floor=hooks.ground(x,z,next.y+.13);
+      if(Number.isFinite(floor)&&Math.abs(floor-next.y)<.12)next.y=floor;
+    }
+    if(hooks?.clear&&(!hooks.clear(x,next.y+.88,z,.36)||!hooks.clear(x,next.y+1.54,z,.24)))return null;
+    return {pose:next,progress:ratio};
+  }
+  function walk(person,dt,levels,closed,rain,hooks){
     var r=(person.out?person.paths:person.reverse)[person.way],p=person.pose;
+    var sheltered=underAwning(p),spec=person.spec,rushing=rain>.31&&!sheltered&&spec.gear==="none";
+    if(spec.gear==="umbrella")person.umbrella=clamp(person.umbrella+(rain>.10&&!sheltered?2.8:-3.1)*dt,0,1);
+    if(spec.gear==="coat"&&rain>.16&&!sheltered)person.coat=true;
     if(person.along>=r._path.length-.005||person.rest>0){
       person.rest-=dt;
       if(person.rest<=0){
         if(person.along>=r._path.length-.005)person.out=!person.out;
-        person.way=closed?"covered":"low";person.choices++;person.along=0;person.rest=0;
+        person.way=closed||rain>.45&&spec.gear==="none"?"covered":"low";
+        person.choices++;person.along=0;person.rest=0;person.settled=false;person.offset=0;
         r=(person.out?person.paths:person.reverse)[person.way];
       }
     }
-    var water=levels[0]-Sites.height(BASINS[0],p.x,p.z);
-    person.speed=person.rest>0?0:person.spec.speed*(person.way==="low"&&water>.016?clamp(1-water*4,.50,1):1);
-    var advance=Math.min(person.speed*dt,r._path.length-.004-person.along);
-    person.along+=Math.max(0,advance);person.travel+=Math.max(0,advance);
-    if(person.along>=r._path.length-.005&&person.rest<=0)person.rest=2.1;
-    var next=Streets.sample(r,person.along);
-    next.y=Sites.height(BASINS[0],next.x,next.z);
-    if(ground){
-      var [x,_,z]=Sites.world([next.x,next.y,next.z]),floor=ground(x,z,next.y+.13);
-      if(Number.isFinite(floor)&&Math.abs(floor-next.y)<.12)next.y=floor;
+    var water=sheltered?0:levels[0]-Sites.height(BASINS[0],p.x,p.z);
+    if(person.way==="covered"&&sheltered&&rain>.31&&!person.settled&&spec.gear==="none"){
+      person.pause=.67;
+      person.settled=true;
     }
+    var mode=rushing&&water<.04&&!spec.profile.elder?"run":"walk";
+    var pace=mode==="run"?spec.speed*1.85:spec.speed*(rushing?1.20:1);
+    var speed=pace*(water>.016?clamp(1-water*4,.50,1):1);
+    var advance=Math.min(speed*dt,r._path.length-.004-person.along);
+    person.speed=0;person.mode="wait";
+    if(person.pause>0){person.pause=Math.max(0,person.pause-dt);return;}
+    if(person.rest>0||advance<=0)return;
+    var along=person.along+advance,offset=person.offset;
+    // Stay within this side of the arcade, easing back to the route after passing a fixture.
+    var towardRoute=Math.sign(offset)*Math.max(0,Math.abs(offset)-advance*.75);
+    var candidates=offset===0?[0,-.22,.22,-.42,.42]:[towardRoute,offset,Math.sign(offset)*.42,-Math.sign(offset)*.42];
+    var result=null;
+    for(var side of candidates){
+      result=stepPose(r,along,side,hooks,p,advance*1.08);
+      if(result){person.offset=side;break;}
+    }
+    if(!result)return;
+    var next=result.pose,moved=Math.hypot(next.x-p.x,next.z-p.z);
+    person.along+=advance*result.progress;person.travel+=moved;
+    if(person.along>=r._path.length-.005)person.rest=2.1;
+    person.gait+=moved/Actors.stride(mode,spec.profile);
+    person.mode=mode;person.speed=moved/dt;
     next.yaw=turn(p.yaw,next.yaw,clamp(dt*5.2,0,1));
     person.pose=next;
   }
@@ -183,8 +224,9 @@
     this.duck={x:DUCK_START,z:channelZ(DUCK_START),target:null};
     this.people=population();
   }
-  Controller.prototype.update=function(dt,observer,ground,weather){
+  Controller.prototype.update=function(dt,observer,hooks,weather){
     if(!(dt>0))return;
+    if(typeof hooks==="function")hooks={ground:hooks};
     if(this.elapsed===0){
       if(weather&&weather.rain<.014&&(weather.mode!=="auto"||weather.snow>.075||weather.heat>.12))return;
       var seen=observer&&observer[1]<16&&Math.hypot(observer[0]-Sites.X,observer[2]-Sites.Z)<36;
@@ -215,8 +257,8 @@
       }
       if(!duck.target&&duck.x===DUCK_DOCK&&t>=LIFT_DUCK)duck.target=duckPosition(duck,level,t);
     }
-    var levels=this.water.map(function(w){return w.level;}),closed=this.closed;
-    this.people.forEach(function(person){walk(person,dt,levels,closed,ground);});
+    var levels=this.water.map(function(w){return w.level;}),closed=this.closed,rain=this.rain;
+    this.people.forEach(function(person){walk(person,dt,levels,closed,rain,hooks);});
   };
 
   Controller.prototype.weather=function(regional,camera){
@@ -309,19 +351,37 @@
     ];
     var audio=[],count=0;
     if(!inView({x:Sites.X,y:1.7,z:Sites.Z},35,125))return {events:events,audio:audio,visiblePeople:count};
-    function emit(id,p,profile){
+    function emit(id,p,profile,equipment,opening){
       var xyz=Sites.world([p.x,p.y,p.z]);
       var pose=Object.assign({},p,{x:xyz[0],y:xyz[1],z:xyz[2],pitch:0,footGround:ground});
       if(!inView(pose,1,100))return;
-      var range=Math.hypot(camera[0]-pose.x,camera[1]-pose.y,camera[2]-pose.z),mode=p.speed>.02?"walk":"wait";
-      Actors.drawPerson(b,Sites.ID+"-"+id,pose,profile,mode,worldTime,p.speed,range,p.travel);count++;
-      if(p.speed>.15&&range<16)audio.push({id:Sites.ID+"-"+id,kind:"footsteps",x:pose.x,y:pose.y+.09,z:pose.z,
-        gain:.22,radius:17,oneShot:true,event:Math.floor(Actors.gaitPhase(mode,profile,p.travel,worldTime)/Math.PI)});
+      var range=Math.hypot(camera[0]-pose.x,camera[1]-pose.y,camera[2]-pose.z),mode=p.mode||(p.speed>.02?"walk":"wait");
+      var actor=Sites.ID+"-"+id,kit=equipment?weatherPeople():null;
+      if(kit)kit.draw(b,actor,pose,profile,mode,worldTime,p.speed,range,p.travel,equipment,opening);
+      else Actors.drawPerson(b,actor,pose,profile,mode,worldTime,p.speed,range,p.travel);
+      count++;
+      if(p.speed>.15&&range<16){
+        var wet=levels[0]-p.y>.019;
+        audio.push({id:actor,kind:wet?"puddle-step":"footsteps",x:pose.x,y:pose.y+.09,z:pose.z,
+          gain:mode==="run"?.30:.22,radius:17,oneShot:true,event:Math.floor(Actors.gaitPhase(mode,profile,p.travel,worldTime,0,p.gaitCycles)/Math.PI)});
+      }
     }
     var p=worker(t),action=tool(t,p,this.duck.target||((t>=48&&this.duck.x===DUCK_DOCK)?duckPosition(this.duck,levels[0],t):null));
     p.handTargets=[null,toHand(p,action.hand)];p.lookYaw=.12*Math.sin(t*1.8)*(1-p.inspect);
     emit("keeper",p,KEEPER);
-    this.people.forEach(function(person,i){emit("resident-"+i,Object.assign({},person.pose,{speed:person.speed,travel:person.travel}),person.spec.profile);});
+    this.people.forEach(function(person,i){
+      var p={...person.pose,mode:person.mode,speed:person.speed,travel:person.travel,gaitCycles:person.gait};
+      if(person.pause>0){
+        var shake=Math.sin(person.pause*43)*Math.sin(person.pause/.67*Math.PI);
+        p.lookPitch=.17+shake*.06;
+        p.handTargets=[[-.32,.93,.22+shake*.08],[.31,1.09,.25-shake*.08]];
+      }else if(person.mode==="run"){
+        p.lookPitch=.11;
+        p.handTargets=[[-.29,1.50,.19],null];
+      }
+      var equipment=person.umbrella>.025?"umbrella":person.coat?"coat":null;
+      emit("resident-"+i,p,person.spec.profile,equipment,person.umbrella);
+    });
     var dancing=(visibleWeather?.rain??this.rain)>.14,turn=worldTime*1.45;
     var radius=dancing?.255:0;
     emit("dancer",{x:DANCER_POSE[0]+Math.sin(turn)*radius,y:DANCER_POSE[1],z:DANCER_POSE[2]+Math.cos(turn)*radius,

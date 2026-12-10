@@ -305,6 +305,7 @@
     this.streetCare=new StreetCare.Controller();
     this.boardroom=new Boardroom.Controller();
     this.rain=new Rain.Controller();
+    this.puddleSteps=[];this.puddleContact=null;this.puddleSequence=0;
     this.woodland=new Woodland.Controller();
     this.linen=new Linen.Controller();
     this.flowerBus=new FlowerBus.Controller(this.vehicles);
@@ -566,7 +567,7 @@
     this.deerEscape.update(dt,time,hooks,this.people);
     this.streetCare.update(dt,time,hooks,this.people,controls?.streetCareErrand);
     this.boardroom.update(dt,observer,controls?.boardroomErrand);
-    this.rain.update(dt,observer,hooks?.ground,controls?.weather);
+    this.rain.update(dt,observer,hooks,controls?.weather);
     this.woodland.update(dt,observer,hooks?.ground,this.vehicles);
     this.linen.update(dt,observer);
     this.passageLife.update(dt,observer,hooks?.ground);
@@ -656,6 +657,55 @@
     this.walk(dt,hooks,observer,controls?.cycle,{...streetWeather,streetAsh:controls?.volcanoAsh});
     this.mill.update(time);
   };
+  World.prototype.clearPuddleSteps=function(){this.puddleSteps.length=0;this.puddleContact=null;};
+  World.prototype.drawPuddleSteps=function(b,audio,player,step,reducedMotion){
+    var contacts=this.puddleSteps,time=this.time;
+    while(contacts.length&&time-contacts[0].time>=.54)contacts.shift();
+    if(player&&!player.transport&&!player.traversal&&(step!==null||player.landing)){
+      var landing=Boolean(player.landing),key=landing?"landing-"+player.landing:"step-"+step;
+      var x=player.x-RainSites.X,z=player.z-RainSites.Z;
+      if(key!==this.puddleContact&&x>=-26&&x<=26&&Math.abs(z)<2.85){
+        var yaw=player.bodyYaw||0,side=landing?0:(step%2?.114:-.114);
+        var reach=landing?0:A.stride(player.mode,PLAYER_PROFILE,player.crouch)*.27;
+        x+=Math.sin(yaw)*reach+Math.cos(yaw)*side;
+        z-=Math.cos(yaw)*reach-Math.sin(yaw)*side;
+        var basin=x<0?0:1,level=this.rain.water[basin].level;
+        var depth=level-RainSites.height(RainSites.BASINS[basin],x,z);
+        if(depth>.011&&player.y<=level+.045){
+          var power=Math.min(1,.29+depth*3.2+(landing?.33:player.mode==="run"?.19:0));
+          var id=++this.puddleSequence;
+          contacts.push({id:id,x:x,z:z,basin:basin,time:time,power:power});
+          audio.push({id:"controlled-player-puddle",kind:"puddle-step",x:x+RainSites.X,y:level,z:z+RainSites.Z,
+            gain:power*.72,radius:13,pitch:landing?.84:1,oneShot:true,event:id});
+        }
+      }
+      this.puddleContact=key;
+    }
+    if(reducedMotion||!contacts.length)return;
+    var water=this.rain.water;
+    b.site("puddle-steps","接雨巷的水花",RainSites.X,RainSites.Z,"鞋底踩入积水的位置会泛起水圈。",function(){
+      for(var contact of contacts){
+        var level=water[contact.basin].level,terrain=RainSites.BASINS[contact.basin];
+        var age=time-contact.time,strength=contact.power,fade=Math.max(0,1-age/.54);
+        var radius=.042+age*(.48+strength*.52),height=level+.007;
+        var color=[.30+fade*.22,.47+fade*.21,.49+fade*.23];
+        if(level-RainSites.height(terrain,contact.x,contact.z)<.007)continue;
+        for(var i=0;i<10;i++){
+          var a=i*Math.PI/5,c=(i+1)*Math.PI/5;
+          var x=contact.x+Math.cos(a)*radius,z=contact.z+Math.sin(a)*radius;
+          var u=contact.x+Math.cos(c)*radius,v=contact.z+Math.sin(c)*radius;
+          if(Math.max(RainSites.height(terrain,x,z),RainSites.height(terrain,u,v))<level-.004){
+            b.beam("ring-"+contact.id+"-"+i,[x,height,z],[u,height,v],.003+.011*fade,color,
+              {material:16,emission:.16*fade,solid:false});
+          }
+          if(i>=5||age>.25)continue;
+          var spread=age*(.45+.05*i)*strength,arc=age*(1.12+.11*i)*strength-4.9*age*age;
+          if(arc>.005)b.ball("drop-"+contact.id+"-"+i,contact.x+Math.cos(a)*spread,level+arc,contact.z+Math.sin(a)*spread,
+            .012,.018,.012,color,{material:16,emission:.2,solid:false});
+        }
+      }
+    });
+  };
   World.prototype.frame=function(camera,ground,aspect,original,player,controls,observeResident){var b=new G.Builder("living"),audio=[],windowVisits=[],metrics={people:this.people.length,vehicles:this.vehicles.length+PARKED.length+1,visiblePeople:0,visibleVehicles:0};
     var apiaryWork=controls?.apiaryWork,golfPlay=controls?.golfPlay;
     var shift=original&&controls?.clock?Shift:null;
@@ -697,13 +747,16 @@
     var guide=DuelStage.GUIDE,guideDistance=Math.hypot(guide.x-camera[0],guide.y-camera[1],guide.z-camera[2]);
     metrics.people++;
     if(guideDistance<110){DuelStage.drawGuide(b,this.time,guideDistance);metrics.visiblePeople++;}
+    var playerStep=null;
     if(player?.speed>.08&&(player.mode==="walk"||player.mode==="run")){
+      playerStep=Math.floor(A.gaitPhase(player.mode,PLAYER_PROFILE,player.travel,this.time,player.crouch,player.gaitCycles)/Math.PI);
       audio.push({id:"controlled-player-steps",kind:"footsteps",x:player.x,y:player.y+.4,z:player.z,
         gain:player.crouched?.26:player.mode==="run"?.65:.43,pitch:1,oneShot:true,
-        event:Math.floor(A.gaitPhase(player.mode,PLAYER_PROFILE,player.travel,this.time,player.crouch,player.gaitCycles)/Math.PI)});
+        event:playerStep});
     }
     if(player?.landing)audio.push({id:"controlled-player-land",kind:"footsteps",x:player.x,y:player.y+.18,z:player.z,
       gain:.58,pitch:.86,oneShot:true,event:player.landing});
+    if(original)this.drawPuddleSteps(b,audio,player,playerStep,controls?.reducedMotion);
     this.vehicles.forEach(function(v){
       var inWind=original&&this.tornado?.motion(v.id);
       var pose=inWind||(v.spec.boardable?FlowerBus.vehiclePose(v,ground):roadPose(v,ground));
