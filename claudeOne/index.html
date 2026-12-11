@@ -2890,27 +2890,31 @@
           <p>穿过原创城市的街巷、铁路与空港。游戏仍在开发中，现开放 1 分 47 秒的实时演算预告片。</p>
         </header>
 
-        <section class="cs-trailer__screen card page-chunk" data-reveal-order="3" aria-label="游戏实时演算预告片">
-          <div class="cs-trailer__stage" data-trailer-stage>
-            <canvas class="cs-trailer__canvas" data-trailer-canvas aria-hidden="true"></canvas>
-            <div class="cs-trailer__black" data-trailer-black aria-hidden="true" hidden></div>
-            <div class="cs-trailer__poster" data-trailer-poster aria-hidden="true">
-              <strong class="cs-trailer__zh">小盗猎车手</strong>
-              <span class="cs-trailer__en" lang="en">Petty Theft Auto</span>
-            </div>
-            <div class="cs-trailer__caption" data-trailer-caption hidden>
-              <span class="cs-trailer__zh" data-trailer-zh></span>
-              <span class="cs-trailer__en" data-trailer-en lang="en"></span>
-              <span class="cs-trailer__soon" data-trailer-soon hidden></span>
+        <section class="cs-trailer__screen card page-chunk" data-trailer-screen data-reveal-order="3" aria-label="游戏实时演算预告片">
+          <div class="cs-trailer__viewport">
+            <div class="cs-trailer__stage" data-trailer-stage>
+              <canvas class="cs-trailer__canvas" data-trailer-canvas aria-hidden="true"></canvas>
+              <div class="cs-trailer__black" data-trailer-black aria-hidden="true" hidden></div>
+              <div class="cs-trailer__poster" data-trailer-poster aria-hidden="true">
+                <strong class="cs-trailer__zh">小盗猎车手</strong>
+                <span class="cs-trailer__en" lang="en">Petty Theft Auto</span>
+              </div>
+              <div class="cs-trailer__caption" data-trailer-caption hidden>
+                <span class="cs-trailer__zh" data-trailer-zh></span>
+                <span class="cs-trailer__en" data-trailer-en lang="en"></span>
+                <span class="cs-trailer__soon" data-trailer-soon hidden></span>
+              </div>
             </div>
           </div>
           <div class="cs-trailer__controls" data-trailer-controls>
             <button class="btn btn-primary cs-trailer__play" data-trailer-play type="button">播放预告片 / <span lang="en">Play Trailer</span></button>
+            <button class="btn cs-trailer__fullscreen" data-trailer-fullscreen type="button" aria-pressed="false" hidden>全屏</button>
             <progress class="cs-trailer__progress" data-trailer-progress aria-label="预告片播放进度" max="107.2" value="0"></progress>
             <span class="cs-trailer__time" data-trailer-time>0:00 / 1:47</span>
             <p class="cs-trailer__status" data-trailer-status role="status"></p>
           </div>
         </section>
+        <dialog class="cs-trailer__fullscreen-fallback" data-trailer-fullscreen-fallback aria-label="全屏预告片"></dialog>
       </div>
       <div class="cs-trailer__dev" data-trailer-dev hidden>
         <button class="btn cs-trailer__return" type="button" data-trailer-return>返回预告片</button>

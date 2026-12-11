@@ -128,7 +128,7 @@ return Object.freeze({
     help: {
       steps: [
         "点击「播放预告片」开启声音并准备三维场景。全片约 1 分 47 秒。",
-        "播放时可以暂停和继续。片尾点击「重播预告片」可从头再看。"
+        "播放时可以暂停和继续。点击「全屏」扩大画面，点击「退出全屏」可回到页面。片尾可从头重播。"
       ],
       limits: [
         "公开入口开放实时演算预告片，游戏本体仍在开发中。",
@@ -136,7 +136,7 @@ return Object.freeze({
       ],
       faq: [
         ["手机能观看吗？", "支持 WebGL2 的手机浏览器可直接点按播放。"],
-        ["片头的快速切镜可以减少吗？", "在系统中开启「减少动态效果」后，预告片会减弱片头快切和运镜。"],
+        ["片头的快速切镜可以减少吗？", "四次重击包含高频切镜。系统开启「减少动态效果」后，片头切镜和运镜会减弱。"],
         ["画面或配乐无法载入怎么办？", "确认 WebGL2 和硬件加速可用，再点击重试。"]
       ]
     },
@@ -144,8 +144,8 @@ return Object.freeze({
     title: "小盗猎车手 Petty Theft Auto",
     description: "观看约 1 分 47 秒的实时三维预告片，穿过原创城市的街巷、铁路与空港。游戏仍在开发中。",
     templateId: "page-city-shuttle",
-    css: ["css/city-shuttle-trailer.css"],
-    js: ["js/city-shuttle-trailer-timeline.js", "js/city-shuttle-trailer.js"],
+    css: ["css/city-shuttle-trailer.css", "css/city-shuttle-trailer-fullscreen.css"],
+    js: ["js/city-shuttle-trailer-timeline.js", "js/city-shuttle-trailer-fullscreen.js", "js/city-shuttle-trailer.js"],
     lifecycle: "__page_city_shuttle_trailer",
     // World data and rendering are loaded on demand by both modes.
     citySceneJs: [

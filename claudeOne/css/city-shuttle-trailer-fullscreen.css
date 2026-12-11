@@ -1,0 +1,91 @@
+.cs-trailer__fullscreen {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding-inline: var(--space-4);
+  white-space: nowrap;
+}
+
+.cs-trailer__fullscreen:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.cs-trailer-fullscreen-lock {
+  overflow: hidden;
+}
+
+.cs-trailer__fullscreen-fallback[open] {
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100dvh;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: var(--trailer-night);
+  color: var(--ink);
+}
+
+.cs-trailer__fullscreen-fallback::backdrop,
+.cs-trailer__screen:fullscreen::backdrop {
+  background: var(--trailer-night);
+}
+
+.cs-trailer .cs-trailer__screen:is(:fullscreen, [data-trailer-expanded]) {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  inline-size: 100%;
+  block-size: 100%;
+  padding: max(var(--space-2), env(safe-area-inset-top))
+    max(var(--space-2), env(safe-area-inset-right))
+    max(var(--space-2), env(safe-area-inset-bottom))
+    max(var(--space-2), env(safe-area-inset-left));
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--trailer-night);
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+.cs-trailer__screen:is(:fullscreen, [data-trailer-expanded]) .cs-trailer__viewport {
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+.cs-trailer__screen:is(:fullscreen, [data-trailer-expanded]) .cs-trailer__stage {
+  /* Fit the frame between the viewport edges and the actual controls height. */
+  inline-size: min(100cqw, 177.7778cqh);
+  max-block-size: 100%;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.cs-trailer__screen:is(:fullscreen, [data-trailer-expanded]) .cs-trailer__controls {
+  margin: 0;
+  background: var(--bg);
+  box-shadow: none;
+}
+
+@media (max-width: 480px) {
+  .cs-trailer__controls:has(.cs-trailer__fullscreen:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-2);
+  }
+
+  .cs-trailer__controls .cs-trailer__progress {
+    inline-size: 100%;
+  }
+
+  .cs-trailer__controls .cs-trailer__status {
+    grid-column: 1 / -1;
+  }
+}

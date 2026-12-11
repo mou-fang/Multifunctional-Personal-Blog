@@ -7,6 +7,8 @@
   "use strict";
 
   const DURATION = 107.2;
+  const OPENING_CUT_MS = 1000 / 16;
+  const OPENING_TITLE_CENTER = 24;
   const ZERO = [0, 0, 0];
   const CITY_APPROACH = [1520, 850, 2920];
   const SKY_LOOK = [1520, 950, 2920];
@@ -105,21 +107,47 @@
 
   const finaleTitle = { zh: "小盗猎车手", en: "Petty Theft Auto" };
   const openings = [
-    { shots: firstHit, fade: 5.5, end: 7.5, zh: "小", en: "Petty" },
-    { shots: secondHit, fade: 12, end: 14, zh: "小盗", en: "Petty Theft" },
-    { shots: thirdHit, fade: 18.5, end: 20, zh: "小盗猎", en: "Petty Theft A" },
-    { shots: fourthHit, fade: 24, end: 27.5, zh: "小盗猎车", en: "Petty Theft Au" }
+    { shots: firstHit, fade: 5.5, end: 7.5, titleUntil: 8, blackout: "first-hit-black", zh: "小", en: "Petty" },
+    { shots: secondHit, fade: 12, end: 14, titleUntil: 14.5, blackout: "second-hit-black", zh: "小盗", en: "Petty Theft" },
+    { shots: thirdHit, fade: 18.5, end: 20, titleUntil: 20.5, blackout: "third-hit-black", zh: "小盗猎", en: "Petty Theft A" },
+    { shots: fourthHit, fade: 24, end: 27.5, titleUntil: 27.5, zh: "小盗猎车", en: "Petty Theft Au" }
   ];
 
-  const shots = [
-    [0, black("silence")],
-    ...firstHit,
-    [7500, black("first-hit-black")],
-    ...secondHit,
-    [14000, black("second-hit-black")],
-    ...thirdHit,
-    [20000, black("third-hit-black")],
-    ...fourthHit,
+  // Each pass through the locations frames them from a different point on
+  // their authored camera paths. Alternate lenses make the cuts read clearly
+  // without sending the camera into set geometry.
+  const openingFramings = [
+    [0, 0, 0], [.72, -8, 0], [.22, 7, -2], [.96, -13, 3],
+    [.43, 12, 0], [.56, -3, -3], [.13, -10, 2], [.82, 4, 0]
+  ];
+
+  function flashbackCuts(opening) {
+    const anchors = opening.shots;
+    const [start] = anchors[0];
+    const count = (opening.end * 1000 - start) / OPENING_CUT_MS;
+    return Array.from({ length: count }, (_, index) => {
+      const pass = Math.floor(index / anchors.length);
+      const [, anchor] = anchors[(index + pass * 3) % anchors.length];
+      const [distance, lens, roll] = openingFramings[pass];
+      return [start + index * OPENING_CUT_MS, {
+        ...anchor,
+        id: pass === 0 ? anchor.id : anchor.id + "-angle-" + (pass + 1),
+        eye: shift(anchor.eye, anchor.travel, distance),
+        travel: ZERO,
+        fov: (anchor.fov ?? 55) + lens,
+        roll,
+        fastOpening: true
+      }];
+    });
+  }
+
+  function heldOpeningCuts(opening) {
+    return opening.shots.filter(([ms], index) =>
+      index === 0 || index === 5 || index === 9 || ms / 1000 === opening.fade
+    );
+  }
+
+  const body = [
     [27500, sky("sky-before-credits")],
     [29000, sky("credit-executive-producer", { credit: credits[0] })],
     [31000, sky("credit-programmer-artist", { credit: credits[1] })],
@@ -200,12 +228,20 @@
     [101150, black("before-title")],
     [102300, { ...black("final-title"), finalTitle: true }],
     [107200, black("end")]
-  ].map(([milliseconds, shot]) => ({ ...shot, start: milliseconds / 1000 }));
+  ];
 
+  function buildTimeline(openingCuts) {
+    const cuts = [[0, black("silence")]];
+    for (const opening of openings) {
+      cuts.push(...openingCuts(opening));
+      if (opening.blackout) cuts.push([opening.end * 1000, black(opening.blackout)]);
+    }
+    return cuts.concat(body).map(([milliseconds, shot]) => ({ ...shot, start: milliseconds / 1000 }));
+  }
+
+  const shots = buildTimeline(flashbackCuts);
+  const reducedShots = buildTimeline(heldOpeningCuts);
   const cutTimes = Object.freeze(shots.map(shot => shot.start));
-  const softOpeningShots = new Set(openings.flatMap(({ shots: hit, fade }) =>
-    hit.filter(([ms], index) => index === 0 || index === 5 || index === 9 || ms / 1000 === fade)
-      .map(([ms]) => ms / 1000)));
 
   function clamp(value, low = 0, high = 1) {
     return Math.max(low, Math.min(high, value));
@@ -236,19 +272,17 @@
   }
 
   function sampleOpening(time, opening) {
-    const start = opening.shots[0][0] / 1000;
-    const final = opening === openings[3];
-    let text = opening;
-    if (final && time >= 24) text = finaleTitle;
-    else if (final && time >= 21.65) text = { zh: "小盗猎车手", en: "Petty Theft Aut" };
+    const centered = time >= OPENING_TITLE_CENTER;
+    const text = centered ? finaleTitle : opening;
     return {
       title: {
         zh: text.zh,
         en: text.en,
-        opacity: smooth(progress(time, start, start + .32)) *
-          (1 - smooth(progress(time, final ? 25.7 : opening.end - .66, opening.end)))
+        opacity: 1,
+        placement: centered ? "center" : "corner",
+        invert: true
       },
-      darkness: .94 * smooth(progress(time, opening.fade, opening.end))
+      darkness: .82 * smooth(progress(time, opening.fade, opening.end))
     };
   }
 
@@ -273,20 +307,17 @@
 
   function sample(seconds, { reducedMotion = false } = {}) {
     const time = clamp(Number.isFinite(seconds) ? seconds : 0, 0, DURATION);
-    const opening = openings.find(hit => time >= hit.shots[0][0] / 1000 && time < hit.end);
-    let index = shots.length - 1;
-    while (shots[index].start > time) index--;
-    let cut = shots[index];
-    if (reducedMotion && opening) {
-      while (!softOpeningShots.has(cut.start)) cut = shots[--index];
+    const opening = openings.find(hit => time >= hit.shots[0][0] / 1000 && time < hit.titleUntil);
+    const timeline = reducedMotion ? reducedShots : shots;
+    let index = 0;
+    let after = timeline.length;
+    while (index + 1 < after) {
+      const middle = Math.floor((index + after) / 2);
+      if (timeline[middle].start <= time) index = middle;
+      else after = middle;
     }
-    let nextIndex = index + 1;
-    if (reducedMotion && opening) {
-      while (shots[nextIndex].start < opening.end && !softOpeningShots.has(shots[nextIndex].start)) {
-        nextIndex++;
-      }
-    }
-    const end = shots[nextIndex]?.start ?? DURATION;
+    const cut = timeline[index];
+    const end = timeline[index + 1]?.start ?? DURATION;
     const fraction = reducedMotion || cut.start === end ? 0 :
       progress(time, cut.start, end) ** (cut.ease ?? 1);
     const tilt = smooth(progress(time, 35.1, 36.7));
@@ -306,6 +337,7 @@
       sceneTime: sceneTimeAt(time),
       black: Boolean(cut.black || (cut.flash && reducedMotion)),
       skyOnly: Boolean(cut.skyOnly),
+      fastOpening: Boolean(cut.fastOpening),
       ...titles,
       comingSoon: Boolean(cut.finalTitle),
       credit: cut.credit ?? null,

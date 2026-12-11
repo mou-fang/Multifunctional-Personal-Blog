@@ -22,41 +22,68 @@ test("the score selects the new shot at each specified boundary", () => {
   assert.ok(CUT_TIMES.every((beat, index) => index === 0 || beat > CUT_TIMES[index - 1]));
 });
 
-test("each opening hit begins with quarter-second shots and slows toward black", () => {
+test("every visible hit sustains 16 distinct shots per audio second, through the fade", () => {
   const rounds = [
     [1, 5.5, 7.5], [8, 12, 14], [14.5, 18.5, 20], [20.5, 24, 27.5]
   ];
   const positions = new Set();
+  const ids = new Set();
   const subjects = new Set();
   for (const [start, fade, end] of rounds) {
     const beats = CUT_TIMES.filter(beat => start <= beat && beat < end);
-    assert.deepEqual(beats.slice(0, 4).map(beat => beat - start), [0, .25, .5, .75]);
-    const deceleratingCuts = beats.slice(beats.indexOf(fade));
-    assert.ok(deceleratingCuts[1] - fade > .5);
+    assert.equal(beats.length, (end - start) * 16);
     assert.equal(sample(fade).darkness, 0);
-    assert.ok(sample(end - .01).darkness > .9);
+    assert.ok(sample(end - .01).darkness > .8);
     assert.equal(sample(end).black || sample(end).skyOnly, true);
-    for (const beat of beats) {
-      const { focus, eye, target } = sample(beat);
+    for (const [index, beat] of beats.entries()) {
+      assert.equal(beat, start + index / 16);
+      const { id, focus, eye, target, end: next, fastOpening, black } = sample(beat);
+      assert.equal(next, beat + 1 / 16);
+      assert.equal(fastOpening, true);
+      assert.equal(black, false);
+      assert.equal(sample(next - .0001).id, id);
+      assert.ok(!ids.has(id), "duplicate cut at " + beat);
+      ids.add(id);
       if (focus) subjects.add(focus.id);
       const framing = JSON.stringify([focus?.id, eye, target]);
       assert.ok(!positions.has(framing), "duplicate framing at " + beat);
       positions.add(framing);
     }
   }
-  assert.equal(positions.size, 56);
+  assert.equal(positions.size, 400);
   for (const actor of ["train", "plane", "car", "runner", "ferry", "helicopter", "bus"]) {
     assert.ok(subjects.has(actor), "opening omits " + actor);
   }
 });
 
-test("the sky, bilingual titles, credits and falling star change on the score", () => {
+test("the opening title stays inverted and off-center across blackouts, then holds centered until the sky reveal", () => {
+  assert.equal(sample(.9999).title, null);
+  const fragments = [
+    [1, 7.5, 8, "小", "Petty"],
+    [8, 14, 14.5, "小盗", "Petty Theft"],
+    [14.5, 20, 20.5, "小盗猎", "Petty Theft A"]
+  ];
+  for (const [start, blackout, next, zh, en] of fragments) {
+    const title = { zh, en, opacity: 1, placement: "corner", invert: true };
+    for (const time of [start, blackout - .01, blackout, blackout + .25, next - .0001]) {
+      assert.deepEqual(sample(time).title, title);
+    }
+    assert.equal(sample(blackout).black, true);
+    assert.equal(sample(blackout).fastOpening, false);
+  }
+  assert.deepEqual(sample(23.9999).title, {
+    zh: "小盗猎车", en: "Petty Theft Au", opacity: 1, placement: "corner", invert: true
+  });
+  const complete = {
+    zh: "小盗猎车手", en: "Petty Theft Auto", opacity: 1, placement: "center", invert: true
+  };
+  assert.deepEqual(sample(24).title, complete);
+  assert.deepEqual(sample(27.4999).title, complete);
+  assert.equal(sample(27.5).title, null);
+});
+
+test("the sky, credits, falling star and closing title change on the score", () => {
   assert.equal(sample(0).black, true);
-  assert.equal(sample(1.35).title.zh, "小");
-  assert.equal(sample(8.35).title.zh, "小盗");
-  assert.equal(sample(14.85).title.zh, "小盗猎");
-  assert.equal(sample(20.85).title.zh, "小盗猎车");
-  assert.deepEqual(sample(24).title, { zh: "小盗猎车手", en: "Petty Theft Auto", opacity: 1 });
   const sky = sample(27.5);
   assert.equal(sky.skyOnly, true);
   assert.equal(sky.black, false);
@@ -89,12 +116,16 @@ test("scene speed and camera sampling depend only on elapsed media time", () => 
 test("reduced motion holds opening angles and removes the two optional end flashes", () => {
   const options = { reducedMotion: true };
   const held = sample(1, options);
+  assert.equal(held.fastOpening, false);
   assert.equal(sample(1.5, options).id, held.id);
   assert.deepEqual(sample(2.1, options).eye, held.eye);
   assert.equal(held.end, 2.25);
   for (const round of [1, 8, 14.5, 20.5]) assert.equal(sample(round, options).start, round);
   for (const beat of [7.5, 14, 20, 27.5, 29, 31, 33, 35, 36.7, 39.9, 79.6, 102.3]) {
     assert.equal(sample(beat, options).start, beat);
+  }
+  for (const time of [7.99, 14.2, 20.01, 24, 27.4, 27.5]) {
+    assert.deepEqual(sample(time, options).title, sample(time).title);
   }
   assert.equal(sample(99.5, options).black, true);
   assert.equal(sample(100.8, options).black, true);

@@ -85,9 +85,11 @@
   function paint(ctx, time, force = false) {
     if (time === ctx.lastTime && !force) return;
     const cue = timeline.sample(time, { reducedMotion: ctx.reducedMotion.matches });
-    if (ctx.scene && !cue.black) ctx.scene.draw(cue);
+    const shotChanged = ctx.stage.dataset.trailerShot !== cue.id;
+    // Give each rapid cut a fresh render without redrawing its held camera.
+    if (ctx.scene && !cue.black && (!cue.fastOpening || shotChanged || force)) ctx.scene.draw(cue);
     ctx.lastTime = time;
-    if (ctx.stage.dataset.trailerShot !== cue.id) ctx.stage.dataset.trailerShot = cue.id;
+    if (shotChanged) ctx.stage.dataset.trailerShot = cue.id;
     ctx.progress.value = time;
     const shownTime = timeLabel(time) + " / " + timeLabel(timeline.DURATION);
     if (ctx.time.textContent !== shownTime) ctx.time.textContent = shownTime;
@@ -98,6 +100,8 @@
       if (ctx.zh.textContent !== caption.zh) ctx.zh.textContent = caption.zh;
       if (ctx.en.textContent !== caption.en) ctx.en.textContent = caption.en;
       ctx.caption.dataset.kind = cue.title ? "title" : "credit";
+      ctx.caption.dataset.placement = cue.title?.placement ?? "center";
+      ctx.caption.toggleAttribute("data-invert", cue.title?.invert === true);
       ctx.caption.style.opacity = String(caption.opacity ?? 1);
       if (cue.comingSoon) ctx.soon.textContent = "敬请期待 / Coming Soon";
       ctx.soon.hidden = !cue.comingSoon;
@@ -282,6 +286,7 @@
     const attempt = ++ctx.attempt;
     const template = document.getElementById("page-city-shuttle-developer");
     ctx.developer = true;
+    ctx.fullscreen?.exit(false);
     ctx.sequence = "";
     stopFrame(ctx);
     ctx.audio.pause();
@@ -342,6 +347,7 @@
       zh: query("zh"), en: query("en"), soon: query("soon"),
       play: query("play"), status: query("status"), progress: query("progress"), time: query("time"),
       devHost: query("dev"), devContent: query("dev-content"), devReturn: query("return"),
+      fullscreen: window.CityShuttleTrailerFullscreen?.bind(root),
       reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)"),
       attempt: 0, sequence: "", frame: 0
     };
@@ -389,6 +395,7 @@
     const ctx = current;
     if (!ctx) return;
     current = null;
+    ctx.fullscreen?.destroy();
     ctx.controller.abort();
     ctx.preparing?.abort();
     ctx.observer.disconnect();
