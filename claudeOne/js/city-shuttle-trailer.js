@@ -87,7 +87,7 @@
     const cue = timeline.sample(time, { reducedMotion: ctx.reducedMotion.matches });
     if (ctx.scene && !cue.black) ctx.scene.draw(cue);
     ctx.lastTime = time;
-    ctx.stage.dataset.trailerShot = cue.id;
+    if (ctx.stage.dataset.trailerShot !== cue.id) ctx.stage.dataset.trailerShot = cue.id;
     ctx.progress.value = time;
     const shownTime = timeLabel(time) + " / " + timeLabel(timeline.DURATION);
     if (ctx.time.textContent !== shownTime) ctx.time.textContent = shownTime;
@@ -180,9 +180,10 @@
   }
 
   function begin(ctx) {
-    if (document.hidden) {
+    const musicPlaying = window.ClaudeOnePlayer?.getState().playing;
+    if (document.hidden || musicPlaying) {
       ctx.audio.pause();
-      show(ctx, "paused", "预告片已暂停。");
+      show(ctx, "paused", musicPlaying ? "站点音乐已开始播放，预告片已暂停。" : "预告片已暂停。");
       releaseSound(ctx);
       return;
     }
@@ -206,6 +207,7 @@
     }
     if (ctx.state === "loading" || ctx.developer) return;
 
+    ctx.sequence = "";
     const resume = ctx.state === "paused";
     const ready = !!ctx.scene;
     const attempt = ++ctx.attempt;
@@ -222,7 +224,7 @@
 
     // Request media playback in the click gesture. Hold the first play at zero
     // until the city is ready so the loading time never advances the cut list.
-    acquireSound(ctx);
+    if (ready) acquireSound(ctx);
     ctx.audio.muted = !ready;
     const audioReady = ctx.audio.play().then(() => {
       if (!ready && valid()) {
@@ -244,7 +246,10 @@
       if (!valid()) return;
       if (permissionError) throw permissionError;
       ctx.audio.muted = false;
-      if (!ready && !document.hidden) await ctx.audio.play();
+      if (!ready && !document.hidden) {
+        acquireSound(ctx);
+        await ctx.audio.play();
+      }
       if (valid()) begin(ctx);
     } catch (error) {
       if (!valid()) return;

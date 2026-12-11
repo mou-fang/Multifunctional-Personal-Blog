@@ -10,8 +10,11 @@ test("device policy covers small and touch screens, resolves legacy routes and p
     vm.runInNewContext(read("device-support.js"), { window });
     const policy = window.ClaudeOneDevice;
     assert.equal(!!policy.support(site.pages.doom), phone);
-    assert.equal(!!policy.support(site.pages[site.key("anomaly-bureau")]), phone);
-    assert.equal(!!policy.support(site.pages[site.key("ascii-void")]), phone);
+    for (const entry of ["/games/city-shuttle", "#/city-shuttle", "#/anomaly-bureau", "#/ascii-void"]) {
+      const route = site.resolve(entry);
+      assert.equal(route, "city-shuttle", entry);
+      assert.equal(policy.support(site.pages[route]), null, entry);
+    }
     assert.equal(!!policy.support(site.pages.beads), phone);
     assert.equal(policy.support(site.pages.compress), null);
     assert.equal(policy.canvasPixelRatio(3), phone ? 1.5 : 3);
