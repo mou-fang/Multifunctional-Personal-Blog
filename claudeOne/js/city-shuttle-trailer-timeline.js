@@ -7,12 +7,17 @@
   "use strict";
 
   const DURATION = 107.2;
-  const OPENING_CUT_MS = 1000 / 16;
+  const OPENING_FPS = 15;
   const OPENING_TITLE_CENTER = 24;
   const ZERO = [0, 0, 0];
   const CITY_APPROACH = [1520, 850, 2920];
   const SKY_LOOK = [1520, 950, 2920];
   const SKYLINE_LOOK = [300, 170, 200];
+  const [cityX, cityY, cityZ] = SKYLINE_LOOK.map((value, index) => value - CITY_APPROACH[index]);
+  const horizon = Math.hypot(cityX, cityZ);
+  const CITY_DIRECTION = [cityX / horizon, 0, cityZ / horizon];
+  const SKY_HEADING = Math.atan2(cityX, -cityZ);
+  const CITY_PITCH = Math.atan2(cityY, horizon);
 
   function camera(id, eye, target, travel = ZERO, options = {}) {
     return { id, eye, target, travel, ...options };
@@ -28,123 +33,71 @@
   }
 
   function sky(id, options) {
-    return camera(id, CITY_APPROACH, SKY_LOOK, ZERO, { skyOnly: true, ...options });
+    return camera(id, CITY_APPROACH, SKY_LOOK, ZERO, { skyOnly: true, heading: SKY_HEADING, ...options });
   }
 
   const credits = [
-    { zh: "总制作人：魔方", en: "Executive Producer: mou_fang" },
-    { zh: "程序员美术：龙娘", en: "Programmer & Artist: ChatGPT" },
-    { zh: "辅助策划：哈基米", en: "Assistant Designer: Gemini" }
+    { zh: "总制作人：魔方", en: "Executive Producer: mou_fang", placement: "upper-left" },
+    { zh: "程序员美术：龙娘", en: "Programmer & Artist: ChatGPT", placement: "middle-right" },
+    { zh: "辅助策划：哈基米", en: "Assistant Designer: Gemini", placement: "lower-left" }
   ];
 
-  const firstHit = [
-    [1000, track("metro-cab-low", "train", [-5.2, 2.65, 49], [0, 2, 37], [-1.5, .15, -1], { fov: 47 })],
-    [1250, track("scenic-plane-wing", "plane", [-23, 4, -9], [0, 2, 12], [-3, 1, 3], { fov: 46 })],
-    [1500, track("taxi-rear-lights", "car", [4, 1.4, -10], [0, .9, 3], [-1, .2, -2], { fov: 44 })],
-    [1750, track("river-runner-profile", "runner", [-3.5, 1.3, .35], [0, 1.15, .3], [0, .18, .45], { fov: 45 })],
-    [2000, camera("covered-market-west-door", [-955, 2.55, 1669], [-927, 2.1, 1669], [3, -.22, .3])],
-    [2250, track("short-crossing-bow", "ferry", [7, 2.1, 12], [0, 2.1, 1], [-1, .15, 2])],
-    [2550, camera("canton-tower-look-up", [972, 10, 1414], [1000, 235, 1270], [7, 12, -7], { fov: 56 })],
-    [2900, track("local-bus-door-side", "bus", [-6, 2.1, 4.8], [0, 1.4, .5], [-.7, .4, -1.7])],
-    [3300, camera("port-crane-diagonal", [2515, 104, -1200], [2810, 65, -1480], [23, -4, -24], { fov: 49 })],
-    [3750, track("helicopter-low-nose", "helicopter", [12, -3, 17], [0, .8, 1], [3, 2, 2], { fov: 43 })],
-    [4250, camera("litchi-market-frontage", [427, 3.65, 2295], [458, 5.5, 2295], [5, .8, 0])],
-    [4850, camera("raffles-crystal-outside", [2090, 267, 1740], [1942, 241, 1507], [-28, 5, -13], { fov: 67 })],
-    [5500, camera("canal-under-bridge", [365, 4.3, 224], [365, 6.4, 173], [-2, .1, -4])],
-    [6300, camera("shikans-ridge-fold", [-3140, 74, -1290], [-2945, 48, -1188], [36, 8, -15], { fov: 60, lighting: "dawn" })]
-  ];
-
-  const secondHit = [
-    [8000, track("airport-plane-aft", "plane", [16, 9, -25], [0, .7, -4], [3, 3, -3], { fov: 52, lighting: "dusk" })],
-    [8250, camera("axis-scooter-height", [1001, 2.15, 1540], [999, 1.7, 1512], [1.2, 0, -5])],
-    [8500, track("railcar-under-sill", "train", [6.6, -.8, -5], [0, 2.2, -14], [-.7, .2, -.5], { fov: 58 })],
-    [8750, camera("bridge-over-river-runners", [-796, 5.3, 656], [-828, 1.8, 650], [-6, -.6, .15], { fov: 47 })],
-    [9000, track("taxi-front-wheel", "car", [-3.05, .86, 3.1], [-.15, 1, .5], [0, .18, -1.4], { fov: 46 })],
-    [9250, camera("icey-arts-plaza-front", [-488, 3.0, -1041], [-483, 2.15, -1030], [1.6, .25, .9])],
-    [9550, camera("pearl-tower-terrace", [-699, 153, 461], [-760, 156, 340], [-12, 5, -16], { fov: 51 })],
-    [9900, track("ferry-wake-edge", "ferry", [-9, 2.6, -12], [0, 1.6, -2], [1.5, .5, -2.5])],
-    [10300, camera("banyan-court-neighbour", [-833.5, 2.05, 1802.5], [-826.5, 1.45, 1808.3], [1.4, -.2, 1.2], { fov: 49 })],
-    [10750, track("bus-three-quarter-aft", "bus", [6.8, 3.4, -12], [0, 1.7, .5], [1.6, .85, -2])],
-    [11300, camera("birdnest-inner-track", [-611, 5.9, -1646], [-657, 2.0, -1660], [-4, -.9, 2.5])],
-    [12000, camera("raised-court-terrace", [-377, 69.5, 211], [-377, 70, 147], [0, 1.5, -10])],
-    [12820, camera("shidong-mending-hall", [-602.55, 2.3, 1855.7], [-602.55, 2.5, 1875], [.22, .35, 3.5])],
-    [13520, camera("shipyard-to-skyline", [2770, 255, -655], [1040, 116, 680], [-49, -13, 17], { fov: 65 })]
-  ];
-
-  const thirdHit = [
-    [14500, track("lead-aircraft-overhead", "plane", [-12, 18, 19], [0, .3, 4], [-5, 3, 0], { fov: 47 })],
-    [14750, camera("docks-fish-stall", [1481, 2.65, -748.6], [1490, 1.75, -749.5], [1.2, -.13, -.12], { fov: 43 })],
-    [15000, track("runner-soles", "runner", [1.85, .54, -3.25], [0, .7, -.1], [-.3, .12, -.35], { fov: 54 })],
-    [15250, track("train-pantograph", "train", [-7, 6.8, 10], [0, 3.45, 5], [1.8, .8, -4], { fov: 46 })],
-    [15500, camera("night-lamps-from-crossing", [7.5, 2.2, 54], [0, 2.8, -27], [-1.1, .2, -6], { fov: 51 })],
-    [15750, track("rotorcraft-river-side", "helicopter", [-22, 4, -2], [0, 1.25, 1], [1, .6, -4], { fov: 58 })],
-    [16050, camera("wetlands-boardwalk", [2190, 9, 2344], [2224, 1.4, 2400], [12, -.7, 6], { lighting: "day" })],
-    [16400, camera("riverview-cafe-waiter", [1022.1, 2.1, 1661], [1027.8, 1.6, 1656], [1.3, -.14, -.42], { fov: 49 })],
-    [16800, track("bus-roof-lane", "bus", [2, 9, -13], [0, 1.8, 9], [-2, -1.2, 3.4])],
-    [17250, camera("oculus-inner-ring", [180, 96.5, -881], [180, 103, -736], [1.2, 4, 14], { fov: 66 })],
-    [17800, track("ferry-from-above", "ferry", [9, 12.5, 2], [0, 0, 2], [-3, -.8, -2], { fov: 52 })],
-    [18500, camera("goose-crossing", [812.5, 2.8, 1756], [807.7, 1.1, 1759.75], [1, .4, 1.7])],
-    [19180, camera("lighthouse-light-window", [530, 33, 273], [531, 27, 254], [-3, .7, 1], { fov: 43 })],
-    [19690, camera("north-canal-to-civic-horizon", [480, 230, -1430], [124, 120, -1720], [-24, 5, -18], { fov: 58 })]
-  ];
-
-  const fourthHit = [
-    [20500, track("tailing-car-spoiler", "car", [1.5, 1.55, -5.9], [-.1, .95, 7.6], [-.75, .6, -1.9], { fov: 58 })],
-    [20750, camera("luowan-quay-opera", [1152, 7.3, 578], [1245, 15, 469], [11, -.65, -5])],
-    [21000, track("train-trackside-streak", "train", [-5.2, -.4, 29], [0, 2, -.4], [-.1, .3, -1.7])],
-    [21250, track("running-portrait-front", "runner", [-1.7, 2.3, 4.3], [0, 1.6, .2], [0, -.3, -.5], { fov: 43 })],
-    [21500, track("scenic-plane-engine-low", "plane", [13, -4.4, 11], [1.4, .4, 2], [3, 1.4, 1], { fov: 47 })],
-    [21750, camera("cafe-on-crystal-deck", [1995.8, 250.8, 1517.7], [1998, 250.05, 1512], [1.4, -.1, -.7], { fov: 56 })],
-    [22050, camera("ferry-village-riverside", [-855.5, 5.7, 532.7], [-850, 3.1, 534], [1.6, -.1, .4])],
-    [22400, track("city-bus-front-glass", "bus", [3.9, 1.9, 8.5], [0, 2.05, 2.6], [1.5, .35, .3], { fov: 48 })],
-    [22800, camera("airport-taxiway-overhang", [-2172, 34, 1790], [-2305, 5, 1895], [-14, -1, 15], { fov: 56, lighting: "dusk" })],
-    [23250, track("helicopter-tail-leading-line", "helicopter", [6, 6.7, -26], [0, 2, 7], [-1.8, .9, -4], { fov: 53 })],
-    [24000, camera("finance-trio-after-dark", [-1000, 199, -529], [-1250, 263, -1010], [-32, 8, -12], { fov: 62 })],
-    [24900, camera("shiqu-stepped-alley", [637, 2.62, 1695.55], [654, 2.7, 1695.55], [2.7, 1.1, .25], { fov: 53 })],
-    [25900, camera("river-boat-lamps", [-1013, 11, 854], [-1038, 2, 816], [-5, 2.3, -5], { fov: 48 })],
-    [26900, camera("last-opening-crest", [1380, 590, 2320], [460, 116, 160], [85, 45, 80], { fov: 66 })]
-  ];
-
-  const finaleTitle = { zh: "小盗猎车手", en: "Petty Theft Auto" };
+  const gameTitle = { zh: "小盗猎车手", en: "Petty Theft Auto", logo: true, opacity: 1, placement: "center" };
   const openings = [
-    { shots: firstHit, fade: 5.5, end: 7.5, titleUntil: 8, blackout: "first-hit-black", zh: "小", en: "Petty" },
-    { shots: secondHit, fade: 12, end: 14, titleUntil: 14.5, blackout: "second-hit-black", zh: "小盗", en: "Petty Theft" },
-    { shots: thirdHit, fade: 18.5, end: 20, titleUntil: 20.5, blackout: "third-hit-black", zh: "小盗猎", en: "Petty Theft A" },
-    { shots: fourthHit, fade: 24, end: 27.5, titleUntil: 27.5, zh: "小盗猎车", en: "Petty Theft Au" }
+    { start: 1, fade: 5.5, end: 7.5, titleUntil: 8, blackout: "first-hit-black", zh: "小", en: "Petty",
+      subject: "car", eye: [-3.9, 1.74, 5.65], target: [0, 1, .28], fov: 47,
+      // Road id, longitudinal position and lane offset in metres.
+      places: [
+        ["flower-east", 315, 3.8], ["oldtown-north", 793, 2.9], ["financial-west", 1040, 4.7],
+        ["civic-south-bridge", 112, 3.8], ["port-repair", 214, 3.6], ["wetland-road", 269, 2.8],
+        ["airport-link", 323, 4.6], ["oldtown-spine", 305, 3.5], ["cultural-cross", 550, 4.1],
+        ["flower-cross", 518, 3.8], ["port-west", 1520, 4.4], ["science-west", 242, 3.6],
+        ["civic-north", 277, 4.3]
+      ] },
+    { start: 8, fade: 12, end: 14, titleUntil: 14.5, blackout: "second-hit-black", zh: "小盗", en: "Petty Theft",
+      subject: "train", eye: [-21, 8.8, 56], target: [0, 2.45, 23], fov: 54,
+      // Positions along the city's west-to-east elevated line.
+      places: [-2235, 1680, -1468, 410, -617, 2190, -1864, 890, -1020, 1280, -192, 81, 1970] },
+    { start: 14.5, fade: 18.5, end: 20, titleUntil: 20.5, blackout: "third-hit-black", zh: "小盗猎", en: "Petty Theft A",
+      subject: "plane", eye: [31, 17, -26], target: [0, 2.3, 1], fov: 52,
+      // Altitude and headings clear the runway, waterfront and downtown towers.
+      places: [
+        [-2470, 254, 1770, 18], [2360, 337, -1280, -42], [-1710, 432, -1270, 86],
+        [280, 511, 705, 110], [1590, 442, 1650, -36], [-230, 400, -2140, 96],
+        [-2240, 459, 370, 45], [590, 449, 2230, -123], [2110, 382, 133, -155],
+        [-1244, 421, 1944, 57], [640, 518, -758, 161], [2660, 408, 1750, -74]
+      ] },
+    { start: 20.5, fade: 24, end: 27.5, titleUntil: 27.5, zh: "小盗猎车", en: "Petty Theft Au",
+      subject: "ferry", eye: [16, 9.6, 23], target: [0, 4, -.5], fov: 53,
+      // River positions and headings with the same ferry model in each cut.
+      places: [
+        [-2120, 815, 1], [2040, 825, -1], [-1710, 863, -1], [1130, 852, -1],
+        [-1260, 924, 1], [472, 801, -1], [-995, 810, -1], [1640, 944, 1],
+        [-642, 930, 1], [810, 901, 1], [-345, 861, -1], [75, 965, 1],
+        [2210, 899, 1], [1430, 930, 1]
+      ] }
   ];
 
-  // Each pass through the locations frames them from a different point on
-  // their authored camera paths. Alternate lenses make the cuts read clearly
-  // without sending the camera into set geometry.
-  const openingFramings = [
-    [0, 0, 0], [.72, -8, 0], [.22, 7, -2], [.96, -13, 3],
-    [.43, 12, 0], [.56, -3, -3], [.13, -10, 2], [.82, 4, 0]
-  ];
-
-  function flashbackCuts(opening) {
-    const anchors = opening.shots;
-    const [start] = anchors[0];
-    const count = (opening.end * 1000 - start) / OPENING_CUT_MS;
-    return Array.from({ length: count }, (_, index) => {
-      const pass = Math.floor(index / anchors.length);
-      const [, anchor] = anchors[(index + pass * 3) % anchors.length];
-      const [distance, lens, roll] = openingFramings[pass];
-      return [start + index * OPENING_CUT_MS, {
-        ...anchor,
-        id: pass === 0 ? anchor.id : anchor.id + "-angle-" + (pass + 1),
-        eye: shift(anchor.eye, anchor.travel, distance),
-        travel: ZERO,
-        fov: (anchor.fov ?? 55) + lens,
-        roll,
-        fastOpening: true
-      }];
+  function openingShot(opening, index, fastOpening) {
+    const cycle = Math.floor(index / opening.places.length);
+    const place = opening.places[(index + cycle * 2) % opening.places.length];
+    return track(opening.subject + "-match-" + index, opening.subject, opening.eye, opening.target, ZERO, {
+      fov: opening.fov,
+      opening: { subject: opening.subject, place, cycle },
+      fastOpening
     });
   }
 
+  function flashbackCuts(opening) {
+    const count = Math.ceil((opening.end - opening.start) * OPENING_FPS);
+    return Array.from({ length: count }, (_, index) =>
+      [(opening.start + index / OPENING_FPS) * 1000, openingShot(opening, index, true)]);
+  }
+
   function heldOpeningCuts(opening) {
-    return opening.shots.filter(([ms], index) =>
-      index === 0 || index === 5 || index === 9 || ms / 1000 === opening.fade
-    );
+    const ramp = opening.fade - opening.start;
+    return [opening.start, opening.start + ramp * .36, opening.start + ramp * .72, opening.fade]
+      .map((beat, index) => [beat * 1000, openingShot(opening, index, false)]);
   }
 
   const body = [
@@ -152,7 +105,8 @@
     [29000, sky("credit-executive-producer", { credit: credits[0] })],
     [31000, sky("credit-programmer-artist", { credit: credits[1] })],
     [33000, sky("credit-assistant-designer", { credit: credits[2] })],
-    [35000, sky("falling-star-tilt", { tilt: true, fov: 58 })],
+    [35000, camera("falling-star-tilt", CITY_APPROACH, SKY_LOOK, ZERO,
+      { followMeteor: true, heading: SKY_HEADING, fov: 58 })],
 
     [36700, camera("skyline-reveal", CITY_APPROACH, SKYLINE_LOOK, [-120, -90, -180],
       { look: [-130, -37, -104], fov: 64, ease: .85 })],
@@ -227,7 +181,7 @@
       { fov: 50, darkAfter: 100.92, flash: true })],
     [101150, black("before-title")],
     [102300, { ...black("final-title"), finalTitle: true }],
-    [107200, black("end")]
+    [107200, { ...black("end"), finalTitle: true }]
   ];
 
   function buildTimeline(openingCuts) {
@@ -260,28 +214,30 @@
     return point.map((value, index) => value + vector[index] * amount);
   }
 
-  function tiltFromSky(amount) {
-    const [dx, dy, dz] = SKYLINE_LOOK.map((v, i) => v - CITY_APPROACH[i]);
-    const horizon = Math.hypot(dx, dz);
-    const pitch = Math.PI / 2 + (Math.atan2(dy, horizon) - Math.PI / 2) * amount;
-    return [
-      CITY_APPROACH[0] + dx / horizon * Math.cos(pitch) * 100,
-      CITY_APPROACH[1] + Math.sin(pitch) * 100,
-      CITY_APPROACH[2] + dz / horizon * Math.cos(pitch) * 100
-    ];
+  function meteorPoint(elapsed) {
+    const position = shift(CITY_APPROACH, CITY_DIRECTION, -390 + 1590 * elapsed);
+    position[1] += 800 - 835 * elapsed;
+    return position;
+  }
+
+  function meteorTarget(time, reducedMotion) {
+    const previous = meteorPoint(time - 35 - (reducedMotion ? .06 : .095));
+    const angle = Math.atan2(previous[1] - CITY_APPROACH[1],
+      (previous[0] - CITY_APPROACH[0]) * CITY_DIRECTION[0] +
+      (previous[2] - CITY_APPROACH[2]) * CITY_DIRECTION[2]);
+    const zenith = Math.PI / 2;
+    const tracking = clamp(angle + Math.PI / 45, CITY_PITCH, zenith);
+    const lift = zenith + (tracking - zenith) * smooth(progress(time, 35.19, 35.43));
+    const pitch = lift + (CITY_PITCH - lift) * smooth(progress(time, 36.26, 36.7));
+    const target = shift(CITY_APPROACH, CITY_DIRECTION, Math.cos(pitch) * 100);
+    target[1] += Math.sin(pitch) * 100;
+    return target;
   }
 
   function sampleOpening(time, opening) {
-    const centered = time >= OPENING_TITLE_CENTER;
-    const text = centered ? finaleTitle : opening;
     return {
-      title: {
-        zh: text.zh,
-        en: text.en,
-        opacity: 1,
-        placement: centered ? "center" : "corner",
-        invert: true
-      },
+      title: time >= OPENING_TITLE_CENTER ? { ...gameTitle, invert: true } :
+        { zh: opening.zh, en: opening.en, opacity: 1, placement: "corner", invert: true },
       darkness: .82 * smooth(progress(time, opening.fade, opening.end))
     };
   }
@@ -293,21 +249,18 @@
     return time + .4 * rush - .75 * slowMotion;
   }
 
-  function meteorAt(time, reducedMotion) {
+  function meteorAt(time) {
     if (time < 35 || time >= 37.45) return null;
-    const phase = progress(time, 35, 36.7);
-    const exit = progress(time, 36.7, 37.45);
-    const fall = reducedMotion ? .17 + phase * .68 + .16 * exit : Math.pow(phase, .75) + .38 * exit;
     return {
-      x: .56 - .18 * fall,
-      y: .04 + .71 * fall,
-      opacity: 1 - smooth(progress(time, 36.72, 37.45))
+      head: meteorPoint(time - 35),
+      tail: meteorPoint(time - 35 - .28),
+      opacity: 1 - smooth(progress(time, 36.84, 37.45))
     };
   }
 
   function sample(seconds, { reducedMotion = false } = {}) {
     const time = clamp(Number.isFinite(seconds) ? seconds : 0, 0, DURATION);
-    const opening = openings.find(hit => time >= hit.shots[0][0] / 1000 && time < hit.titleUntil);
+    const opening = openings.find(hit => time >= hit.start && time < hit.titleUntil);
     const timeline = reducedMotion ? reducedShots : shots;
     let index = 0;
     let after = timeline.length;
@@ -320,14 +273,11 @@
     const end = timeline[index + 1]?.start ?? DURATION;
     const fraction = reducedMotion || cut.start === end ? 0 :
       progress(time, cut.start, end) ** (cut.ease ?? 1);
-    const tilt = smooth(progress(time, 35.1, 36.7));
     const fov = cut.fov ?? 55;
     const titles = opening ? sampleOpening(time, opening) :
       { title: null, darkness: 0 };
 
-    if (cut.finalTitle) {
-      titles.title = { ...finaleTitle, opacity: 1 - smooth(progress(time, 103.45, DURATION)) };
-    }
+    if (cut.finalTitle) titles.title = gameTitle;
     if (cut.darkAfter) {
       titles.darkness = smooth(progress(time, cut.darkAfter, end));
     }
@@ -337,17 +287,20 @@
       sceneTime: sceneTimeAt(time),
       black: Boolean(cut.black || (cut.flash && reducedMotion)),
       skyOnly: Boolean(cut.skyOnly),
+      skyLight: cut.followMeteor ? smooth(progress(time, 35.56, 36.7)) : (cut.skyOnly ? 0 : 1),
       fastOpening: Boolean(cut.fastOpening),
+      opening: cut.opening ?? null,
       ...titles,
-      comingSoon: Boolean(cut.finalTitle),
       credit: cut.credit ?? null,
       focus: cut.focus ?? null,
       eye: shift(cut.eye, cut.travel, fraction),
-      target: cut.tilt ? tiltFromSky(tilt) : shift(cut.target, cut.look ?? ZERO, fraction),
-      fov: fov + ((cut.lensTo ?? fov) - fov) * fraction,
+      target: cut.followMeteor ? meteorTarget(time, reducedMotion) : shift(cut.target, cut.look ?? ZERO, fraction),
+      heading: cut.heading,
+      fov: cut.followMeteor ? fov + 6 * smooth(progress(time, 35, 36.7)) :
+        fov + ((cut.lensTo ?? fov) - fov) * fraction,
       roll: reducedMotion ? 0 : (cut.roll ?? 0),
       lighting: cut.lighting ?? "night",
-      meteor: meteorAt(time, reducedMotion)
+      meteor: meteorAt(time)
     };
   }
 

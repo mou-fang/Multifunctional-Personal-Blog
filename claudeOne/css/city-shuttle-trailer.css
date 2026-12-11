@@ -1,7 +1,12 @@
 .cs-trailer {
   --trailer-night: #060914;
   --trailer-title: #f5f1e7;
+  --trailer-control-fill: var(--surface-raised);
   margin-inline: auto;
+}
+
+body[data-theme="liquid-glass"] .cs-trailer {
+  --trailer-control-fill: color-mix(in srgb, var(--bg) 85%, transparent);
 }
 
 .cs-trailer [hidden] {
@@ -102,6 +107,27 @@
   text-align: start;
 }
 
+.cs-trailer__caption[data-kind="credit"] {
+  padding: clamp(.65rem, 5%, 4rem);
+}
+
+.cs-trailer__caption[data-placement="upper-left"] {
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: start;
+}
+
+.cs-trailer__caption[data-placement="middle-right"] {
+  align-items: flex-end;
+  text-align: end;
+}
+
+.cs-trailer__caption[data-placement="lower-left"] {
+  align-items: flex-start;
+  justify-content: flex-end;
+  text-align: start;
+}
+
 .cs-trailer__caption[data-invert] {
   color: #fff;
   background: none;
@@ -120,10 +146,15 @@
   font-size: .76em;
 }
 
-.cs-trailer__soon {
-  margin-block-start: .75em;
-  font-size: .5em;
-  letter-spacing: .12em;
+.cs-trailer__logo {
+  max-inline-size: 75%;
+  block-size: min(76%, 31rem);
+  inline-size: auto;
+  object-fit: contain;
+}
+
+.cs-trailer[data-trailer-state="ended"] .cs-trailer__caption {
+  padding-block-end: clamp(1.35rem, 8%, 5rem);
 }
 
 .cs-trailer__poster {
@@ -144,20 +175,6 @@
   content: "";
 }
 
-.cs-trailer__poster .cs-trailer__zh,
-.cs-trailer__poster .cs-trailer__en {
-  position: relative;
-  font-size: clamp(1.5rem, 5vw, 4.25rem);
-  line-height: 1.1;
-}
-
-.cs-trailer__poster .cs-trailer__en {
-  margin-block-start: .5em;
-  font-size: clamp(.75rem, 2vw, 1.5rem);
-  font-weight: 600;
-  letter-spacing: .17em;
-}
-
 .cs-trailer__controls {
   display: flex;
   align-items: center;
@@ -175,7 +192,73 @@ body[data-theme="liquid-glass"] .cs-trailer__controls {
   border: 1px solid rgba(255, 255, 255, .64);
 }
 
-.cs-trailer__play,
+.cs-trailer__play {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.cs-trailer__play-icon {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: 50%;
+  display: grid;
+  place-items: center;
+  inline-size: clamp(3.35rem, 8.5vw, 5.75rem);
+  aspect-ratio: 1;
+  border: 1px solid #ffffffac;
+  border-radius: 50%;
+  background: var(--trailer-control-fill);
+  box-shadow: 0 4px 22px #0008, inset 0 1px 1px #fff8;
+  transform: translate(-50%, -50%);
+  transition: opacity .16s ease;
+  pointer-events: none;
+}
+
+.cs-trailer__play-icon svg {
+  inline-size: 46%;
+}
+
+.cs-trailer__play-icon [data-icon] {
+  display: none;
+}
+
+.cs-trailer__play[data-action="play"] [data-icon="play"],
+.cs-trailer__play[data-action="pause"] [data-icon="pause"],
+.cs-trailer__play[data-action="replay"] [data-icon="replay"],
+.cs-trailer__play[data-action="loading"] [data-icon="loading"] {
+  display: initial;
+}
+
+.cs-trailer__play[data-action="loading"] svg {
+  animation: cs-trailer-progress-spin .85s linear infinite;
+}
+
+@keyframes cs-trailer-progress-spin {
+  to { transform: rotate(360deg); }
+}
+
+.cs-trailer__play[data-action="pause"] .cs-trailer__play-icon {
+  opacity: 0;
+}
+
+.cs-trailer__stage[data-show-transport] .cs-trailer__play-icon,
+.cs-trailer__play:focus-visible .cs-trailer__play-icon {
+  opacity: 1;
+}
+
+.cs-trailer__play[data-action="replay"] .cs-trailer__play-icon {
+  inset-block-start: 82%;
+  inline-size: clamp(2.75rem, 5.75vw, 4rem);
+}
+
 .cs-trailer__return {
   min-block-size: 44px;
   justify-content: center;
@@ -183,11 +266,18 @@ body[data-theme="liquid-glass"] .cs-trailer__controls {
 }
 
 .cs-trailer__play[aria-disabled="true"] {
-  opacity: .68;
   cursor: progress;
 }
 
-.cs-trailer__play:focus-visible,
+.cs-trailer__play:focus-visible {
+  outline: none;
+}
+
+.cs-trailer__play:focus-visible .cs-trailer__play-icon {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+
 .cs-trailer__return:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
@@ -225,10 +315,17 @@ body[data-theme="liquid-glass"] .cs-trailer__controls {
 }
 
 .cs-trailer__status {
-  flex: 1 0 100%;
+  position: absolute;
+  z-index: 6;
+  inset-inline: 6%;
+  inset-block-end: 2%;
   margin: 0;
-  color: var(--ink-soft);
-  line-height: 1.42;
+  color: #f5f1e7;
+  font-size: clamp(.72rem, 1.5vw, .94rem);
+  line-height: 1.35;
+  text-align: center;
+  text-shadow: 0 1px .25em #000, 0 0 .65em #000;
+  pointer-events: none;
 }
 
 .cs-trailer__status:empty {
@@ -236,7 +333,6 @@ body[data-theme="liquid-glass"] .cs-trailer__controls {
 }
 
 .cs-trailer[data-trailer-state="error"] .cs-trailer__status {
-  color: var(--ink);
   font-weight: 650;
 }
 
@@ -249,14 +345,18 @@ body[data-theme="liquid-glass"] .cs-trailer__controls {
     padding: 14px;
   }
 
-  .cs-trailer__play {
-    flex: 1 0 100%;
-    padding-inline: .65rem;
-    white-space: nowrap;
-  }
-
   .cs-trailer__stage {
     border-radius: var(--radius-md);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-trailer__play-icon {
+    transition: none;
+  }
+
+  .cs-trailer__play[data-action="loading"] svg {
+    animation: none;
   }
 }
 

@@ -125,8 +125,8 @@
     uniform vec2 lens;
     uniform sampler2D skyMap;
     uniform bool skyLoaded, blackSky;
-    uniform vec3 trailerMeteor;
-    uniform float nightGamma;
+    uniform vec3 trailerMeteorHead, trailerMeteorTail;
+    uniform float nightGamma, trailerMeteorOpacity, trailerSkyLight;
     uniform float auroraTime;
     uniform bool weatherStill;
     out vec4 color;
@@ -140,22 +140,29 @@
       float width=max(.036,min(.21,length(fwidth(cell))*.43));
       return step(.976,place)*(1.-smoothstep(.040,.040+width,length(fract(cell)-center)))*(.52+.48*fract(place*197.));
     }
-    vec3 meteor(){
-      if(trailerMeteor.z<=0.)return vec3(0.);
-      vec2 uv=vec2(clip.x,-clip.y)*.5+.5;
-      vec2 d=(uv-trailerMeteor.xy)*vec2(1.7,1.);
-      vec2 direction=normalize(vec2(-.43,1.));
-      float trail=-dot(d,direction);
-      float crossTrack=abs(dot(d,vec2(direction.y,-direction.x)));
-      float wake=step(0.,trail)*(1.-smoothstep(0.,.32,trail));
-      float ember=exp(-length(d)*175.);
-      float fire=exp(-crossTrack*(150.+380.*max(trail,0.)))*wake;
-      float core=exp(-length(d)*408.);
-      return (vec3(1.,.31,.08)*(ember*.95+fire*.9)+vec3(1.,.95,.78)*core*1.7)*trailerMeteor.z;
+    vec3 meteor(vec3 ray){
+      if(trailerMeteorOpacity<=0.)return vec3(0.);
+      float distance=length(trailerMeteorHead);
+      vec3 head=trailerMeteorHead/max(1.,distance);
+      vec3 tail=normalize(trailerMeteorTail);
+      float facing=dot(head,tail);
+      vec3 towardsTail=tail-head*facing;
+      float span=length(towardsTail);
+      vec3 tangent=towardsTail/max(.00001,span);
+      float end=atan(span,facing);
+      float angle=atan(dot(ray,tangent),dot(ray,head));
+      float along=clamp(angle/max(.00001,end),0.,1.);
+      float width=clamp(4.8/distance,.002,.014);
+      float offset=(angle<0.?length(ray-head):angle>end?length(ray-tail):abs(dot(ray,cross(head,tangent))))/width;
+      float wake=exp(-offset*(1.2+2.5*along))*(1.-along);
+      float flare=length(ray-head)/width;
+      return (vec3(1.,.31,.08)*(wake*1.05+exp(-flare*.68)*.8)+
+        vec3(1.,.95,.78)*exp(-flare*2.7)*2.)*trailerMeteorOpacity;
     }
     void main(){
-      if(blackSky){color=vec4(clamp(meteor(),0.,1.),1.);return;}
       vec3 ray=normalize(view*vec3(clip*lens,1.));
+      vec3 star=meteor(ray);
+      if(blackSky||trailerSkyLight<=0.){color=vec4(clamp(star,0.,1.),1.);return;}
       float facing=dot(ray,sun);
       float disc=smoothstep(.99970,.99987,facing);
       vec3 atmosphere=sky(ray);
@@ -187,7 +194,7 @@
         float clearDay=lightWeights.x*(1.-overcastLevel());
         atmosphere=mix(tinted,mix(atmosphere,clouds,border),clearDay);
       }
-      color=vec4(pow(clamp(mix(atmosphere,sunColor,sunOpacity)+meteor(),0.,1.),vec3(nightGamma)),1.);
+      color=vec4(pow(clamp(mix(atmosphere,sunColor,sunOpacity)*trailerSkyLight+star,0.,1.),vec3(nightGamma)),1.);
     }`;
   var CONTACT_FRAGMENT=`#version 300 es
     precision highp float;
@@ -1815,7 +1822,7 @@
       var u=materialUniforms(geometry),w=materialUniforms(windows);
       var s=uniforms(skyProgram,["view","lens","skyMap","skyLoaded","sun","moon","lightWeights",
         "weatherRain","weatherSnow","weatherAurora","weatherAsh","weatherHailCloud","stormDirection","stormCloud","stormFlash","auroraTime","auroraPole","weatherStill",
-        "blackSky","trailerMeteor","nightGamma"]);
+        "blackSky","trailerMeteorHead","trailerMeteorTail","trailerMeteorOpacity","trailerSkyLight","nightGamma"]);
       var contact=contactProgram&&uniforms(contactProgram,["frameColor","frameDepth","lens","pixel",
         "weatherTime","weatherRain","weatherSnow","weatherExposure","weatherNight","weatherWind","weatherStill",
         "weatherHeat","weatherAsh","weatherHail","weatherWindDust","meteorDust","heatCameraHeight","heatUp","ashDrift"]);
@@ -2035,8 +2042,14 @@
         gl.uniform2fv(s.auroraPole,AuroraSites.POLE);gl.uniform1i(s.weatherStill,motion.matches?1:0);
         gl.uniform1i(s.blackSky,frame.skyOnly?1:0);
         gl.uniform1f(s.nightGamma,1+(nightGamma-1)*light.weights[2]);
+        gl.uniform1f(s.trailerSkyLight,frame.skyLight??1);
         var meteor=frame.meteor;
-        gl.uniform3f(s.trailerMeteor,meteor?.x||0,meteor?.y||0,meteor?.opacity||0);
+        gl.uniform1f(s.trailerMeteorOpacity,meteor?.opacity||0);
+        if(meteor){
+          // Both endpoints are world positions. The sky pass projects them with the same view as the city.
+          gl.uniform3fv(s.trailerMeteorHead,meteor.head.map(function(value,index){return value-cam.eye[index];}));
+          gl.uniform3fv(s.trailerMeteorTail,meteor.tail.map(function(value,index){return value-cam.eye[index];}));
+        }
         gl.uniformMatrix3fv(s.view,false,cam.view);gl.uniform2fv(s.lens,cam.lens);gl.drawArrays(gl.TRIANGLES,0,3);
       }
       function draw(frame,width,height,period){

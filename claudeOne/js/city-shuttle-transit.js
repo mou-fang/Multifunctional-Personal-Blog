@@ -659,6 +659,7 @@
       if(d<4000){airplane(b,"gate-"+i,pose,time,d,i===1?"white":"ivory");metrics.planes++;}
     });props(b,time,camera);return {audio:sounds,metrics:metrics};}
   return Object.freeze({author:author,draw:draw,shuttle:shuttle,railPose:railPose,railArrival:railArrival,railNextStation:railNextStation,railResumeTime:railResumeTime,railPeriod:railPeriod,
+    drawTrain:drawTrain,drawFerry:drawFerry,drawAirplane:airplane,
     RAIL:RAIL,ferryPose:ferryPose,FERRY_SERVICES:FERRY_SERVICES,createRiverTraffic:createRiverTraffic,WATER_BUS:WaterBus,planePose:planePose,flyoverPose:flyoverPose,scenicFlight:scenicFlight,
     SCENIC_DURATION:SCENIC_DURATION,STATIONS:STATIONS,PASSENGER_SPAWN:PASSENGER_SPAWN});
 });

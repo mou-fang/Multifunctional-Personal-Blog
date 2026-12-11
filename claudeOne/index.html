@@ -2895,23 +2895,38 @@
             <div class="cs-trailer__stage" data-trailer-stage>
               <canvas class="cs-trailer__canvas" data-trailer-canvas aria-hidden="true"></canvas>
               <div class="cs-trailer__black" data-trailer-black aria-hidden="true" hidden></div>
-              <div class="cs-trailer__poster" data-trailer-poster aria-hidden="true">
-                <strong class="cs-trailer__zh">小盗猎车手</strong>
-                <span class="cs-trailer__en" lang="en">Petty Theft Auto</span>
-              </div>
+              <div class="cs-trailer__poster" data-trailer-poster aria-hidden="true"></div>
               <div class="cs-trailer__caption" data-trailer-caption hidden>
+                <img class="cs-trailer__logo" data-trailer-logo src="/logo/petty-theft-auto-title.png"
+                  width="1254" height="1254" alt="小盗猎车手 Petty Theft Auto" decoding="async" hidden>
                 <span class="cs-trailer__zh" data-trailer-zh></span>
                 <span class="cs-trailer__en" data-trailer-en lang="en"></span>
-                <span class="cs-trailer__soon" data-trailer-soon hidden></span>
               </div>
+              <button class="cs-trailer__play" data-trailer-play data-action="play" type="button"
+                aria-label="播放预告片 / Play Trailer">
+                <span class="cs-trailer__play-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path data-icon="play" d="M8 4.6 20 12 8 19.4Z" fill="currentColor"/>
+                    <path data-icon="pause" d="M6.5 5h4v14h-4zm7 0h4v14h-4z" fill="currentColor"/>
+                    <path data-icon="replay" d="M4 10.5a8 8 0 1 1 2 7.1M4 4.5v6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path data-icon="loading" d="M20 12a8 8 0 1 1-8-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                </span>
+              </button>
+              <button class="cs-trailer__fullscreen" data-trailer-fullscreen type="button"
+                aria-label="全屏" title="全屏" aria-pressed="false" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none"
+                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path data-open d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>
+                  <path data-close d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/>
+                </svg>
+              </button>
+              <p class="cs-trailer__status" data-trailer-status role="status"></p>
             </div>
           </div>
           <div class="cs-trailer__controls" data-trailer-controls>
-            <button class="btn btn-primary cs-trailer__play" data-trailer-play type="button">播放预告片 / <span lang="en">Play Trailer</span></button>
-            <button class="btn cs-trailer__fullscreen" data-trailer-fullscreen type="button" aria-pressed="false" hidden>全屏</button>
             <progress class="cs-trailer__progress" data-trailer-progress aria-label="预告片播放进度" max="107.2" value="0"></progress>
             <span class="cs-trailer__time" data-trailer-time>0:00 / 1:47</span>
-            <p class="cs-trailer__status" data-trailer-status role="status"></p>
           </div>
         </section>
         <dialog class="cs-trailer__fullscreen-fallback" data-trailer-fullscreen-fallback aria-label="全屏预告片"></dialog>

@@ -36,6 +36,7 @@
   const CULTURAL_WEST = road("cultural-west");
   const FINANCIAL_EAST = road("financial-east");
   const RING = road("ring-express");
+  const OPENING_ROADS = new Map();
 
   function road(id) {
     const record = Streets.ROADS.find(road => road.id === id);
@@ -72,6 +73,31 @@
     };
   }
 
+  function openingPose(cue) {
+    const { subject, place, cycle } = cue.opening;
+    const elapsed = Math.max(0, cue.time - cue.start);
+    if (subject === "car") {
+      const [id, start, lane] = place;
+      if (!OPENING_ROADS.has(id)) OPENING_ROADS.set(id, road(id));
+      const pose = vehicle(OPENING_ROADS.get(id), start + cycle * 11 + elapsed * 13, lane, 13);
+      return { ...pose, travel: cue.sceneTime * pose.speed };
+    }
+    if (subject === "train") {
+      return { ...Transit.railPose(0, 0), x: place + cycle * 16 + elapsed * 28,
+        direction: 1, speed: 28, station: null, open: 0, braking: false };
+    }
+    if (subject === "plane") {
+      const [x, y, z, degrees] = place;
+      const yaw = degrees * RADIANS;
+      const distance = cycle * 47 + elapsed * 68;
+      return { x: x + Math.sin(yaw) * distance, y, z: z + Math.cos(yaw) * distance,
+        yaw, pitch: 0, gear: false, speed: 68 };
+    }
+    const [x, z, direction] = place;
+    return { x: x + direction * (cycle * 11 + elapsed * 16), y: -.13, z,
+      yaw: direction * Math.PI / 2, speed: 16 };
+  }
+
   function subjectPoint(offset, pose, local) {
     const [side, up, forward] = offset;
     const turn = local ? pose.yaw : 0;
@@ -81,21 +107,41 @@
 
   function camera(cue, actors) {
     const focus = typeof cue.focus === "string" ? { id: cue.focus } : cue.focus;
-    const subject = focus && actors[focus.id];
+    const subject = focus && actors?.[focus.id];
     const eye = subject ? subjectPoint(cue.eye, subject, focus.local !== false) : cue.eye;
     const target = subject ? subjectPoint(cue.target, subject, focus.local !== false) : cue.target;
     const dx = target[0] - eye[0], dy = target[1] - eye[1], dz = target[2] - eye[2];
-    return [...eye, Math.atan2(dx, -dz), Math.atan2(dy, Math.hypot(dx, dz)), (cue.roll || 0) * RADIANS];
+    return [...eye, cue.heading ?? Math.atan2(dx, -dz), Math.atan2(dy, Math.hypot(dx, dz)), (cue.roll || 0) * RADIANS];
+  }
+
+  function drawRoadVehicle(builder, id, pose, type, paint, time, state) {
+    const range = Math.hypot(pose.x - state[0], pose.y - state[1], pose.z - state[2]);
+    if (range > 2200) return;
+    Actors.drawVehicle(builder, id, pose, {
+      type, paint, speed: pose.speed, wheelTravel: pose.travel, driver: 12, passengers: []
+    }, time, range);
+  }
+
+  function drawOpening(builder, subject, pose, state, time) {
+    switch (subject) {
+      case "car":
+        drawRoadVehicle(builder, "coupe", pose, "car", CAR_PAINT, time, state);
+        break;
+      case "train":
+        Transit.drawTrain(builder, "trailer-metro", time, 0, state, { pose: () => pose });
+        break;
+      case "plane":
+        Transit.drawAirplane(builder, "trailer-aircraft", pose, time,
+          Math.hypot(pose.x - state[0], pose.y - state[1], pose.z - state[2]), "ivory");
+        break;
+      case "ferry":
+        Transit.drawFerry(builder, "trailer-ferry", time, 0, pose.z, state, pose);
+        break;
+    }
   }
 
   function drawTraffic(builder, actors, state, time) {
-    function draw(id, pose, type, paint) {
-      const range = Math.hypot(pose.x - state[0], pose.y - state[1], pose.z - state[2]);
-      if (range > 2200) return;
-      Actors.drawVehicle(builder, id, pose, {
-        type, paint, speed: pose.speed, wheelTravel: pose.travel, driver: 12, passengers: []
-      }, time, range);
-    }
+    const draw = (id, pose, type, paint) => drawRoadVehicle(builder, id, pose, type, paint, time, state);
     draw("coupe", actors.car, "car", CAR_PAINT);
     draw("shuttle", actors.bus, "bus", BUS_PAINT);
     draw("flower-silver", vehicle(FLOWER_EAST, actors.car.travel + 24, 10.6, actors.car.speed), "car", "silver");
@@ -136,27 +182,33 @@
 
   function frame(cue) {
     const time = cue.sceneTime;
-    const actors = cast(time);
-    const state = camera(cue, actors);
     const lens = Math.tan(cue.fov * RADIANS * .5);
-    if (cue.skyOnly) return { state, time, lens, skyOnly: true, meteor: cue.meteor };
+    if (cue.skyOnly) return { state: camera(cue), time, lens, skyOnly: true };
+    const subject = cue.opening?.subject;
+    const actors = subject ? { [subject]: openingPose(cue) } : cast(time);
+    const state = camera(cue, actors);
 
     const builder = new Geometry.Builder("trailer");
     builder.skinEye = state;
     builder.skinPoses = [];
-    Transit.draw(builder, time, state, {
-      rail: { pose: track => Transit.railPose(actors.railTime, track) },
-      planeRide: actors.planeRide,
-      riverTraffic: actors.riverTraffic
-    });
-    Sky.draw(builder, time, state);
-    drawTraffic(builder, actors, state, time);
-    drawResidents(builder, actors, state, time);
+    if (subject) {
+      drawOpening(builder, subject, actors[subject], state, time);
+    } else {
+      Transit.draw(builder, time, state, {
+        rail: { pose: track => Transit.railPose(actors.railTime, track) },
+        planeRide: actors.planeRide,
+        riverTraffic: actors.riverTraffic
+      });
+      Sky.draw(builder, time, state);
+      drawTraffic(builder, actors, state, time);
+      drawResidents(builder, actors, state, time);
+    }
 
     const period = cue.lighting || "night";
     const hour = HOURS[period] ?? HOURS.night;
     const clock = Lighting.clock((hour - 6) * 50 + time);
-    return { geometry: builder.finish().packed, people: builder.skinPoses, state, time, lens, clock, meteor: cue.meteor };
+    return { geometry: builder.finish().packed, people: builder.skinPoses, state, time, lens, clock,
+      skyLight: cue.skyLight, meteor: cue.meteor };
   }
 
   function createGlyphAtlas(gl) {

@@ -18,7 +18,8 @@
     function sync() {
       const active = expanded();
       screen.toggleAttribute("data-trailer-expanded", active);
-      button.textContent = active ? "退出全屏" : "全屏";
+      button.title = active ? "退出全屏" : "全屏";
+      button.setAttribute("aria-label", button.title);
       button.setAttribute("aria-pressed", String(active));
     }
 

@@ -127,8 +127,8 @@ return Object.freeze({
     updated: "2026-12-11",
     help: {
       steps: [
-        "点击「播放预告片」开启声音并准备三维场景。全片约 1 分 47 秒。",
-        "播放时可以暂停和继续。点击「全屏」扩大画面，点击「退出全屏」可回到页面。片尾可从头重播。"
+        "进入页面即开始载入场景和配乐。点画面中央的播放按钮观看约 1 分 47 秒的实时预告片。",
+        "点画面即可暂停、继续或重播。用右上角的全屏按钮切换全屏，全屏中收起进度条。"
       ],
       limits: [
         "公开入口开放实时演算预告片，游戏本体仍在开发中。",
@@ -147,7 +147,7 @@ return Object.freeze({
     css: ["css/city-shuttle-trailer.css", "css/city-shuttle-trailer-fullscreen.css"],
     js: ["js/city-shuttle-trailer-timeline.js", "js/city-shuttle-trailer-fullscreen.js", "js/city-shuttle-trailer.js"],
     lifecycle: "__page_city_shuttle_trailer",
-    // World data and rendering are loaded on demand by both modes.
+    // Both modes share world data and rendering without starting the playable game.
     citySceneJs: [
       "js/city-shuttle-core.js?v=20261120-city-mending-hall",
       "js/city-shuttle-geometry.js?v=20261120-city-mending-hall",

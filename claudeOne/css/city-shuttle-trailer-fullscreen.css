@@ -1,12 +1,36 @@
 .cs-trailer__fullscreen {
+  position: absolute;
+  z-index: 5;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+  inline-size: 44px;
   min-inline-size: 44px;
   min-block-size: 44px;
-  padding-inline: var(--space-4);
-  white-space: nowrap;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff70;
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  background: var(--trailer-control-fill);
+  box-shadow: 0 2px 10px #0006;
+}
+
+.cs-trailer__fullscreen svg {
+  inline-size: 20px;
+}
+
+.cs-trailer__fullscreen:hover {
+  filter: brightness(1.08);
+}
+
+.cs-trailer__fullscreen[aria-pressed="true"] [data-open],
+.cs-trailer__fullscreen[aria-pressed="false"] [data-close] {
+  display: none;
 }
 
 .cs-trailer__fullscreen:focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid #fff;
   outline-offset: 3px;
 }
 
@@ -26,19 +50,18 @@
   border: 0;
   overflow: hidden;
   overscroll-behavior: contain;
-  background: var(--trailer-night);
+  background: #000;
   color: var(--ink);
 }
 
 .cs-trailer__fullscreen-fallback::backdrop,
 .cs-trailer__screen:fullscreen::backdrop {
-  background: var(--trailer-night);
+  background: #000;
 }
 
 .cs-trailer .cs-trailer__screen:is(:fullscreen, [data-trailer-expanded]) {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: var(--space-2);
+  grid-template-rows: minmax(0, 1fr);
   inline-size: 100%;
   block-size: 100%;
   padding: max(var(--space-2), env(safe-area-inset-top))
@@ -48,7 +71,7 @@
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  background: var(--trailer-night);
+  background: #000;
   opacity: 1;
   transform: none;
   transition: none;
@@ -61,7 +84,7 @@
 }
 
 .cs-trailer__screen:is(:fullscreen, [data-trailer-expanded]) .cs-trailer__stage {
-  /* Fit the frame between the viewport edges and the actual controls height. */
+  /* Fit the frame to the viewport while keeping its letterbox. */
   inline-size: min(100cqw, 177.7778cqh);
   max-block-size: 100%;
   border-radius: 0;
@@ -69,23 +92,5 @@
 }
 
 .cs-trailer__screen:is(:fullscreen, [data-trailer-expanded]) .cs-trailer__controls {
-  margin: 0;
-  background: var(--bg);
-  box-shadow: none;
-}
-
-@media (max-width: 480px) {
-  .cs-trailer__controls:has(.cs-trailer__fullscreen:not([hidden])) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: var(--space-2);
-  }
-
-  .cs-trailer__controls .cs-trailer__progress {
-    inline-size: 100%;
-  }
-
-  .cs-trailer__controls .cs-trailer__status {
-    grid-column: 1 / -1;
-  }
+  display: none;
 }

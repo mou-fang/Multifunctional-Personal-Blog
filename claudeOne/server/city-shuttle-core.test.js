@@ -771,6 +771,7 @@ test("public route and aliases lead to the trailer, with gameplay in an inert de
   const publicTemplate=template(meta.templateId);
   assert.match(publicTemplate,/data-trailer-play/);
   assert.match(publicTemplate,/<button\b[^>]*\bdata-trailer-fullscreen(?:\s|>)/);
+  assert.match(publicTemplate,/<img\b[^>]*\bdata-trailer-logo\b[^>]*\/logo\/petty-theft-auto-title\.png/);
   assert.doesNotMatch(publicTemplate,/data-cs-root|data-cs-start|114514/);
   const developerTemplate=template("page-city-shuttle-developer");
   assert.doesNotMatch(developerTemplate,/data-cs-score|data-cs-mission|data-cs-seed|随机城市/);
