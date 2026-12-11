@@ -77,6 +77,11 @@
   transition: none;
 }
 
+.cs-trailer .cs-trailer__screen:is(:fullscreen, [data-trailer-expanded])::before,
+.cs-trailer .cs-trailer__screen:is(:fullscreen, [data-trailer-expanded])::after {
+  content: none;
+}
+
 .cs-trailer__screen:is(:fullscreen, [data-trailer-expanded]) .cs-trailer__viewport {
   display: grid;
   place-items: center;

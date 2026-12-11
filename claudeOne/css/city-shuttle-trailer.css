@@ -218,7 +218,6 @@ body[data-theme="liquid-glass"] .cs-trailer__controls {
   background: var(--trailer-control-fill);
   box-shadow: 0 4px 22px #0008, inset 0 1px 1px #fff8;
   transform: translate(-50%, -50%);
-  transition: opacity .16s ease;
   pointer-events: none;
 }
 
@@ -247,6 +246,7 @@ body[data-theme="liquid-glass"] .cs-trailer__controls {
 
 .cs-trailer__play[data-action="pause"] .cs-trailer__play-icon {
   opacity: 0;
+  transition: opacity .16s ease;
 }
 
 .cs-trailer__stage[data-show-transport] .cs-trailer__play-icon,
@@ -351,7 +351,7 @@ body[data-theme="liquid-glass"] .cs-trailer__controls {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cs-trailer__play-icon {
+  .cs-trailer__play[data-action="pause"] .cs-trailer__play-icon {
     transition: none;
   }
 
