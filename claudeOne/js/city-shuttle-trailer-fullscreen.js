@@ -4,6 +4,7 @@
   function bind(root) {
     const screen = root.querySelector("[data-trailer-screen]");
     const button = root.querySelector("[data-trailer-fullscreen]");
+    const play = root.querySelector("[data-trailer-play]");
     const overlay = root.querySelector("[data-trailer-fullscreen-fallback]");
     const host = screen.parentNode;
     const controller = new AbortController();
@@ -17,7 +18,10 @@
 
     function sync() {
       const active = expanded();
+      const wasActive = screen.hasAttribute("data-trailer-expanded");
       screen.toggleAttribute("data-trailer-expanded", active);
+      if (active && !wasActive) play.focus({ preventScroll: true });
+      if (!active) screen.removeAttribute("data-keyboard-transport");
       button.title = active ? "退出全屏" : "全屏";
       button.setAttribute("aria-label", button.title);
       button.setAttribute("aria-pressed", String(active));
@@ -65,7 +69,6 @@
       }
       document.documentElement.classList.add("cs-trailer-fullscreen-lock");
       sync();
-      button.focus({ preventScroll: true });
     }
 
     function exit(restoreFocus = true) {
@@ -81,6 +84,11 @@
       else void enter();
     });
     listen(document, "fullscreenchange", sync);
+    listen(document, "keydown", event => {
+      if (event.key !== "Escape" || event.defaultPrevented || !expanded()) return;
+      event.preventDefault();
+      exit();
+    });
     listen(overlay, "cancel", (event) => {
       event.preventDefault();
       exit();

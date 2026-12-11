@@ -96,6 +96,7 @@
   box-shadow: none;
 }
 
+.cs-trailer__screen:is(:fullscreen, [data-trailer-expanded]) .cs-trailer__fullscreen,
 .cs-trailer__screen:is(:fullscreen, [data-trailer-expanded]) .cs-trailer__controls {
   display: none;
 }

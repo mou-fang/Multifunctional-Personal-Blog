@@ -36,7 +36,7 @@ npm --prefix claudeOne/server test
 
 新增固定版本依赖 `parse5@7.3.0`（MIT，解析现有 HTML 模板），必须执行 `npm ci`；它还会按锁文件安装传递依赖 `entities`。不需要构建前端，不需要 Rust，也不需要重新生成或覆盖游戏发售数据。
 
-**保留这些运行数据：**`.game-release-data/`（包括 `history/`、`assets/`）、自定义 `GAME_RELEASE_DATA_DIR`、音乐文件、统计数据、临时上传和原有环境配置。不把这些文件加入 Git，不用新副本覆盖它们。
+**保留这些运行数据：**`.game-release-data/`（包括 `history/`、`assets/`）、自定义 `GAME_RELEASE_DATA_DIR`、统计数据、临时上传和原有环境配置。不把这些文件加入 Git，不用新副本覆盖它们。站点音乐与游戏配乐可来自仓库，单独放在服务器上的音乐文件也应保留。
 
 ### 重启原有网站进程
 

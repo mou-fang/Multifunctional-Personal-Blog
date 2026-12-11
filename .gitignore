@@ -22,11 +22,3 @@ claudeOne/server/data/*
 .chrome-diag-*/
 .chrome-profile/
 .puppeteer-cache/
-
-# User-provided media. Keep the generated playlist artifact tracked.
-claudeOne/music/*
-!claudeOne/music/.gitkeep
-!claudeOne/music/playlist.js
-
-# User-provided soundtrack deployed alongside the real-time trailer.
-/claudeOne/assets/city-shuttle/trailer.mp3

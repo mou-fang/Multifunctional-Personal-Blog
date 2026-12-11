@@ -218,7 +218,6 @@ body[data-theme="liquid-glass"] .cs-trailer__controls {
   background: var(--trailer-control-fill);
   box-shadow: 0 4px 22px #0008, inset 0 1px 1px #fff8;
   transform: translate(-50%, -50%);
-  pointer-events: none;
 }
 
 .cs-trailer__play-icon svg {
@@ -244,13 +243,12 @@ body[data-theme="liquid-glass"] .cs-trailer__controls {
   to { transform: rotate(360deg); }
 }
 
-.cs-trailer__play[data-action="pause"] .cs-trailer__play-icon {
+.cs-trailer__play[data-action="pause"] .cs-trailer__play-icon,
+.cs-trailer__screen[data-keyboard-transport] .cs-trailer__play-icon {
   opacity: 0;
-  transition: opacity .16s ease;
 }
 
-.cs-trailer__stage[data-show-transport] .cs-trailer__play-icon,
-.cs-trailer__play:focus-visible .cs-trailer__play-icon {
+.cs-trailer__stage[data-show-transport] .cs-trailer__play-icon {
   opacity: 1;
 }
 
@@ -276,6 +274,11 @@ body[data-theme="liquid-glass"] .cs-trailer__controls {
 .cs-trailer__play:focus-visible .cs-trailer__play-icon {
   outline: 2px solid #fff;
   outline-offset: 4px;
+}
+
+.cs-trailer__screen:not([data-trailer-expanded]) .cs-trailer__play[data-action="pause"]:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
 }
 
 .cs-trailer__return:focus-visible {
@@ -351,10 +354,6 @@ body[data-theme="liquid-glass"] .cs-trailer__controls {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cs-trailer__play[data-action="pause"] .cs-trailer__play-icon {
-    transition: none;
-  }
-
   .cs-trailer__play[data-action="loading"] svg {
     animation: none;
   }

@@ -3,7 +3,7 @@
 
   const timeline = window.CityShuttleTrailerTimeline;
   const metadata = window.__CLAUDEONE_PAGES["city-shuttle"];
-  const soundtrack = "/assets/city-shuttle/trailer.mp3";
+  const soundtrack = "/assets/city-shuttle/trailer.mp3?v=f9864b19";
   const devSequence = "114514";
   const resources = new Map();
   const scriptGroups = new WeakMap();
@@ -72,19 +72,16 @@
     ctx.stage.setAttribute("aria-busy", String(state === "loading"));
     ctx.poster.hidden = state !== "idle" && state !== "error";
     ctx.status.textContent = message;
-    hideTransport(ctx);
-  }
-
-  function hideTransport(ctx) {
-    clearTimeout(ctx.transportTimer);
     ctx.stage.removeAttribute("data-show-transport");
+    if (state === "idle" || state === "ended" || state === "error") {
+      ctx.screen.removeAttribute("data-keyboard-transport");
+    }
   }
 
-  function revealTransport(ctx, event) {
-    if (ctx.state !== "playing" || event.pointerType !== "mouse") return;
-    ctx.stage.setAttribute("data-show-transport", "");
-    clearTimeout(ctx.transportTimer);
-    ctx.transportTimer = setTimeout(() => hideTransport(ctx), 1250);
+  function enterTransport(ctx, event) {
+    if (event.pointerType === "touch") return;
+    ctx.screen.removeAttribute("data-keyboard-transport");
+    if (ctx.state === "playing") ctx.stage.setAttribute("data-show-transport", "");
   }
 
   function timeLabel(seconds) {
@@ -368,10 +365,22 @@
   }
 
   function handleKey(ctx, event) {
-    if (ctx.developer || !["idle", "ended", "error"].includes(ctx.state) ||
-        event.defaultPrevented || event.repeat || event.isComposing ||
-        event.ctrlKey || event.altKey || event.metaKey ||
-        event.target.closest?.("input, textarea, select, [contenteditable]")) {
+    const ignore = ctx.developer || event.defaultPrevented || event.isComposing ||
+      event.ctrlKey || event.altKey || event.metaKey ||
+      event.target.closest?.("input, textarea, select, [contenteditable]");
+    if (!ignore && ctx.screen.hasAttribute("data-trailer-expanded") &&
+        (event.code === "Space" || event.key === " ")) {
+      event.preventDefault();
+      event.stopPropagation();
+      ctx.sequence = "";
+      if (!event.repeat && ctx.state !== "loading") {
+        ctx.screen.setAttribute("data-keyboard-transport", "");
+        ctx.stage.removeAttribute("data-show-transport");
+        void play(ctx);
+      }
+      return;
+    }
+    if (ignore || event.repeat || !["idle", "ended", "error"].includes(ctx.state)) {
       ctx.sequence = "";
       return;
     }
@@ -398,7 +407,7 @@
 
     const ctx = current = {
       root, controller, audio,
-      preview: query("preview"), stage: query("stage"), canvas: query("canvas"),
+      preview: query("preview"), screen: query("screen"), stage: query("stage"), canvas: query("canvas"),
       poster: query("poster"), black: query("black"), caption: query("caption"),
       zh: query("zh"), en: query("en"), logo: query("logo"),
       play: query("play"), status: query("status"), progress: query("progress"), time: query("time"),
@@ -409,10 +418,15 @@
     };
     ctx.black.hidden = false;
 
-    const listen = (target, name, handler) => target.addEventListener(name, handler, { signal: controller.signal });
-    listen(ctx.play, "click", () => void play(ctx));
-    listen(ctx.stage, "pointermove", event => revealTransport(ctx, event));
-    listen(ctx.stage, "pointerleave", () => hideTransport(ctx));
+    const listen = (target, name, handler, options) =>
+      target.addEventListener(name, handler, { ...options, signal: controller.signal });
+    const playIcon = ctx.play.querySelector(".cs-trailer__play-icon");
+    listen(ctx.play, "click", () => {
+      ctx.screen.removeAttribute("data-keyboard-transport");
+      void play(ctx);
+    });
+    listen(playIcon, "pointerenter", event => enterTransport(ctx, event));
+    listen(playIcon, "pointerleave", () => ctx.stage.removeAttribute("data-show-transport"));
     listen(ctx.devReturn, "click", () => closeDeveloper(ctx));
     listen(ctx.logo, "load", () => {
       if (ctx.state === "paused" || ctx.state === "ended") paint(ctx, ctx.lastTime, true);
@@ -421,7 +435,8 @@
       event.preventDefault();
       fail(ctx, "图形上下文已中断，恢复后可重试。", { resetScene: true });
     });
-    listen(window, "keydown", event => handleKey(ctx, event));
+    // Fullscreen Space belongs to the trailer before the site's player sees it.
+    listen(window, "keydown", event => handleKey(ctx, event), { capture: true });
     listen(window, "blur", () => { ctx.sequence = ""; });
     listen(window, "claudeone:playerchange", event => {
       if (ctx.state === "playing" && event.detail.playing) pause(ctx, "站点音乐已开始播放，预告片已暂停。");
@@ -461,7 +476,6 @@
     ctx.fullscreen?.destroy();
     ctx.controller.abort();
     stopPreload(ctx);
-    hideTransport(ctx);
     ctx.observer.disconnect();
     stopFrame(ctx);
     if (ctx.developer) window.__page_city_shuttle?.unmount();
