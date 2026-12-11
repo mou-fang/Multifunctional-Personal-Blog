@@ -748,13 +748,33 @@ test("authored signs show the real ASCII word at distance with no letters drawn 
   assert.match(await sign(true),/^T[^E]A$/);
 });
 
-test("route aliases share the original-only pedestrian entry and current controls",()=>{
-  const registry=fs.readFileSync(path.join(root,"js/page-registry.js"),"utf8");const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
-  const template=html.slice(html.indexOf('<template id="page-city-shuttle">'),html.indexOf('</template>',html.indexOf('<template id="page-city-shuttle">')));
-  assert.match(registry,/"anomaly-bureau"/);assert.match(registry,/"ascii-void"/);assert.match(registry,/city-shuttle-scene\.js/);
-  assert.doesNotMatch(template,/data-cs-score|data-cs-mission|data-cs-seed|随机城市/);
-  assert.doesNotMatch(template,/data-cs-view|data-cs-terminal/,"the published stage has only the original view");
+test("public route and aliases lead to the trailer, with gameplay in an inert developer template",()=>{
+  const site=require("../js/site-pages"),meta=site.pages["city-shuttle"];
+  const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+  function template(id){
+    const start=html.indexOf('<template id="'+id+'"');
+    assert.notEqual(start,-1,id);
+    return html.slice(start,html.indexOf("</template>",start));
+  }
+  for(const old of ["anomaly-bureau","ascii-void"]){
+    assert.equal(site.key(old),"city-shuttle");
+    assert.equal(site.resolve("#/"+old),"city-shuttle");
+    assert.equal(site.pages[old].indexable,false);
+  }
+  assert.equal(meta.title,"小盗猎车手 Petty Theft Auto");
+  assert.equal(meta.lifecycle,"__page_city_shuttle_trailer");
+  assert.ok(meta.js.every(url=>/city-shuttle-trailer(?:-timeline)?\.js/.test(url)));
+  assert.ok(meta.trailerSceneJs.every(url=>/city-shuttle-trailer-scene\.js/.test(url)));
+  assert.ok(meta.citySceneJs.some(url=>/city-shuttle-scene\.js/.test(url)));
+  assert.ok(meta.citySceneJs.every(url=>!/(?:city-shuttle|city-shuttle-engine-url)\.js/.test(url)));
+  assert.ok(meta.developerJs.some(url=>/city-shuttle\.js/.test(url)));
+  const publicTemplate=template(meta.templateId);
+  assert.match(publicTemplate,/data-trailer-play/);
+  assert.doesNotMatch(publicTemplate,/data-cs-root|data-cs-start|114514/);
+  const developerTemplate=template("page-city-shuttle-developer");
+  assert.doesNotMatch(developerTemplate,/data-cs-score|data-cs-mission|data-cs-seed|随机城市/);
+  assert.doesNotMatch(developerTemplate,/data-cs-view|data-cs-terminal/,"the playable stage has only the original view");
   for(const control of ["ground","startpoint","perspective","map-panel","talk-panel"]){
-    assert.match(template,new RegExp("data-cs-"+control));
+    assert.match(developerTemplate,new RegExp("data-cs-"+control));
   }
 });

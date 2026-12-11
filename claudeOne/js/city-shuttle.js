@@ -97,7 +97,7 @@
         if(weatherLabel&&weather.hail>.14&&!weather.exposure)weatherLabel+=" · 有遮挡";
         if(weatherLabel&&weather.heat>.55&&weather.heat>Math.max(weather.rain,weather.snow)&&weather.heatFeel)
           weatherLabel+=" · "+weather.heatFeel;
-        var label=[timeLabel,weatherLabel].filter(Boolean).join(" · ")||"CHARACTER CITY";
+        var label=[timeLabel,weatherLabel].filter(Boolean).join(" · ")||"Petty Theft Auto";
         if(clockLabel&&clockLabel.textContent!==label)text(clockLabel,label);
         target.dataset.peopleMeshes=String(originalRenderer.people?.()||0);
         target.dataset.view="original";
@@ -857,10 +857,10 @@
     drawSnowCard(lastFrame?.snow);
     drawMining(lastFrame?.mining);
   }
-  function start() {
+  function start(lockPointer) {
     if(!ready)return;active=true;pause(false);
     // Pointer lock is optional; arrow keys remain usable when it is unavailable.
-    if(!tsunamiFeedOpen&&canvas.requestPointerLock){try{var result=canvas.requestPointerLock();if(result&&result.catch)result.catch(function(){text(ui.status,"方向键转向 · 点击画面可用鼠标");});}catch(ignore){}}
+    if(lockPointer!==false&&!tsunamiFeedOpen&&canvas.requestPointerLock){try{var result=canvas.requestPointerLock();if(result&&result.catch)result.catch(function(){text(ui.status,"方向键转向 · 点击画面可用鼠标");});}catch(ignore){}}
   }
   function reset(spawn) {
     if(!ready||duelActive)return;
@@ -929,7 +929,7 @@
     }
     original=!original;syncView();requestFrame(0);
   }
-  function mount(scope) {
+  function mount(scope,options) {
     unmount();root=scope.querySelector("[data-cs-root]");if(!root||!Core||!Scene)return;
     var current=++ticket;stage=root.querySelector("[data-cs-stage]");canvas=root.querySelector("[data-cs-canvas]");controller=new AbortController();
     ui={overlay:root.querySelector("[data-cs-overlay]"),title:root.querySelector("[data-cs-overlay-title]"),message:root.querySelector("[data-cs-overlay-text]"),start:root.querySelector("[data-cs-start]"),pause:root.querySelector("[data-cs-pause]"),district:root.querySelector("[data-cs-district]"),altitude:root.querySelector("[data-cs-altitude]"),speed:root.querySelector("[data-cs-speed]"),status:root.querySelector("[data-cs-status]"),sound:root.querySelector("[data-cs-sound]"),volume:root.querySelector("[data-cs-volume]")};
@@ -953,7 +953,7 @@
     starts.forEach(function(spawn){var option=document.createElement("option");option.value=spawn.id;option.textContent=spawn.name;select.appendChild(option);});
     function selectedPoint(){return starts.find(function(spawn){return spawn.id===select.value;})||starts[0];}
     var unsupported=window.matchMedia("(pointer: coarse)").matches||window.innerWidth<600;
-    listen(window,"resize",function(){var next=window.matchMedia("(pointer: coarse)").matches||window.innerWidth<600;if(root&&next!==(root.dataset.unsupported==="true"))mount(scope);});
+    listen(window,"resize",function(){var next=window.matchMedia("(pointer: coarse)").matches||window.innerWidth<600;if(root&&next!==(root.dataset.unsupported==="true"))mount(scope,options);});
     if(unsupported){root.dataset.unsupported="true";showOverlay("请使用 PC 键鼠","三维城市需要桌面键盘、鼠标、WebGL2 与 WebAssembly。窄屏仍可查看使用帮助。",true);return;}
     root.dataset.unsupported="false";
     if(onFoot){
@@ -1090,8 +1090,10 @@
         if(message.view!=="original"&&!asciiAvailable){fail("城市渲染组件版本不一致，请刷新页面。");return;}
         try{renderer.draw(message);updatePhoto(message.photo);}
         catch(error){if(message.view==="original")disableOriginal(error.message);else fail(error.message);return;}
-        if(!lastFrame&&!active)showOverlay("进入城市",onFoot?"用 W A S D 行走，按住 Shift 快跑。用鼠标或方向键转向，V 切换视角。":"按 W 前行，鼠标或方向键转向。",true);
+        var firstFrame=!lastFrame&&!active;
+        if(firstFrame&&!options?.autoStart)showOverlay("进入城市",onFoot?"用 W A S D 行走，按住 Shift 快跑。用鼠标或方向键转向，V 切换视角。":"按 W 前行，鼠标或方向键转向。",true);
         lastFrame=message;hud(message);if(audio)audio.update(message);
+        if(firstFrame&&options?.autoStart)start(false);
         if(pendingSpawn||pendingRefresh){pendingSpawn=null;pendingRefresh=false;requestFrame(0);}}
       else if(message.type==="spawn-blocked"){text(ui.status,"入口暂时被占用，请稍后重试。");}
       else if(message.type==="duel"){

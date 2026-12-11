@@ -1,0 +1,233 @@
+.cs-trailer {
+  --trailer-night: #060914;
+  --trailer-title: #f5f1e7;
+  margin-inline: auto;
+}
+
+.cs-trailer [hidden] {
+  display: none;
+}
+
+.cs-trailer__hero h1 {
+  text-wrap: balance;
+}
+
+.cs-trailer__hero p {
+  margin-block: var(--space-2, .5rem) var(--space-4, 1rem);
+  color: var(--ink-soft);
+}
+
+.cs-trailer__stage {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  overflow: hidden;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  max-block-size: 70svh;
+  background: #000;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-in);
+  contain: layout paint;
+}
+
+.cs-trailer__canvas,
+.cs-trailer__black,
+.cs-trailer__caption,
+.cs-trailer__poster {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.cs-trailer__canvas {
+  display: block;
+}
+
+.cs-trailer__black {
+  opacity: 1;
+  background: #000;
+  pointer-events: none;
+}
+
+.cs-trailer__caption,
+.cs-trailer__poster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 1em;
+  text-align: center;
+  pointer-events: none;
+}
+
+.cs-trailer__caption {
+  color: var(--trailer-title);
+  font-size: clamp(1rem, 3vw, 2.1rem);
+  text-shadow: 0 2px 12px #000, 0 0 1.2em #000, 0 0 .16em #000;
+  line-height: 1.24;
+}
+
+.cs-trailer__caption[data-kind="title"] {
+  background: radial-gradient(ellipse at center, #0008, transparent 68%);
+  font-weight: 800;
+}
+
+.cs-trailer__zh {
+  font-size: 1.28em;
+  font-weight: 800;
+  letter-spacing: .065em;
+}
+
+.cs-trailer__en {
+  margin-block-start: .32em;
+  font-size: .76em;
+}
+
+.cs-trailer__soon {
+  margin-block-start: .75em;
+  font-size: .5em;
+  letter-spacing: .12em;
+}
+
+.cs-trailer__poster {
+  color: var(--trailer-title);
+  background:
+    radial-gradient(ellipse at 50% 103%, #6c9ea76b, transparent 59%),
+    radial-gradient(ellipse at 82% 75%, #312850, transparent 51%),
+    linear-gradient(152deg, #0c101f, var(--trailer-night) 60%, #1a2433);
+}
+
+.cs-trailer__poster::before {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 6%, #afddf130 6% calc(6% + 1px)),
+    repeating-linear-gradient(0deg, transparent 0 12%, #afddf125 12% calc(12% + 1px));
+  mask-image: linear-gradient(0deg, #000, transparent 58%);
+  content: "";
+}
+
+.cs-trailer__poster .cs-trailer__zh,
+.cs-trailer__poster .cs-trailer__en {
+  position: relative;
+  font-size: clamp(1.5rem, 5vw, 4.25rem);
+  line-height: 1.1;
+}
+
+.cs-trailer__poster .cs-trailer__en {
+  margin-block-start: .5em;
+  font-size: clamp(.75rem, 2vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: .17em;
+}
+
+.cs-trailer__controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3, .75rem) var(--space-4, 1rem);
+  margin-block-start: var(--space-3, .75rem);
+  padding: var(--space-3, .75rem);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--shadow-out-sm);
+}
+
+body[data-theme="liquid-glass"] .cs-trailer__controls {
+  border: 1px solid rgba(255, 255, 255, .64);
+}
+
+.cs-trailer__play,
+.cs-trailer__return {
+  min-block-size: 44px;
+  justify-content: center;
+  text-align: center;
+}
+
+.cs-trailer__play[aria-disabled="true"] {
+  opacity: .68;
+  cursor: progress;
+}
+
+.cs-trailer__play:focus-visible,
+.cs-trailer__return:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.cs-trailer__progress {
+  flex: 1 1 5rem;
+  min-inline-size: 3rem;
+  max-inline-size: 100%;
+  block-size: .55rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--surface-sunken);
+  accent-color: var(--accent);
+}
+
+.cs-trailer__progress::-webkit-progress-bar {
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+}
+
+.cs-trailer__progress::-webkit-progress-value {
+  background: var(--accent);
+}
+
+.cs-trailer__progress::-moz-progress-bar {
+  background: var(--accent);
+}
+
+.cs-trailer__time {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cs-trailer__status {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--ink-soft);
+  line-height: 1.42;
+}
+
+.cs-trailer__status:empty {
+  display: none;
+}
+
+.cs-trailer[data-trailer-state="error"] .cs-trailer__status {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.cs-trailer__return {
+  margin-block-end: .75rem;
+}
+
+@media (max-width: 480px) {
+  .cs-trailer__screen {
+    padding: 14px;
+  }
+
+  .cs-trailer__play {
+    flex: 1 0 100%;
+    padding-inline: .65rem;
+    white-space: nowrap;
+  }
+
+  .cs-trailer__stage {
+    border-radius: var(--radius-md);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .cs-trailer__stage {
+    inline-size: min(100%, 125svh);
+    margin-inline: auto;
+  }
+}

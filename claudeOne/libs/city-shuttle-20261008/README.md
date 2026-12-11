@@ -1,4 +1,4 @@
-# 字符城市原创 Rust / WebAssembly 核心
+# 小盗猎车手 Petty Theft Auto · 原创 Rust / WebAssembly 核心
 
 本目录是本站独立实现的第一方代码编译产物，不包含 Grow Now! Games 的引擎、素材或代码。
 

@@ -692,7 +692,7 @@
 
   <!-- Defer preserves dependencies while letting all page templates parse. -->
   <script src="/js/config.js" defer></script>
-  <script src="/js/page-registry.js?v=20261210-wet-market" defer></script>
+  <script src="/js/page-registry.js?v=20261211-trailer" defer></script>
   <script src="/js/site-pages.js" defer></script>
   <script src="/js/device-support.js" defer></script>
   <script src="/js/shell.js?v=20261025-release-reveal" defer></script>
@@ -2883,10 +2883,47 @@
   </template>
 
   <template id="page-city-shuttle">
+    <section class="cs-trailer" data-trailer-root>
+      <div class="cs-trailer__preview" data-trailer-preview>
+        <header class="cs-trailer__hero page-chunk" data-reveal-order="2">
+          <h1>小盗猎车手 <span lang="en">Petty Theft Auto</span></h1>
+          <p>穿过原创城市的街巷、铁路与空港。游戏仍在开发中，现开放 1 分 47 秒的实时演算预告片。</p>
+        </header>
+
+        <section class="cs-trailer__screen card page-chunk" data-reveal-order="3" aria-label="游戏实时演算预告片">
+          <div class="cs-trailer__stage" data-trailer-stage>
+            <canvas class="cs-trailer__canvas" data-trailer-canvas aria-hidden="true"></canvas>
+            <div class="cs-trailer__black" data-trailer-black aria-hidden="true" hidden></div>
+            <div class="cs-trailer__poster" data-trailer-poster aria-hidden="true">
+              <strong class="cs-trailer__zh">小盗猎车手</strong>
+              <span class="cs-trailer__en" lang="en">Petty Theft Auto</span>
+            </div>
+            <div class="cs-trailer__caption" data-trailer-caption hidden>
+              <span class="cs-trailer__zh" data-trailer-zh></span>
+              <span class="cs-trailer__en" data-trailer-en lang="en"></span>
+              <span class="cs-trailer__soon" data-trailer-soon hidden></span>
+            </div>
+          </div>
+          <div class="cs-trailer__controls" data-trailer-controls>
+            <button class="btn btn-primary cs-trailer__play" data-trailer-play type="button">播放预告片 / <span lang="en">Play Trailer</span></button>
+            <progress class="cs-trailer__progress" data-trailer-progress aria-label="预告片播放进度" max="107.2" value="0"></progress>
+            <span class="cs-trailer__time" data-trailer-time>0:00 / 1:47</span>
+            <p class="cs-trailer__status" data-trailer-status role="status"></p>
+          </div>
+        </section>
+      </div>
+      <div class="cs-trailer__dev" data-trailer-dev hidden>
+        <button class="btn cs-trailer__return" type="button" data-trailer-return>返回预告片</button>
+        <div data-trailer-dev-content></div>
+      </div>
+    </section>
+  </template>
+
+  <template id="page-city-shuttle-developer" data-trailer-dev-template>
     <section class="cs-root" data-cs-root data-cs-ground="true">
       <header class="cs-hero page-chunk" data-reveal-order="2">
         <div>
-          <h1>字符城市</h1>
+          <h1>小盗猎车手 Petty Theft Auto</h1>
           <p>从城中村菜市出发，步行穿过握手楼夹巷，沿楼梯和坡道走到滨江、金融区和山地村落。</p>
         </div>
         <div class="cs-hero__telemetry" aria-label="游戏特性">
@@ -2912,7 +2949,7 @@
 
           <div class="cs-hud" aria-hidden="true">
             <div class="cs-hud__location">
-              <small data-cs-clock>CHARACTER CITY</small>
+              <small data-cs-clock>Petty Theft Auto</small>
               <strong data-cs-district>南倉里</strong>
             </div>
             <div class="cs-hud__flight">

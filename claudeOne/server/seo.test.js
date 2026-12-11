@@ -58,13 +58,18 @@ test("all public routes return their own readable HTML, one h1, metadata, help a
     assert.equal(attr(find(doc, n => n.tagName === "meta" && attr(n, "name") === "description"), "content"), meta.description);
     const structured = find(doc, n => n.tagName === "script" && attr(n, "type") === "application/ld+json");
     assert.equal(JSON.parse(textContent(structured)).url, site.origin + meta.path);
+    if (id === "city-shuttle") {
+      assert.equal(textContent(headings[0]), meta.title);
+      assert.ok(marked(main, "data-trailer-play"));
+      assert.equal(marked(main, "data-cs-start"), undefined);
+    }
     const nav = find(doc, n => n.tagName === "nav" && attr(n, "class") === "site-nav"); assert.equal((textContent(nav).match(/游戏发售/g) || []).length, 1);
     assert.doesNotMatch(source, /(?:src|href)="\.\/(?:css|js|logo|libs)\//);
   }
 });
 test("normal routes, permanent legacy redirects, archive page canonicals and true 404s match the HTTP contract", async t => {
   const { seo } = fixture(), base = await http(t, seo);
-  for (const [old, target] of [["/music", "/tools/music-unlock"], ["/anomaly-bureau", "/games/city-shuttle"], ["/game-releases-archive", "/game-releases/archive"], ["/tools/", "/tools"], ["/index.html", "/"]]) {
+  for (const [old, target] of [["/music", "/tools/music-unlock"], ["/anomaly-bureau", "/games/city-shuttle"], ["/ascii-void", "/games/city-shuttle"], ["/game-releases-archive", "/game-releases/archive"], ["/tools/", "/tools"], ["/index.html", "/"]]) {
     const res = await fetch(base + old, { redirect: "manual" }); assert.equal(res.status, 301, old); assert.equal(res.headers.get("location"), target);
   }
   const page = await fetch(base + "/game-releases/archive?page=2"); assert.equal(page.status, 200);

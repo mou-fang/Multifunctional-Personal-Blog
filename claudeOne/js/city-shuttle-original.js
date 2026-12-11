@@ -124,7 +124,9 @@
     uniform mat3 view;
     uniform vec2 lens;
     uniform sampler2D skyMap;
-    uniform bool skyLoaded;
+    uniform bool skyLoaded, blackSky;
+    uniform vec3 trailerMeteor;
+    uniform float nightGamma;
     uniform float auroraTime;
     uniform bool weatherStill;
     out vec4 color;
@@ -138,7 +140,21 @@
       float width=max(.036,min(.21,length(fwidth(cell))*.43));
       return step(.976,place)*(1.-smoothstep(.040,.040+width,length(fract(cell)-center)))*(.52+.48*fract(place*197.));
     }
+    vec3 meteor(){
+      if(trailerMeteor.z<=0.)return vec3(0.);
+      vec2 uv=vec2(clip.x,-clip.y)*.5+.5;
+      vec2 d=(uv-trailerMeteor.xy)*vec2(1.7,1.);
+      vec2 direction=normalize(vec2(-.43,1.));
+      float trail=-dot(d,direction);
+      float crossTrack=abs(dot(d,vec2(direction.y,-direction.x)));
+      float wake=step(0.,trail)*(1.-smoothstep(0.,.32,trail));
+      float ember=exp(-length(d)*175.);
+      float fire=exp(-crossTrack*(150.+380.*max(trail,0.)))*wake;
+      float core=exp(-length(d)*408.);
+      return (vec3(1.,.31,.08)*(ember*.95+fire*.9)+vec3(1.,.95,.78)*core*1.7)*trailerMeteor.z;
+    }
     void main(){
+      if(blackSky){color=vec4(clamp(meteor(),0.,1.),1.);return;}
       vec3 ray=normalize(view*vec3(clip*lens,1.));
       float facing=dot(ray,sun);
       float disc=smoothstep(.99970,.99987,facing);
@@ -171,7 +187,7 @@
         float clearDay=lightWeights.x*(1.-overcastLevel());
         atmosphere=mix(tinted,mix(atmosphere,clouds,border),clearDay);
       }
-      color=vec4(clamp(mix(atmosphere,sunColor,sunOpacity),0.,1.),1.);
+      color=vec4(pow(clamp(mix(atmosphere,sunColor,sunOpacity)+meteor(),0.,1.),vec3(nightGamma)),1.);
     }`;
   var CONTACT_FRAGMENT=`#version 300 es
     precision highp float;
@@ -333,7 +349,8 @@
     uniform bool portraitLoaded;
     uniform highp sampler2DArray colorMaps;
     uniform highp sampler2DArray surfaceMaps;
-    uniform bool surfacesLoaded;
+    uniform bool surfacesLoaded, shadowsDisabled;
+    uniform float nightGamma;
     uniform highp sampler2DShadow shadows;
     uniform highp sampler2DShadow distantShadows;
     uniform vec3 shadowAnchor;
@@ -470,6 +487,7 @@
       return mix(vec3(1.),albedo,strength);
     }
     float directLight(vec3 point,vec3 n){
+      if(shadowsDisabled)return 1.;
       vec3 clip=(point+n*.085-shadowAnchor)*sunView;
       vec2 coord=clip.xy/(${SHADOW_RADIUS*2}.)+.5;
       float depth=.5-clip.z/(${SHADOW_DEPTH*2}.)-.00018;
@@ -1368,7 +1386,7 @@
       float cityVisibility=mix(.73,1.,smoothstep(650.,2550.,d));
       float mist=1.-exp(-d*(.000049+.000161*groundHaze)*cityVisibility);
       vec3 air=mix(haze(),sky(direction),.34);
-      color=vec4(pow(clamp(mix(shaded,air,mist),vec3(0.),vec3(1.)),vec3(.90)),alpha);
+      color=vec4(pow(clamp(mix(shaded,air,mist),vec3(0.),vec3(1.)),vec3(.90*nightGamma)),alpha);
     }`;
 
   function program(gl,vertex,fragment){
@@ -1656,7 +1674,7 @@
     var anisotropy=gl.getExtension("EXT_texture_filter_anisotropic");
     if(anisotropy)gl.texParameterf(gl.TEXTURE_2D_ARRAY,anisotropy.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   }
-  function create(gl,glyphs,onAssets){
+  function create(gl,glyphs,onAssets,{ compact=false, maxSamples=4, nightGamma=1 }={}){
     var resources=[],staticScene=null,dynamic=null,lastDynamic=null,lastShadow="",lastDistantShadow="",lamps=[],movingLamps=[];
     var roadBounds=null,skylineBounds=[0,0,1,1];
     var motion=window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -1671,8 +1689,8 @@
       var geometry=remember(program(gl,VERTEX,FRAGMENT),gl.deleteProgram);
       var windows=remember(program(gl,VERTEX,FRAGMENT.replace("#version 300 es","#version 300 es\n#define WINDOW_VOLUME")),gl.deleteProgram);
       var skyProgram=remember(program(gl,SKY_VERTEX,SKY_FRAGMENT),gl.deleteProgram);
-      var contactProgram=remember(program(gl,SKY_VERTEX,CONTACT_FRAGMENT),gl.deleteProgram);
-      var shadowProgram=remember(program(gl,SHADOW_VERTEX,SHADOW_FRAGMENT),gl.deleteProgram);
+      var contactProgram=compact?null:remember(program(gl,SKY_VERTEX,CONTACT_FRAGMENT),gl.deleteProgram);
+      var shadowProgram=compact?null:remember(program(gl,SHADOW_VERTEX,SHADOW_FRAGMENT),gl.deleteProgram);
       var signTexture=remember(signAtlas(gl),gl.deleteTexture);
       var portraitTexture=remember(gl.createTexture(),gl.deleteTexture);
       gl.bindTexture(gl.TEXTURE_2D,portraitTexture);
@@ -1685,8 +1703,8 @@
       var frameDepth=remember(gl.createTexture(),gl.deleteTexture);
       var frameBuffer=remember(gl.createFramebuffer(),gl.deleteFramebuffer);
       var depthSamples=Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,gl.SAMPLES)||[]);
-      var sampleCounts=Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA8,gl.SAMPLES)||[])
-        .filter(function(count){return count>1&&count<=4&&depthSamples.includes(count);}).sort(function(a,b){return b-a;});
+      var sampleCounts=compact?[]:Array.from(gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA8,gl.SAMPLES)||[])
+        .filter(function(count){return count>1&&count<=maxSamples&&depthSamples.includes(count);}).sort(function(a,b){return b-a;});
       var multisampleBuffer=sampleCounts.length?remember(gl.createFramebuffer(),gl.deleteFramebuffer):null;
       var multisampleColor=sampleCounts.length?remember(gl.createRenderbuffer(),gl.deleteRenderbuffer):null;
       var multisampleDepth=sampleCounts.length?remember(gl.createRenderbuffer(),gl.deleteRenderbuffer):null;
@@ -1727,23 +1745,23 @@
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
       function refresh(){
-        if(!assets.signal.aborted)onAssets();
+        if(!assets.signal.aborted)onAssets?.();
       }
       function assetFailure(error){
         if(!assets.signal.aborted)console.warn("原图材质使用程序生成的备用外观",error);
       }
-      Promise.all([
+      var materialAssets=Promise.all([
         imageAsset("color",assets.signal,function(bitmap){uploadAtlas(gl,materialColor,bitmap,512);}),
         imageAsset("surface",assets.signal,function(bitmap){uploadAtlas(gl,materialSurface,bitmap,256);})
       ]).then(function(){if(!assets.signal.aborted){surfacesReady=true;refresh();}}).catch(assetFailure);
-      imageAsset("sky",assets.signal,function(bitmap){
+      var skyAsset=imageAsset("sky",assets.signal,function(bitmap){
         gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,skyTexture);
         gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
         gl.generateMipmap(gl.TEXTURE_2D);
         skyReady=true;refresh();
       }).catch(assetFailure);
-      loadBitmap(MARK_XIAO_PORTRAIT,assets.signal,function(bitmap){
+      var portraitAsset=loadBitmap(MARK_XIAO_PORTRAIT,assets.signal,function(bitmap){
         gl.activeTexture(gl.TEXTURE11);gl.bindTexture(gl.TEXTURE_2D,portraitTexture);
         gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);
         gl.generateMipmap(gl.TEXTURE_2D);
@@ -1752,7 +1770,8 @@
       for(var target of [[staticShadowTexture,staticShadowBuffer,SHADOW_SIZE],[shadowTexture,shadowBuffer,SHADOW_SIZE],
         [distantShadowTexture,distantShadowBuffer,DISTANT_SHADOW_SIZE]]){
         gl.bindTexture(gl.TEXTURE_2D,target[0]);
-        gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,target[2],target[2],0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
+        var size=compact?1:target[2];
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,size,size,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
@@ -1787,7 +1806,7 @@
         var u=uniforms(p,["view","lens","eye","time","shape","glyphs","signs","shadows","shadowAnchor","distantShadows","distantShadowAnchor","sunView","colorMaps","surfaceMaps","surfacesLoaded",
           "lampCount","lampPosition[0]","lampColor[0]","lampDirection[0]","sun","moon","lightWeights","roadField","roadBounds","lampLevel",
           "weatherRain","weatherWet","weatherSnow","weatherExposure","weatherAurora","weatherAsh","weatherHailCloud","stormDirection","stormCloud","stormFlash","strikePoint","hailCover","ashPath","ashWind","auroraPole","snowCover","quietHours","marketLights",
-          "skylineHeight","skylineBounds","reducedMotion","memorialPortrait","portraitLoaded"]);
+          "skylineHeight","skylineBounds","reducedMotion","memorialPortrait","portraitLoaded","shadowsDisabled","nightGamma"]);
         gl.useProgram(p);gl.uniform1i(u.glyphs,1);gl.uniform1i(u.signs,2);gl.uniform1i(u.shadows,3);
         gl.uniform1i(u.colorMaps,4);gl.uniform1i(u.surfaceMaps,5);gl.uniform1i(u.distantShadows,7);
         gl.uniform1i(u.roadField,9);gl.uniform1i(u.skylineHeight,10);gl.uniform1i(u.memorialPortrait,11);
@@ -1795,12 +1814,13 @@
       }
       var u=materialUniforms(geometry),w=materialUniforms(windows);
       var s=uniforms(skyProgram,["view","lens","skyMap","skyLoaded","sun","moon","lightWeights",
-        "weatherRain","weatherSnow","weatherAurora","weatherAsh","weatherHailCloud","stormDirection","stormCloud","stormFlash","auroraTime","auroraPole","weatherStill"]);
-      var contact=uniforms(contactProgram,["frameColor","frameDepth","lens","pixel",
+        "weatherRain","weatherSnow","weatherAurora","weatherAsh","weatherHailCloud","stormDirection","stormCloud","stormFlash","auroraTime","auroraPole","weatherStill",
+        "blackSky","trailerMeteor","nightGamma"]);
+      var contact=contactProgram&&uniforms(contactProgram,["frameColor","frameDepth","lens","pixel",
         "weatherTime","weatherRain","weatherSnow","weatherExposure","weatherNight","weatherWind","weatherStill",
         "weatherHeat","weatherAsh","weatherHail","weatherWindDust","meteorDust","heatCameraHeight","heatUp","ashDrift"]);
-      var shadow=uniforms(shadowProgram,["anchor","sunView","extent","shape"]);
-      gl.useProgram(contactProgram);gl.uniform1i(contact.frameColor,0);gl.uniform1i(contact.frameDepth,1);
+      var shadow=shadowProgram&&uniforms(shadowProgram,["anchor","sunView","extent","shape"]);
+      if(contact){gl.useProgram(contactProgram);gl.uniform1i(contact.frameColor,0);gl.uniform1i(contact.frameDepth,1);}
       function attachFrame(texture,attachment,internal,format,type,width,height){
         gl.bindTexture(gl.TEXTURE_2D,texture);
         gl.texImage2D(gl.TEXTURE_2D,0,internal,width,height,0,format,type,null);
@@ -1849,10 +1869,10 @@
       function drawList(entries,shapeLocation){
         for(var entry of entries){
           var batch=entry.batch;
-          var mesh=meshes[batch.shape];
-          if(crowns[batch.form])mesh=crowns[batch.form][entry.depth>330?2:entry.depth>125?1:0];
-          else if(batch.form&&(batch.form==="head"||entry.depth<125))mesh=forms[batch.form];
-          else if(entry.depth>330&&batch.pass!==1&&batch.shape>0&&batch.shape<3)mesh=low[batch.shape-1];
+          var mesh=meshes[batch.shape],depth=entry.depth*(compact?1.55:1);
+          if(crowns[batch.form])mesh=crowns[batch.form][depth>330?2:depth>125?1:0];
+          else if(batch.form&&(batch.form==="head"||depth<125))mesh=forms[batch.form];
+          else if(depth>330&&batch.pass!==1&&batch.shape>0&&batch.shape<3)mesh=low[batch.shape-1];
           if(batch.shape===3)gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);
           gl.bindVertexArray(mesh.vao);gl.bindBuffer(gl.ARRAY_BUFFER,entry.buffer);
           var offset=batch.offset;
@@ -1958,6 +1978,8 @@
         gl.uniform1i(u.reducedMotion,motion.matches?1:0);
         if(roadBounds)gl.uniform4fv(u.roadBounds,roadBounds);
         gl.uniform1i(u.surfacesLoaded,surfacesReady?1:0);
+        gl.uniform1i(u.shadowsDisabled,compact?1:0);
+        gl.uniform1f(u.nightGamma,1+(nightGamma-1)*light.weights[2]);
         gl.uniform1i(u.portraitLoaded,portraitReady?1:0);
         gl.uniform1i(u.lampCount,count);
         if(count){
@@ -1972,8 +1994,10 @@
         try{
           actorProgram=remember(program(gl,people.VERTEX,FRAGMENT.replace("#version 300 es","#version 300 es\n#define ACTOR_SURFACE")),gl.deleteProgram);
           actorUniforms=materialUniforms(actorProgram);
-          actorShadowProgram=remember(program(gl,people.VERTEX.replace("#version 300 es","#version 300 es\n#define ACTOR_SHADOW"),ACTOR_SHADOW_FRAGMENT),gl.deleteProgram);
-          actorShadow=uniforms(actorShadowProgram,["shadowAnchor","sunView","shadowRadius","shadowDepth"]);
+          if(!compact){
+            actorShadowProgram=remember(program(gl,people.VERTEX.replace("#version 300 es","#version 300 es\n#define ACTOR_SHADOW"),ACTOR_SHADOW_FRAGMENT),gl.deleteProgram);
+            actorShadow=uniforms(actorShadowProgram,["shadowAnchor","sunView","shadowRadius","shadowDepth"]);
+          }
           actorRenderer=people.create(gl,actorProgram,assets.signal,refresh,remember,actorShadowProgram);
         }catch(error){
           actorUnavailable=true;
@@ -1995,49 +2019,7 @@
         dynamic=load(dynamicBuffer,frame.geometry,true,skip);
         movingLamps=localLamps(frame.geometry);lastDynamic=frame.geometry;lastPeople=frame.people;lastPeopleReady=ready;
       }
-      function draw(frame,width,height,period){
-        if(frame.scene&&staticScene===null){
-          staticScene=load(staticBuffer,frame.scene,true);lamps=localLamps(frame.scene);
-          var roofs=Skyline.heightField(frame.scene);
-          if(roofs){
-            skylineBounds=roofs.bounds;
-            gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,skylineTexture);
-            gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
-            gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,roofs.width,roofs.height,0,gl.RED,gl.UNSIGNED_BYTE,roofs.pixels);
-            gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);
-          }
-        }
-        if(!staticScene)throw new Error("原图场景数据尚未准备好");
-        var light=Lighting.sample(period,frame.clock?.seconds??frame.time),weather=frame.weather;
-        light.marketLights=MarketRoutine.hallLights(frame.clock?.minutes);
-        if(light.lampLevel&&!roadBounds){
-          var field=Lighting.roadField(lamps);
-          roadBounds=field?field.bounds:[0,0,1,1];
-          if(field){
-            gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D_ARRAY,roadTexture);
-            gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,field.width,field.height,2,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(field.pixels.buffer));
-            gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-          }
-        }
-        var cam=camera(frame.photo?.state||frame.state,width/height,frame.photo?.lens);
-        loadActors(frame);
-        loadDynamic(frame,cam);
-        var anchor=cam.eye.map(function(v){return Math.round(v/20)*20;});
-        var distantAnchor=[Math.round(cam.eye[0]/SHADOW_TILE)*SHADOW_TILE,SHADOW_CITY_HEIGHT,
-          Math.round(cam.eye[2]/SHADOW_TILE)*SHADOW_TILE];
-        if(light.weights[2]<1&&light.sun[1]>-.09)renderShadows(anchor,distantAnchor,light);
-        var lists=[[],[],[],[]];
-        [[staticScene,staticBuffer],[dynamic,dynamicBuffer]].forEach(function(group){
-          for(var batch of group[0]){
-            var depth=range(batch,cam);
-            if(depth!==null)lists[batch.pass].push({batch:batch,buffer:group[1],depth:depth});
-          }
-        });
-        lists[0].sort(function(a,b){return a.depth-b.depth;});
-        lists[1].sort(function(a,b){return b.depth-a.depth;});
-        lists[2].sort(function(a,b){return b.depth-a.depth;});
-        lists[3].sort(function(a,b){return a.depth-b.depth;});
-        beginFrame(width,height);
+      function drawSky(frame,cam,light,weather){
         gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.depthMask(true);
         gl.clearDepth(1);gl.clear(gl.DEPTH_BUFFER_BIT);
         gl.bindVertexArray(null);gl.useProgram(skyProgram);
@@ -2051,7 +2033,63 @@
         gl.uniform1f(s.weatherSnow,weather?.snow||0);
         gl.uniform1f(s.weatherAurora,weather?.aurora||0);gl.uniform1f(s.auroraTime,frame.time);
         gl.uniform2fv(s.auroraPole,AuroraSites.POLE);gl.uniform1i(s.weatherStill,motion.matches?1:0);
+        gl.uniform1i(s.blackSky,frame.skyOnly?1:0);
+        gl.uniform1f(s.nightGamma,1+(nightGamma-1)*light.weights[2]);
+        var meteor=frame.meteor;
+        gl.uniform3f(s.trailerMeteor,meteor?.x||0,meteor?.y||0,meteor?.opacity||0);
         gl.uniformMatrix3fv(s.view,false,cam.view);gl.uniform2fv(s.lens,cam.lens);gl.drawArrays(gl.TRIANGLES,0,3);
+      }
+      function draw(frame,width,height,period){
+        var light=Lighting.sample(period,frame.clock?.seconds??frame.time),weather=frame.weather;
+        var cam=camera(frame.photo?.state||frame.state,width/height,frame.photo?.lens||frame.lens);
+        if(frame.skyOnly){
+          gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,width,height);
+          drawSky(frame,cam,light,weather);
+          return surfacesReady&&skyReady;
+        }
+        if(frame.scene&&staticScene===null){
+          staticScene=load(staticBuffer,frame.scene,true);lamps=localLamps(frame.scene);
+          var roofs=Skyline.heightField(frame.scene);
+          if(roofs){
+            skylineBounds=roofs.bounds;
+            gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,skylineTexture);
+            gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+            gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,roofs.width,roofs.height,0,gl.RED,gl.UNSIGNED_BYTE,roofs.pixels);
+            gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);
+          }
+        }
+        if(!staticScene)throw new Error("原图场景数据尚未准备好");
+        light.marketLights=MarketRoutine.hallLights(frame.clock?.minutes);
+        if(light.lampLevel&&!roadBounds){
+          var field=Lighting.roadField(lamps);
+          roadBounds=field?field.bounds:[0,0,1,1];
+          if(field){
+            gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D_ARRAY,roadTexture);
+            gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,field.width,field.height,2,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(field.pixels.buffer));
+            gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+          }
+        }
+        loadActors(frame);
+        loadDynamic(frame,cam);
+        var anchor=cam.eye.map(function(v){return Math.round(v/20)*20;});
+        var distantAnchor=[Math.round(cam.eye[0]/SHADOW_TILE)*SHADOW_TILE,SHADOW_CITY_HEIGHT,
+          Math.round(cam.eye[2]/SHADOW_TILE)*SHADOW_TILE];
+        if(!compact&&light.weights[2]<1&&light.sun[1]>-.09)renderShadows(anchor,distantAnchor,light);
+        var lists=[[],[],[],[]];
+        [[staticScene,staticBuffer],[dynamic,dynamicBuffer]].forEach(function(group){
+          for(var batch of group[0]){
+            var depth=range(batch,cam);
+            if(depth!==null)lists[batch.pass].push({batch:batch,buffer:group[1],depth:depth});
+          }
+        });
+        lists[0].sort(function(a,b){return a.depth-b.depth;});
+        lists[1].sort(function(a,b){return b.depth-a.depth;});
+        lists[2].sort(function(a,b){return b.depth-a.depth;});
+        lists[3].sort(function(a,b){return a.depth-b.depth;});
+        if(compact){
+          gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,width,height);
+        }else beginFrame(width,height);
+        drawSky(frame,cam,light,weather);
         gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
         gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,glyphs);
         gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,signTexture);
@@ -2080,6 +2118,7 @@
         if(!skyReady)drawList(lists[1],u.shape);
         drawList(lists[2],u.shape);
         gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.bindVertexArray(null);
+        if(compact)return surfacesReady&&skyReady;
         resolveFrame(width,height);
         gl.bindFramebuffer(gl.FRAMEBUFFER,null);
         gl.useProgram(contactProgram);
@@ -2109,6 +2148,7 @@
         return surfacesReady&&skyReady;
       }
       return {draw:draw,dispose:dispose,people:function(){return activePeople.length;},
+        assetsReady:function(){return Promise.allSettled([materialAssets,skyAsset,portraitAsset,actorRenderer?.loaded]);},
         portrait:function(){return portraitReady?"ready":portraitFailed?"failed":"loading";}};
     }catch(error){dispose();throw error;}
   }

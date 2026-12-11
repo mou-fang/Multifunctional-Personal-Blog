@@ -203,7 +203,7 @@
         refresh();
       }finally{bitmap.close();}
     }
-    load().catch(function(error){if(!signal.aborted)console.warn("居民使用备用模型",error);});
+    var loaded=load().catch(function(error){if(!signal.aborted)console.warn("居民使用备用模型",error);});
     function select(poses,eye){
       if(!meshes||!poses)return [];
       var selected=poses.filter(function(p){return meshes[p.outfit];});
@@ -239,7 +239,7 @@
         gl.bindVertexArray(mesh.vao);gl.drawElements(gl.TRIANGLES,mesh.count,gl.UNSIGNED_SHORT,0);
       }
     }
-    return {ready:function(){return !!meshes;},select:select,draw:draw};
+    return {ready:function(){return !!meshes;},loaded:loaded,select:select,draw:draw};
   }
   return Object.freeze({VERTEX:VERTEX,decode:decode,poseMatrices:poseMatrices,create:create});
 });

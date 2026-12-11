@@ -1,4 +1,4 @@
-# 字符城市原图材质
+# 小盗猎车手 Petty Theft Auto · 原图材质
 
 照片材质和天空全景来自 Poly Haven，按 CC0 1.0 发布。浏览器从本站加载以下三个 WebP 文件。城市布局、建筑、道路、车辆和招牌由本站代码生成。原图的近景居民另有独立素材包。 [Poly Haven 资产许可](https://polyhaven.com/license) [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) [近景居民](../city-shuttle-people-20261110/README.md)
 

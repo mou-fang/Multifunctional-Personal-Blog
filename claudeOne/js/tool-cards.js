@@ -14,9 +14,9 @@
   var GAME_CARDS = [
     {
       icon: "\u{1F3D9}",
-      title: "字符城市",
-      desc: "从城中村菜市出发，走过握手楼下的夹巷，沿山地、滨江和金融区自由探索。",
-      tags: ["城市探索", "实时三维", "第一／第三人称"],
+      title: site.pages["city-shuttle"].title,
+      desc: site.pages["city-shuttle"].description,
+      tags: ["预告片", "实时演算"],
       page: "city-shuttle",
     },
     {

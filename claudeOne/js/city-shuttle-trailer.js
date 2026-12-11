@@ -1,0 +1,401 @@
+(function () {
+  "use strict";
+
+  const timeline = window.CityShuttleTrailerTimeline;
+  const metadata = window.__CLAUDEONE_PAGES["city-shuttle"];
+  const soundtrack = "/assets/city-shuttle/trailer.mp3";
+  const devSequence = "114514";
+  const resources = new Map();
+  const scriptGroups = new WeakMap();
+  const labels = {
+    idle: "播放预告片 / Play Trailer",
+    loading: "正在载入… / Loading…",
+    playing: "暂停 / Pause",
+    paused: "继续播放 / Resume",
+    ended: "重新播放 / Replay",
+    error: "重试播放 / Retry"
+  };
+  let current;
+
+  function loadAsset(path, stylesheet = false) {
+    const url = new URL(path, window.location.origin + "/").href;
+    if (resources.has(url)) return resources.get(url);
+    const promise = new Promise((resolve, reject) => {
+      const node = document.createElement(stylesheet ? "link" : "script");
+      if (stylesheet) {
+        node.rel = "stylesheet";
+        node.href = url;
+      } else {
+        node.async = false; // Download in parallel and execute in dependency order.
+        node.src = url;
+      }
+      node.onload = () => {
+        node.onload = node.onerror = null;
+        resolve(node);
+      };
+      node.onerror = () => {
+        node.remove();
+        resources.delete(url);
+        reject(new Error("Failed to load " + url));
+      };
+      document.head.append(node);
+    });
+    resources.set(url, promise);
+    return promise;
+  }
+
+  function loadScripts(paths) {
+    if (scriptGroups.has(paths)) return scriptGroups.get(paths);
+    const loaded = Promise.allSettled(paths.map(path => loadAsset(path))).then(results => {
+      const failed = results.find(result => result.status === "rejected");
+      if (!failed) return;
+      // Re-evaluate consumers in order after a failed dependency.
+      for (const result of results) {
+        if (result.status !== "fulfilled") continue;
+        resources.delete(result.value.src);
+        result.value.remove();
+      }
+      scriptGroups.delete(paths);
+      throw failed.reason;
+    });
+    scriptGroups.set(paths, loaded);
+    return loaded;
+  }
+
+  function show(ctx, state, message = "") {
+    ctx.state = state;
+    ctx.root.dataset.trailerState = state;
+    const [chinese, english] = labels[state].split(" / ");
+    const translated = document.createElement("span");
+    translated.lang = "en";
+    translated.textContent = english;
+    ctx.play.replaceChildren(chinese + " / ", translated);
+    // Keep the trigger focused while loading so the next action remains reachable.
+    ctx.play.setAttribute("aria-disabled", String(state === "loading"));
+    ctx.stage.setAttribute("aria-busy", String(state === "loading"));
+    ctx.poster.hidden = state !== "idle" && state !== "error";
+    ctx.status.textContent = message;
+  }
+
+  function timeLabel(seconds) {
+    const whole = Math.floor(seconds);
+    return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0");
+  }
+
+  function paint(ctx, time, force = false) {
+    if (time === ctx.lastTime && !force) return;
+    const cue = timeline.sample(time, { reducedMotion: ctx.reducedMotion.matches });
+    if (ctx.scene && !cue.black) ctx.scene.draw(cue);
+    ctx.lastTime = time;
+    ctx.stage.dataset.trailerShot = cue.id;
+    ctx.progress.value = time;
+    const shownTime = timeLabel(time) + " / " + timeLabel(timeline.DURATION);
+    if (ctx.time.textContent !== shownTime) ctx.time.textContent = shownTime;
+    ctx.black.style.opacity = cue.black ? "1" : String(cue.darkness);
+    const caption = cue.title || cue.credit;
+    ctx.caption.hidden = !caption;
+    if (caption) {
+      if (ctx.zh.textContent !== caption.zh) ctx.zh.textContent = caption.zh;
+      if (ctx.en.textContent !== caption.en) ctx.en.textContent = caption.en;
+      ctx.caption.dataset.kind = cue.title ? "title" : "credit";
+      ctx.caption.style.opacity = String(caption.opacity ?? 1);
+      if (cue.comingSoon) ctx.soon.textContent = "敬请期待 / Coming Soon";
+      ctx.soon.hidden = !cue.comingSoon;
+    }
+  }
+
+  function acquireSound(ctx) {
+    const player = window.ClaudeOnePlayer;
+    const state = player?.getState();
+    if (!state?.playing || ctx.music) return;
+    player.pause();
+    ctx.music = { player, ...player.getState() };
+  }
+
+  function releaseSound(ctx) {
+    const previous = ctx.music;
+    ctx.music = null;
+    if (!previous) return;
+    const state = previous.player.getState();
+    if (state.playing || state.currentIndex !== previous.currentIndex ||
+        state.track?.src !== previous.track?.src || Math.abs(state.currentTime - previous.currentTime) > 0.25) return;
+    previous.player.play();
+    if (state.minimized) previous.player.minimize();
+  }
+
+  function stopFrame(ctx) {
+    cancelAnimationFrame(ctx.frame);
+    ctx.frame = 0;
+  }
+
+  function pause(ctx, message = "") {
+    if (ctx.state !== "playing") return;
+    stopFrame(ctx);
+    ctx.audio.pause();
+    show(ctx, "paused", message);
+    releaseSound(ctx);
+  }
+
+  function finish(ctx) {
+    stopFrame(ctx);
+    ctx.audio.pause();
+    paint(ctx, timeline.DURATION);
+    show(ctx, "ended");
+    releaseSound(ctx);
+  }
+
+  function fail(ctx, message, { resetMedia = false, resetScene = false } = {}) {
+    stopFrame(ctx);
+    ++ctx.attempt;
+    ctx.preparing?.abort();
+    ctx.audio.pause();
+    if (resetMedia) {
+      ctx.audio.removeAttribute("src");
+      ctx.audio.load();
+    }
+    if (resetScene) {
+      ctx.scene?.destroy();
+      ctx.scene = null;
+    }
+    show(ctx, "error", message);
+    releaseSound(ctx);
+  }
+
+  function frame(ctx) {
+    ctx.frame = 0;
+    if (ctx.state !== "playing") return;
+    const time = ctx.audio.currentTime;
+    try {
+      if (time >= timeline.DURATION) {
+        finish(ctx);
+        return;
+      }
+      paint(ctx, time);
+    } catch (error) {
+      console.warn("[city trailer] Rendering failed", error);
+      fail(ctx, "画面渲染失败，请重试。", { resetScene: true });
+      return;
+    }
+    ctx.frame = requestAnimationFrame(() => frame(ctx));
+  }
+
+  function begin(ctx) {
+    if (document.hidden) {
+      ctx.audio.pause();
+      show(ctx, "paused", "预告片已暂停。");
+      releaseSound(ctx);
+      return;
+    }
+    show(ctx, "playing");
+    frame(ctx);
+  }
+
+  async function prepareScene(ctx, signal) {
+    if (ctx.scene) return ctx.scene;
+    await loadScripts(metadata.citySceneJs);
+    signal.throwIfAborted();
+    await loadScripts(metadata.trailerSceneJs);
+    signal.throwIfAborted();
+    return window.CityShuttleTrailerScene.create(ctx.canvas, { signal });
+  }
+
+  async function play(ctx) {
+    if (ctx.state === "playing") {
+      pause(ctx);
+      return;
+    }
+    if (ctx.state === "loading" || ctx.developer) return;
+
+    const resume = ctx.state === "paused";
+    const ready = !!ctx.scene;
+    const attempt = ++ctx.attempt;
+    const valid = () => current === ctx && ctx.attempt === attempt;
+    const preparation = new AbortController();
+    ctx.preparing = preparation;
+    show(ctx, "loading", "正在准备实时场景与配乐…");
+
+    if (!resume) {
+      ctx.audio.currentTime = 0;
+      paint(ctx, 0, true);
+    }
+    if (!ctx.audio.hasAttribute("src")) ctx.audio.src = soundtrack;
+
+    // Request media playback in the click gesture. Hold the first play at zero
+    // until the city is ready so the loading time never advances the cut list.
+    acquireSound(ctx);
+    ctx.audio.muted = !ready;
+    const audioReady = ctx.audio.play().then(() => {
+      if (!ready && valid()) {
+        ctx.audio.pause();
+        ctx.audio.currentTime = 0;
+      }
+    }).catch(error => {
+      // Keep preparing the city if the platform wants a second tap.
+      if (error.name === "NotAllowedError") return error;
+      throw error;
+    });
+    const sceneReady = prepareScene(ctx, preparation.signal).then(scene => {
+      if (valid()) ctx.scene = scene;
+      else if (scene !== ctx.scene) scene.destroy();
+    });
+
+    try {
+      const [permissionError] = await Promise.all([audioReady, sceneReady]);
+      if (!valid()) return;
+      if (permissionError) throw permissionError;
+      ctx.audio.muted = false;
+      if (!ready && !document.hidden) await ctx.audio.play();
+      if (valid()) begin(ctx);
+    } catch (error) {
+      if (!valid()) return;
+      if (error.name === "NotAllowedError") {
+        show(ctx, "paused", "浏览器需要再次点按才能播放声音。");
+        releaseSound(ctx);
+        return;
+      }
+      console.warn("[city trailer] Loading failed", error);
+      fail(ctx, ctx.audio.error ? "配乐载入失败，请重试。" : "无法载入实时画面。请确认浏览器支持 WebGL 2，并重试。", { resetMedia: !!ctx.audio.error });
+    } finally {
+      if (ctx.preparing === preparation) ctx.preparing = null;
+    }
+  }
+
+  function closeDeveloper(ctx) {
+    ++ctx.attempt;
+    window.__page_city_shuttle?.unmount();
+    ctx.developer = false;
+    ctx.devContent.replaceChildren();
+    ctx.devHost.hidden = true;
+    ctx.preview.hidden = false;
+    ctx.sequence = "";
+    paint(ctx, 0, true);
+    show(ctx, "idle");
+    ctx.play.focus();
+  }
+
+  async function openDeveloper(ctx) {
+    const attempt = ++ctx.attempt;
+    const template = document.getElementById("page-city-shuttle-developer");
+    ctx.developer = true;
+    ctx.sequence = "";
+    stopFrame(ctx);
+    ctx.audio.pause();
+    releaseSound(ctx);
+    show(ctx, "loading", "正在载入开发测试场景…");
+    ctx.scene?.destroy();
+    ctx.scene = null;
+    try {
+      const scripts = loadScripts(metadata.citySceneJs).then(() => loadScripts(metadata.developerJs));
+      await Promise.all([scripts, ...metadata.developerCss.map(path => loadAsset(path, true))]);
+      if (current !== ctx || attempt !== ctx.attempt) return;
+      ctx.devContent.replaceChildren(template.content.cloneNode(true));
+      ctx.preview.hidden = true;
+      ctx.devHost.hidden = false;
+      window.__page_city_shuttle.mount(ctx.devContent, { autoStart: true });
+      ctx.devReturn.focus();
+    } catch (error) {
+      if (current !== ctx || attempt !== ctx.attempt) return;
+      console.warn("[city trailer] Development scene failed", error);
+      closeDeveloper(ctx);
+      show(ctx, "error", "开发测试场景载入失败。");
+    }
+  }
+
+  function handleKey(ctx, event) {
+    if (ctx.developer || !["idle", "ended", "error"].includes(ctx.state) ||
+        event.defaultPrevented || event.repeat || event.isComposing ||
+        event.ctrlKey || event.altKey || event.metaKey ||
+        event.target.closest?.("input, textarea, select, [contenteditable]")) {
+      ctx.sequence = "";
+      return;
+    }
+    const typed = ctx.sequence + event.key;
+    let prefix = Math.min(typed.length, devSequence.length);
+    while (prefix && !typed.endsWith(devSequence.slice(0, prefix))) prefix--;
+    ctx.sequence = devSequence.slice(0, prefix);
+    if (ctx.sequence === devSequence) {
+      event.preventDefault();
+      void openDeveloper(ctx);
+    }
+  }
+
+  function mount(scope) {
+    unmount();
+    const root = scope.querySelector("[data-trailer-root]");
+    if (!root) return;
+    const query = key => root.querySelector("[data-trailer-" + key + "]");
+    const controller = new AbortController();
+    const audio = document.createElement("audio");
+    audio.preload = "none";
+    audio.hidden = true;
+    root.append(audio);
+
+    const ctx = current = {
+      root, controller, audio,
+      preview: query("preview"), stage: query("stage"), canvas: query("canvas"),
+      poster: query("poster"), black: query("black"), caption: query("caption"),
+      zh: query("zh"), en: query("en"), soon: query("soon"),
+      play: query("play"), status: query("status"), progress: query("progress"), time: query("time"),
+      devHost: query("dev"), devContent: query("dev-content"), devReturn: query("return"),
+      reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)"),
+      attempt: 0, sequence: "", frame: 0
+    };
+    ctx.black.hidden = false;
+
+    const listen = (target, name, handler) => target.addEventListener(name, handler, { signal: controller.signal });
+    listen(ctx.play, "click", () => void play(ctx));
+    listen(ctx.devReturn, "click", () => closeDeveloper(ctx));
+    listen(ctx.canvas, "webglcontextlost", event => {
+      event.preventDefault();
+      fail(ctx, "图形上下文已中断，恢复后可重试。", { resetScene: true });
+    });
+    listen(window, "keydown", event => handleKey(ctx, event));
+    listen(window, "blur", () => { ctx.sequence = ""; });
+    listen(window, "claudeone:playerchange", event => {
+      if (ctx.state === "playing" && event.detail.playing) pause(ctx, "站点音乐已开始播放，预告片已暂停。");
+    });
+    listen(document, "visibilitychange", () => {
+      if (document.hidden) pause(ctx, "预告片已暂停。");
+    });
+    listen(audio, "ended", () => {
+      if (ctx.state === "playing") finish(ctx);
+    });
+    listen(audio, "pause", () => {
+      if (audio.paused && !audio.ended) pause(ctx, "预告片已暂停。");
+    });
+    listen(audio, "error", () => {
+      if (audio.error) fail(ctx, "配乐载入失败，请重试。", { resetMedia: true });
+    });
+    listen(ctx.reducedMotion, "change", () => {
+      if (ctx.state === "playing" || ctx.state === "paused") {
+        ctx.lastTime = undefined;
+        if (ctx.state === "paused" && ctx.scene) paint(ctx, audio.currentTime);
+      }
+    });
+    ctx.observer = new ResizeObserver(() => {
+      if (ctx.state === "paused" && ctx.scene) paint(ctx, audio.currentTime, true);
+    });
+    ctx.observer.observe(ctx.stage);
+    paint(ctx, 0, true);
+    show(ctx, "idle");
+  }
+
+  function unmount() {
+    const ctx = current;
+    if (!ctx) return;
+    current = null;
+    ctx.controller.abort();
+    ctx.preparing?.abort();
+    ctx.observer.disconnect();
+    stopFrame(ctx);
+    if (ctx.developer) window.__page_city_shuttle?.unmount();
+    ctx.scene?.destroy();
+    ctx.audio.pause();
+    ctx.audio.removeAttribute("src");
+    ctx.audio.load();
+    ctx.audio.remove();
+    releaseSound(ctx);
+  }
+
+  window.__page_city_shuttle_trailer = { mount, unmount };
+})();

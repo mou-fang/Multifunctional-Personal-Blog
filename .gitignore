@@ -27,3 +27,6 @@ claudeOne/server/data/*
 claudeOne/music/*
 !claudeOne/music/.gitkeep
 !claudeOne/music/playlist.js
+
+# User-provided soundtrack deployed alongside the real-time trailer.
+/claudeOne/assets/city-shuttle/trailer.mp3
