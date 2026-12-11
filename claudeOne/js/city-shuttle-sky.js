@@ -136,5 +136,5 @@
     }
     return {audio:audio,metrics:metrics};
   }
-  return Object.freeze({author:author,draw:draw,sampleFlight:sampleFlight,helicopterPose:helicopterPose,helipads:Helipads});
+  return Object.freeze({author:author,draw:draw,drawBird:drawBird,sampleFlight:sampleFlight,helicopterPose:helicopterPose,helipads:Helipads});
 });

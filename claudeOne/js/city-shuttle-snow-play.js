@@ -63,6 +63,9 @@
     b.ball(id+"-cap",p[0]+r*.44,p[1]+r*.59,p[2]+r*.14,r*.38,r*.35,r*.37,RIM,PROP);
     b.ball(id+"-packed-side",p[0]-r*.58,p[1]-r*.14,p[2]+r*.28,r*.36,r*.43,r*.34,SNOW,PROP);
   }
+  function santaProfile(profile){
+    return {...profile,top:RED,hat:null,hair:[.72,.73,.74]};
+  }
   function festive(b,person,pose,profile){
     b.site("winter-costume-"+person.id,"红帽雪地来客",pose.x,pose.z,"红绒帽、白边和袖口随街坊动作一起移动。",function(){
       var e=new Actors.Emitter(b,pose,""),s=profile.height/1.77;
@@ -307,7 +310,7 @@
           var place=actorGesture(actor,state.time),range=distance(place,point(camera));
           if(!inView(place,1.9,102))continue;
           var santa=state.season&&state.festive&&actor.index===2;
-          var profile=santa?{...actor.profile,top:RED,hat:null,hair:[.72,.73,.74]}:state.season?actor.profile:actor.ordinary;
+          var profile=santa?santaProfile(actor.profile):state.season?actor.profile:actor.ordinary;
           Actors.drawPerson(b,actor.id,place,profile,"wait",time,0,range,0);
           if(santa)festive(b,actor,place,profile);
           if(actor.windup&&state.time-actor.windup.started>=.29){
@@ -378,5 +381,5 @@
     }
     return Object.freeze({action:action,tick:tick,view:view,draw:draw,playerRig:playerRig,drop:drop,reset:reset});
   }
-  return Object.freeze({create:create});
+  return Object.freeze({create:create,santaProfile:santaProfile,festive:festive});
 });

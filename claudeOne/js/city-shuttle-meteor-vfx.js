@@ -65,6 +65,10 @@
     var bend=lerp(38,62,weight)*Math.sin(t*2.1)*t;
     return [dx*easing+bend,lerp(2.55,7.6,weight)+(entry?.altitude??790)*Math.pow(t,entry?.descent??1.55),dz*easing];
   }
+  function positionAt(site,age,size){
+    var [x,y,z]=flight(approach(site),age,sizeWeight(size),site.entry);
+    return [site.x+x,site.y+y,site.z+z];
+  }
   function falling(b,site,age,range,audio,size,reducedMotion){
     if(range>4300)return;
     var weight=sizeWeight(size),vector=approach(site),entry=site.entry,head=flight(vector,age,weight,entry),t=saturate(age/FALL_SECONDS);
@@ -654,5 +658,5 @@
     });
     return {audio:audio};
   }
-  return Object.freeze({FALL_SECONDS:FALL_SECONDS,BURST_SECONDS:BURST_SECONDS,STRIKE_LIFE:STRIKE_LIFE,contact:contact,dustAt:dustAt,draw:draw});
+  return Object.freeze({FALL_SECONDS:FALL_SECONDS,BURST_SECONDS:BURST_SECONDS,STRIKE_LIFE:STRIKE_LIFE,contact:contact,positionAt:positionAt,dustAt:dustAt,draw:draw});
 });

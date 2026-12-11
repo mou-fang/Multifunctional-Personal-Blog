@@ -97,13 +97,13 @@
     const cue = timeline.sample(time, { reducedMotion: ctx.reducedMotion.matches });
     const shotChanged = ctx.stage.dataset.trailerShot !== cue.id;
     // Give each rapid cut a fresh render without redrawing its held camera.
-    if (ctx.scene && !cue.black && (!cue.fastOpening || shotChanged || force)) ctx.scene.draw(cue);
+    if (ctx.scene && !cue.black && (!cue.holdFrame || shotChanged || force)) ctx.scene.draw(cue);
     ctx.lastTime = time;
     if (shotChanged) ctx.stage.dataset.trailerShot = cue.id;
     ctx.progress.value = time;
     const shownTime = timeLabel(time) + " / " + timeLabel(timeline.DURATION);
     if (ctx.time.textContent !== shownTime) ctx.time.textContent = shownTime;
-    ctx.black.style.opacity = cue.black ? "1" : String(cue.darkness);
+    ctx.black.style.opacity = cue.black ? "1" : "0";
     const caption = cue.title || cue.credit;
     ctx.caption.hidden = !caption;
     if (caption) {

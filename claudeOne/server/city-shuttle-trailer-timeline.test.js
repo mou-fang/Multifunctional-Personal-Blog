@@ -1,6 +1,8 @@
 "use strict";
 
 const test = require("node:test");
+const { readFileSync } = require("node:fs");
+const { runInNewContext } = require("node:vm");
 const { strict: assert } = require("node:assert");
 const { CUT_TIMES, DURATION, sample } = require("../js/city-shuttle-trailer-timeline");
 
@@ -22,44 +24,55 @@ test("the score selects the new shot at each specified boundary", () => {
   assert.ok(CUT_TIMES.every((beat, index) => index === 0 || beat > CUT_TIMES[index - 1]));
 });
 
-test("each hit keeps one vehicle and one angle across 15 location cuts per audio second", () => {
+test("match cuts hold one vehicle and angle, then slow down before a hard cut to black", () => {
   const rounds = [
     [1, 5.5, 7.5, "car"], [8, 12, 14, "train"], [14.5, 18.5, 20, "plane"], [20.5, 24, 27.5, "ferry"]
   ];
-  const ids = new Set();
-  for (const [start, fade, end, subject] of rounds) {
+  for (const [start, slowAt, end, subject] of rounds) {
     const beats = CUT_TIMES.filter(beat => start <= beat && beat < end);
-    assert.equal(beats.length, Math.ceil((end - start) * 15));
-    assert.equal(sample(fade).darkness, 0);
-    assert.ok(sample(fade + .01).darkness > 0);
-    assert.ok(sample(end - .01).darkness > .8);
-    assert.equal(sample(end).black || sample(end).skyOnly, true);
     const initial = sample(start);
-    const sites = new Set();
-    const compositions = new Set();
-    let previous;
+    let previousHold = 0;
     for (const [index, beat] of beats.entries()) {
-      assert.ok(Math.abs(beat - (start + index / 15)) < 1e-9);
-      const { id, focus, eye, target, fov, end: next, fastOpening, black, opening } = sample(beat);
-      assert.ok(Math.abs(next - Math.min(beat + 1 / 15, end)) < 1e-9);
-      assert.equal(fastOpening, true);
-      assert.equal(black, false);
-      assert.equal(sample(next - .0001).id, id);
-      assert.ok(!ids.has(id), "duplicate cut at " + beat);
-      ids.add(id);
-      assert.equal(focus.id, subject);
-      assert.equal(opening.subject, subject);
-      assert.deepEqual([eye, target, fov], [initial.eye, initial.target, initial.fov]);
-      const site = JSON.stringify(opening.place);
-      assert.notEqual(site, previous, "consecutive cuts revisited a location at " + beat);
-      previous = site;
-      sites.add(site);
-      compositions.add(JSON.stringify(opening));
+      const cue = sample(beat);
+      const hold = cue.end - beat;
+      assert.deepEqual([cue.eye, cue.target, cue.fov], [initial.eye, initial.target, initial.fov]);
+      assert.deepEqual(cue.opening, { subject, index });
+      assert.equal(cue.black, false);
+      assert.equal(cue.holdFrame, beat < slowAt);
+      assert.equal(sample(cue.end - .0001).id, cue.id);
+      if (beat < slowAt) assert.ok(hold <= 1 / 15 + 1e-9);
+      else assert.ok(hold > previousHold, "opening hold did not get longer at " + beat);
+      previousHold = hold;
     }
-    assert.ok(sites.size >= 12);
-    assert.equal(compositions.size, beats.length);
+    assert.ok(previousHold >= .35, "last shot must hold before the hard cut");
+    assert.equal(sample(end).black || sample(end).skyOnly, true);
   }
-  assert.equal(ids.size, 376);
+});
+
+test("the rendered opening uses a different surveyed position for every cut", () => {
+  const window = {
+    CityShuttleStreets: require("../js/city-shuttle-streets"),
+    CityShuttleTransit: require("../js/city-shuttle-transit"),
+    CityShuttleScene: require("../js/city-shuttle-scene"),
+    CityShuttleIceyServiceLanes: require("../js/city-shuttle-icey-service-lanes")
+  };
+  const filename = require.resolve("../js/city-shuttle-trailer-locations");
+  runInNewContext(readFileSync(filename, "utf8"), { window }, { filename });
+  const { match } = window.CityShuttleTrailerLocations.create();
+  const positions = new Set();
+  const locations = new Set();
+  for (const time of CUT_TIMES) {
+    const { opening } = sample(time);
+    if (!opening) continue;
+    const { subject, index } = opening;
+    const pose = match(subject, index, 0, time);
+    assert.ok([pose.x, pose.y, pose.z, pose.yaw].every(Number.isFinite));
+    const label = subject + "/" + pose.id;
+    const position = pose.x.toFixed(1) + "," + pose.z.toFixed(1);
+    assert.ok(!locations.has(label) && !positions.has(position), "repeated place at " + time);
+    locations.add(label);
+    positions.add(position);
+  }
 });
 
 test("the opening title stays inverted and off-center across blackouts, then holds centered until the sky reveal", () => {
@@ -75,14 +88,13 @@ test("the opening title stays inverted and off-center across blackouts, then hol
       assert.deepEqual(sample(time).title, title);
     }
     assert.equal(sample(blackout).black, true);
-    assert.equal(sample(blackout).fastOpening, false);
+    assert.equal(sample(blackout).holdFrame, false);
   }
-  assert.deepEqual(sample(23.9999).title, {
-    zh: "小盗猎车", en: "Petty Theft Au", opacity: 1, placement: "corner", invert: true
-  });
   const complete = {
     zh: "小盗猎车手", en: "Petty Theft Auto", logo: true, opacity: 1, placement: "center", invert: true
   };
+  assert.equal(sample(20.4999).title.placement, "corner");
+  assert.deepEqual(sample(20.5).title, complete);
   assert.deepEqual(sample(24).title, complete);
   assert.deepEqual(sample(27.4999).title, complete);
   assert.equal(sample(27.5).title, null);
@@ -100,10 +112,11 @@ test("zenith credits occupy different edges and the final black frame retains th
   assert.deepEqual(sample(31).credit, { zh: "程序员美术：龙娘", en: "Programmer & Artist: ChatGPT", placement: "middle-right" });
   assert.deepEqual(sample(33).credit, { zh: "辅助策划：哈基米", en: "Assistant Designer: Gemini", placement: "lower-left" });
   assert.equal(sample(35).credit, null);
-  for (const time of [102.3, 105, DURATION]) {
+  for (const time of [102.3, DURATION]) {
     assert.equal(sample(time).black, true);
     assert.deepEqual(sample(time).title, { zh: "小盗猎车手", en: "Petty Theft Auto", logo: true, opacity: 1, placement: "center" });
   }
+  assert.ok(sample(106).title.opacity < sample(105).title.opacity);
 });
 
 test("the meteor crosses world space from the top center while the camera continuously follows it down", () => {
@@ -142,32 +155,52 @@ test("the meteor crosses world space from the top center while the camera contin
   assert.equal(sample(37.45).meteor, null);
 });
 
-test("scene speed and camera sampling depend only on elapsed media time", () => {
+test("all mapped districts and landmark views appear once in the tour", () => {
+  const City = require("../js/city-shuttle-city");
+  const shots = CUT_TIMES.map(time => sample(time)).filter(cue => cue.tour);
+  const locations = shots.map(cue => cue.tour.id);
+  assert.equal(locations.length, new Set(locations).size);
+  assert.deepEqual(new Set(shots.map(cue => cue.tour.district)), new Set(City.DISTRICTS.map(district => district.id)));
+  for (const landmark of ["canton-boulevard", "shanghai-trio", "pearl-river", "china-zun", "cctv", "opera", "pingan", "raffles", "birdnest"]) {
+    assert.ok(locations.includes(landmark), landmark);
+  }
+});
+
+test("the saxophone cuts stage a swarm and a meteor impact, then the drum rolls cut between faces", () => {
+  for (const beat of [79.6, 81.6, 83.7, 85.6]) assert.equal(sample(beat).incident.kind, "swarm");
+  for (const beat of [87.5, 89, 90.4, 91.9, 93.4, 95.5]) assert.equal(sample(beat).incident.kind, "meteor");
+  assert.equal(sample(91.9).id, "road-impact");
+  const faces = CUT_TIMES.filter(beat => beat >= 97.7 && beat < 102.3).map(beat => sample(beat).portrait);
+  const Actors = require("../js/city-shuttle-actors");
+  assert.equal(faces.length, new Set(faces).size);
+  assert.equal(faces.filter(id => id.startsWith("resident-")).length, Actors.PROFILES.length);
+  for (const id of ["cat", "santa", "pigeon", "elephant", "crocodile", "stalker", "runner", "shield", "flyer"]) {
+    assert.ok(faces.includes(id), id);
+  }
+});
+
+test("seek order doesn't affect audio-clock sampling", () => {
   const ordered = CUT_TIMES.map(time => sample(time));
   assert.deepEqual([...CUT_TIMES].reverse().map(time => sample(time)).reverse(), ordered);
   assert.deepEqual(sample(0), ordered[0]);
-  const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < .000001);
-  close(sample(65.5).sceneTime - sample(64.5).sceneTime, 1);
-  close(sample(80.6).sceneTime - sample(79.6).sceneTime, 1.4);
-  close(sample(96.5).sceneTime - sample(95.5).sceneTime, .25);
-  close(sample(98.7).sceneTime - sample(97.7).sceneTime, 1);
 });
 
-test("reduced motion holds opening angles and removes the two optional end flashes", () => {
+test("reduced motion holds opening angles and gives each face more screen time", () => {
   const options = { reducedMotion: true };
   const held = sample(1, options);
-  assert.equal(held.fastOpening, false);
+  assert.equal(held.holdFrame, false);
   assert.equal(sample(1.5, options).id, held.id);
   assert.deepEqual(sample(2.1, options).eye, held.eye);
   assert.ok(held.end > 2.5);
-  for (const round of [1, 8, 14.5, 20.5]) assert.equal(sample(round, options).start, round);
-  for (const beat of [7.5, 14, 20, 27.5, 29, 31, 33, 35, 36.7, 39.9, 79.6, 102.3]) {
+  for (const beat of [1, 7.5, 8, 14, 14.5, 20, 20.5, 27.5, 29, 31, 33, 35, 36.7, 39.9, 79.6, 102.3]) {
     assert.equal(sample(beat, options).start, beat);
   }
   for (const time of [7.99, 14.2, 20.01, 24, 27.4, 27.5]) {
     assert.deepEqual(sample(time, options).title, sample(time).title);
   }
-  assert.equal(sample(99.5, options).black, true);
-  assert.equal(sample(100.8, options).black, true);
-  assert.equal(sample(99.5).black, false);
+  for (const time of [97.8, 99.5, 100.8]) {
+    const cue = sample(time, options);
+    assert.ok(cue.portrait);
+    assert.ok(cue.end - cue.start >= .6);
+  }
 });

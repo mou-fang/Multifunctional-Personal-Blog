@@ -145,7 +145,8 @@ return Object.freeze({
     description: "观看约 1 分 47 秒的实时三维预告片，穿过原创城市的街巷、铁路与空港。游戏仍在开发中。",
     templateId: "page-city-shuttle",
     css: ["css/city-shuttle-trailer.css", "css/city-shuttle-trailer-fullscreen.css"],
-    js: ["js/city-shuttle-trailer-timeline.js", "js/city-shuttle-trailer-fullscreen.js", "js/city-shuttle-trailer.js"],
+    js: ["js/city-shuttle-trailer-cuts.js?v=20261211-trailer-tour", "js/city-shuttle-trailer-timeline.js?v=20261211-trailer-tour",
+      "js/city-shuttle-trailer-fullscreen.js", "js/city-shuttle-trailer.js?v=20261211-trailer-tour"],
     lifecycle: "__page_city_shuttle_trailer",
     // Both modes share world data and rendering without starting the playable game.
     citySceneJs: [
@@ -164,7 +165,7 @@ return Object.freeze({
       "js/city-shuttle-cycle.js?v=20261129-city-cycle",
       "js/city-shuttle-helipads.js?v=20261129-city-rotorcraft-r2",
       "js/city-shuttle-rotorcraft.js?v=20261129-city-rotorcraft-r2",
-      "js/city-shuttle-sky.js?v=20261129-city-rotorcraft-r2",
+      "js/city-shuttle-sky.js?v=20261211-trailer-tour",
       "js/city-shuttle-waterbus-sites.js?v=20261201-water-bus-03",
       "js/city-shuttle-transit.js?v=20261201-water-bus-03",
       "js/city-shuttle-alley.js?v=20261203-city-hail-r3",
@@ -279,10 +280,21 @@ return Object.freeze({
       "js/city-shuttle-scene.js?v=20261210-cape-crossing",
       "js/city-shuttle-people.js?v=20261202-icey-cut-lanes",
       "js/city-shuttle-skyline.js?v=20261118-village-frontage",
-      "js/city-shuttle-original.js?v=20261204-meteor-fall-r2",
+      "js/city-shuttle-original.js?v=20261211-trailer-tour",
       "js/city-shuttle-litchi-hoist.js?v=20261117-market-hoist"
     ],
-    trailerSceneJs: ["js/city-shuttle-trailer-scene.js"],
+    trailerSceneJs: [
+      "js/city-shuttle-swarm-creatures.js?v=20261204-city-swarm-r3",
+      "js/city-shuttle-swarm.js?v=20261211-trailer-tour",
+      "js/city-shuttle-meteor-vfx.js?v=20261211-trailer-tour",
+      "js/city-shuttle-goose-models.js?v=20261201-flower-geese",
+      "js/city-shuttle-dog-models.js?v=20261117-balloon-coach",
+      "js/city-shuttle-pets.js?v=20261211-trailer-tour",
+      "js/city-shuttle-snow-play.js?v=20261211-trailer-tour",
+      "js/city-shuttle-trailer-locations.js?v=20261211-trailer-tour",
+      "js/city-shuttle-trailer-cast.js?v=20261211-trailer-tour",
+      "js/city-shuttle-trailer-scene.js?v=20261211-trailer-tour"
+    ],
     developerCss: ["css/city-shuttle.css?v=20261210-cape-crossing", "css/city-shuttle-meteor.css?v=20261203-city-meteor-impact-r2"],
     developerJs: [
       "js/city-shuttle-engine-url.js?v=20261202-shikan-irrigation",

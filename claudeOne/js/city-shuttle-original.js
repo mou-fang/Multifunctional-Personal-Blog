@@ -1985,7 +1985,7 @@
         gl.uniform1i(u.reducedMotion,motion.matches?1:0);
         if(roadBounds)gl.uniform4fv(u.roadBounds,roadBounds);
         gl.uniform1i(u.surfacesLoaded,surfacesReady?1:0);
-        gl.uniform1i(u.shadowsDisabled,compact?1:0);
+        gl.uniform1i(u.shadowsDisabled,compact||light.noShadows?1:0);
         gl.uniform1f(u.nightGamma,1+(nightGamma-1)*light.weights[2]);
         gl.uniform1i(u.portraitLoaded,portraitReady?1:0);
         gl.uniform1i(u.lampCount,count);
@@ -2040,7 +2040,7 @@
         gl.uniform1f(s.weatherSnow,weather?.snow||0);
         gl.uniform1f(s.weatherAurora,weather?.aurora||0);gl.uniform1f(s.auroraTime,frame.time);
         gl.uniform2fv(s.auroraPole,AuroraSites.POLE);gl.uniform1i(s.weatherStill,motion.matches?1:0);
-        gl.uniform1i(s.blackSky,frame.skyOnly?1:0);
+        gl.uniform1i(s.blackSky,frame.skyOnly||frame.portrait?1:0);
         gl.uniform1f(s.nightGamma,1+(nightGamma-1)*light.weights[2]);
         gl.uniform1f(s.trailerSkyLight,frame.skyLight??1);
         var meteor=frame.meteor;
@@ -2073,6 +2073,8 @@
         }
         if(!staticScene)throw new Error("原图场景数据尚未准备好");
         light.marketLights=MarketRoutine.hallLights(frame.clock?.minutes);
+        light.noShadows=frame.noShadows;
+        var directDraw=compact||frame.portrait;
         if(light.lampLevel&&!roadBounds){
           var field=Lighting.roadField(lamps);
           roadBounds=field?field.bounds:[0,0,1,1];
@@ -2087,9 +2089,10 @@
         var anchor=cam.eye.map(function(v){return Math.round(v/20)*20;});
         var distantAnchor=[Math.round(cam.eye[0]/SHADOW_TILE)*SHADOW_TILE,SHADOW_CITY_HEIGHT,
           Math.round(cam.eye[2]/SHADOW_TILE)*SHADOW_TILE];
-        if(!compact&&light.weights[2]<1&&light.sun[1]>-.09)renderShadows(anchor,distantAnchor,light);
+        if(!compact&&!light.noShadows&&light.weights[2]<1&&light.sun[1]>-.09)renderShadows(anchor,distantAnchor,light);
         var lists=[[],[],[],[]];
-        [[staticScene,staticBuffer],[dynamic,dynamicBuffer]].forEach(function(group){
+        var groups=frame.portrait?[[dynamic,dynamicBuffer]]:[[staticScene,staticBuffer],[dynamic,dynamicBuffer]];
+        groups.forEach(function(group){
           for(var batch of group[0]){
             var depth=range(batch,cam);
             if(depth!==null)lists[batch.pass].push({batch:batch,buffer:group[1],depth:depth});
@@ -2099,7 +2102,7 @@
         lists[1].sort(function(a,b){return b.depth-a.depth;});
         lists[2].sort(function(a,b){return b.depth-a.depth;});
         lists[3].sort(function(a,b){return a.depth-b.depth;});
-        if(compact){
+        if(directDraw){
           gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,width,height);
         }else beginFrame(width,height);
         drawSky(frame,cam,light,weather);
@@ -2131,7 +2134,7 @@
         if(!skyReady)drawList(lists[1],u.shape);
         drawList(lists[2],u.shape);
         gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.bindVertexArray(null);
-        if(compact)return surfacesReady&&skyReady;
+        if(directDraw)return surfacesReady&&skyReady;
         resolveFrame(width,height);
         gl.bindFramebuffer(gl.FRAMEBUFFER,null);
         gl.useProgram(contactProgram);

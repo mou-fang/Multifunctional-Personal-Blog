@@ -313,7 +313,10 @@
       if(lastFeet&&now-hitAt<.24)audio.push(source("near-impact","footsteps",lastFeet,.72,29,.68,{oneShot:true,event:hitCount}));
       return {people:people,visiblePeople:visiblePeople,audio:audio};
     }
-    return Object.freeze({arm:arm,update:update,status:status,notice:notice,perform:perform,draw:draw,hazards:hazards,
+    function creaturePose(id){
+      return bugs.find(function(bug){return bug.id===id&&bug.emergence>.1;})?.pose;
+    }
+    return Object.freeze({arm:arm,update:update,status:status,notice:notice,perform:perform,draw:draw,hazards:hazards,creaturePose:creaturePose,
       pedestrianHazard:pedestrianHazard,openCamera:openCamera,closeCamera:closeCamera,selectCamera:selectCamera,feed:feed,shake:shake,
       slowed:function(){return stun>0;}});
   }

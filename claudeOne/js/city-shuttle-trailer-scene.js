@@ -10,6 +10,11 @@
   const Lighting = window.CityShuttleLighting;
   const City = window.CityShuttleScene;
   const Original = window.CityShuttleOriginal;
+  const Locations = window.CityShuttleTrailerLocations;
+  const Cast = window.CityShuttleTrailerCast;
+  const Wildlife = window.CityShuttleWildlife;
+  const Animals = window.CityShuttleAnimalModels;
+  const wildlifeGround = window.CityShuttleWestland.heightAt;
   const RADIANS = Math.PI / 180;
   const ROAD_DECK = .195;
   // Native storefronts and seats used by the quieter street shots.
@@ -36,7 +41,6 @@
   const CULTURAL_WEST = road("cultural-west");
   const FINANCIAL_EAST = road("financial-east");
   const RING = road("ring-express");
-  const OPENING_ROADS = new Map();
 
   function road(id) {
     const record = Streets.ROADS.find(road => road.id === id);
@@ -60,42 +64,12 @@
     const runner = { x: 998, y: .46, z: 1724 - runnerTravel, yaw: Math.PI, travel: runnerTravel, speed: 1.1 + .046 * chase };
     const flight = Transit.scenicFlight(time + 108);
     const railTime = time + 30;
-    const train = Transit.railPose(railTime, 0);
-    const trainHeading = { ...train, yaw: train.direction > 0 ? train.yaw : train.yaw + Math.PI };
     const ferryTime = time + 37;
-    const [ferryPhase, ferryLane] = Transit.FERRY_SERVICES[1];
     return {
-      car, bus, express, runner, train: trainHeading, railTime,
-      plane: flight.pose, planeRide: { display: () => ({ ...flight, id: "scenic-trailer" }) },
-      flyover: Transit.flyoverPose(time), helicopter: Sky.helicopterPose(time),
-      ferry: Transit.ferryPose(ferryTime, ferryPhase, ferryLane),
+      car, bus, express, runner, railTime,
+      planeRide: { display: () => ({ ...flight, id: "scenic-trailer" }) },
       riverTraffic: { pose: (_time, index) => Transit.ferryPose(ferryTime, ...Transit.FERRY_SERVICES[index]) }
     };
-  }
-
-  function openingPose(cue) {
-    const { subject, place, cycle } = cue.opening;
-    const elapsed = Math.max(0, cue.time - cue.start);
-    if (subject === "car") {
-      const [id, start, lane] = place;
-      if (!OPENING_ROADS.has(id)) OPENING_ROADS.set(id, road(id));
-      const pose = vehicle(OPENING_ROADS.get(id), start + cycle * 11 + elapsed * 13, lane, 13);
-      return { ...pose, travel: cue.sceneTime * pose.speed };
-    }
-    if (subject === "train") {
-      return { ...Transit.railPose(0, 0), x: place + cycle * 16 + elapsed * 28,
-        direction: 1, speed: 28, station: null, open: 0, braking: false };
-    }
-    if (subject === "plane") {
-      const [x, y, z, degrees] = place;
-      const yaw = degrees * RADIANS;
-      const distance = cycle * 47 + elapsed * 68;
-      return { x: x + Math.sin(yaw) * distance, y, z: z + Math.cos(yaw) * distance,
-        yaw, pitch: 0, gear: false, speed: 68 };
-    }
-    const [x, z, direction] = place;
-    return { x: x + direction * (cycle * 11 + elapsed * 16), y: -.13, z,
-      yaw: direction * Math.PI / 2, speed: 16 };
   }
 
   function subjectPoint(offset, pose, local) {
@@ -180,20 +154,45 @@
     }
   }
 
-  function frame(cue) {
-    const time = cue.sceneTime;
-    const lens = Math.tan(cue.fov * RADIANS * .5);
-    if (cue.skyOnly) return { state: camera(cue), time, lens, skyOnly: true };
-    const subject = cue.opening?.subject;
-    const actors = subject ? { [subject]: openingPose(cue) } : cast(time);
-    const state = camera(cue, actors);
+  function drawWildlife(builder, state, time) {
+    if (Math.hypot(state[0] + 2880, state[2] + 1110) > 400) return;
+    for (const animal of Wildlife.animals(time, wildlifeGround)) {
+      const range = Math.hypot(animal.x - state[0], animal.y - state[1], animal.z - state[2]);
+      if (range < 450) Animals.draw(builder, animal, time, range, wildlifeGround);
+    }
+  }
 
+  function frame(cue, locations, incidentAt) {
+    const time = cue.sceneTime;
+    if (cue.skyOnly) return { state: camera(cue), time, lens: 1, skyOnly: true };
     const builder = new Geometry.Builder("trailer");
-    builder.skinEye = state;
     builder.skinPoses = [];
+    let state, fov = cue.fov, period = cue.lighting || "night", weather;
+    const subject = cue.opening?.subject;
     if (subject) {
-      drawOpening(builder, subject, actors[subject], state, time);
+      const pose = locations.match(subject, cue.opening.index, Math.max(0, cue.time - cue.start), time);
+      state = camera(cue, { [subject]: pose });
+      builder.skinEye = state;
+      period = pose.grade;
+      drawOpening(builder, subject, pose, state, time);
+    } else if (cue.portrait) {
+      ({ state, fov, grade: period } = Cast.portrait(builder, cue.portrait));
+    } else if (cue.incident) {
+      const incident = incidentAt(cue);
+      ({ state, fov, grade: period, weather } = incident);
+      builder.skinEye = state;
+      incident.draw(builder);
     } else {
+      const actors = cast(time);
+      if (cue.tour) {
+        const spot = Locations.tourPose(cue.tour.id, cue.fraction);
+        state = [...spot.eye, spot.yaw, spot.pitch, 0];
+        fov = spot.fov;
+        period = spot.grade;
+      } else {
+        state = camera(cue, actors);
+      }
+      builder.skinEye = state;
       Transit.draw(builder, time, state, {
         rail: { pose: track => Transit.railPose(actors.railTime, track) },
         planeRide: actors.planeRide,
@@ -202,12 +201,14 @@
       Sky.draw(builder, time, state);
       drawTraffic(builder, actors, state, time);
       drawResidents(builder, actors, state, time);
+      drawWildlife(builder, state, time);
     }
 
-    const period = cue.lighting || "night";
     const hour = HOURS[period] ?? HOURS.night;
     const clock = Lighting.clock((hour - 6) * 50 + time);
-    return { geometry: builder.finish().packed, people: builder.skinPoses, state, time, lens, clock,
+    return { geometry: builder.finish().packed, people: builder.skinPoses, state, time, period,
+      lens: Math.tan(fov * RADIANS * .5), clock, weather, portrait: Boolean(cue.portrait),
+      noShadows: Boolean(cue.portrait || subject || cue.tour),
       skyLight: cue.skyLight, meteor: cue.meteor };
   }
 
@@ -250,6 +251,8 @@
     const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: true, powerPreference: "high-performance" });
     if (!gl) throw new Error("此浏览器无法启动 WebGL2，无法播放实时演算预告片。");
 
+    const locations = Locations.create();
+    const incidentAt = Cast.createIncidents();
     let glyphs = null;
     let gpu = null;
     let disposed = false;
@@ -276,7 +279,8 @@
         gl.clearColor(0, 0, 0, 1);
         gl.clear(gl.COLOR_BUFFER_BIT);
       } else {
-        gpu.draw(frame(cue), width, height, cue.lighting || "night");
+        const rendered = frame(cue, locations, incidentAt);
+        gpu.draw(rendered, width, height, rendered.period || "night");
       }
     }
 

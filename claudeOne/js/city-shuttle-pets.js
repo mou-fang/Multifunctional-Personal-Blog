@@ -361,5 +361,5 @@
     }
     return {audio:audio,events:events,metrics:{pets:this.walks.length,visiblePets:count,petPeople:visiblePeople,petResidents:this.walks.length+demo.members.length}};
   };
-  return Object.freeze({Controller:Controller});
+  return Object.freeze({Controller:Controller,leadProfile:LEAD});
 });

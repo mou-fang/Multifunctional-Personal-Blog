@@ -763,8 +763,9 @@ test("public route and aliases lead to the trailer, with gameplay in an inert de
   }
   assert.equal(meta.title,"小盗猎车手 Petty Theft Auto");
   assert.equal(meta.lifecycle,"__page_city_shuttle_trailer");
-  assert.ok(meta.js.every(url=>/city-shuttle-trailer(?:-timeline|-fullscreen)?\.js/.test(url)));
-  assert.ok(meta.trailerSceneJs.every(url=>/city-shuttle-trailer-scene\.js/.test(url)));
+  assert.ok(meta.js.every(url=>/city-shuttle-trailer(?:-cuts|-timeline|-fullscreen)?\.js/.test(url)));
+  assert.ok(meta.trailerSceneJs.some(url=>/city-shuttle-trailer-scene\.js/.test(url)));
+  assert.ok(meta.trailerSceneJs.every(url=>!/(?:city-shuttle|city-shuttle-engine-url)\.js/.test(url)));
   assert.ok(meta.citySceneJs.some(url=>/city-shuttle-scene\.js/.test(url)));
   assert.ok(meta.citySceneJs.every(url=>!/(?:city-shuttle|city-shuttle-engine-url)\.js/.test(url)));
   assert.ok(meta.developerJs.some(url=>/city-shuttle\.js/.test(url)));
