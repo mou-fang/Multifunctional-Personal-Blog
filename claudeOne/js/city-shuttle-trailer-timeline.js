@@ -9,6 +9,8 @@
 
   const DURATION = 107.2;
   const OPENING_FPS = 15;
+  const STAR_START = 35.198;
+  const SKYLINE_START = 36.675;
   const ZERO = [0, 0, 0];
   const CITY_APPROACH = [1520, 850, 2920];
   const SKY_LOOK = [1520, 950, 2920];
@@ -44,13 +46,13 @@
 
   const gameTitle = { zh: "小盗猎车手", en: "Petty Theft Auto", logo: true, opacity: 1, placement: "center" };
   const openings = [
-    { start: 1, slowAt: 5.5, end: 7.5, titleUntil: 8, blackout: "first-hit-black", zh: "小", en: "Petty",
+    { beats: [1280, 2004, 2612, 3316, 3924, 4553], tail: [5261, 5441, 5625, 6045, 6543], end: 7300, blackout: "first-hit-black", zh: "小", en: "Petty",
       subject: "car", eye: [-5.8, 2.35, 8.5], target: [0, .92, .55], fov: 58 },
-    { start: 8, slowAt: 12, end: 14, titleUntil: 14.5, blackout: "second-hit-black", zh: "小盗", en: "Petty Theft",
+    { beats: [8284, 9073, 9681, 10385, 10933], tail: [11427, 11602, 11906, 12365, 13009], end: 14080, blackout: "second-hit-black", zh: "小盗", en: "Petty Theft",
       subject: "train", eye: [10.5, 7.9, 49], target: [0, 3.8, 23], fov: 65 },
-    { start: 14.5, slowAt: 18.5, end: 20, titleUntil: 20.5, blackout: "third-hit-black", zh: "小盗猎", en: "Petty Theft A",
+    { beats: [14650, 15498, 16022, 16541, 17174], tail: [18052, 18287, 18531, 18990, 19559], end: 20150, blackout: "third-hit-black", zh: "小盗猎", en: "Petty Theft A",
       subject: "plane", eye: [46, 35, -37], target: [0, -.25, 1], fov: 59 },
-    { start: 20.5, slowAt: 24, end: 27.5, titleUntil: 27.5, logo: true,
+    { beats: [20462, 21070, 21519, 22103, 22772], tail: [23704, 23939, 24348, 24767, 25371, 26104], end: 27351, logo: true,
       subject: "ferry", eye: [23, 13.4, 30], target: [-20, 5.3, 15], fov: 58 }
   ];
 
@@ -63,78 +65,50 @@
   }
 
   function flashbackCuts(opening) {
-    const fastLength = opening.slowAt - opening.start;
-    const fastCount = Math.ceil(fastLength * OPENING_FPS);
-    const fast = Array.from({ length: fastCount }, (_, index) =>
-      [(opening.start + index * fastLength / fastCount) * 1000, openingShot(opening, index, true)]);
-    const tailStart = opening.slowAt;
-    const tailLength = opening.end - tailStart;
-    const growth = 1.35;
-    const tailCount = Math.ceil(Math.log(1 + tailLength * (growth - 1) * OPENING_FPS) / Math.log(growth)) - 1;
-    const tail = Array.from({ length: tailCount }, (_, index) => {
-      // Geometric spacing stretches each hold and fills the phrase right up to the hard cut.
-      const fraction = (growth ** index - 1) / (growth ** tailCount - 1);
-      return [(tailStart + tailLength * fraction) * 1000, openingShot(opening, fastCount + index, false)];
+    const { beats, tail } = opening;
+    // Restart the rapid subdivisions on every accent, so rounding never accumulates.
+    const fast = beats.flatMap((beat, i) => {
+      const span = (beats[i + 1] ?? tail[0]) - beat;
+      const count = Math.ceil(span * OPENING_FPS / 1000);
+      return Array.from({ length: count }, (_, slot) => beat + slot * span / count);
     });
-    return fast.concat(tail);
+    return fast.concat(tail).map((beat, i) => [beat, openingShot(opening, i, i < fast.length)]);
   }
 
   function heldOpeningCuts(opening) {
-    const length = opening.slowAt - opening.start;
-    return [opening.start, opening.start + length * .36, opening.start + length * .72, opening.slowAt]
-      .map((beat, index) => [beat * 1000, openingShot(opening, index, false)]);
+    return [opening.beats[0], opening.beats[2], opening.beats[4], opening.tail[0]]
+      .map((beat, index) => [beat, openingShot(opening, index, false)]);
   }
 
   const reveal = [
-    [27500, sky("sky-before-credits")],
-    [29000, sky("credit-executive-producer", { credit: credits[0] })],
-    [31000, sky("credit-programmer-artist", { credit: credits[1] })],
-    [33000, sky("credit-assistant-designer", { credit: credits[2] })],
-    [35000, camera("falling-star-tilt", CITY_APPROACH, SKY_LOOK, ZERO,
+    [27351, sky("sky-before-credits")],
+    [29332, sky("credit-executive-producer", { credit: credits[0] })],
+    [31287, sky("credit-programmer-artist", { credit: credits[1] })],
+    [33143, sky("credit-assistant-designer", { credit: credits[2] })],
+    [STAR_START * 1000, camera("falling-star-tilt", CITY_APPROACH, SKY_LOOK, ZERO,
       { followMeteor: true, heading: SKY_HEADING, fov: 58 })],
-    [36700, camera("skyline-reveal", CITY_APPROACH, SKYLINE_LOOK, [-120, -90, -180],
+    [SKYLINE_START * 1000, camera("skyline-reveal", CITY_APPROACH, SKYLINE_LOOK, [-120, -90, -180],
       { look: [-130, -37, -104], fov: 64, ease: .85 })]
   ];
 
   function tourCuts(reducedMotion) {
-    return Cuts.tour.flatMap(([beat, ...locations], index) => {
-      const nextBeat = Cuts.tour[index + 1]?.[0] ?? 79600;
-      const entries = reducedMotion ? locations.slice(0, 1) : locations;
-      return entries.map(([id, district], slot) => [
-        Math.round(beat + slot * (nextBeat - beat) / entries.length),
-        camera("district-" + id, ZERO, ZERO, ZERO, { tour: { id, district } })
-      ]);
-    });
+    return Cuts.tour.filter(([, , insert]) => !reducedMotion || !insert)
+      .map(([beat, id]) => [beat, camera("district-" + id, ZERO, ZERO, ZERO, { tour: { id } })]);
   }
 
-  const incidents = [
-    [79600, "swarm", "street-erupts"],
-    [81600, "swarm", "runner-through-guard-line"],
-    [83700, "swarm", "burrow-at-ground-level"],
-    [85600, "swarm", "flyer-above-the-cordon"],
-    [87500, "meteor", "fireball-over-the-city"],
-    [89000, "meteor", "fireball-across-the-towers"],
-    [90400, "meteor", "final-descent"],
-    [91900, "meteor", "road-impact"],
-    [93400, "meteor", "shockwave-through-the-street"],
-    [95500, "meteor", "crater-and-plume"]
-  ].map(([beat, kind, id], index) => [beat, camera(id, ZERO, ZERO, ZERO, { incident: { kind, index } })]);
+  const incidents = Cuts.incidents.map(([beat, kind, id, from, to]) =>
+    [beat, camera(id, ZERO, ZERO, ZERO, { incident: { kind, from, to } })]);
 
   function portraitCuts(reducedMotion) {
-    const cast = reducedMotion ? Cuts.reducedFaces : Cuts.faces;
-    const beats = [97700, 99500, 100800, 102300];
-    const slots = [0, Math.round(cast.length * .4), Math.round(cast.length * .7), cast.length];
-    return beats.slice(0, -1).flatMap((beat, index) => {
-      const group = cast.slice(slots[index], slots[index + 1]);
-      return group.map((id, slot) => [
-        Math.round(beat + slot * (beats[index + 1] - beat) / group.length),
-        camera("face-" + id, ZERO, ZERO, ZERO, { portrait: id, holdFrame: true })
-      ]);
+    const beats = reducedMotion ? Cuts.reducedRoll : Cuts.roll;
+    return beats.map((beat, index) => {
+      const id = Cuts.faces[Math.round(index * (Cuts.faces.length - 1) / (beats.length - 1))];
+      return [beat, camera("face-" + id, ZERO, ZERO, ZERO, { portrait: id, holdFrame: true })];
     });
   }
 
   const closing = [
-    [102300, { ...black("final-title"), finalTitle: true }],
+    [102366, { ...black("final-title"), finalTitle: true }],
     [107200, { ...black("end"), finalTitle: true }]
   ];
 
@@ -142,7 +116,7 @@
     const cuts = [[0, black("silence")]];
     for (const opening of openings) {
       cuts.push(...openingCuts(opening));
-      if (opening.blackout) cuts.push([opening.end * 1000, black(opening.blackout)]);
+      if (opening.blackout) cuts.push([opening.end, black(opening.blackout)]);
     }
     return cuts.concat(reveal, tourCuts(reducedMotion), incidents, portraitCuts(reducedMotion), closing)
       .map(([milliseconds, shot]) => ({ ...shot, start: milliseconds / 1000 }));
@@ -176,14 +150,14 @@
   }
 
   function meteorTarget(time, reducedMotion) {
-    const previous = meteorPoint(time - 35 - (reducedMotion ? .06 : .095));
+    const previous = meteorPoint(time - STAR_START - (reducedMotion ? .06 : .095));
     const angle = Math.atan2(previous[1] - CITY_APPROACH[1],
       (previous[0] - CITY_APPROACH[0]) * CITY_DIRECTION[0] +
       (previous[2] - CITY_APPROACH[2]) * CITY_DIRECTION[2]);
     const zenith = Math.PI / 2;
     const tracking = clamp(angle + Math.PI / 45, CITY_PITCH, zenith);
-    const lift = zenith + (tracking - zenith) * smooth(progress(time, 35.19, 35.43));
-    const pitch = lift + (CITY_PITCH - lift) * smooth(progress(time, 36.26, 36.7));
+    const lift = zenith + (tracking - zenith) * smooth(progress(time, 35.388, 35.628));
+    const pitch = lift + (CITY_PITCH - lift) * smooth(progress(time, 36.4, SKYLINE_START));
     const target = shift(CITY_APPROACH, CITY_DIRECTION, Math.cos(pitch) * 100);
     target[1] += Math.sin(pitch) * 100;
     return target;
@@ -195,17 +169,18 @@
   }
 
   function meteorAt(time) {
-    if (time < 35 || time >= 37.45) return null;
+    if (time < STAR_START || time >= 37.45) return null;
     return {
-      head: meteorPoint(time - 35),
-      tail: meteorPoint(time - 35 - .28),
+      head: meteorPoint(time - STAR_START),
+      tail: meteorPoint(time - STAR_START - .28),
       opacity: 1 - smooth(progress(time, 36.84, 37.45))
     };
   }
 
   function sample(seconds, { reducedMotion = false } = {}) {
     const time = clamp(Number.isFinite(seconds) ? seconds : 0, 0, DURATION);
-    const opening = openings.find(hit => time >= hit.start && time < hit.titleUntil);
+    const opening = openings.find((hit, index) => time >= hit.beats[0] / 1000 &&
+      time < (openings[index + 1]?.beats[0] ?? hit.end) / 1000);
     const timeline = reducedMotion ? reducedShots : shots;
     let index = 0;
     let after = timeline.length;
@@ -224,10 +199,11 @@
 
     return {
       id: cut.id, start: cut.start, end, time,
-      sceneTime: time, fraction, reducedMotion,
+      sceneTime: cut.incident ? cut.incident.from + (cut.incident.to - cut.incident.from) *
+        progress(time, cut.start, end) : time, fraction, reducedMotion,
       black: Boolean(cut.black),
       skyOnly: Boolean(cut.skyOnly),
-      skyLight: cut.followMeteor ? smooth(progress(time, 35.56, 36.7)) : (cut.skyOnly ? 0 : 1),
+      skyLight: cut.followMeteor ? smooth(progress(time, 35.76, SKYLINE_START)) : (cut.skyOnly ? 0 : 1),
       holdFrame: Boolean(cut.holdFrame),
       opening: cut.opening ?? null,
       tour: cut.tour ?? null,
@@ -239,7 +215,7 @@
       eye: shift(cut.eye, cut.travel, fraction),
       target: cut.followMeteor ? meteorTarget(time, reducedMotion) : shift(cut.target, cut.look ?? ZERO, fraction),
       heading: cut.heading,
-      fov: cut.followMeteor ? fov + 6 * smooth(progress(time, 35, 36.7)) :
+      fov: cut.followMeteor ? fov + 6 * smooth(progress(time, STAR_START, SKYLINE_START)) :
         fov + ((cut.lensTo ?? fov) - fov) * fraction,
       roll: reducedMotion ? 0 : (cut.roll ?? 0),
       lighting: cut.lighting ?? "night",
@@ -247,5 +223,13 @@
     };
   }
 
-  return Object.freeze({ DURATION, CUT_TIMES: cutTimes, sample });
+  // Project by at most half a refresh. A shorter subsequent interval or a repeated
+  // media timestamp must not momentarily bring the preceding shot back on screen.
+  function playbackTime(seconds, intervalMs, previous) {
+    const lead = intervalMs > 0 && intervalMs <= 34 ? intervalMs / 2000 : 0;
+    const projected = Math.min(seconds + lead, DURATION);
+    return previous > projected && previous - seconds <= .017 ? previous : projected;
+  }
+
+  return Object.freeze({ DURATION, CUT_TIMES: cutTimes, sample, playbackTime });
 });

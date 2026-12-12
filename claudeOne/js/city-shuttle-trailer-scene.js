@@ -13,7 +13,7 @@
   const Locations = window.CityShuttleTrailerLocations;
   const Cast = window.CityShuttleTrailerCast;
   const Wildlife = window.CityShuttleWildlife;
-  const Animals = window.CityShuttleAnimalModels;
+  const wildlife = new Wildlife.Controller();
   const wildlifeGround = window.CityShuttleWestland.heightAt;
   const RADIANS = Math.PI / 180;
   const ROAD_DECK = .195;
@@ -63,10 +63,11 @@
     const runnerTravel = 1.1 * time + .023 * chase ** 2;
     const runner = { x: 998, y: .46, z: 1724 - runnerTravel, yaw: Math.PI, travel: runnerTravel, speed: 1.1 + .046 * chase };
     const flight = Transit.scenicFlight(time + 108);
-    const railTime = time + 30;
+    const railTime = time + 55;
     const ferryTime = time + 37;
     return {
-      car, bus, express, runner, railTime,
+      car, bus, express, runner, railTime, plane: flight.pose, helicopter: Sky.helicopterPose(time),
+      train: Transit.railPose(railTime, 0), ferry: Transit.ferryPose(ferryTime, ...Transit.FERRY_SERVICES[Transit.WATER_BUS.INDEX]),
       planeRide: { display: () => ({ ...flight, id: "scenic-trailer" }) },
       riverTraffic: { pose: (_time, index) => Transit.ferryPose(ferryTime, ...Transit.FERRY_SERVICES[index]) }
     };
@@ -96,6 +97,10 @@
     }, time, range);
   }
 
+  function waterBus(builder, time, state, pose) {
+    return window.CityShuttleWaterBus.draw(builder, time, state, { ...pose, direction: 1, doors: 0 });
+  }
+
   function drawOpening(builder, subject, pose, state, time) {
     switch (subject) {
       case "car":
@@ -109,7 +114,7 @@
           Math.hypot(pose.x - state[0], pose.y - state[1], pose.z - state[2]), "ivory");
         break;
       case "ferry":
-        Transit.drawFerry(builder, "trailer-ferry", time, 0, pose.z, state, pose);
+        waterBus(builder, time, state, pose);
         break;
     }
   }
@@ -154,16 +159,8 @@
     }
   }
 
-  function drawWildlife(builder, state, time) {
-    if (Math.hypot(state[0] + 2880, state[2] + 1110) > 400) return;
-    for (const animal of Wildlife.animals(time, wildlifeGround)) {
-      const range = Math.hypot(animal.x - state[0], animal.y - state[1], animal.z - state[2]);
-      if (range < 450) Animals.draw(builder, animal, time, range, wildlifeGround);
-    }
-  }
-
   function frame(cue, locations, incidentAt) {
-    const time = cue.sceneTime;
+    const time = cue.time;
     if (cue.skyOnly) return { state: camera(cue), time, lens: 1, skyOnly: true };
     const builder = new Geometry.Builder("trailer");
     builder.skinPoses = [];
@@ -184,9 +181,20 @@
       incident.draw(builder);
     } else {
       const actors = cast(time);
+      const id = cue.tour?.id;
+      const zoo = ["deer-slope", "elephant-ball", "croc-swim"].includes(id);
+      const zooTime = time + 1.48;
+      if (zoo) {
+        const animals = Wildlife.animals(zooTime, wildlifeGround);
+        for (const animal of animals) {
+          if (animal.id === "qing-elephant-lead") actors.elephant = animal;
+          if (animal.id === "qing-croc-swim") actors.croc = animal;
+          if (animal.id === "qing-deer-0") actors.deer = animal;
+        }
+      }
       if (cue.tour) {
         const spot = Locations.tourPose(cue.tour.id, cue.fraction);
-        state = [...spot.eye, spot.yaw, spot.pitch, 0];
+        state = spot.focus ? camera(spot, actors) : [...spot.eye, spot.yaw, spot.pitch, 0];
         fov = spot.fov;
         period = spot.grade;
       } else {
@@ -196,12 +204,22 @@
       Transit.draw(builder, time, state, {
         rail: { pose: track => Transit.railPose(actors.railTime, track) },
         planeRide: actors.planeRide,
-        riverTraffic: actors.riverTraffic
+        riverTraffic: actors.riverTraffic,
+        drawWaterBus: waterBus
       });
       Sky.draw(builder, time, state);
       drawTraffic(builder, actors, state, time);
       drawResidents(builder, actors, state, time);
-      drawWildlife(builder, state, time);
+      if (zoo) {
+        wildlife.update(zooTime, []);
+        wildlife.draw(builder, state, wildlifeGround, () => true);
+      }
+      if (id === "aurora") weather = { aurora: 1 };
+      const extra = cue.tour && incidentAt(cue, state);
+      if (extra) {
+        weather = extra.weather;
+        extra.draw(builder);
+      }
     }
 
     const hour = HOURS[period] ?? HOURS.night;
@@ -288,7 +306,7 @@
       glyphs = createGlyphAtlas(gl);
       gpu = Original.create(gl, glyphs, null, { compact, maxSamples: 2, nightGamma: .79 });
       // Upload the city, night lighting field and a resident before starting the soundtrack.
-      const preview = frame({ sceneTime: 0, focus: "runner", eye: [-2, 1.4, -3.9], target: [0, 1.1, .2], fov: 52 });
+      const preview = frame({ time: 0, focus: "runner", eye: [-2, 1.4, -3.9], target: [0, 1.1, .2], fov: 52 });
       preview.scene = City.build().packed;
       gpu.draw(preview, 320, 180, "night");
       preview.scene = null;

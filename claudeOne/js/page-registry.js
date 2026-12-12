@@ -146,8 +146,8 @@ return Object.freeze({
     description: "观看约 1 分 47 秒的实时三维预告片，穿过原创城市的街巷、铁路与空港。游戏仍在开发中。",
     templateId: "page-city-shuttle",
     css: ["css/city-shuttle-trailer.css", "css/city-shuttle-trailer-fullscreen.css"],
-    js: ["js/city-shuttle-trailer-cuts.js?v=20261211-trailer-tour", "js/city-shuttle-trailer-timeline.js?v=20261211-trailer-tour",
-      "js/city-shuttle-trailer-fullscreen.js", "js/city-shuttle-trailer.js?v=20261211-trailer-tour"],
+    js: ["js/city-shuttle-trailer-cuts.js?v=20261212-score", "js/city-shuttle-trailer-timeline.js?v=20261212-score",
+      "js/city-shuttle-trailer-fullscreen.js", "js/city-shuttle-trailer.js?v=20261212-score"],
     lifecycle: "__page_city_shuttle_trailer",
     // Both modes share world data and rendering without starting the playable game.
     citySceneJs: [
@@ -293,9 +293,24 @@ return Object.freeze({
       "js/city-shuttle-dog-models.js?v=20261117-balloon-coach",
       "js/city-shuttle-pets.js?v=20261211-trailer-tour",
       "js/city-shuttle-snow-play.js?v=20261211-trailer-tour",
-      "js/city-shuttle-trailer-locations.js?v=20261211-trailer-tour",
-      "js/city-shuttle-trailer-cast.js?v=20261211-trailer-tour",
-      "js/city-shuttle-trailer-scene.js?v=20261211-trailer-tour"
+      "js/city-shuttle-ferry-ride.js",
+      "js/city-shuttle-waterbus.js",
+      "js/city-shuttle-heat-life.js",
+      "js/city-shuttle-weather-people.js",
+      "js/city-shuttle-hail.js",
+      "js/city-shuttle-lightning-bolts.js",
+      "js/city-shuttle-lightning.js",
+      "js/city-shuttle-tornado-cloud.js",
+      "js/city-shuttle-tornado.js",
+      "js/city-shuttle-tsunami-wave.js",
+      "js/city-shuttle-volcano-plume.js",
+      "js/city-shuttle-volcano-flow.js",
+      "js/city-shuttle-volcano.js",
+      "js/city-shuttle-visitor-convoy.js",
+      "js/city-shuttle-visitor.js",
+      "js/city-shuttle-trailer-locations.js?v=20261212-score",
+      "js/city-shuttle-trailer-cast.js?v=20261212-score",
+      "js/city-shuttle-trailer-scene.js?v=20261212-score"
     ],
     developerCss: ["css/city-shuttle.css?v=20261210-cape-crossing", "css/city-shuttle-meteor.css?v=20261203-city-meteor-impact-r2"],
     developerJs: [

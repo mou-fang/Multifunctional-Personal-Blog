@@ -20,20 +20,17 @@
   const FRONT = { x: 0, y: 0, z: 0, yaw: 0 };
   const METEOR_SITE = MeteorSites.SITES[1];
   const METEOR_SIZE = 13.5;
-  const AIR_CAMERAS = [[-95, 34, 148], [145, 65, -92], [-52, 35, -99]];
-  const IMPACT_CAMERAS = [
-    [[-36, 8.6, -9.5], [0, 3.8, 0], [-5, 2.7, -2]],
-    [[25, 5.2, 10], [0, 2.5, 0], [12, 4.5, 2]],
-    [[-35, 26, 27], [0, 5.2, 0], [15, -3.2, -7]]
-  ];
-  const SWARM_CAMERAS = [
-    [[9, 5, 48], [23, 2.6, 37], [-3, -1.3, -3.8]],
-    [[31.2, 4.9, 43], [14, 1.7, 29], [-3.5, -.6, 1.5]],
-    [[13.8, 1.4, 37], [26, 1.7, 35], [-2, .95, 1.8]],
-    [[-17, 8.1, 45], [13, 4.7, 27], [3, 1.7, -3]]
-  ];
-
   const flatGround = () => 0;
+  const visible = () => true;
+  const rainEye = [-785.92, 1.96, 1879.92, 1.57, -.05, 0];
+  const hailEye = [-780.1, 1.19, 1875.35, 2.21, -.025, 0];
+  const snowEye = [-2245, 1.94, -446.05, 1.27, -.074, 0];
+  const thrower = { x: -2249, y: .5, z: -444 };
+  const aim = viewpoint([-2249, 1.94, -444], [-2242, 1.5, -447]);
+  const rain = { rain: .95, wetness: 1, wind: [.35, .11] };
+  const snow = { snow: 1, snowCover: .94, wind: [.23, .09] };
+  const hail = { hail: 1, hailCloud: .86, hailCover: .31, rain: .25, wetness: .85 };
+  const street = { ground: () => .62 };
 
   function shifted(point, offset, progress = 1) {
     return point.map((value, index) => value + offset[index] * progress);
@@ -44,63 +41,168 @@
     return [...eye, Math.atan2(dx, -dz), Math.atan2(dy, Math.hypot(dx, dz)), 0];
   }
 
-  function viewAt(site, cameras, fraction) {
-    const [eye, target, travel] = cameras;
+  function viewAt(site, eye, target, travel, fraction) {
     const origin = [site.x, site.y, site.z];
     return viewpoint(shifted(shifted(origin, eye), travel, fraction), shifted(origin, target));
   }
 
-  function createIncidents() {
-    let swarm, swarmTick = 0;
-    function replaySwarm(time, reducedMotion) {
-      const ticks = Math.floor(time * 30);
-      if (!swarm || ticks < swarmTick) {
-        swarm = Swarm.create(() => .43);
-        swarm.arm(SwarmSites.SPAWNS[0]);
-        swarmTick = 0;
+  // A fixed step and a fresh seed on rewind keep the event poses independent of frame rate.
+  function replay(create, advance) {
+    let event, tick, quiet;
+    return (seconds, reduced) => {
+      const end = Math.floor(seconds * 30);
+      if (!event || tick > end || quiet !== reduced) {
+        let seed = 701;
+        event = create(() => (seed = seed * 16807 % 2147483647) / 2147483647);
+        tick = 0;
+        quiet = reduced;
       }
-      while (swarmTick < ticks) {
-        swarm.update(1 / 30, ++swarmTick / 30, null, null, undefined, reducedMotion);
-      }
-      return swarm;
-    }
-
-    function swarmScene(cue) {
-      const index = cue.incident.index;
-      const time = 28 + (cue.time - 79.6) * 3.6;
-      const event = replaySwarm(time, cue.reducedMotion);
-      const flyer = index === 3 && event.creaturePose("ground-life-8");
-      const state = flyer ? viewpoint([flyer.x - 6.6, flyer.y + 2.6, flyer.z + 8.3], [flyer.x, flyer.y, flyer.z]) :
-        viewAt(SwarmSites.SITE, SWARM_CAMERAS[index], cue.fraction);
-      return { state, fov: index === 2 ? 62 : 58, grade: "dusk", draw: builder => event.draw(builder, state, time) };
-    }
-
-    function meteorScene(cue) {
-      const index = cue.incident.index - 4;
-      const falling = index < AIR_CAMERAS.length;
-      const elapsed = Math.max(0, cue.time - 91.9);
-      // The last push lingers on the crater while the soundtrack keeps running at 1×.
-      const age = falling ? Meteor.FALL_SECONDS * (cue.time - 86.1) / (91.9 - 86.1) :
-        Math.min(elapsed, 3.6) + Math.max(0, elapsed - 3.6) * .35;
-      let state;
-      if (falling) {
-        const position = Meteor.positionAt(METEOR_SITE, age, METEOR_SIZE);
-        state = viewpoint(shifted(position, AIR_CAMERAS[index]), position);
-      } else {
-        state = viewAt(METEOR_SITE, IMPACT_CAMERAS[index - AIR_CAMERAS.length], cue.fraction);
-      }
-      const weather = falling ? undefined : { meteorDust: Meteor.dustAt(METEOR_SITE, age, METEOR_SIZE, state) };
-      function draw(builder) {
-        if (falling) MeteorSites.drawIntact(builder, METEOR_SITE);
-        else MeteorSites.drawDamage(builder, METEOR_SITE, age, { sizeMeters: METEOR_SIZE });
-        Meteor.draw(builder, { site: METEOR_SITE, age, size: METEOR_SIZE, phase: falling ? "fall" : "impact",
-          reducedMotion: cue.reducedMotion }, state, cue.time);
-      }
-      return { state, fov: falling ? 52 : 60, grade: "dusk", weather, draw };
-    }
-
-    return cue => cue.incident.kind === "swarm" ? swarmScene(cue) : meteorScene(cue);
+      while (tick < end) advance(event, 1 / 30, ++tick / 30, quiet);
+      return event;
+    };
   }
+
+  function armed(controller, sites) {
+    return random => {
+      const event = controller.create(random);
+      event.arm(sites.SPAWNS[0]);
+      return event;
+    };
+  }
+
+  function createIncidents() {
+    const update = (event, dt, now, quiet) => event.update(dt, now, null, quiet);
+    const controllers = {
+      swarm: replay(armed(Swarm, SwarmSites), (event, dt, now, quiet) =>
+        event.update(dt, now, null, null, undefined, quiet)),
+      volcano: replay(armed(window.CityShuttleVolcano, window.CityShuttleVolcanoSites), update),
+      tornado: replay(armed(window.CityShuttleTornado, window.CityShuttleTornadoSites), update),
+      lightning: replay(armed(window.CityShuttleLightning, window.CityShuttleLightningSites),
+        (event, dt, now, quiet) => event.update(dt, now, null, null, [], () => false, quiet)),
+      visitor: replay(() => window.CityShuttleVisitor.create(), (event, dt, now, quiet) =>
+        event.update(dt, now, { minutes: 1410 }, window.CityShuttleVisitorSites.SITE.start, quiet)),
+      snow: replay(() => {
+        const event = Snow.create(window.CityShuttleSnowSites.SITE);
+        event.action("pack", thrower, aim, snow);
+        return event;
+      }, (event, dt, now) => {
+        event.tick(dt, thrower, aim, snow);
+        if (now === 1) event.action("throw", thrower, aim, snow);
+      }),
+      hail: replay(random => window.CityShuttleHail.create(random), (event, dt, now, quiet) =>
+        event.update(dt, now, { ...hail, reducedMotion: quiet }, hailEye, street)),
+      fire: replay(() => new window.CityShuttleEvents.Controller(), (event, dt, now) =>
+        event.update(dt, now, { people: [], vehicles: [] })),
+      woodland: replay(() => new window.CityShuttleWoodland.Controller(), (event, dt) =>
+        event.update(dt, [-2238, 1.44, -638], undefined, [])),
+      heat: replay(() => window.CityShuttleHeatLife.create(window.CityShuttleHeatSites.SITE), (event, dt, now) =>
+        event.update(dt, now, { heat: 1 }, [-1207, 2, 2135])),
+      hoist: replay(() => new window.CityShuttleLitchiHoist.Controller(), (event, dt) =>
+        event.update(dt, [500, 4, 2293])),
+      rain: replay(() => new window.CityShuttleRain.Controller(), (event, dt) =>
+        event.update(dt, rainEye, null, rain))
+    };
+
+    return (cue, eye) => {
+      if (cue.tour) {
+        const elapsed = cue.time - cue.start;
+        switch (cue.tour.id) {
+          case "hoist-load":
+          case "hoist-receive": {
+            const time = (cue.tour.id === "hoist-load" ? 2.36 : 18.9) + elapsed * 2.5;
+            const hoist = controllers.hoist(time, cue.reducedMotion);
+            return { draw: b => hoist.draw(b, eye, visible, time) };
+          }
+          case "boar-crossing": {
+            const time = 30 + elapsed * 1.8;
+            const woodland = controllers.woodland(time, cue.reducedMotion);
+            return { draw: b => woodland.draw(b, eye, visible, undefined, time) };
+          }
+          case "heat-queue": {
+            const time = 34 + elapsed;
+            const heat = controllers.heat(time, cue.reducedMotion);
+            return { weather: { heat: 1, ground: .38 }, draw: b => heat.draw(b, { camera: eye, inView: visible, time }) };
+          }
+          case "rain-alley": {
+            const time = 24 + elapsed;
+            const alley = controllers.rain(time, cue.reducedMotion);
+            return { weather: rain, draw: b => alley.draw(b, eye, visible, time, undefined, true, rain) };
+          }
+          default: return null;
+        }
+      }
+      const kind = cue.incident.kind;
+      const time = cue.sceneTime;
+      const event = controllers[kind]?.(time, cue.reducedMotion);
+      const f = cue.fraction;
+      let state;
+      function shot(fov, grade, draw, weather) {
+        return { state, fov, grade, draw, weather };
+      }
+      const draw = builder => event.draw(builder, state, visible, time);
+      switch (kind) {
+        case "visitor": {
+          const site = window.CityShuttleVisitorSites.SITE;
+          const landing = cue.id === "meadow-landing";
+          state = landing ? viewAt(site.ship, [-1, 4.6, -39], [0, 7.8 - 4 * f, 0], [5, -1.6, 7], f) :
+            viewAt(site.visitor, [.55, 1.58, -3.6], [0, 1.69, 0], [-.3, .06, 1.34], f);
+          return shot(landing ? 33 : 36, "dawn", b => event.draw(b, state));
+        }
+        case "snow":
+          state = snowEye;
+          return shot(41, "day", b => event.draw(b, { camera: state, inView: visible, time }), snow);
+        case "hail":
+          state = hailEye;
+          return shot(52, "day", b => event.draw(b, state, visible), hail);
+        case "lightning":
+          state = viewAt(window.CityShuttleLightningSites.SITE.strikes[0],
+            [-22, -6, 16], [0, 6, 0], [3, .5, -2], f);
+          return shot(62, "night", draw, { ...rain, rain: .48, lightning: event.exposure(state) });
+        case "fire": {
+          const kitchen = cue.id === "kitchen-blaze";
+          state = kitchen ? viewAt(window.CityShuttleEvents.TARGET, [-9, 0, 1.4], [0, .3, 0], [2, .55, -.6], f) :
+            viewAt(event.truck, [7, 2, 10], [0, 1.65, 1], [-2, .7, -2], f);
+          return shot(kitchen ? 41 : 44, "dusk", b => event.draw(b, state, time));
+        }
+        case "tornado":
+          state = viewAt(event.notice(window.CityShuttleTornadoSites.SITE.watcher).center,
+            [115, 14, 5], [0, 44, 0], [-15, 6, 0], f);
+          return shot(54, "day", draw, { windstorm: event.weatherAt(state) });
+        case "tsunami":
+          state = viewpoint([514, 9.1, 3158], [514, 10 + 3 * f, 3200]);
+          return shot(47, "day", b => window.CityShuttleTsunamiWave.draw(b,
+            { phase: "impact", progress: time / 13 }, state, time));
+        case "volcano":
+          state = viewAt(window.CityShuttleVolcanoSites.SITE.vent,
+            [119, 96, 132], [0, 19, 0], [-23, -40, -29], f);
+          return shot(49, "dusk", draw, { volcanicAsh: event.weatherAt(state) });
+        case "swarm": {
+          const flyer = cue.id === "flyer-above-the-cordon" && event.creaturePose("ground-life-8");
+          state = flyer ? viewAt(flyer, [-3, 1, 4.6], [0, 0, 0], [1, -.27, -.6], f) :
+            viewAt(SwarmSites.SITE, [12.2, 1.8, 40], [22, 1.5, 33], [-2, .33, 1.8], f);
+          return shot(52, "day", b => event.draw(b, state, time));
+        }
+        case "meteor": {
+          const falling = cue.id === "final-descent";
+          const age = falling ? Meteor.FALL_SECONDS * time : time;
+          if (falling) {
+            const position = Meteor.positionAt(METEOR_SITE, age, METEOR_SIZE);
+            state = viewpoint(shifted(position, [-52, 35, -99]), position);
+          } else {
+            state = viewAt(METEOR_SITE, [-36, 8.6, -9.5], [0, 3.8, 0], [-5, 2.7, -2], f);
+          }
+          return shot(falling ? 42 : 55, "dusk", builder => {
+            if (falling) MeteorSites.drawIntact(builder, METEOR_SITE);
+            else MeteorSites.drawDamage(builder, METEOR_SITE, age, { sizeMeters: METEOR_SIZE });
+            Meteor.draw(builder, { site: METEOR_SITE, age, size: METEOR_SIZE, phase: falling ? "fall" : "impact",
+              reducedMotion: cue.reducedMotion }, state, cue.time);
+          }, falling ? undefined : { meteorDust: Meteor.dustAt(METEOR_SITE, age, METEOR_SIZE, state) });
+        }
+        default: throw new Error("Unknown trailer event: " + kind);
+      }
+    };
+  }
+
 
   // y and z locate the eyes relative to the live model; stand-off fits its head in the letterbox.
   const animalFaces = {

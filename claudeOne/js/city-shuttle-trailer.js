@@ -170,7 +170,7 @@
     releaseSound(ctx);
   }
 
-  function frame(ctx) {
+  function frame(ctx, timestamp) {
     ctx.frame = 0;
     if (ctx.state !== "playing") return;
     const time = ctx.audio.currentTime;
@@ -179,13 +179,18 @@
         finish(ctx);
         return;
       }
-      paint(ctx, time);
+      // Select the refresh nearest the beat instead of always rounding to the next frame.
+      // Do not extrapolate through stalls, seeks or the first frame after a pause.
+      const interval = timestamp - ctx.lastRefresh;
+      ctx.lastRefresh = timestamp;
+      const running = !ctx.audio.paused && ctx.audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
+      paint(ctx, ctx.audio.seeking ? time : timeline.playbackTime(time, running ? interval : 0, ctx.lastTime));
     } catch (error) {
       console.warn("[city trailer] Rendering failed", error);
       fail(ctx, "画面渲染失败，请重试。", { resetScene: true });
       return;
     }
-    ctx.frame = requestAnimationFrame(() => frame(ctx));
+    ctx.frame = requestAnimationFrame(next => frame(ctx, next));
   }
 
   function begin(ctx) {
@@ -257,6 +262,8 @@
   }
 
   function preload(ctx) {
+    // Decode the hidden title before its first hit. The caption falls back to text on failure.
+    void ctx.logo.decode?.().catch(() => {});
     preloadSoundtrack(ctx);
     void preloadScene(ctx);
     updateIdleStatus(ctx);

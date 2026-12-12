@@ -6,27 +6,72 @@
 })(typeof window === "undefined" ? globalThis : window, function () {
   "use strict";
 
-  // Each row begins on a soundtrack beat. The in-between cuts cover separate districts
-  // and alternate skylines, industrial sites, water, parks and close street details.
+  // Milliseconds from the decoded MP3. The live tempo changes within each phrase.
+  // Keep the principal shot on the downbeat in reduced motion, skipping its inserts.
   const tour = [
-    [39900, ["canton-boulevard", "huacheng"], ["qing-cape-aerial", "qing-cape-zoo"], ["port-cranes", "harbor"], ["shanghai-trio", "pudong"]],
-    [43300, ["flower-axis", "huacheng"], ["volcano-north-lookout", "volcano-north-cape"], ["rail-depot", "rail"], ["tide-cape-walk", "tide-cape"]],
-    [46800, ["west-701-yard-press-view", "west-701-yard"], ["pearl-river", "pudong"], ["airport-terminal", "airport"], ["shallow-bay-pavilion", "shallow-bay-clubhouse"]],
-    [50600, ["traffic-close", "huacheng"], ["icey-exhibit", "icey-exhibit"], ["qing-cape-villa-lookout", "qing-cape-villa"]],
-    [52400, ["river-street", "oldtown"], ["loom-aquarium-lane", "loom-court"]],
-    [53700, ["rail-approach", "rail"], ["icey-arts-plaza", "icey-arts"], ["qing-cape-terraces-apiary", "qing-cape-terraces"]],
-    [55500, ["airport-runway", "airport"], ["icey-social-plaza", "icey-social-plaza"], ["banyan-rain-alley-side", "banyan-rain-alley"]],
-    [57300, ["nancang-market-entry", "nancang"], ["wetland-elephant-crossing", "wetland"], ["icey-stone-pot-fish", "icey-market-arcade"]],
-    [59100, ["opera", "huacheng"], ["linen-lane-old", "linen-lane"], ["qing-cape-bridge", "qing-cape-valley"]],
-    [60900, ["cctv", "civic"], ["litchi-hoist-market", "litchi-lanes"], ["silver-terraces-lookout", "silver-terraces"]],
-    [62700, ["raffles", "raffles"], ["shijing-wai-roofs", "shijing-wai"], ["icey-service", "icey-service-lanes"]],
-    [64500, ["shallow-bay-green", "shallow-bay-links"], ["shidong-mending-hall", "shidong-north"], ["china-zun", "civic"], ["bronze-court-terrace", "bronze-court"]],
-    [66800, ["golden-court-opening-stall", "golden-court-opening"], ["civic-swarm-gate-deck", "civic-swarm-gate"], ["short-crossing-fruit-stand", "oldtown-quay"], ["icey-arrow-market", "icey-arrow-market"]],
-    [69100, ["pingan", "huacheng"], ["dock-repair-painted-shutter", "dock-village"], ["woodland-road-canopy", "woodland-road"], ["shijing-wellback-market", "shijing-wellback"]],
-    [72000, ["birdnest", "civic"], ["tangxi-roof-link", "tangxi"], ["short-crossing-river", "short-crossing"], ["shidong-roof-link", "shidong-south"]],
-    [74100, ["qing-cape-foothill-upper-walk", "qing-cape-foothill"], ["icey-cut-lanes", "icey-cut-lanes"], ["finance-quay-arcade", "financial-quay"]],
-    [76200, ["park-lake", "park"], ["shiqu-stone-steps", "shiqu-quarter"], ["ferry-roof-link", "ferry-village"]],
-    [77900, ["dieyan-lanes-layered-skyline", "dieyan-lanes"], ["silver-shift-lane-street-entry", "silver-shift-lane"], ["rongqiao-market", "rongqiao"], ["shijing-east-weavers", "shijing-east"]]
+    [38491, "canton-boulevard"],
+    [40302, "flower-axis", true],
+    [42078, "boulevard-drive"],
+    [42966, "bus-pass", true],
+    [43864, "street-run"],
+    [44742, "garden-table", true],
+    [45615, "opera"],
+    [46697, "river-deck", true],
+    [47376, "pearl-river"],
+    [48269, "shanghai-trio", true],
+    [49132, "china-zun"],
+    [50015, "birdnest", true],
+    [50898, "rail-express"],
+    [51835, "train-cab", true],
+    [52728, "scenic-flight"],
+    [54534, "qing-cape-aerial"],
+    [55462, "deer-slope", true],
+    [56350, "elephant-ball"],
+    [58176, "croc-swim"],
+    [59084, "boar-crossing", true],
+    [59982, "shijing-wai-roofs"],
+    [60900, "hoist-load", true],
+    [61788, "hoist-receive"],
+    [62716, "icey-arts-plaza", true],
+    [63634, "heat-queue"],
+    [64532, "express-chase"],
+    [66308, "raffles"],
+    [67225, "crystal-guests", true],
+    [68173, "sunset-ferry"],
+    [69036, "pingan"],
+    [69919, "cctv", true],
+    [70817, "night-drive"],
+    [72578, "rain-alley"],
+    [74404, "waterfront-night"],
+    [76155, "sky-traffic"],
+    [77926, "aurora"]
+  ];
+
+  // Source-time ranges let an action hit its mark even when playback skips frames.
+  const incidents = [
+    [79672, "visitor", "meadow-landing", 47.5, 55],
+    [81184, "visitor", "first-contact", 56, 57.2],
+    [82391, "snow", "snowball-game", .88, 1.9],
+    [83364, "hail", "ice-on-the-road", 2, 2.98],
+    [84367, "lightning", "mast-strike", 12.65, 12.94],
+    [85344, "fire", "kitchen-blaze", 63, 64],
+    [86317, "fire", "engine-dispatch", 65, 66.25],
+    [87574, "tornado", "port-funnel", 51, 57],
+    [89051, "tsunami", "seawall", 8.85, 9.82],
+    [90413, "volcano", "eruption", 48, 57],
+    [91994, "swarm", "street-erupts", 38, 41],
+    [93206, "swarm", "flyer-above-the-cordon", 50, 52],
+    [94164, "meteor", "final-descent", .26, 1],
+    [95421, "meteor", "road-impact", 0, 1.5]
+  ];
+
+  // Fast roll, then eight individual drum attacks. Hold the last face through the rest.
+  const roll = [
+    96908, 97138, 97287, 97422, 97547,
+    97616, 97686, 97781, 97856, 97911, 97996, 98085, 98150, 98225, 98320,
+    98460, 98509, 98594, 98679, 98729, 98809, 98859, 98938, 99003, 99113,
+    99188, 99253, 99313, 99372, 99457, 99517, 99602, 99667, 99732, 99866,
+    99946, 100116, 100240, 100350, 100515, 100684, 100904, 101178
   ];
 
   // 24 resident profiles plus the cast with dedicated head geometry or costume.
@@ -40,7 +85,7 @@
     const nextIndex = Math.floor((index + 1) * specialtyFaces.length / 24);
     return ["resident-" + index, ...specialtyFaces.slice(specialtyIndex, nextIndex)];
   }).flat();
-  const reducedFaces = ["resident-0", "elephant", "cat", "santa", "shiba", "flyer"];
+  const reducedRoll = [96908, 98320, 99003, 99732, 100350, 101178];
 
-  return Object.freeze({ tour, faces, reducedFaces });
+  return Object.freeze({ tour, incidents, roll, faces, reducedRoll });
 });

@@ -4,16 +4,17 @@ const test = require("node:test");
 const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 const { strict: assert } = require("node:assert");
-const { CUT_TIMES, DURATION, sample } = require("../js/city-shuttle-trailer-timeline");
+const { CUT_TIMES, DURATION, sample, playbackTime } = require("../js/city-shuttle-trailer-timeline");
 
 test("the score selects the new shot at each specified boundary", () => {
   const requiredBeats = [
-    0, 1, 7.5, 8, 12, 14, 14.5, 18.5, 20, 20.5, 27.5,
-    29, 31, 33, 35, 36.7, 39.9, 43.3, 46.8,
-    50.6, 52.4, 53.7, 55.5, 57.3, 59.1, 60.9, 62.7,
-    64.5, 66.8, 69.1, 72, 74.1, 76.2, 77.9,
-    79.6, 81.6, 83.7, 85.6, 87.5, 89, 90.4, 91.9, 93.4, 95.5,
-    97.7, 99.5, 100.8, 102.3, 107.2
+    0, 1.28, 7.3, 8.284, 14.08, 14.65, 20.15, 20.462, 27.351,
+    29.332, 31.287, 33.143, 35.198, 36.675, 38.491, 40.302, 42.078,
+    45.615, 49.132, 50.898, 52.728, 54.534, 56.35, 58.176, 59.982,
+    61.788, 63.634, 64.532, 66.308, 69.036, 70.817, 72.578, 74.404, 76.155, 77.926,
+    79.672, 81.184, 82.391, 83.364, 84.367, 85.344, 86.317, 87.574, 89.051,
+    90.413, 91.994, 93.206, 94.164, 95.421, 96.908, 99.946, 100.116, 100.24,
+    100.35, 100.515, 100.684, 100.904, 101.178, 102.366, 107.2
   ];
   assert.equal(DURATION, 107.2);
   for (const beat of requiredBeats) {
@@ -26,7 +27,8 @@ test("the score selects the new shot at each specified boundary", () => {
 
 test("match cuts hold one vehicle and angle, then slow down before a hard cut to black", () => {
   const rounds = [
-    [1, 5.5, 7.5, "car"], [8, 12, 14, "train"], [14.5, 18.5, 20, "plane"], [20.5, 24, 27.5, "ferry"]
+    [1.28, 5.261, 7.3, "car"], [8.284, 11.427, 14.08, "train"],
+    [14.65, 18.052, 20.15, "plane"], [20.462, 23.704, 27.351, "ferry"]
   ];
   for (const [start, slowAt, end, subject] of rounds) {
     const beats = CUT_TIMES.filter(beat => start <= beat && beat < end);
@@ -76,11 +78,11 @@ test("the rendered opening uses a different surveyed position for every cut", ()
 });
 
 test("the opening title stays inverted and off-center across blackouts, then holds centered until the sky reveal", () => {
-  assert.equal(sample(.9999).title, null);
+  assert.equal(sample(1.2799).title, null);
   const fragments = [
-    [1, 7.5, 8, "小", "Petty"],
-    [8, 14, 14.5, "小盗", "Petty Theft"],
-    [14.5, 20, 20.5, "小盗猎", "Petty Theft A"]
+    [1.28, 7.3, 8.284, "小", "Petty"],
+    [8.284, 14.08, 14.65, "小盗", "Petty Theft"],
+    [14.65, 20.15, 20.462, "小盗猎", "Petty Theft A"]
   ];
   for (const [start, blackout, next, zh, en] of fragments) {
     const title = { zh, en, opacity: 1, placement: "corner", invert: true };
@@ -93,26 +95,26 @@ test("the opening title stays inverted and off-center across blackouts, then hol
   const complete = {
     zh: "小盗猎车手", en: "Petty Theft Auto", logo: true, opacity: 1, placement: "center", invert: true
   };
-  assert.equal(sample(20.4999).title.placement, "corner");
-  assert.deepEqual(sample(20.5).title, complete);
+  assert.equal(sample(20.4619).title.placement, "corner");
+  assert.deepEqual(sample(20.462).title, complete);
   assert.deepEqual(sample(24).title, complete);
-  assert.deepEqual(sample(27.4999).title, complete);
-  assert.equal(sample(27.5).title, null);
+  assert.deepEqual(sample(27.3509).title, complete);
+  assert.equal(sample(27.351).title, null);
 });
 
 test("zenith credits occupy different edges and the final black frame retains the logo", () => {
   assert.equal(sample(0).black, true);
-  const sky = sample(27.5);
+  const sky = sample(27.351);
   assert.equal(sky.skyOnly, true);
   assert.equal(sky.black, false);
   assert.equal(sky.skyLight, 0);
   assert.equal(sky.title, null);
   assert.deepEqual(sky.target.map((v, i) => v - sky.eye[i]), [0, 100, 0]);
-  assert.deepEqual(sample(29).credit, { zh: "总制作人：魔方", en: "Executive Producer: mou_fang", placement: "upper-left" });
-  assert.deepEqual(sample(31).credit, { zh: "程序员美术：龙娘", en: "Programmer & Artist: ChatGPT", placement: "middle-right" });
-  assert.deepEqual(sample(33).credit, { zh: "辅助策划：哈基米", en: "Assistant Designer: Gemini", placement: "lower-left" });
-  assert.equal(sample(35).credit, null);
-  for (const time of [102.3, DURATION]) {
+  assert.deepEqual(sample(29.332).credit, { zh: "总制作人：魔方", en: "Executive Producer: mou_fang", placement: "upper-left" });
+  assert.deepEqual(sample(31.287).credit, { zh: "程序员美术：龙娘", en: "Programmer & Artist: ChatGPT", placement: "middle-right" });
+  assert.deepEqual(sample(33.143).credit, { zh: "辅助策划：哈基米", en: "Assistant Designer: Gemini", placement: "lower-left" });
+  assert.equal(sample(35.198).credit, null);
+  for (const time of [102.366, DURATION]) {
     assert.equal(sample(time).black, true);
     assert.deepEqual(sample(time).title, { zh: "小盗猎车手", en: "Petty Theft Auto", logo: true, opacity: 1, placement: "center" });
   }
@@ -134,49 +136,85 @@ test("the meteor crosses world space from the top center while the camera contin
     const lens = Math.tan(cue.fov * Math.PI / 360);
     return [.5 + (x * cos + z * sin) / (2 * depth * lens * 2.39), .5 - up / (2 * depth * lens)];
   }
-  assert.equal(sample(34.999).meteor, null);
-  const first = sample(35);
+  assert.equal(sample(35.1979).meteor, null);
+  const first = sample(35.198);
   const [x, y] = project(first);
   assert.ok(Math.abs(x - .5) < 1e-6);
   assert.ok(y >= 0 && y < .1);
-  assert.ok(project(sample(35.35))[1] > y + .5);
+  assert.ok(project(sample(35.548))[1] > y + .5);
   assert.equal(first.skyLight, 0);
-  for (const time of [35.25, 35.45, 35.9, 36.3]) {
+  for (const time of [35.448, 35.648, 36.1, 36.3]) {
     const cue = sample(time);
     assert.ok(cue.meteor.head[1] < cue.meteor.tail[1]);
     assert.ok(cue.meteor.head[1] < first.meteor.head[1]);
     assert.ok(pitch(cue) <= pitch(sample(time - .02)));
   }
-  const city = sample(36.7);
+  const city = sample(36.675);
   assert.equal(city.skyOnly, false);
   assert.equal(city.skyLight, 1);
-  assert.deepEqual(sample(36.69999).eye, city.eye);
-  assert.ok(Math.abs(pitch(sample(36.69999)) - pitch(city)) < 1e-6);
+  assert.deepEqual(sample(36.67499).eye, city.eye);
+  assert.ok(Math.abs(pitch(sample(36.67499)) - pitch(city)) < 1e-6);
   assert.equal(sample(37.45).meteor, null);
 });
 
-test("all mapped districts and landmark views appear once in the tour", () => {
-  const City = require("../js/city-shuttle-city");
+test("the city tour alternates landmarks with framed moving subjects on musical accents", () => {
   const shots = CUT_TIMES.map(time => sample(time)).filter(cue => cue.tour);
   const locations = shots.map(cue => cue.tour.id);
   assert.equal(locations.length, new Set(locations).size);
-  assert.deepEqual(new Set(shots.map(cue => cue.tour.district)), new Set(City.DISTRICTS.map(district => district.id)));
   for (const landmark of ["canton-boulevard", "shanghai-trio", "pearl-river", "china-zun", "cctv", "opera", "pingan", "raffles", "birdnest"]) {
     assert.ok(locations.includes(landmark), landmark);
   }
+  const window = { CityShuttleScene: require("../js/city-shuttle-scene") };
+  runInNewContext(readFileSync(require.resolve("../js/city-shuttle-trailer-locations"), "utf8"), { window });
+  const tracked = new Set();
+  for (const cue of shots) {
+    assert.ok(cue.end - cue.start > .65, cue.id);
+    for (const fraction of [0, .5, 1]) {
+      const pose = window.CityShuttleTrailerLocations.tourPose(cue.tour.id, fraction);
+      const aim = pose.target ?? [pose.yaw, pose.pitch];
+      assert.ok([...pose.eye, ...aim, pose.fov].every(Number.isFinite), cue.id);
+      if (pose.focus) tracked.add(pose.focus.id);
+    }
+  }
+  for (const id of ["car", "bus", "runner", "train", "plane", "ferry", "helicopter", "elephant", "deer", "croc"]) {
+    assert.ok(tracked.has(id), id);
+  }
+  assert.equal(sample(60.9).tour.id, "hoist-load");
+  assert.equal(sample(61.788).tour.id, "hoist-receive");
 });
 
-test("the saxophone cuts stage a swarm and a meteor impact, then the drum rolls cut between faces", () => {
-  for (const beat of [79.6, 81.6, 83.7, 85.6]) assert.equal(sample(beat).incident.kind, "swarm");
-  for (const beat of [87.5, 89, 90.4, 91.9, 93.4, 95.5]) assert.equal(sample(beat).incident.kind, "meteor");
-  assert.equal(sample(91.9).id, "road-impact");
-  const faces = CUT_TIMES.filter(beat => beat >= 97.7 && beat < 102.3).map(beat => sample(beat).portrait);
+test("the saxophone stages the city incidents and the last drum hit holds through the rest", () => {
+  const events = CUT_TIMES.map(time => sample(time)).filter(cue => cue.incident);
+  assert.deepEqual(events.map(cue => cue.incident.kind), [
+    "visitor", "visitor", "snow", "hail", "lightning", "fire", "fire", "tornado", "tsunami",
+    "volcano", "swarm", "swarm", "meteor", "meteor"
+  ]);
+  for (const cue of events) {
+    assert.equal(cue.sceneTime, cue.incident.from);
+    assert.equal(sample(cue.start, { reducedMotion: true }).id, cue.id);
+    assert.ok(sample(cue.end - .001).sceneTime > cue.sceneTime);
+  }
+  assert.equal(sample(95.42).id, "final-descent");
+  assert.equal(sample(95.421).id, "road-impact");
+  assert.equal(sample(95.421).sceneTime, 0);
+  assert.equal(sample(102.365).start, 101.178);
+  const faces = CUT_TIMES.map(beat => sample(beat).portrait).filter(Boolean);
   const Actors = require("../js/city-shuttle-actors");
   assert.equal(faces.length, new Set(faces).size);
   assert.equal(faces.filter(id => id.startsWith("resident-")).length, Actors.PROFILES.length);
   for (const id of ["cat", "santa", "pigeon", "elephant", "crocodile", "stalker", "runner", "shield", "flyer"]) {
     assert.ok(faces.includes(id), id);
   }
+});
+
+test("refresh jitter cannot flash the previous shot after an early cut", () => {
+  const first = playbackTime(46.693, 16.7, 46.68);
+  assert.equal(sample(first).tour.id, "river-deck");
+  assert.equal(playbackTime(46.694, 4, first), first);
+  assert.equal(playbackTime(46.694, 80, first), first);
+  assert.equal(playbackTime(12, 0, first), 12);
+  assert.equal(playbackTime(32, 100, 31), 32);
+  assert.equal(playbackTime(DURATION - .001, 16, DURATION - .02), DURATION);
 });
 
 test("seek order doesn't affect audio-clock sampling", () => {
@@ -187,12 +225,12 @@ test("seek order doesn't affect audio-clock sampling", () => {
 
 test("reduced motion holds opening angles and gives each face more screen time", () => {
   const options = { reducedMotion: true };
-  const held = sample(1, options);
+  const held = sample(1.28, options);
   assert.equal(held.holdFrame, false);
   assert.equal(sample(1.5, options).id, held.id);
   assert.deepEqual(sample(2.1, options).eye, held.eye);
   assert.ok(held.end > 2.5);
-  for (const beat of [1, 7.5, 8, 14, 14.5, 20, 20.5, 27.5, 29, 31, 33, 35, 36.7, 39.9, 79.6, 102.3]) {
+  for (const beat of [1.28, 7.3, 8.284, 14.08, 14.65, 20.15, 20.462, 27.351, 29.332, 31.287, 33.143, 35.198, 36.675, 38.491, 79.672, 102.366]) {
     assert.equal(sample(beat, options).start, beat);
   }
   for (const time of [7.99, 14.2, 20.01, 24, 27.4, 27.5]) {
@@ -203,4 +241,35 @@ test("reduced motion holds opening angles and gives each face more screen time",
     assert.ok(cue.portrait);
     assert.ok(cue.end - cue.start >= .6);
   }
+});
+
+test("public trailer dependencies render live incidents consistently after seek and replay", () => {
+  const meta = require("../js/page-registry")["city-shuttle"];
+  const window = {};
+  const sandbox = Object.assign(window, { window, self: window, console });
+  for (const script of [...meta.citySceneJs, ...meta.trailerSceneJs]) {
+    const filename = require.resolve("../" + script.split("?")[0]);
+    runInNewContext(readFileSync(filename, "utf8"), sandbox, { filename });
+  }
+  const render = window.CityShuttleTrailerCast.createIncidents();
+  const { createHash } = require("node:crypto");
+  const shots = CUT_TIMES.map(time => sample(time)).filter(cue => cue.incident ||
+    ["hoist-load", "hoist-receive", "rain-alley", "heat-queue", "boar-crossing"].includes(cue.tour?.id));
+  function capture(shot, fraction) {
+    const cue = sample(shot.start + (shot.end - shot.start) * fraction);
+    const frame = render(cue, [-785, 2, 1880, 1.57, 0, 0]);
+    if (cue.incident) assert.ok([...frame.state, frame.fov].every(Number.isFinite), shot.id);
+    const builder = new window.CityShuttleGeometry.Builder("trailer");
+    builder.skinPoses = [];
+    builder.skinEye = frame.state || [0, 0, 0];
+    frame.draw(builder);
+    const { packed } = builder.finish();
+    assert.ok(packed.length && packed.every(Number.isFinite), shot.id);
+    return createHash("sha256").update(packed).digest("hex");
+  }
+  const frames = shots.map(shot => capture(shot, .35));
+  shots.forEach((shot, i) => {
+    assert.notEqual(capture(shot, .8), frames[i], shot.id + " should move");
+    assert.equal(capture(shot, .35), frames[i], shot.id + " should rewind");
+  });
 });
