@@ -164,7 +164,7 @@
     if (cue.skyOnly) return { state: camera(cue), time, lens: 1, skyOnly: true };
     const builder = new Geometry.Builder("trailer");
     builder.skinPoses = [];
-    let state, fov = cue.fov, period = cue.lighting || "night", weather;
+    let state, fov = cue.fov, period = cue.lighting || "night", weather, minute;
     const subject = cue.opening?.subject;
     if (subject) {
       const pose = locations.match(subject, cue.opening.index, Math.max(0, cue.time - cue.start), time);
@@ -197,6 +197,8 @@
         state = spot.focus ? camera(spot, actors) : [...spot.eye, spot.yaw, spot.pitch, 0];
         fov = spot.fov;
         period = spot.grade;
+        minute = spot.minute;
+        if (spot.aurora) weather = { aurora: spot.aurora };
       } else {
         state = camera(cue, actors);
       }
@@ -214,7 +216,6 @@
         wildlife.update(zooTime, []);
         wildlife.draw(builder, state, wildlifeGround, () => true);
       }
-      if (id === "aurora") weather = { aurora: 1 };
       const extra = cue.tour && incidentAt(cue, state);
       if (extra) {
         weather = extra.weather;
@@ -223,7 +224,7 @@
     }
 
     const hour = HOURS[period] ?? HOURS.night;
-    const clock = Lighting.clock((hour - 6) * 50 + time);
+    const clock = Lighting.clock(minute == null ? (hour - 6) * 50 + time : Lighting.secondsAtMinute(minute));
     return { geometry: builder.finish().packed, people: builder.skinPoses, state, time, period,
       lens: Math.tan(fov * RADIANS * .5), clock, weather, portrait: Boolean(cue.portrait),
       noShadows: Boolean(cue.portrait || subject || cue.tour),

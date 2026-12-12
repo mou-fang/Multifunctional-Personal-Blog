@@ -32,19 +32,31 @@
     [59982, "shijing-wai-roofs"],
     [60900, "hoist-load", true],
     [61788, "hoist-receive"],
-    [62716, "icey-arts-plaza", true],
+    [62716, "rain-alley", true],
     [63634, "heat-queue"],
     [64532, "express-chase"],
     [66308, "raffles"],
-    [67225, "crystal-guests", true],
+    [67225, "sky-traffic", true],
     [68173, "sunset-ferry"],
     [69036, "pingan"],
     [69919, "cctv", true],
     [70817, "night-drive"],
-    [72578, "rain-alley"],
-    [74404, "waterfront-night"],
-    [76155, "sky-traffic"],
-    [77926, "aurora"]
+    // Heavy drums: open out to the river, then carry the skyline from sunset into night.
+    [71705, "crossing"],
+    [72155, "pearl-sunset", true],
+    [72578, "westward", true],
+    [73060, "stadium-aerial", true],
+    [73476, "east-bank"],
+    [73945, "three-spires", true],
+    [74404, "canton-dusk", true],
+    [74838, "river-bend", true],
+    [75277, "crystal-terrace"],
+    [75736, "twin-towers", true],
+    [76155, "bund"],
+    [77043, "finance-lights", true],
+    [77926, "skybridge"],
+    [78809, "river-lights", true],
+    [79094, "aurora", true]
   ];
 
   // Source-time ranges let an action hit its mark even when playback skips frames.
@@ -62,15 +74,14 @@
     [91994, "swarm", "street-erupts", 38, 41],
     [93206, "swarm", "flyer-above-the-cordon", 50, 52],
     [94164, "meteor", "final-descent", .26, 1],
-    [95421, "meteor", "road-impact", 0, 1.5]
+    [95421, "meteor", "road-impact", 0, 3.163]
   ];
 
   // Fast roll, then eight individual drum attacks. Hold the last face through the rest.
   const roll = [
-    96908, 97138, 97287, 97422, 97547,
-    97616, 97686, 97781, 97856, 97911, 97996, 98085, 98150, 98225, 98320,
-    98460, 98509, 98594, 98679, 98729, 98809, 98859, 98938, 99003, 99113,
-    99188, 99253, 99313, 99372, 99457, 99517, 99602, 99667, 99732, 99866,
+    98584, 98619, 98654, 98689, 98724, 98758, 98792, 98826, 98859, 98895, 98931, 98967,
+    99003, 99049, 99096, 99142, 99188, 99230, 99271, 99313, 99349, 99385, 99421,
+    99457, 99493, 99530, 99566, 99602, 99645, 99689, 99732, 99777, 99821, 99866, 99906,
     99946, 100116, 100240, 100350, 100515, 100684, 100904, 101178
   ];
 
@@ -85,7 +96,7 @@
     const nextIndex = Math.floor((index + 1) * specialtyFaces.length / 24);
     return ["resident-" + index, ...specialtyFaces.slice(specialtyIndex, nextIndex)];
   }).flat();
-  const reducedRoll = [96908, 98320, 99003, 99732, 100350, 101178];
+  const reducedRoll = [98584, 99313, 100116, 101178];
 
   return Object.freeze({ tour, incidents, roll, faces, reducedRoll });
 });

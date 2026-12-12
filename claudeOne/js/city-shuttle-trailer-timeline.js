@@ -45,15 +45,21 @@
   ];
 
   const gameTitle = { zh: "小盗猎车手", en: "Petty Theft Auto", logo: true, opacity: 1, placement: "center" };
+  // Rapid subdivisions stop at the first isolated drum stroke. Follow the actual
+  // strokes from there, including the double hit at the end of the third phrase.
   const openings = [
-    { beats: [1280, 2004, 2612, 3316, 3924, 4553], tail: [5261, 5441, 5625, 6045, 6543], end: 7300, blackout: "first-hit-black", zh: "小", en: "Petty",
-      subject: "car", eye: [-5.8, 2.35, 8.5], target: [0, .92, .55], fov: 58 },
-    { beats: [8284, 9073, 9681, 10385, 10933], tail: [11427, 11602, 11906, 12365, 13009], end: 14080, blackout: "second-hit-black", zh: "小盗", en: "Petty Theft",
-      subject: "train", eye: [10.5, 7.9, 49], target: [0, 3.8, 23], fov: 65 },
-    { beats: [14650, 15498, 16022, 16541, 17174], tail: [18052, 18287, 18531, 18990, 19559], end: 20150, blackout: "third-hit-black", zh: "小盗猎", en: "Petty Theft A",
-      subject: "plane", eye: [46, 35, -37], target: [0, -.25, 1], fov: 59 },
-    { beats: [20462, 21070, 21519, 22103, 22772], tail: [23704, 23939, 24348, 24767, 25371, 26104], end: 27351, logo: true,
-      subject: "ferry", eye: [23, 13.4, 30], target: [-20, 5.3, 15], fov: 58 }
+    { beats: [1280, 2004, 2612, 3316, 3924],
+      tail: [4553, 4733, 4917, 5092, 5261, 5441, 5625, 5825, 6045, 6325], end: 7107, blackout: "first-hit-black", zh: "小", en: "Petty",
+      subject: "car", eye: [-5.8, 2.35, 8.5], target: [0, .92, .55], fov: 45 },
+    { beats: [8284, 9073, 9681, 10385, 10933],
+      tail: [11427, 11605, 11800, 12034, 12176, 12365, 12560, 12794, 13009, 13243], end: 13877, blackout: "second-hit-black", zh: "小盗", en: "Petty Theft",
+      subject: "train", eye: [10.5, 7.9, 49], target: [0, 3.8, 23], fov: 53 },
+    { beats: [14650, 15498, 16022, 16541, 17174],
+      tail: [17528, 18052, 18287, 18498, 18666, 18798, 18990, 19270, 19389], end: 19559, blackout: "third-hit-black", zh: "小盗猎", en: "Petty Theft A",
+      subject: "plane", eye: [46, 35, -37], target: [0, -.25, 1], fov: 47 },
+    { beats: [20462, 21070, 21519, 22103, 22772],
+      tail: [23082, 23326, 23554, 23704, 23935, 24196, 24348, 24552, 24767, 25006, 25166, 25373, 25515, 26030], end: 27351, logo: true,
+      subject: "ferry", eye: [23, 13.4, 30], target: [-14, 5.3, 12], fov: 46 }
   ];
 
   function openingShot(opening, index, holdFrame) {

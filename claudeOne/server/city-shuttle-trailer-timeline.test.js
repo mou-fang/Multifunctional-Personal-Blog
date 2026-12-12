@@ -8,12 +8,12 @@ const { CUT_TIMES, DURATION, sample, playbackTime } = require("../js/city-shuttl
 
 test("the score selects the new shot at each specified boundary", () => {
   const requiredBeats = [
-    0, 1.28, 7.3, 8.284, 14.08, 14.65, 20.15, 20.462, 27.351,
+    0, 1.28, 7.107, 8.284, 13.877, 14.65, 19.559, 20.462, 27.351,
     29.332, 31.287, 33.143, 35.198, 36.675, 38.491, 40.302, 42.078,
     45.615, 49.132, 50.898, 52.728, 54.534, 56.35, 58.176, 59.982,
     61.788, 63.634, 64.532, 66.308, 69.036, 70.817, 72.578, 74.404, 76.155, 77.926,
     79.672, 81.184, 82.391, 83.364, 84.367, 85.344, 86.317, 87.574, 89.051,
-    90.413, 91.994, 93.206, 94.164, 95.421, 96.908, 99.946, 100.116, 100.24,
+    90.413, 91.994, 93.206, 94.164, 95.421, 98.584, 99.946, 100.116, 100.24,
     100.35, 100.515, 100.684, 100.904, 101.178, 102.366, 107.2
   ];
   assert.equal(DURATION, 107.2);
@@ -27,13 +27,16 @@ test("the score selects the new shot at each specified boundary", () => {
 
 test("match cuts hold one vehicle and angle, then slow down before a hard cut to black", () => {
   const rounds = [
-    [1.28, 5.261, 7.3, "car"], [8.284, 11.427, 14.08, "train"],
-    [14.65, 18.052, 20.15, "plane"], [20.462, 23.704, 27.351, "ferry"]
+    [1.28, 7.107, "car", [4.553, 4.733, 4.917, 5.092, 5.261, 5.441, 5.625, 5.825, 6.045, 6.325]],
+    [8.284, 13.877, "train", [11.427, 11.605, 11.8, 12.034, 12.176, 12.365, 12.56, 12.794, 13.009, 13.243]],
+    [14.65, 19.559, "plane", [17.528, 18.052, 18.287, 18.498, 18.666, 18.798, 18.99, 19.27, 19.389]],
+    [20.462, 27.351, "ferry", [23.082, 23.326, 23.554, 23.704, 23.935, 24.196, 24.348, 24.552, 24.767, 25.006, 25.166, 25.373, 25.515, 26.03]]
   ];
-  for (const [start, slowAt, end, subject] of rounds) {
+  for (const [start, end, subject, strokes] of rounds) {
     const beats = CUT_TIMES.filter(beat => start <= beat && beat < end);
     const initial = sample(start);
-    let previousHold = 0;
+    const slowAt = strokes[0];
+    assert.deepEqual(beats.filter(t => t >= slowAt), strokes);
     for (const [index, beat] of beats.entries()) {
       const cue = sample(beat);
       const hold = cue.end - beat;
@@ -43,10 +46,8 @@ test("match cuts hold one vehicle and angle, then slow down before a hard cut to
       assert.equal(cue.holdFrame, beat < slowAt);
       assert.equal(sample(cue.end - .0001).id, cue.id);
       if (beat < slowAt) assert.ok(hold <= 1 / 15 + 1e-9);
-      else assert.ok(hold > previousHold, "opening hold did not get longer at " + beat);
-      previousHold = hold;
+      else assert.ok(hold >= .11, "short drum hold at " + beat);
     }
-    assert.ok(previousHold >= .35, "last shot must hold before the hard cut");
     assert.equal(sample(end).black || sample(end).skyOnly, true);
   }
 });
@@ -68,6 +69,7 @@ test("the rendered opening uses a different surveyed position for every cut", ()
     if (!opening) continue;
     const { subject, index } = opening;
     const pose = match(subject, index, 0, time);
+    assert.equal(pose.grade, "night");
     assert.ok([pose.x, pose.y, pose.z, pose.yaw].every(Number.isFinite));
     const label = subject + "/" + pose.id;
     const position = pose.x.toFixed(1) + "," + pose.z.toFixed(1);
@@ -80,9 +82,9 @@ test("the rendered opening uses a different surveyed position for every cut", ()
 test("the opening title stays inverted and off-center across blackouts, then holds centered until the sky reveal", () => {
   assert.equal(sample(1.2799).title, null);
   const fragments = [
-    [1.28, 7.3, 8.284, "小", "Petty"],
-    [8.284, 14.08, 14.65, "小盗", "Petty Theft"],
-    [14.65, 20.15, 20.462, "小盗猎", "Petty Theft A"]
+    [1.28, 7.107, 8.284, "小", "Petty"],
+    [8.284, 13.877, 14.65, "小盗", "Petty Theft"],
+    [14.65, 19.559, 20.462, "小盗猎", "Petty Theft A"]
   ];
   for (const [start, blackout, next, zh, en] of fragments) {
     const title = { zh, en, opacity: 1, placement: "corner", invert: true };
@@ -166,13 +168,23 @@ test("the city tour alternates landmarks with framed moving subjects on musical 
   }
   const window = { CityShuttleScene: require("../js/city-shuttle-scene") };
   runInNewContext(readFileSync(require.resolve("../js/city-shuttle-trailer-locations"), "utf8"), { window });
+  const panoramas = shots.filter(cue => cue.end > 72);
+  assert.deepEqual(panoramas.map(cue => cue.start), [
+    71.705, 72.155, 72.578, 73.06, 73.476, 73.945, 74.404, 74.838, 75.277, 75.736,
+    76.155, 77.043, 77.926, 78.809, 79.094
+  ]);
   const tracked = new Set();
   for (const cue of shots) {
-    assert.ok(cue.end - cue.start > .65, cue.id);
+    assert.ok(cue.end - cue.start > (panoramas.includes(cue) ? .27 : .65), cue.id);
     for (const fraction of [0, .5, 1]) {
       const pose = window.CityShuttleTrailerLocations.tourPose(cue.tour.id, fraction);
       const aim = pose.target ?? [pose.yaw, pose.pitch];
       assert.ok([...pose.eye, ...aim, pose.fov].every(Number.isFinite), cue.id);
+      if (panoramas.includes(cue)) {
+        assert.ok(!pose.focus && pose.eye[1] > 140, cue.id);
+        assert.equal(pose.grade, "auto");
+        assert.ok(Number.isFinite(pose.minute));
+      }
       if (pose.focus) tracked.add(pose.focus.id);
     }
   }
@@ -198,6 +210,10 @@ test("the saxophone stages the city incidents and the last drum hit holds throug
   assert.equal(sample(95.421).id, "road-impact");
   assert.equal(sample(95.421).sceneTime, 0);
   assert.equal(sample(102.365).start, 101.178);
+  for (const reducedMotion of [false, true]) {
+    assert.equal(sample(98.5839, { reducedMotion }).id, "road-impact");
+    assert.equal(sample(98.584, { reducedMotion }).portrait, "resident-0");
+  }
   const faces = CUT_TIMES.map(beat => sample(beat).portrait).filter(Boolean);
   const Actors = require("../js/city-shuttle-actors");
   assert.equal(faces.length, new Set(faces).size);
@@ -230,13 +246,13 @@ test("reduced motion holds opening angles and gives each face more screen time",
   assert.equal(sample(1.5, options).id, held.id);
   assert.deepEqual(sample(2.1, options).eye, held.eye);
   assert.ok(held.end > 2.5);
-  for (const beat of [1.28, 7.3, 8.284, 14.08, 14.65, 20.15, 20.462, 27.351, 29.332, 31.287, 33.143, 35.198, 36.675, 38.491, 79.672, 102.366]) {
+  for (const beat of [1.28, 7.107, 8.284, 13.877, 14.65, 19.559, 20.462, 27.351, 29.332, 31.287, 33.143, 35.198, 36.675, 38.491, 79.672, 102.366]) {
     assert.equal(sample(beat, options).start, beat);
   }
   for (const time of [7.99, 14.2, 20.01, 24, 27.4, 27.5]) {
     assert.deepEqual(sample(time, options).title, sample(time).title);
   }
-  for (const time of [97.8, 99.5, 100.8]) {
+  for (const time of [98.8, 99.5, 100.8]) {
     const cue = sample(time, options);
     assert.ok(cue.portrait);
     assert.ok(cue.end - cue.start >= .6);
