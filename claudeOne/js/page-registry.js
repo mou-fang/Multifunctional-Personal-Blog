@@ -303,7 +303,7 @@ return Object.freeze({
       "js/city-shuttle-map.js?v=20261203-city-thunder",
       "js/city-shuttle-audio.js?v=20261210-wet-market",
       "js/city-shuttle-photo.js?v=20261202-icey-photo",
-      "js/city-shuttle.js?v=20261212-wetland-bus"
+      "js/city-shuttle.js?v=20261212-crowd-cull"
     ]
   },
   "anomaly-bureau": {

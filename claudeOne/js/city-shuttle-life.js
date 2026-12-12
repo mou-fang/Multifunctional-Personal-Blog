@@ -10,6 +10,7 @@
   var PLAYER_PROFILE=Object.freeze(Object.assign({},A.PROFILES[0],{
     top:[.27,.39,.27],bottom:[.15,.192,.242],shoes:[.65,.55,.43]
   }));
+  var RESIDENT_DRAW_RANGE=900,RESIDENT_HORIZONTAL_LIMIT=(RESIDENT_DRAW_RANGE+.000001)**2;
   function rounded(points,radius){var base=points.slice();if(Math.hypot(...base[0].map(function(v,j){return v-base[base.length-1][j];}))<.01)base.pop();var out=[];
     for(var i=0;i<base.length;i++){var p=base[(i+base.length-1)%base.length],q=base[i],r=base[(i+1)%base.length],a=p.map(function(v,j){return v-q[j];}),b=r.map(function(v,j){return v-q[j];}),la=Math.hypot(...a),lb=Math.hypot(...b),distance=Math.min(radius,la*.25,lb*.25);
       if(la<.01||lb<.01)throw new Error("Activity path has duplicate corners");
@@ -821,7 +822,7 @@
     this.people.forEach(function(p){if(p.hidden)return;
       var flying=original&&this.tornado?.motion(p.id);
       if(flying){
-        if(visible(flying,camera,aspect,3,900)){
+        if(visible(flying,camera,aspect,3,RESIDENT_DRAW_RANGE)){
           flying.handTargets=[[-.43,1.62,.19],[.44,1.54,.31]];
           var height=Math.hypot(flying.x-camera[0],flying.y-camera[1],flying.z-camera[2]);
           A.drawPerson(b,p.id,flying,p.profile,"wait",this.time,0,height,p.travel);
@@ -829,6 +830,10 @@
         }
         return;
       }
+      // Ground fitting changes only height. A resident beyond the horizontal render
+      // range cannot draw geometry or contribute to closer audio and weather effects.
+      var dx=p.pose.x-camera[0],dz=p.pose.z-camera[2];
+      if(dx*dx+dz*dz>RESIDENT_HORIZONTAL_LIMIT)return;
       var pose=Object.assign({},p.pose);pose.yaw=p.path?p.yaw:pose.yaw;if(p.path&&ground&&!this.peoplePrepared){var floor=ground(pose.x,pose.z,pose.y+.8);if(Number.isFinite(floor))pose.y=floor-(p.mode==="cycle"?.01:.014*p.profile.height/1.77);}var distance=Math.hypot(pose.x-camera[0],pose.y-camera[1],pose.z-camera[2]);
       var mode=p.mode==="cycle"?"cycle":p.photoTime>0?"photograph":p.activity||(p.waiting>0||p.blocked?"wait":p.mode),speed=p.path?p.movingSpeed||0:p.shiftSpeed||0;
       if(p.marketDuty&&speed>0)mode="walk";
@@ -849,7 +854,7 @@
       }
       if(mode==="cycle")pose.cycleTravel=p.travel;
       if(mode==="wash"&&waterRoom&&!waterRoom.allowWash&&p.path?.id===waterRoom.visitorRoute)mode="wait";
-      if(visible(pose,camera,aspect,3,900)){
+      if(visible(pose,camera,aspect,3,RESIDENT_DRAW_RANGE)){
         if(mode==="photograph"){pose.yaw=p.photoYaw;pose.lookYaw=0;}
         else pose.lookYaw=this.pets.glance(pose)??this.wetland.glance(pose)??this.deerEscape.glance(pose)??this.linen.glance(pose)??this.opening.glance(pose);
         if(mode==="browse"){
