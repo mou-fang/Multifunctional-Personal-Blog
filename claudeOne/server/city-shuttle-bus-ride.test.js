@@ -2,6 +2,7 @@ const test=require("node:test"),assert=require("node:assert/strict"),fs=require(
 const Scene=require("../js/city-shuttle-scene"),Life=require("../js/city-shuttle-life");
 const Transit=require("../js/city-shuttle-flower-bus"),Sites=require("../js/city-shuttle-flower-bus-sites");
 const Ride=require("../js/city-shuttle-bus-ride"),{BOARDABLE:model}=require("../js/city-shuttle-actors");
+const Waterfront=require("../js/city-shuttle-waterfront-bus-sites");
 const root=path.join(__dirname,"..");
 const asset=fs.readFileSync(path.join(root,"js/city-shuttle-engine-url.js"),"utf8").match(/"([^"]+\.wasm)"/)[1];
 
@@ -88,4 +89,63 @@ test("the route 17 passenger takes one live bus and walks out when it reaches an
   assert.equal(bus.service?.playerCrossing,undefined);
   assert.ok(landed&&Math.abs(landed.z-(destination.z-model.door))<.02&&landed.x<destination.curb-1);
   assert.ok(world.vehicles.includes(bus),"the same coach continues its transit route after the exit");
+});
+
+test("the wetland line boards through the south curb and carries the player and a local rider to the park",async()=>{
+  const {instance:{exports:engine}}=await WebAssembly.instantiate(fs.readFileSync(path.join(root,asset)));
+  const scene=Scene.build(),count=scene.objects.length,ptr=engine.scene_buffer(count);
+  new Float32Array(engine.memory.buffer,ptr,scene.packed.length).set(scene.packed);
+  assert.equal(engine.scene_commit(count),count);
+  const world=new Life.World(),[origin,destination]=Waterfront.STOPS;
+  world.people=[];
+  world.routes=world.routes.filter(route=>route.id===Waterfront.ROUTE);
+  world.vehicles=world.vehicles.filter(vehicle=>vehicle.route.id===Waterfront.ROUTE);
+  const ride=Ride.create(world.waterfrontBus,{stops:Waterfront.STOPS,label:"搭乘 28 路公交"});
+  const player=Waterfront.SPAWNS[0],rider=world.waterfrontBus.riders[0];
+  let time=0,landed=null;
+  const hooks={
+    ground:(x,z,y,depth=2)=>engine.floor_height(x,z,y,depth),
+    clear:(x,y,z,r)=>engine.static_space_clear(x,y,z,r)===1,
+    floorMaterial:(x,z,y,depth)=>engine.floor_material(x,z,y,depth),
+    placePlayer:point=>{
+      if(!engine.reset_player(point.x,point.y,point.z,point.yaw,point.pitch))return false;
+      landed=point;
+      return true;
+    }
+  };
+  function until(check,seconds){
+    const end=time+seconds;
+    while(!check()){
+      assert.ok(time<end,`line 28 stalled at ${time.toFixed(1)}s in ${ride.vehicle()?.phase||"the station"}`);
+      time+=.085;
+      ride.update(.085,0,hooks);
+      world.update(time,hooks);
+    }
+  }
+  until(()=>ride.candidate(player,hooks)&&rider.state==="board",20);
+  const candidate=ride.candidate(player,hooks);
+  assert.equal(candidate.label,"搭乘 28 路公交");
+  assert.equal(ride.candidate({...player,z:origin.z-1},hooks),null);
+  assert.ok(ride.board(candidate.id,player,hooks));
+  let crossed=false;
+  until(()=>{
+    const {passenger,phase,pose}=ride.vehicle();
+    if(phase==="boarding"&&passenger.z<origin.curbZ&&passenger.z>origin.berthZ+.85){
+      assert.ok(Math.abs(passenger.x-(origin.x-model.door))<.18);
+      assert.ok(Math.abs(pose.z-origin.berthZ)<.04);
+      crossed=true;
+    }
+    return phase==="riding"&&ride.vehicle().speed>1;
+  },26);
+  assert.ok(crossed,"passenger walks through the actual door on the south side");
+  assert.equal(rider.bus.id,candidate.id);
+  assert.equal(rider.state,"ride");
+  assert.equal(ride.vehicle().nextStation,destination.name);
+  assert.equal(ride.leave(hooks),null);
+  until(()=>ride.vehicle().canLeave&&ride.vehicle().stationName===destination.name,56);
+  assert.equal(ride.vehicle().id,candidate.id);
+  assert.equal(ride.leave(hooks),"pending");
+  until(()=>landed&&rider.stop===destination&&rider.bus===null,24);
+  assert.equal(ride.vehicle(),null);
+  assert.ok(Math.abs(landed.x-(destination.x-model.door))<.06&&landed.z>destination.curbZ+1.6);
 });

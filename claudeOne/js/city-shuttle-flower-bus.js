@@ -68,12 +68,14 @@
   function limitTravel(v,speed,dt){
     return v.approach?Math.min(speed,routeAhead(v,v.approach)/dt):speed;
   }
+  function berthOffset(stop){return stop.berthZ===undefined?stop.x-stop.berth:stop.berthZ-stop.z;}
+  function curbOffset(stop){return stop.curbZ===undefined?stop.x-stop.curb:stop.curbZ-stop.z;}
   function lane(v,distance){
     var length=v.route._path.length,lateral=v.route.lane;
     for(var stop of v.route.busStops){
       var d=(distance-stop.distance+length*1.5)%length-length*.5;
       var merge=smooth((stop.merge-Math.abs(d))/(stop.merge-8));
-      lateral+=(stop.x-stop.berth-v.route.lane)*merge;
+      lateral+=(berthOffset(stop)-v.route.lane)*merge;
     }
     return lateral;
   }
@@ -111,7 +113,7 @@
     return p;
   }
   function threshold(stop,extension){
-    return {run:(stop.berth-stop.curb-model.edge+.045)*extension,
+    return {run:(curbOffset(stop)-berthOffset(stop)-model.edge+.045)*extension,
       rise:(stop.landing-Sites.ROAD_FLOOR-model.step)*extension};
   }
   function setEntrance(v,opening,extension){
@@ -182,11 +184,18 @@
     return rider.plan.index===rider.plan.points.length;
   }
   function seatCoordinates(seat){return Array.isArray(seat)?seat:model.seats[seat];}
+  function platformPoint(stop,setback,height){
+    var [forwardX,forwardZ]=stop.forward||[0,-1],lateral=curbOffset(stop)+setback;
+    return [stop.x+forwardX*model.door+forwardZ*lateral,height,stop.z+forwardZ*model.door-forwardX*lateral];
+  }
+  function onPlatform(stop,player){
+    var [forwardX,forwardZ]=stop.forward||[0,-1];
+    return (player.x-stop.x)*forwardZ-(player.z-stop.z)*forwardX>=curbOffset(stop)+.24;
+  }
   function doorPath(stop,pose,index){
-    var z=stop.z-model.door;
     var ramp=threshold(stop,1),seat=seatCoordinates(index);
     return [
-      [stop.curb-1.70,stop.frontage,z],[stop.curb-.17,stop.landing,z],
+      platformPoint(stop,1.70,stop.frontage),platformPoint(stop,.17,stop.landing),
       worldPoint(pose,[model.edge+ramp.run*.48,model.step+ramp.rise*.48,model.door]),
       worldPoint(pose,[1.02,model.step,model.door]),worldPoint(pose,[.49,model.floor,model.door]),
       worldPoint(pose,[.15,model.floor,model.door]),worldPoint(pose,[.13,model.floor,seat[1]+.38])
@@ -436,7 +445,7 @@
     return {audio:audio,events:events,visiblePeople:count};
   };
   return Object.freeze({Controller:Controller,traffic:traffic,limitTravel:limitTravel,vehiclePose:vehiclePose,fittedPose:fittedPose,beginService:beginService,
-    advanceEntrance:advanceEntrance,worldPoint:worldPoint,doorPath:doorPath,seatPoint:seatPoint,mergeState:mergeState,
+    advanceEntrance:advanceEntrance,worldPoint:worldPoint,doorPath:doorPath,platformPoint:platformPoint,onPlatform:onPlatform,seatPoint:seatPoint,mergeState:mergeState,
     startMotion:startMotion,advanceRider:advance,
     PEOPLE_COUNT:PERSONS.length+1});
 });

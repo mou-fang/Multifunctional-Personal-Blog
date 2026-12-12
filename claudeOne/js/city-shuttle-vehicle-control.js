@@ -185,7 +185,8 @@
     function nearby(player){return active?null:find(player)?.item||null;}
     function status(player){return active?null:controllers.ferryDrive?.status(player,hooks)||controllers.ferry?.status(player,hooks)||
       controllers.waterBus?.status(player,hooks)||null;}
-    function busStatus(player){return active?null:controllers.busDrive?.status(player)||controllers.busRide?.status(player,hooks)||null;}
+    function busStatus(player){return active?null:controllers.busDrive?.status(player)||controllers.busRide?.status(player,hooks)||
+      controllers.waterfrontRide?.status(player,hooks)||null;}
     function railStatus(player){return active?null:controllers.trainRide?.status(player,hooks)||null;}
     function planeStatus(player){return active?null:controllers.planeRide?.status(player,hooks)||null;}
     function board(id,player){

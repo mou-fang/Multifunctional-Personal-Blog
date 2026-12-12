@@ -1,9 +1,10 @@
 /* The southern wetland maintenance lane is always part of the city. */
 (function(root,factory){
-  var api=factory();
-  if(typeof module==="object"&&module.exports)module.exports=api;
+  var node=typeof module==="object"&&module.exports;
+  var api=factory(node?require("./city-shuttle-streets.js"):root.CityShuttleStreets);
+  if(node)module.exports=api;
   if(root)root.CityShuttleVisitorSites=api;
-})(typeof window!=="undefined"?window:globalThis,function(){
+})(typeof window!=="undefined"?window:globalThis,function(Streets){
   "use strict";
   var PAVING={material:2,wx:2.92,wy:4.3},GRAVEL={material:7,wx:1.74,wy:2.20};
   var CONCRETE={material:24,wx:1.16,wy:.79},ZINC={material:21,wx:.38,wy:.18};
@@ -11,6 +12,7 @@
   var TREAD={material:24,wx:.75,wy:.41,solid:false};
   var FRAME=[.24,.30,.26],MUD=[.319,.348,.272],PEBBLE=[.366,.373,.331];
   var ROAD=[.235,.263,.263],RUST=[.313,.242,.186],PALE=[.648,.662,.566];
+  var MOUTH=Streets.WETLAND_SERVICE_MOUTH;
   function pt(x,y,z,yaw){
     return Object.freeze(yaw===undefined?{x:x,y:y,z:z}:{x:x,y:y,z:z,yaw:yaw});
   }
@@ -30,9 +32,9 @@
     pt(2605.42,.181,2390.64,-.21),pt(2610.42,.181,2388.32,.29),pt(2604.92,.181,2383.06,-.42),
     pt(2611.25,.181,2380.01,.23),pt(2604.18,.184,2374.10,-.25)
   ]);
+  var MOUTH_WALK=Object.freeze([pt(2539.8,.410,2212.15),pt(2546,.412,2213.01),pt(2553,.406,2216.5)]);
   var WALK=Object.freeze([
-    START,pt(2516,.412,2211.7),pt(2533,.412,2211.7),pt(2546,.416,2213.01),
-    pt(2553,.440,2216.5),pt(2558.1,.459,2222.0),
+    START,pt(2516,.412,2211.7),pt(2533,.412,2211.7),...MOUTH_WALK,pt(2558.1,.449,2222.0),
     ...ROAD_ROWS.slice(8).map(function(_,i){return pt(...point(section(i+8),-5.38,-.025));}),
     pt(2602.6,.18,2398),pt(2602.6,.18,2406),VISITOR,
     pt(2607.8,.18,2408.4),RAMP
@@ -44,8 +46,8 @@
   });
   var SPAWNS=Object.freeze([START]);
 
-  function section(i){
-    var row=ROAD_ROWS[i],prev=ROAD_ROWS[Math.max(0,i-1)],next=ROAD_ROWS[Math.min(i+1,ROAD_ROWS.length-1)];
+  function section(i,rows=ROAD_ROWS){
+    var row=rows[i],prev=rows[Math.max(0,i-1)],next=rows[Math.min(i+1,rows.length-1)];
     var x=next.x-prev.x,z=next.z-prev.z,run=Math.hypot(x,z);
     return {center:row,nx:z/run,nz:-x/run};
   }
@@ -53,8 +55,32 @@
     return [s.center.x+s.nx*offset,s.center.y+height,s.center.z+s.nz*offset];
   }
   function quad(b,id,a,c,d,e,tint,options){
-    b.triangle(id+"-near",[a,d,c],tint,options);
-    b.triangle(id+"-far",[a,e,d],tint,options);
+    var corners=[a,e,d,c],surface=[];
+    // The city street owns the level carriageway. Start the branch and its
+    // shoulders at that edge, with a ramp that meets the sidewalk at grade.
+    for(var i=0;i<corners.length;i++){
+      var p=corners[i],q=corners[(i+1)%corners.length];
+      if(p[2]>=MOUTH.carriagewayEdge)surface.push(p);
+      if((p[2]>MOUTH.carriagewayEdge&&q[2]<MOUTH.carriagewayEdge)||
+        (p[2]<MOUTH.carriagewayEdge&&q[2]>MOUTH.carriagewayEdge)){
+        var t=(MOUTH.carriagewayEdge-p[2])/(q[2]-p[2]);
+        surface.push([p[0]+(q[0]-p[0])*t,MOUTH.roadSurface,MOUTH.carriagewayEdge]);
+      }
+    }
+    surface=surface.map(function(p){
+      var grade=MOUTH.roadSurface+(p[2]-MOUTH.carriagewayEdge)*.04;
+      return [p[0],Math.min(p[1],grade),p[2]];
+    });
+    for(var i=1;i<surface.length-1;i++)b.triangle(id+"-"+i,[surface[0],surface[i],surface[i+1]],tint,options);
+  }
+  function footway(b){
+    var rows=MOUTH_WALK.map(function(_,i){return section(i,MOUTH_WALK);});
+    for(var i=0;i<rows.length-1;i++){
+      var a=rows[i],c=rows[i+1],width=i===0?1.02:.96,nextWidth=i===0?.96:.77;
+      var west=point(a,-width,0),east=point(a,width,0),farWest=point(c,-nextWidth,0),farEast=point(c,nextWidth,0);
+      b.triangle("footway-"+i+"-near",[west,farEast,east],PEBBLE,CONCRETE);
+      b.triangle("footway-"+i+"-far",[west,farWest,farEast],PEBBLE,CONCRETE);
+    }
   }
   function route(b){
     var rows=ROAD_ROWS.map(function(_,i){return section(i);});
@@ -178,6 +204,8 @@
   }
   function author(b){
     b.site("wetland-east-notice-board","湿地东口 · 公告板",0,0,"沿河口路的人行道和休息凳。",lookout,{kind:"street-furniture"});
+    b.site("wetland-service-footway","湿地 · 防汛支路步道",0,0,"人行道沿支路边缘缓缓过渡到堤岸路肩。",footway,
+      {kind:"walk",bounds:[2538,2556,2210,2218]});
     b.site("wetland-flood-service-road","湿地 · 防汛支路",0,0,"从社区路接往河口的县道和砾石路肩。",route,
       {kind:"maintenance-road",bounds:[2518,2623,2199,2396]});
     b.site("wetland-flood-turnout","湿地 · 防汛回车坪",0,0,"混合碎石、草甸和排水栅。",turnout,

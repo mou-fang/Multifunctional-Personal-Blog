@@ -124,7 +124,7 @@ return Object.freeze({
   "city-shuttle": {
     path: "/games/city-shuttle",
     indexable: true,
-    updated: "2026-12-11",
+    updated: "2026-12-12",
     help: {
       steps: [
         "进入页面即开始载入场景和配乐。点画面中央的播放按钮观看约 1 分 47 秒的实时预告片。",
@@ -156,7 +156,7 @@ return Object.freeze({
       "js/city-shuttle-lighting.js?v=20261202-market-hall-shift",
       "js/city-shuttle-weather.js?v=20261203-city-thunder",
       "js/city-shuttle-weather-visual.js?v=20261203-city-tornado",
-      "js/city-shuttle-streets.js?v=20261201-flower-geese",
+      "js/city-shuttle-streets.js?v=20261212-wetland-bus",
       "js/city-shuttle-goose-sites.js?v=20261201-flower-geese",
       "js/city-shuttle-airport.js?v=20261128-airport-scenic-fit",
       "js/city-shuttle-neighborhoods.js?v=20261128-airport-scenic",
@@ -179,7 +179,8 @@ return Object.freeze({
       "js/city-shuttle-passage-sites.js?v=20261120-city-mending-hall",
       "js/city-shuttle-market-villages.js?v=20261120-city-mending-hall",
       "js/city-shuttle-flower-bus-sites.js?v=20261201-flower-crew",
-      "js/city-shuttle-flower-bus.js?v=20261201-flower-crew",
+      "js/city-shuttle-waterfront-bus-sites.js?v=20261212-wetland-bus",
+      "js/city-shuttle-flower-bus.js?v=20261212-wetland-bus",
       "js/city-shuttle-fish-sign.js?v=20261118-foothill-streets",
       "js/city-shuttle-steps-quarter.js?v=20261118-foothill-streets",
       "js/city-shuttle-wellback.js?v=20261120-city-mending-hall",
@@ -258,7 +259,7 @@ return Object.freeze({
       "js/city-shuttle-hail-market.js?v=20261210-wet-market",
       "js/city-shuttle-tornado-sites.js?v=20261203-city-tornado",
       "js/city-shuttle-lightning-sites.js?v=20261203-city-thunder",
-      "js/city-shuttle-visitor-sites.js?v=20261204-city-visitor",
+      "js/city-shuttle-visitor-sites.js?v=20261212-wetland-bus",
       "js/city-shuttle-visitor-ship.js?v=20261204-city-visitor",
       "js/city-shuttle-shift-sites.js?v=20261204-shift-lane-r2",
       "js/city-shuttle-shift-old.js?v=20261204-shift-lane-r2",
@@ -271,14 +272,14 @@ return Object.freeze({
       "js/city-shuttle-villa-sites.js?v=20261210-cape-crossing",
       "js/city-shuttle-villa-house.js?v=20261210-cape-crossing",
       "js/city-shuttle-villa-lower.js?v=20261210-cape-crossing",
-      "js/city-shuttle-city.js?v=20261210-cape-crossing",
+      "js/city-shuttle-city.js?v=20261212-wetland-bus",
       "js/city-shuttle-delivery.js?v=20261127-banyan-carry-r2",
       "js/city-shuttle-water-fixtures.js?v=20261120-city-mending-hall",
       "js/city-shuttle-water-room.js?v=20261120-city-mending-hall",
       "js/city-shuttle-low-passage.js?v=20261120-city-mending-hall",
       "js/city-shuttle-traversal-sites.js?v=20261120-city-mending-hall",
       "js/city-shuttle-duel-stage.js?v=20261126-city-duel-residents",
-      "js/city-shuttle-scene.js?v=20261210-cape-crossing",
+      "js/city-shuttle-scene.js?v=20261212-wetland-bus",
       "js/city-shuttle-people.js?v=20261202-icey-cut-lanes",
       "js/city-shuttle-skyline.js?v=20261118-village-frontage",
       "js/city-shuttle-original.js?v=20261211-trailer-tour",
@@ -302,7 +303,7 @@ return Object.freeze({
       "js/city-shuttle-map.js?v=20261203-city-thunder",
       "js/city-shuttle-audio.js?v=20261210-wet-market",
       "js/city-shuttle-photo.js?v=20261202-icey-photo",
-      "js/city-shuttle.js?v=20261210-wet-market"
+      "js/city-shuttle.js?v=20261212-wetland-bus"
     ]
   },
   "anomaly-bureau": {

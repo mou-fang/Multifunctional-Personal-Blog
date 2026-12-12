@@ -1,4 +1,4 @@
-/* A passenger seat on the live Flower West Road route 17. */
+/* Passenger boarding and travel on a live city bus. */
 (function(root,factory){
   var node=typeof module==="object"&&module.exports;
   var api=factory(node?require("./city-shuttle-flower-bus.js"):root.CityShuttleFlowerBus,
@@ -53,19 +53,21 @@
       travel:rider.travel,seatBlend:p.seatBlend||0};
   }
 
-  function create(flowerBus){
+  function create(service,options){
+    var label=options?.label||LABEL,stops=options?.stops||Sites.STOPS;
+    var serviceName=options?.serviceName||"17 路北行",inMotion=options?.inMotion||"沿花城西路运行";
     var ride=null;
     function crossing(bus){
-      return flowerBus.riders.some(function(rider){return rider.bus===bus&&rider.state!=="ride";});
+      return service.riders?.some(function(rider){return rider.bus===bus&&rider.state!=="ride";});
     }
     function entry(player,hooks){
       if(!player||ride)return null;
       var best=null;
-      for(var bus of flowerBus.vehicles){
+      for(var bus of service.vehicles){
         if(!open(bus)||bus.service.playerCrossing)continue;
-        var stop=bus.service.stop,landing=[stop.curb-1.7,stop.frontage,stop.z-model.door];
+        var stop=bus.service.stop,landing=Bus.platformPoint(stop,1.7,stop.frontage);
         var distance=Math.hypot(player.x-landing[0],player.z-landing[2]);
-        if(distance>REACH||Math.abs(player.y-landing[1])>.22||player.x>stop.curb-.24||best&&best.distance<=distance)continue;
+        if(distance>REACH||Math.abs(player.y-landing[1])>.22||!Bus.onPlatform(stop,player)||best&&best.distance<=distance)continue;
         var start=groundPoint(xyz(player),hooks),path=pathBetween(stop,Bus.vehiclePose(bus,hooks.ground),hooks);
         if(!start||!path)continue;
         var approach=walkTo(start,path[0],hooks);
@@ -80,7 +82,7 @@
       var plan=entry(player,hooks);
       if(!plan)return null;
       var [x,y,z]=plan.landing;
-      return {id:plan.bus.id,kind:KIND,label:LABEL,distance:plan.distance,position:{x:x,y:y,z:z}};
+      return {id:plan.bus.id,kind:KIND,label:label,distance:plan.distance,position:{x:x,y:y,z:z}};
     }
     function reserve(phase,path){
       ride.phase=phase;
@@ -172,22 +174,23 @@
         passenger={x:x,y:y,z:z,yaw:bodyYaw,bodyYaw:bodyYaw,pitch:pose.pitch||0,mode:"sit",speed:0,travel:rider.travel,seatBlend:1};
         phase=stationary?"docked":"riding";
       }else passenger=riderSnapshot(rider,rider.speed>.04?"walk":rider.state==="sit"||rider.state==="rise"?"exit":rider.pose.seatBlend?"sit":"wait");
-      var details={boarding:"从前门上车入座",leaving:"从前门下车",riding:"沿花城西路运行",
+      var details={boarding:"从前门上车入座",leaving:"从前门下车",riding:inMotion,
         docked:canLeave?"车已停稳，可下车":docked?"请等车门处乘客通过":"停靠站台"};
       var queued=rider.state==="queue"&&crossing(bus),next=nextStop(bus);
-      return {id:bus.id,kind:KIND,label:LABEL,pose:pose,speed:bus.speed,direction:1,passenger:passenger,phase:phase,
+      return {id:bus.id,kind:KIND,label:label,pose:pose,speed:bus.speed,direction:1,passenger:passenger,phase:phase,
         canLeave:canLeave,stationName:bus.service?.stop.name,nextStation:next?.name,doors:bus.spec.doorOpen||0,
         detail:queued?"等前面的乘客先通过":details[phase],notice:ride.notice};
     }
     function reset(){release();ride=null;}
     function status(player,hooks){
       if(!player||ride)return null;
-      var stop=Sites.STOPS.find(function(stop){
-        return Math.abs(player.y-stop.frontage)<.85&&Math.hypot(player.x-stop.curb,player.z-stop.z+model.door)<13;
+      var stop=stops.find(function(stop){
+        var [x,y,z]=Bus.platformPoint(stop,0,stop.frontage);
+        return Math.abs(player.y-y)<.85&&Math.hypot(player.x-x,player.z-z)<13;
       });
       if(!stop)return null;
-      var bus=flowerBus.vehicles.find(function(bus){return bus.service?.stop.id===stop.id;});
-      var detail=!bus?"17 路北行 · 等待到站":bus.service.closing?"车门正在关闭":!open(bus)?"已到站 · 等车门打开":
+      var bus=service.vehicles.find(function(bus){return bus.service?.stop.id===stop.id;});
+      var detail=!bus?serviceName+" · 等待到站":bus.service.closing?"车门正在关闭":!open(bus)?"已到站 · 等车门打开":
         candidate(player,hooks)?"车门已打开 · 按 E 上车":"车门已打开 · 到前门上车";
       return {label:stop.name,detail:detail};
     }

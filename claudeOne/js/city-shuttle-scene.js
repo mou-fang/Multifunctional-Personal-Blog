@@ -72,7 +72,7 @@
     {id:"road-taxi-start",name:"雨巷大道 · 路边出租车",x:8.87,y:.23,z:112.65,yaw:-Math.PI/2,pitch:-.12},
     {id:"city-shift-taxi-start",name:"雨巷大道 · 出租车交班点",x:-11.36,y:.23,z:153.35,yaw:Math.PI/2,pitch:-.12},
     Delivery.SPAWN,LowPassage.SPAWN,BoardroomSites.MEETING_WALK_START,StreetCareErrand.SPAWN,ApiaryErrand.SPAWN,
-    FlowerBusSites.RIDE_SPAWN,FlowerBusSites.DRIVE_SPAWN,
+    FlowerBusSites.RIDE_SPAWN,FlowerBusSites.DRIVE_SPAWN,...City.WATERFRONT_BUS_SPAWNS,
     {id:"road-bus-start",name:"雨巷大道 · 停靠公交",x:-10.24,y:.23,z:249.4,yaw:Math.PI/2,pitch:-.12},
     {id:"road-truck-start",name:"东港 · 停靠消防车",x:1572.825,y:.36,z:-1732.4,yaw:Math.PI/2,pitch:-.12},
     {id:"road-van-start",name:"西湾空港 · 机场保障车",x:-2053.96,y:.16,z:1690.35,yaw:Math.PI/2,pitch:-.12},

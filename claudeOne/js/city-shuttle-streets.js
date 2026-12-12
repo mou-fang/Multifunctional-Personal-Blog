@@ -12,6 +12,7 @@
   var WOODLAND_CROSSING=Object.freeze({x:-2243.8,z:-630,span:7.6,roadWidth:26,stop:8.15,routePrefix:"woodland-bus-"});
   var GOOSE_CROSSING=Object.freeze({x:825,z:1754.2,axis:"z",span:5.6,roadWidth:20,stop:7.35});
   var GOOSE_CUT=[GOOSE_CROSSING.x,GOOSE_CROSSING.z,GOOSE_CROSSING.span];
+  var WETLAND_SERVICE_MOUTH=Object.freeze({x:2553,z:2200,side:-1,width:21,carriagewayEdge:2209.5,roadSurface:.27});
   var WOODLAND_ROUTE=Object.freeze([[-2410,.08,-630],[-2105,.08,-630],[-2105,.16,-537],[-2410,.16,-537]]);
   ring=ring.concat(quadratic([2540,24,-2400],[2700,24,-2400],[2700,24,-2240],10),[[2700,24,2290]],quadratic([2700,24,2290],[2700,24,2450],[2540,24,2450],10),[[-2440,24,2450]],quadratic([-2440,24,2450],[-2600,24,2450],[-2600,24,2290],10),[[-2600,24,-2240]],quadratic([-2600,24,-2240],[-2600,24,-2400],[-2440,24,-2400],10));
   var ROADS=Object.freeze([
@@ -74,7 +75,8 @@
     {id:"airport-service",name:"空港接驳环路",type:"street",width:10,lanes:2,closed:true,points:[[-2085,.08,1419],[-1715,.08,1419],[-1715,.08,2210],[-2085,.08,2210],[-2085,.08,1419]],description:"航站楼、停车落客与接驳公交之间的慢速服务环路"},
     {id:"raffles-gate",name:"朝天门滨江路",type:"arterial",width:28,lanes:4,points:[[1740,.08,1070],[1740,.08,1890],[2600,.08,1890]],description:"来福士的公交落客、江边商业与东岸社区街道"},
     {id:"wetland-road",name:"湿地社区路",type:"street",width:19,lanes:2,points:[[1730,.08,2200],[2560,.08,2200]],
-      pedestrianCuts:[[2095,2200,8.9]],driveways:[{x:2095,z:2200,side:-1,width:8.9},{x:2095,z:2200,side:1,width:8.9}],
+      pedestrianCuts:[[2095,2200,8.9]],driveways:[{x:2095,z:2200,side:-1,width:8.9},{x:2095,z:2200,side:1,width:8.9},
+        {...WETLAND_SERVICE_MOUTH,open:true}],
       description:"住宅与湿地公园入口之间的慢速社区道路，南北两侧有不设台阶的斑马线坡口"},
     {id:"wetland-east-link",name:"东岸社区东路",type:"street",width:19,lanes:2,points:[[2560,.08,1890],[2560,.08,2200]],description:"滨江路与湿地入口之间的住宅社区连接"},
     {id:"wetland-west-link",name:"东岸社区西路",type:"street",width:19,lanes:2,points:[[1740,.08,1890],[1740,.08,2200]],description:"朝天门落客区和湿地公园之间的生活街"},
@@ -125,7 +127,8 @@
     return {x:seg.a[0]+seg.delta[0]*t+Math.cos(yaw)*side,y:seg.a[1]+seg.delta[1]*t,z:seg.a[2]+seg.delta[2]*t-Math.sin(yaw)*side,yaw:yaw,pitch:pitch};}
   function curbPieces(b,id,a,c,road,side){var dx=c[0]-a[0],dz=c[2]-a[2],length=Math.hypot(dx,dz),cuts=[];
     if(road.points.length>2)cuts.push([0,Math.min(1,12/length)],[Math.max(0,1-12/length),1]);
-    (road.pedestrianCuts||[]).forEach(function(cut){
+    var openDriveways=(road.driveways||[]).filter(function(d){return d.open&&d.side===side;});
+    (road.pedestrianCuts||[]).concat(openDriveways.map(function(d){return [d.x,d.z,d.width];})).forEach(function(cut){
       var centre=((cut[0]-a[0])*dx+(cut[1]-a[2])*dz)/(length*length),half=cut[2]/(2*length);
       if(centre>=0&&centre<=1)cuts.push([Math.max(0,centre-half),Math.min(1,centre+half)]);
     });
@@ -278,5 +281,5 @@
   };
   YieldCrossing.prototype.release=function(){this.waiting=false;this.age=0;this.pass.clear();this.stopped=0;};
   return Object.freeze({ROADS:ROADS,JUNCTIONS:JUNCTIONS,WOODLAND_CROSSING:WOODLAND_CROSSING,WOODLAND_ROUTE:WOODLAND_ROUTE,GOOSE_CROSSING:GOOSE_CROSSING,
-    author:author,segments:segments,sample:sample,YieldCrossing:YieldCrossing});
+    WETLAND_SERVICE_MOUTH:WETLAND_SERVICE_MOUTH,author:author,segments:segments,sample:sample,YieldCrossing:YieldCrossing});
 });
