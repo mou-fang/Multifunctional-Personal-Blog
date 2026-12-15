@@ -79,7 +79,7 @@ test("the rendered opening uses a different surveyed position for every cut", ()
   }
 });
 
-test("the opening title stays inverted and off-center across blackouts, then holds centered until the sky reveal", () => {
+test("opening titles only appear over vehicles and leave each blackout completely blank", () => {
   assert.equal(sample(1.2799).title, null);
   const fragments = [
     [1.28, 7.107, 8.284, "小", "Petty"],
@@ -88,20 +88,30 @@ test("the opening title stays inverted and off-center across blackouts, then hol
   ];
   for (const [start, blackout, next, zh, en] of fragments) {
     const title = { zh, en, opacity: 1, placement: "corner", invert: true };
-    for (const time of [start, blackout - .01, blackout, blackout + .25, next - .0001]) {
-      assert.deepEqual(sample(time).title, title);
+    for (const reducedMotion of [false, true]) {
+      const options = { reducedMotion };
+      assert.deepEqual(sample(start, options).title, title);
+      assert.deepEqual(sample(blackout - .0001, options).title, title);
+      const gap = sample(blackout, options);
+      assert.equal(gap.end, next);
+      assert.equal(gap.black, true);
+      assert.equal(gap.holdFrame, false);
+      for (const t of [blackout, (blackout + next) / 2, next - .0001]) {
+        const cue = sample(t, options);
+        assert.equal(cue.title, null);
+        assert.equal(cue.credit, null);
+      }
     }
-    assert.equal(sample(blackout).black, true);
-    assert.equal(sample(blackout).holdFrame, false);
   }
   const complete = {
     zh: "小盗猎车手", en: "Petty Theft Auto", logo: true, opacity: 1, placement: "center", invert: true
   };
-  assert.equal(sample(20.4619).title.placement, "corner");
+  assert.equal(sample(20.4619).title, null);
   assert.deepEqual(sample(20.462).title, complete);
   assert.deepEqual(sample(24).title, complete);
   assert.deepEqual(sample(27.3509).title, complete);
   assert.equal(sample(27.351).title, null);
+  assert.equal(sample(29.3319).credit, null);
 });
 
 test("zenith credits occupy different edges and the final black frame retains the logo", () => {

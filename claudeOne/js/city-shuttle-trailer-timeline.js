@@ -66,6 +66,7 @@
     return track(opening.subject + "-match-" + index, opening.subject, opening.eye, opening.target, ZERO, {
       fov: opening.fov,
       opening: { subject: opening.subject, index },
+      title: sampleOpening(opening),
       holdFrame
     });
   }
@@ -185,8 +186,6 @@
 
   function sample(seconds, { reducedMotion = false } = {}) {
     const time = clamp(Number.isFinite(seconds) ? seconds : 0, 0, DURATION);
-    const opening = openings.find((hit, index) => time >= hit.beats[0] / 1000 &&
-      time < (openings[index + 1]?.beats[0] ?? hit.end) / 1000);
     const timeline = reducedMotion ? reducedShots : shots;
     let index = 0;
     let after = timeline.length;
@@ -201,7 +200,7 @@
       progress(time, cut.start, end) ** (cut.ease ?? 1);
     const fov = cut.fov ?? 55;
     const title = cut.finalTitle ? { ...gameTitle, opacity: reducedMotion || time === DURATION ? 1 : 1 - smooth(progress(time, 104.2, DURATION)) } :
-      opening ? sampleOpening(opening) : null;
+      cut.title ? { ...cut.title } : null;
 
     return {
       id: cut.id, start: cut.start, end, time,

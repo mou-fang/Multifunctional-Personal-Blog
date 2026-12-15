@@ -146,7 +146,7 @@ return Object.freeze({
     description: "观看约 1 分 47 秒的实时三维预告片，穿过原创城市的街巷、铁路与空港。游戏仍在开发中。",
     templateId: "page-city-shuttle",
     css: ["css/city-shuttle-trailer.css", "css/city-shuttle-trailer-fullscreen.css"],
-    js: ["js/city-shuttle-trailer-cuts.js?v=20261212-night", "js/city-shuttle-trailer-timeline.js?v=20261212-night",
+    js: ["js/city-shuttle-trailer-cuts.js?v=20261212-night", "js/city-shuttle-trailer-timeline.js?v=20261215-blackout",
       "js/city-shuttle-trailer-fullscreen.js", "js/city-shuttle-trailer.js?v=20261212-night"],
     lifecycle: "__page_city_shuttle_trailer",
     // Both modes share world data and rendering without starting the playable game.
