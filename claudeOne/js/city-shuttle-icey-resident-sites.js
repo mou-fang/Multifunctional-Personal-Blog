@@ -39,7 +39,8 @@
   var WEST=[p(-51.0,GATE),p(-46.8,GATE),p(ARCH[0],GATE)];
   var EAST=[p(ARCH[0],CROSS),p(ARCH[1],CROSS),p(ARCH[1],52.9),p(ARCH[0],52.9)];
   // Centre the walking grade on each tread. A riser is at the start of the ascent and end of the descent.
-  var TREADS=18,westHalf=(UP.x2-UP.x1)/(2*TREADS),eastHalf=(DOWN.z2-DOWN.z1)/(2*TREADS);
+  // Keep each rise below the ground clearance of the shortest walking profile.
+  var TREADS=Math.ceil((HIGH-FLOOR)/.125),westHalf=(UP.x2-UP.x1)/(2*TREADS),eastHalf=(DOWN.z2-DOWN.z1)/(2*TREADS);
   var UPPER=[p(-21.8,SPAN),p(UP.x1-westHalf,SPAN),p(UP.x2-westHalf,SPAN,HIGH),p(DOWN.x,SPAN,HIGH),
     p(DOWN.x,DOWN.z1+eastHalf,HIGH),p(DOWN.x,DOWN.z2+eastHalf),p(DOWN.x,47.0),p(ARCH[1],48.65)];
   function walk(id,name,points,width,n,phase){

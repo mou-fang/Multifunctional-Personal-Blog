@@ -46,7 +46,8 @@
   var ARCADE_WALK=walk("arcade","修伞与缝补骑楼",[
     p(-301.25,-1026.41),p(-297.45,-1026.41),p(-297.45,-1012.54),p(-301.25,-1012.54)
   ],2.25,3);
-  var TREADS=18,westHalf=(UP.end-UP.start)/(2*TREADS),eastHalf=(DOWN.end-DOWN.start)/(2*TREADS);
+  // Keep each rise below the ground clearance of the shortest walking profile.
+  var TREADS=Math.ceil((DECK-FLOOR)/.125),westHalf=(UP.end-UP.start)/(2*TREADS),eastHalf=(DOWN.end-DOWN.start)/(2*TREADS);
   var UPPER={...walk("upper","补帧巷二层天桥",[
     p(-313.02,-998.98),p(-312.85,crossZ),p(UP.start-westHalf,crossZ),p(UP.end-westHalf,crossZ,DECK),
     p(DOWN.start+eastHalf,crossZ,DECK),p(DOWN.end+eastHalf,crossZ),p(-283.4,crossZ,.41)
