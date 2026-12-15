@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var Core=window.CityShuttleCore,Scene=window.CityShuttleScene,Lighting=window.CityShuttleLighting,Weather=window.CityShuttleWeather;
-  var workerUrl=new URL("city-shuttle-worker.js?v=20261215-3d",document.currentScript.src).href;
+  var workerUrl=new URL("city-shuttle-worker.js?v=20261215-gate",document.currentScript.src).href;
   var root=null,canvas=null,stage=null,worker=null,renderer=null,audio=null,controller=null,observer=null;
   var ready=false,active=false,paused=false,busy=false,raf=0,lastTime=0,serial=0,ticket=0;
   var keys=Object.create(null),pressedFlags=0,look={x:0,y:0},detailed=false,hudVisible=true,sensitivity=1;
@@ -124,6 +124,16 @@
       ui.exhibit.hidden=!frame.exhibit;
       if(frame.exhibit&&ui.exhibit.textContent!==frame.exhibit.label)text(ui.exhibit,frame.exhibit.label);
     }
+    if(ui.shop){
+      ui.shop.hidden=!frame.shop||!frame.wallet;
+      if(!ui.shop.hidden){
+        const line=frame.shop.message||frame.shop.guide;
+        const balance="¥"+frame.wallet.cash+"    体力 "+frame.wallet.health+"/100";
+        if(ui.shopTitle.textContent!==frame.shop.title)text(ui.shopTitle,frame.shop.title);
+        if(ui.shopHint.textContent!==line)text(ui.shopHint,line);
+        if(ui.shopTill.textContent!==balance)text(ui.shopTill,balance);
+      }
+    }
     if(frame.duel){drawDuelHud(frame.duel);return;}
     var player=frame.player;
     vehicle=frame.vehicle||null;vehicleNearby=frame.vehicleNearby||null;
@@ -213,7 +223,7 @@
     var walkHint=carryingPail?"W A S D 提桶走 · V 换视角 · E 互动":player?.carry==="icey-stone-pot-fish-tray"?"W A S D 双手端锅 · V 换视角 · E 交餐":
       carryingBundle||carryingComb?"W A S D 搬运行走 · C 蹲伏 · E 互动":"W A S D 行走 · Shift 快跑 · C 蹲伏 · 空格翻越 · E 互动";
     text(ui.controlsHint,golf?.locked?"V 切换视角 · P 暂停":vehicle?hints[vehicle.kind]||"W/S 前进倒车 · A/D 转向 · 空格制动 · E 下车":
-      walkHint+(duelNear?" · T 对决「"+duelNear.name+"」":""));
+      walkHint+(duelNear&&!frame.shop?.active?" · T 对决「"+duelNear.name+"」":""));
     if(carryingBundle)status="抱着纸板 · 沿背街去收集棚";
     if(carryingPail)status="提着空饲料桶 · J 查看鹅群任务";
     if(carryingComb)status="托着巢脾 · 沿石径回农舍";
@@ -714,6 +724,8 @@
       var exit=vehicle.kind==="train"?"在站台下车":vehicle.kind==="plane"?"下机":vehicle.kind==="boat"?"下船":"下车";
       return {action:"leave",label:exit};
     }
+    if(lastFrame?.shop?.action)return {action:"shop",...lastFrame.shop.action};
+    if(lastFrame?.shop?.active)return null;
     if(golf?.near)return {action:"golf",label:golf.near.label,id:golf.near.id};
     if(golf?.locked)return null;
     if(vehicleNearby&&(!interaction?.nearby||vehicleNearby.distance<interaction.nearby.distance)){
@@ -735,6 +747,7 @@
     if(!ready||!active||paused||modal)return;
     var target=interactionOption();
     if(!target)return;
+    if(target.action==="shop"){canvas.focus();worker.postMessage({type:"shop",id:target.id});return;}
     if(target.action==="talk"||target.action==="station"){
       if(target.action==="station")canvas.focus();
       worker.postMessage({type:"interaction",action:"open",targetId:target.id});
@@ -876,6 +889,10 @@
     detailed=false;hudVisible=true;sensitivity=1;soundVolume=.55;soundMuted=false;soundBlocked=false;lighting="auto";weather="auto";perspective="third";
     try{var settings=JSON.parse(localStorage.getItem(SETTINGS_KEY)||"{}");detailed=!!settings.detailed;hudVisible=settings.hud!==false;sensitivity=Core.clamp(Number(settings.sensitivity)||1,.3,2);if(Number.isFinite(settings.volume))soundVolume=Core.clamp(settings.volume,0,1);soundMuted=settings.muted===true;if(settings.lighting!==undefined)lighting=Lighting.PERIODS.includes(settings.lighting)?settings.lighting:"day";weather=Weather?.mode(settings.weather)||"auto";if(settings.perspective==="first")perspective="first";}catch(ignore){}
     audio=window.CityShuttleAudio?new window.CityShuttleAudio.Sound({volume:soundVolume,muted:soundMuted}):null;
+    ui.shop=root.querySelector("[data-cs-shop]");
+    ui.shopTitle=root.querySelector("[data-cs-shop-title]");
+    ui.shopHint=root.querySelector("[data-cs-shop-hint]");
+    ui.shopTill=root.querySelector("[data-cs-shop-till]");
     ui.clockSet=root.querySelector("[data-cs-clock-set]");
     syncHud();syncView();syncFullscreen();syncSound();document.body.classList.add("city-shuttle-route");
     delete canvas.dataset.lighting;

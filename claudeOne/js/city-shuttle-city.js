@@ -292,7 +292,7 @@
     return match?match.name:null;
   }
   var GOLF_SPAWNS=Object.freeze([Club.PAVILION,...Club.PLAY_STATIONS.map(function(site){return site.spawn;})]);
-  var ROUTINE_SPAWNS=Object.freeze([MarketRoutine.SPAWN,RiverTerrace.CAFE_WALK_START,TrafficRoutine.SPAWN,...ShiftSites.SPAWNS]);
+  var ROUTINE_SPAWNS=Object.freeze([MarketRoutine.STORE,MarketRoutine.SPAWN,RiverTerrace.CAFE_WALK_START,TrafficRoutine.SPAWN,...ShiftSites.SPAWNS]);
   function mapFeatures(){
     var landmarks=[],surfaces=[];
     // Record the same coordinates the city builder receives, without expanding any landmark mesh.

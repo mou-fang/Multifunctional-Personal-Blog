@@ -1,5 +1,5 @@
 /* Parcels, street surfaces and building services share the same measured clearances. */
-(function(root,factory){var api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)root.CityShuttleAlley=api;})(typeof window!=="undefined"?window:globalThis,function(){
+(function(root,factory){var api=factory(typeof module==="object"&&module.exports?require("./city-shuttle-west-gate"):root.CityShuttleWestGate);if(typeof module==="object"&&module.exports)module.exports=api;if(root)root.CityShuttleAlley=api;})(typeof window!=="undefined"?window:globalThis,function(Gate){
   "use strict";
   var FLOOR=.36,FRONTAGE_FLOOR=.389;
   var SIGNS=Object.freeze([
@@ -60,7 +60,7 @@
     ["吹風請取號","TAKE A TICKET FOR THE FAN","#395b57","#f5e6b7"],
     ["候潮欄台","RIVER LOOKOUT","#263d41","#eee0b6"],
     ["天降冰塊","按顆收費   ·   HAIL BY THE PIECE","#315862","#f1e4ac"]
-  ]);
+  ].concat(Gate.signs));
   var TRADE={
     TEA:1,RICE:2,TOFU:0,FIX:6,HERB:0,BUN:1,KEY:3,FAN:6,NOOD:2,EGG:0,SOUP:2,SEW:4,MEND:3,FISH:5,SOAP:0,
     CAFE:8,WOK:2,DYE:4,OIL:7,SHOE:18,BAG:4,MILK:0,NET:9,ICE:8,BOAT:9,ROPE:9,PART:7,WELD:10,TYRE:11,TOOLS:7,BOLT:7,BARBER:14
@@ -704,6 +704,7 @@
   function shop(b,lot,a){
     var id=lot.id,x=a.x,side=a.side,style=lot.style,face=a.front;
     var trade=TRADE[lot.sign],open=lot.sign&&(lot.type!=="v"||trade===14);
+    if(Gate.isShop(b,lot))return;
     if(open){
       var depth=a.depth;
       b.part(id+"-open-stall-counter",x+a.width*.23,1.14,face-side*.59,a.width*.39,1.02,.59,style.roof,COAT);
@@ -958,7 +959,7 @@
     var side=lot.street||(lot.type==="b"||lot.type==="w"||lot.type==="r"?1:-1);
     var bay=lot.utility?3.26:lot.court?7.22:lot.street?Math.min(5.8,w*.62):Math.min(2.24,w*.25);
     var a=lot.lowerHallHeight?{side:side,front:z+side*d/2,ground:lot.lowerHallHeight}:
-      recess(b,lot,side,bay,lot.utility?d:lot.court?6.48:lot.street?2.28:.88);
+      recess(b,lot,side,bay,Gate.isShop(b,lot)?6.4:lot.utility?d:lot.court?6.48:lot.street?2.28:.88);
     var top=FLOOR+h,plot=upperPlot(lot),upper=h-a.ground-plot.rise;
     var age=.5+.5*Math.sin(x*.072+z*.031),finish=style.wall.map(function(v,i){return v*(.91+age*.13)+[.055,.044,.026][i]*age;});
     var fenestration=windowOptions(lot);

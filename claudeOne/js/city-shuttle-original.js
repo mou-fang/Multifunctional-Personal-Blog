@@ -1,4 +1,4 @@
-/* Full-resolution view of the same primitive and triangle scene used by the ASCII ray caster. */
+/* Instanced WebGL2 city renderer. */
 (function(){
   "use strict";
   var STRIDE=24, CHUNK=192, SHADOW_SIZE=1536, SHADOW_RADIUS=86, SHADOW_DEPTH=330, MAX_LAMPS=14;
@@ -7,6 +7,7 @@
   var SURFACES="/libs/city-shuttle-surfaces-20261110/", LAYERS=8;
   var MARK_XIAO_PORTRAIT="/libs/city-shuttle-icey-20261126/mark-xiao-bv1rbxy6qe62-29s.jpg";
   var WINDOW_FINISH_STEP=window.CityShuttleBlockBuildings.WINDOW_FINISH_STEP, Lighting=window.CityShuttleLighting;
+  var Optics=window.CityShuttleOptics;
   var Skyline=window.CityShuttleSkyline, FinanceShow=window.CityShuttleFinanceShow;
   var WeatherVisual=window.CityShuttleWeatherVisual;
   var SnowVisual=window.CityShuttleSnowVisual;
@@ -209,10 +210,11 @@
     uniform vec2 weatherWind,ashDrift;
     uniform bool weatherStill;
     out vec4 color;
+    ${Optics.composite}
     ${WeatherVisual.WEATHER_POST}
     ${SnowVisual.SNOW_POST}
     vec3 present(vec3 light,vec2 uv,float depth){
-      vec3 rain=rainComposite(light,uv,pixel,depth,weatherTime,weatherRain,weatherWind,weatherNight,weatherStill,weatherExposure);
+      vec3 rain=rainComposite(film(light,uv),uv,pixel,depth,weatherTime,weatherRain,weatherWind,weatherNight,weatherStill,weatherExposure);
       vec3 snow=snowComposite(rain,uv,pixel,depth,weatherTime,weatherSnow,weatherWind,weatherNight,weatherStill,weatherExposure);
       vec3 hail=hailComposite(snow,uv,pixel,depth,weatherTime,weatherHail,weatherWind,weatherNight,weatherStill);
       vec3 ash=ashComposite(hail,uv,pixel,depth,weatherTime,weatherAsh,ashDrift,weatherNight,weatherStill,weatherExposure);
@@ -518,6 +520,7 @@
       vec2 tile=vec2(mod(index,grid.x),floor(index/grid.x));
       return texture(signs,(tile+mix(vec2(.004),vec2(.996),label))/grid);
     }
+    ${Optics.rooms}
     #ifdef WINDOW_VOLUME
     ${WINDOWS}
     #else
@@ -758,11 +761,17 @@
             base=mix(base,paneColor(cell,pane,beyond,exterior,direction,finish),resolving);
             rough=.21;glazed=1.;mapStrength=0.;
             emissive=lightWeights.x*(finish==1.||finish==4.?.034:(cell.address==4.||cell.address==16.)?.21:.045);
-            if(lowLight()>0.){
+            float volume=1.-smoothstep(26.,70.,d);
+            if(volume>0.){
+              float id=hash(floor(bay/cell.pitch)+vec2(key,cell.address));
+              vec3 interior=roomVolume(pane,delta,openingSize,id,finish==1.,width,interiorLight);
+              roomLight+=interior*volume*resolving*(.38+.72*inward);
+            }
+            if(lowLight()>0.&&volume<1.){
               float aimed=abs(dot(exterior,direction));
               float inside=1.-smoothstep(.35,.79,max(abs(beyond.x-.5),abs(beyond.y-.5)));
               float interior=mix(.37,1.,smoothstep(.01,.74,beyond.y));
-              roomLight+=interiorLight*(.24+inside*.60*interior)*(.38+.62*aimed)*resolving;
+              roomLight+=interiorLight*(.24+inside*.60*interior)*(.38+.62*aimed)*resolving*(1.-volume);
             }
           }
         }
@@ -780,7 +789,10 @@
         if(abs(faceNormal.z)>.85){
           vec2 label=faceUV();if(faceNormal.z<0.)label.x=1.-label.x;
           base=atlasMark(spacing.z,label).rgb;
-          rough=.65;emissive=.16;
+          rough=.44;
+          float print=max(base.r,max(base.g,base.b));
+          float ink=smoothstep(.5,.83,print);
+          emissive=.11+.11*ink+lampLevel*(.51+.32*ink);
         }else{base*=.72;}
       }else if(mat==25){
         float shade=1.-smoothstep(.08,.98,length(local.xz/halfSize.xz));
@@ -952,6 +964,17 @@
         if(envelope&&lowLight()>0.){
           float facadeSeed=sill.a+dot(n,vec3(17.,0.,27.));
           roomLight=litRoom(phase,facadeSeed,!house,footprint)*glassLevel*.84;
+        }
+        float volume=roomRead*(1.-smoothstep(29.,72.,d));
+        if(envelope&&glassLevel>.01&&volume>.01){
+          float inward=max(.08,-dot(direction,n));
+          vec2 tangent=vec2(shape==3?dot(direction,normalize(cross(vec3(0.,1.,0.),n))):
+            (endFace?direction.z:direction.x),direction.y)/inward;
+          vec2 pane=(uv-margin)/(1.-margin*2.);
+          vec3 light=litRoom(phase,sill.a+dot(n,vec3(17.,0.,27.)),!house,footprint);
+          vec3 interior=roomVolume(pane,tangent,baySize*(1.-margin*2.),windowVariance,!house,
+            max(footprint.x,footprint.y),light);
+          roomLight=mix(roomLight,interior*glassLevel*(.36+.73*inward),volume);
         }
         glazed=glassLevel;
         rough=mix(.91,.29,glazed);
@@ -1319,9 +1342,9 @@
       float sunLight=max(dot(n,sun),0.)*sunlight*solarFade;
       float roof=clamp(n.y*.5+.5,0.,1.);
       vec3 groundBounce=vec3(.47,.45,.40)*lightWeights.x+vec3(.332,.241,.216)*lightWeights.y
-        +vec3(.110,.104,.122)*lightWeights.z+vec3(.225,.243,.311)*lightWeights.w;
-      vec3 skyBounce=vec3(.59,.64,.70)*lightWeights.x+vec3(.424,.357,.364)*lightWeights.y
-        +vec3(.151,.182,.249)*lightWeights.z+vec3(.324,.379,.514)*lightWeights.w;
+        +vec3(.159,.142,.158)*lightWeights.z+vec3(.225,.243,.311)*lightWeights.w;
+      vec3 skyBounce=vec3(.66,.72,.80)*lightWeights.x+vec3(.424,.357,.364)*lightWeights.y
+        +vec3(.219,.264,.358)*lightWeights.z+vec3(.324,.379,.514)*lightWeights.w;
       vec3 direct=vec3(.689,.624,.539)*lightWeights.x+vec3(.94,.44,.20)*lightWeights.y
         +vec3(.62,.42,.33)*lightWeights.w;
       vec3 ambient=mix(groundBounce,skyBounce,roof);
@@ -1334,6 +1357,11 @@
       float spec=pow(max(dot(n,normalize(sun-direction)),0.),mix(84.,7.,rough))*(1.-rough)*sunLight;
       vec3 moonLight=vec3(.056,.081,.128)*lightWeights.z*max(0.,dot(n,moon));
       vec3 shaded=base*(shade+direct*sunLight+moonLight)+direct*spec*.385+base*emissive+roomLight;
+      #ifdef ACTOR_SURFACE
+      // Cool skylight catches the top of hair and shoulders on unlit streets.
+      float grazing=pow(1.-abs(dot(n,direction)),2.)*smoothstep(-.6,.65,n.y);
+      shaded+=base*(.075+.17*lampLevel)+vec3(.125,.17,.24)*lampLevel*grazing;
+      #endif
       if(stormFlash>.002){
         vec3 fromStrike=strikePoint-point;
         float strikeRange=max(1.,length(fromStrike));
@@ -1376,6 +1404,9 @@
         vec3 ray=delta/lampDistance;
         float facing=max(0.,dot(n,ray)),falloff=1.-lampDistance/reach;
         float power=lampColor[i].a*falloff*falloff/(.90+distance2*.37);
+        #ifdef ACTOR_SURFACE
+        power=power/(1.+.54*power);
+        #endif
         float cone=lampDirection[i].w;
         if(cone>0.){
           float facingLamp=dot(-ray,lampDirection[i].xyz);
@@ -1384,14 +1415,15 @@
           else power*=smoothstep(.83,.98,facingLamp);
         }
         float gloss=pow(max(0.,dot(n,normalize(ray-direction))),mix(48.,7.,rough))*(1.-rough)*.28;
-        shaded+=lampColor[i].rgb*power*(base*facing+vec3(gloss));
+        shaded+=lampColor[i].rgb*power*(base*facing+vec3(gloss))*(mat==20?.051:1.);
       }
       // Average the low atmospheric layer along the sight line rather than at its midpoint.
       float bottom=max(0.,min(eye.y,point.y));
       float span=max(.004,abs(max(0.,eye.y)-max(0.,point.y))/94.);
       float groundHaze=exp(-bottom/94.)*(1.-exp(-span))/span;
       float cityVisibility=mix(.73,1.,smoothstep(650.,2550.,d));
-      float mist=1.-exp(-d*(.000049+.000161*groundHaze)*cityVisibility);
+      float opticalDepth=d*cityVisibility*(.00008+.000255*groundHaze);
+      float mist=1.-exp(-opticalDepth*(.72+.53*opticalDepth));
       vec3 air=mix(haze(),sky(direction),.34);
       color=vec4(pow(clamp(mix(shaded,air,mist),vec3(0.),vec3(1.)),vec3(.90*nightGamma)),alpha);
     }`;
@@ -1697,6 +1729,7 @@
       var windows=remember(program(gl,VERTEX,FRAGMENT.replace("#version 300 es","#version 300 es\n#define WINDOW_VOLUME")),gl.deleteProgram);
       var skyProgram=remember(program(gl,SKY_VERTEX,SKY_FRAGMENT),gl.deleteProgram);
       var contactProgram=compact?null:remember(program(gl,SKY_VERTEX,CONTACT_FRAGMENT),gl.deleteProgram);
+      var bloom=compact?null:Optics.createBloom(gl,remember,program,SKY_VERTEX,contactProgram);
       var shadowProgram=compact?null:remember(program(gl,SHADOW_VERTEX,SHADOW_FRAGMENT),gl.deleteProgram);
       var signTexture=remember(signAtlas(gl),gl.deleteTexture);
       var portraitTexture=remember(gl.createTexture(),gl.deleteTexture);
@@ -2136,8 +2169,7 @@
         gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.bindVertexArray(null);
         if(directDraw)return surfacesReady&&skyReady;
         resolveFrame(width,height);
-        gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-        gl.useProgram(contactProgram);
+        bloom(frameColor,width,height,light.lampLevel);
         gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,frameColor);
         gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,frameDepth);
         gl.uniform2fv(contact.lens,cam.lens);gl.uniform2f(contact.pixel,1/width,1/height);

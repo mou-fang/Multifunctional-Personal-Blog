@@ -735,6 +735,10 @@
       if(shift&&player.carry===shift.CARRY_ID)pose.handTargets=shift.carryHands(player);
       if(player.carry&&player.carry===this.plant?.carryId)pose.handTargets=this.plant.carryHands(player);
       var playerProfile=IceyExhibit.contains(pose.x,pose.z)?IceyVisitors.dress(PLAYER_PROFILE,"controlled-player"):PLAYER_PROFILE;
+      if(controls?.shop?.active){
+        playerProfile={...playerProfile,apron:true,bag:false,top:[.084,.488,.427]};
+        if(controls.shop.carried)pose.handTargets=[[-.084,1.02,.442],[.084,1.02,.442]];
+      }
       if(golfPlay?.action)pose=golfPlay.action.pose;
       else if(golfPlay?.club&&!player.transport&&!player.carry&&!player.traversal&&!player.crouch&&
         !["queue","clear","next","score"].includes(golfPlay.phase)&&Golf.inBounds(pose.x,pose.z)){
@@ -1000,7 +1004,7 @@
     metrics.visiblePeople+=this.waterfrontBus.draw(b,camera,inView,this.time);
     var clock=controls?.clock;
     if(clock)MarketRoutine.drawCovers(b,camera,Fabric.MARKET_COUNTERS,clock.minutes);
-    var market=clock?MarketRoutine.draw(b,{minutes:clock.minutes,time:this.time,camera:camera,inView:inView}):null;
+    var market=clock?MarketRoutine.draw(b,{player:player,still:controls?.reducedMotion,shift:controls?.shop,minutes:clock.minutes,time:this.time,camera:camera,inView:inView}):null;
     var port=clock?TrafficRoutine.drawDock(b,camera,ground,TrafficRoutine.schedule(clock.minutes),this.time):null;
     if(market){metrics.people+=MarketRoutine.PEOPLE_COUNT;metrics.visiblePeople+=market.visiblePeople;audio.push(...market.audio);}
     if(port){metrics.people++;metrics.visiblePeople+=port.visiblePeople;audio.push(...port.audio);}

@@ -124,7 +124,7 @@ return Object.freeze({
   "city-shuttle": {
     path: "/games/city-shuttle",
     indexable: true,
-    updated: "2026-12-12",
+    updated: "2026-12-15",
     help: {
       steps: [
         "进入页面即开始载入场景和配乐。点画面中央的播放按钮观看约 1 分 47 秒的实时预告片。",
@@ -169,7 +169,8 @@ return Object.freeze({
       "js/city-shuttle-sky.js?v=20261211-trailer-tour",
       "js/city-shuttle-waterbus-sites.js?v=20261201-water-bus-03",
       "js/city-shuttle-transit.js?v=20261201-water-bus-03",
-      "js/city-shuttle-alley.js?v=20261203-city-hail-r3",
+      "js/city-shuttle-west-gate.js?v=20261215-gate",
+      "js/city-shuttle-alley.js?v=20261215-gate",
       "js/city-shuttle-amenities.js?v=20261120-city-mending-hall",
       "js/city-shuttle-stool-lane-sites.js?v=20261117-city-lights",
       "js/city-shuttle-litchi-court.js?v=20261117-market-hoist",
@@ -244,7 +245,7 @@ return Object.freeze({
       "js/city-shuttle-icey-arrow-market.js?v=20261202-icey-arrow-market-r3",
       "js/city-shuttle-icey-exhibit.js?v=20261202-icey-arrow-market",
       "js/city-shuttle-south-shore.js?v=20261128-south-shore-waterline",
-      "js/city-shuttle-market-routine.js?v=20261202-market-hall-shift",
+      "js/city-shuttle-market-routine.js?v=20261215-gate",
       "js/city-shuttle-traffic-routine.js?v=20261202-city-routines-r2",
       "js/city-shuttle-snow-sites.js?v=20261202-city-snow-r3",
       "js/city-shuttle-snow-visual.js?v=20261202-city-snow",
@@ -272,7 +273,7 @@ return Object.freeze({
       "js/city-shuttle-villa-sites.js?v=20261210-cape-crossing",
       "js/city-shuttle-villa-house.js?v=20261210-cape-crossing",
       "js/city-shuttle-villa-lower.js?v=20261210-cape-crossing",
-      "js/city-shuttle-city.js?v=20261212-wetland-bus",
+      "js/city-shuttle-city.js?v=20261215-gate",
       "js/city-shuttle-delivery.js?v=20261127-banyan-carry-r2",
       "js/city-shuttle-water-fixtures.js?v=20261120-city-mending-hall",
       "js/city-shuttle-water-room.js?v=20261120-city-mending-hall",
@@ -282,7 +283,8 @@ return Object.freeze({
       "js/city-shuttle-scene.js?v=20261212-wetland-bus",
       "js/city-shuttle-people.js?v=20261202-icey-cut-lanes",
       "js/city-shuttle-skyline.js?v=20261118-village-frontage",
-      "js/city-shuttle-original.js?v=20261211-trailer-tour",
+      "js/city-shuttle-optics.js?v=20261215-room",
+      "js/city-shuttle-original.js?v=20261215-room",
       "js/city-shuttle-litchi-hoist.js?v=20261117-market-hoist"
     ],
     trailerSceneJs: [

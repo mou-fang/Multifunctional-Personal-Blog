@@ -1,11 +1,13 @@
 /* One shuttered produce stand inside the old Nancang market hall. */
 (function(root,factory){
   var node=typeof module==="object"&&module.exports;
-  var api=factory(node?require("./city-shuttle-actors.js"):root.CityShuttleActors,
+  var api=factory(node?require("./city-shuttle-west-gate"):root.CityShuttleWestGate,
+    node?require("./city-shuttle-alley"):root.CityShuttleAlley,
+    node?require("./city-shuttle-actors.js"):root.CityShuttleActors,
     node?require("./city-shuttle-streets.js"):root.CityShuttleStreets);
   if(node)module.exports=api;
   if(root)root.CityShuttleMarketRoutine=api;
-})(typeof window!=="undefined"?window:globalThis,function(Actors,Streets){
+})(typeof window!=="undefined"?window:globalThis,function(Gate,Alley,Actors,Streets){
   "use strict";
 
   var ID="nancang-market-routine",NAME="南倉里街市 · 早秤檔",X=-904.4,Z=1678.6,FLOOR=.382;
@@ -96,6 +98,7 @@
   }
 
   function author(b){
+    Gate.author(b,Alley.SIGNS.length-Gate.signs.length);
     b.site(ID,NAME,X,Z,"市場內的活動掛號牌、老卷簾、石案面與推車收納格",function(){
       b.part("rear-tiled-wall",0,1.53,1.98,3.83,2.30,.13,TILE,BRICK);
       b.part("west-return",-1.83,1.49,.15,.13,2.21,3.62,TILE,BRICK);
@@ -283,7 +286,7 @@
 
   function draw(b,context){
     var c=context?.camera,state=sample(context?.minutes),inView=context?.inView,time=context?.time||0;
-    var events=[],audio=[],visiblePeople=0;
+    var events=[],audio=[],visiblePeople=Gate.animate(b,context,Actors);
     var site={x:X,y:FLOOR+1.52,z:Z};
     if(!inView?.(site,5,175))return {events:events,audio:audio,visiblePeople:visiblePeople};
     var current=state.minutes;
@@ -341,6 +344,6 @@
     return {events:events,audio:audio,visiblePeople:visiblePeople};
   }
 
-  return Object.freeze({SPAWN:SPAWN,PEOPLE_COUNT:4,author:author,draw:draw,sample:sample,
+  return Object.freeze({SPAWN:SPAWN,STORE:Gate.site,PEOPLE_COUNT:6,author:author,draw:draw,sample:sample,
     hallLights:hallLights,vendorRoute:vendorRoute,vendorAt:vendorAt,drawCovers:drawCovers});
 });
