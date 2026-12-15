@@ -38,8 +38,10 @@
   var NORTH=[p(ARCH[0],-3.4,.41),p(ARCH[0],-1.4),p(ARCH[0],25.3),p(ARCH[0],52.9)];
   var WEST=[p(-51.0,GATE),p(-46.8,GATE),p(ARCH[0],GATE)];
   var EAST=[p(ARCH[0],CROSS),p(ARCH[1],CROSS),p(ARCH[1],52.9),p(ARCH[0],52.9)];
-  var UPPER=[p(-21.8,SPAN),p(UP.x1,SPAN),p(UP.x2,SPAN,HIGH),p(DOWN.x,SPAN,HIGH),
-    p(DOWN.x,DOWN.z1,HIGH),p(DOWN.x,DOWN.z2),p(DOWN.x,47.0),p(ARCH[1],48.65)];
+  // Centre the walking grade on each tread. A riser is at the start of the ascent and end of the descent.
+  var TREADS=18,westHalf=(UP.x2-UP.x1)/(2*TREADS),eastHalf=(DOWN.z2-DOWN.z1)/(2*TREADS);
+  var UPPER=[p(-21.8,SPAN),p(UP.x1-westHalf,SPAN),p(UP.x2-westHalf,SPAN,HIGH),p(DOWN.x,SPAN,HIGH),
+    p(DOWN.x,DOWN.z1+eastHalf,HIGH),p(DOWN.x,DOWN.z2+eastHalf),p(DOWN.x,47.0),p(ARCH[1],48.65)];
   function walk(id,name,points,width,n,phase){
     return {id:ID+"-"+id,name:name,type:"walk",width:width,points:points,people:n,phase:phase,
       speed:1.08,laneOffset:.40,corridor:.69,spread:.49,appendRoster:true};
@@ -209,7 +211,7 @@
     for(var h of [.32,.72,1.055])b.beam(id+"-rail-"+h,[a[0],a[1]+h,a[2]],[c[0],c[1]+h,c[2]],h===1.055?.084:.043,h===1.055?BONE:COBALT,METAL);
   }
   function elevated(b){
-    var n=18;
+    var n=TREADS;
     for(var i=0;i<n;i++){
       var d=(UP.x2-UP.x1)/n,a=UP.x1+i*d,y=FLOOR+(HIGH-FLOOR)*(i+1)/n;
       floor(b,"west-step-"+i,a,a+d+.006,SPAN-UP.w*.5,SPAN+UP.w*.5,y,.31,i%3?BONE:COBALT);

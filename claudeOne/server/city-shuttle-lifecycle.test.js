@@ -117,14 +117,8 @@ function fixture(options = {}) {
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../js/city-shuttle.js"), "utf8"), sandbox);
   function key(type, code, modifiers = {}) { const event = new Event(type, { cancelable: true }); event.code = code; event.repeat = false; Object.assign(event, modifiers); window.dispatchEvent(event); }
   function reply(worker) {
-    if(worker.messages.at(-1)?.view==="original"){
-      worker.emit({type:"frame",view:"original",geometry:new Float32Array(26),state:[0,10,335,0,0,0,0,0],elapsed:3});
-      return;
-    }
-    const { columns, rows } = Core.grid(1280, 720, false);
-    const pixels=new Uint8Array(columns*rows*4);
-    pixels.set([60,30,30,30,72,200,200,200,194,200,200,200],(columns+4)*4);
-    worker.emit({ type: "frame", pixels, columns, rows, state: [0, 10, 335, 0, 0, 0, 0, 0], elapsed: 3 });
+    assert.equal(worker.messages.at(-1)?.view,"original");
+    worker.emit({type:"frame",view:"original",geometry:new Float32Array(26),state:[0,10,335,0,0,0,0,0],elapsed:3});
   }
   function step(time) { const [id, callback] = frames.entries().next().value; frames.delete(id); callback(time); }
   function ready(worker) { worker.emit({ type: "ready", objects: 965 }); reply(worker); }
@@ -160,81 +154,30 @@ test("changing original lighting while paused synchronizes both selectors and pr
   f.api.unmount();
 });
 
-test("original mode and ASCII share the worker and camera through toggles, then free both renderers", () => {
-  const f = fixture({ ascii: true, settings: { original: true } }); f.api.mount(f.scope); const worker = f.workers[0];
-  assert.equal(f.views[0].disabled, true);
-  f.ready(worker);
-  assert.equal(f.graphicsContexts(),0,"the character entry uses only DOM text");
-  const terminal=f.nodes.get("[data-cs-terminal]");
-  const cells=terminal.children.map(layer=>layer.textContent.split("\n")[1].slice(4,7));
-  assert.deepEqual(cells,["<  ","   ","   ","   ","   "," H "],"one actual printable ASCII character occupies each lit cell");
-  assert.equal(terminal.hidden,false);
-  assert.equal(f.views[0].disabled, false);
-  assert.equal(worker.messages.at(-1).view, "ascii", "a saved raw view must not replace the character entry screen");
-  f.views[0].dispatchEvent(new Event("click"));
-  assert.equal(worker.messages.at(-1).view, "original");
-  assert.equal(worker.messages.at(-1).dt, 0);
-  const camera = [1000, 22, 1400, 1, .2, 0, 0, 0];
-  worker.emit({ type: "frame", view: "original", geometry: new Float32Array(26), state: camera, elapsed: 3, time: 9 });
-  assert.equal(f.nodes.get("[data-cs-canvas]").dataset.view, "original");
-  assert.equal(terminal.hidden,true);
-  assert.deepEqual(f.originalViews[0].frames[0].state, camera);
-  f.views[1].dispatchEvent(new Event("click"));
-  assert.equal(worker.messages.at(-1).view, "ascii");
-  assert.equal(worker.messages.filter(message => message.type === "reset").length, 1);
-  assert.equal(f.workers.length, 1);
-  f.reply(worker);
-  assert.equal(f.nodes.get("[data-cs-canvas]").dataset.view, "ascii");
-  f.api.unmount();
-  assert.equal(f.originalViews[0].disposed, true);
-  assert.equal(terminal.children.length,0);
-  assert.equal(f.deletedTextures(),1,"only the original view creates a signage texture");
-});
-
-test("the retained ASCII renderer works when the browser cannot create WebGL2", () => {
-  const f = fixture({ ascii: true, noGraphics: true }); f.api.mount(f.scope); const worker = f.workers[0];
-  f.ready(worker);
-  assert.equal(f.graphicsContexts(),0);
-  f.views[0].dispatchEvent(new Event("click"));
-  assert.equal(f.graphicsContexts(),1);
-  assert.equal(f.views[1].disabled,true);
-  assert.match(f.views[1].title,/WebGL2/);
-  assert.equal(worker.messages.at(-1).view,"ascii");
-  assert.equal(worker.terminated,false);
-  f.reply(worker);
-  f.nodes.get("[data-cs-start]").dispatchEvent(new Event("click"));
-  f.step(200);
-  f.reply(worker);
-  f.key("keydown","KeyW");f.step(225);
-  assert.equal(worker.messages.at(-1).flags,1);
-  assert.ok(worker.messages.at(-1).dt>0);
-  assert.equal(f.nodes.get("[data-cs-terminal]").hidden,false);
-  f.api.unmount();
-});
-
-test("an entry with character controls switches to ASCII on graphics loss using the same worker", () => {
-  const f = fixture({ascii:true}); f.api.mount(f.scope); const worker = f.workers[0]; f.ready(worker);
-  f.views[0].dispatchEvent(new Event("click"));
-  worker.emit({type:"frame",view:"original",geometry:new Float32Array(26),state:[0,11,300,0,0,0,0,0],elapsed:2});
-  f.nodes.get("[data-cs-canvas]").dispatchEvent(new Event("webglcontextlost"));
-  assert.equal(worker.messages.at(-1).view,"ascii");
-  assert.equal(worker.messages.filter(message=>message.type==="reset").length,1);
-  assert.equal(worker.terminated,false);
-  f.reply(worker);
-  assert.equal(f.nodes.get("[data-cs-terminal]").hidden,false);
-  f.api.unmount();
-});
-
-test("a text-only entry never needs a graphics context or a view switch",()=>{
-  const f=fixture({ascii:true,noSwitch:true,noGraphics:true,settings:{original:true}});
+test("stale controls and saved settings cannot re-enable a second renderer",()=>{
+  const f=fixture({ascii:true,settings:{original:false}});
   f.api.mount(f.scope);
   const worker=f.workers[0];
   f.ready(worker);
-  assert.equal(worker.messages.at(-1).view,"ascii");
-  assert.equal(f.nodes.get("[data-cs-terminal]").children.length,6);
-  f.key("keydown","KeyV");
-  assert.equal(f.graphicsContexts(),0);
-  assert.equal(worker.messages.at(-1).view,"ascii");
+  const count=worker.messages.length;
+  for(const button of f.views)button.dispatchEvent(new Event("click"));
+  assert.equal(worker.messages.length,count);
+  assert.equal(f.nodes.get("[data-cs-terminal]").children.length,0);
+  assert.equal(f.nodes.get("[data-cs-canvas]").dataset.view,"original");
+  assert.equal(f.graphicsContexts(),1);
+  f.api.unmount();
+  assert.equal(f.deletedTextures(),1);
+});
+
+test("a legacy frame stops playback without creating text layers",()=>{
+  const f=fixture({ascii:true});
+  f.api.mount(f.scope);
+  const worker=f.workers[0];
+  f.ready(worker);
+  worker.emit({type:"frame",view:"ascii",pixels:new Uint8Array(32)});
+  assert.equal(worker.terminated,true);
+  assert.equal(f.nodes.get("[data-cs-terminal]").children.length,0);
+  assert.match(f.nodes.get("[data-cs-overlay-text]").textContent,/版本不一致/);
   f.api.unmount();
 });
 
@@ -246,7 +189,7 @@ test("with the character controls absent the first view is original and V never 
   assert.equal(start.disabled,true,"entry stays disabled until the first rendered view");
   assert.equal(f.graphicsContexts(),1);
   assert.equal(worker.messages[0].control,"walk");
-  assert.equal(worker.messages[0].allowAscii,false);
+  assert.equal(worker.messages[0].allowAscii,undefined);
   const message=worker.messages.at(-1);
   assert.equal(message.view,"original");
   assert.equal(message.columns,undefined);

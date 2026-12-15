@@ -67,8 +67,9 @@ test("the arts district joins real street routes and completes the arrow errand 
       const count = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]));
       for (let n = 0; n <= count; n++) {
         const t = n / count, x = a[0] + (b[0] - a[0]) * t, z = a[2] + (b[2] - a[2]) * t;
-        const floor = engine.floor_height(x, z, .8, 1);
-        assert.ok(floor > .34 && floor < .49, route.id + " loses its walking surface");
+        const grade = a[1] + (b[1] - a[1]) * t;
+        const floor = engine.floor_height(x, z, grade + .3, .6);
+        assert.ok(Math.abs(floor - grade) < .11, route.id + " loses its walking surface at " + [x,z]);
         assert.equal(engine.static_space_clear(x, floor + .95, z, .24), 1, route.id + " has an obstructed center");
       }
     }

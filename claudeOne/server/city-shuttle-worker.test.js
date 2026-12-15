@@ -4,8 +4,8 @@ const StreetCareErrand=require("../js/city-shuttle-street-care-errand.js");
 const Cycle=require("../js/city-shuttle-cycle.js");
 function worker(){const messages=[],sandbox={WebAssembly,Float32Array,Uint8Array,performance,postMessage:value=>messages.push(value),fetch:async()=>({ok:true,arrayBuffer:async()=>wasm.buffer.slice(wasm.byteOffset,wasm.byteOffset+wasm.byteLength)})};sandbox.self=sandbox;const context=vm.createContext(sandbox);sandbox.importScripts=(...urls)=>urls.forEach(url=>vm.runInContext(fs.readFileSync(path.join(root,"js",url.split("?")[0]),"utf8"),context));vm.runInContext(fs.readFileSync(path.join(root,"js/city-shuttle-worker.js"),"utf8"),context);return {messages,send:async data=>{const start=messages.length;await sandbox.onmessage({data});return messages.slice(start);}};}
 test("the actual worker builds the city, uploads static and dynamic geometry, emits sound and obeys paused frames",async()=>{
-  const w=worker(),ready=await w.send({type:"init",wasmUrl:asset,stride:Scene.STRIDE,spawn:Scene.SPAWNS[0]});assert.equal(ready[0].type,"ready");assert.equal(ready[0].objects,Scene.build().objects.length);const request={type:"frame",dt:.05,flags:0,turnX:0,turnY:0,columns:180,rows:70,aspect:16/9,serial:1};const first=(await w.send(request))[0];assert.equal(first.type,"frame");assert.equal(first.pixels.length,180*70*4);assert.equal(Object.hasOwn(first,"surfacePixels"),false);assert.ok(first.life.people>0&&first.life.vehicles>0);assert.ok(first.audio.length>0);assert.ok(first.elapsed>0&&Number.isFinite(first.elapsed));
-  const frozen=(await w.send({...request,dt:0,serial:2}))[0];assert.equal(frozen.time,first.time);assert.deepEqual(frozen.pixels,first.pixels);const changed=(await w.send({...request,serial:3}))[0];assert.ok(changed.time>first.time);assert.notDeepEqual(changed.pixels,first.pixels);
+  const w=worker(),ready=await w.send({type:"init",wasmUrl:asset,stride:Scene.STRIDE,spawn:Scene.SPAWNS[0]});assert.equal(ready[0].type,"ready");assert.equal(ready[0].objects,Scene.build().objects.length);const request={type:"frame",dt:.05,flags:0,turnX:0,turnY:0,view:"original",aspect:16/9,serial:1};const first=(await w.send(request))[0];assert.equal(first.type,"frame");assert.equal(first.pixels,undefined);assert.equal(first.scene.length/Scene.STRIDE,ready[0].objects);assert.ok(ready[0].collisionObjects>0&&ready[0].collisionObjects<ready[0].objects);assert.equal(Object.hasOwn(first,"surfacePixels"),false);assert.ok(first.life.people>0&&first.life.vehicles>0);assert.ok(first.audio.length>0);assert.ok(first.elapsed>0&&Number.isFinite(first.elapsed));
+  const frozen=(await w.send({...request,dt:0,serial:2}))[0];assert.equal(frozen.time,first.time);assert.deepEqual(frozen.geometry,first.geometry);const changed=(await w.send({...request,serial:3}))[0];assert.ok(changed.time>first.time);assert.notDeepEqual(changed.geometry,first.geometry);
   const airport=Scene.SPAWNS.find(s=>s.id==="airport-terminal");await w.send({type:"reset",spawn:airport});const reset=(await w.send({...request,dt:0,serial:4}))[0];assert.equal(reset.time,changed.time);assert.equal(reset.state[0],airport.x);assert.equal(reset.state[2],airport.z);assert.ok(reset.life.planes>0);assert.ok(reset.audio.some(s=>s.kind==="interior"));
   const river=Scene.SPAWNS.find(s=>s.id==="river-flight");
   await w.send({type:"reset",spawn:river});
@@ -14,18 +14,18 @@ test("the actual worker builds the city, uploads static and dynamic geometry, em
   assert.ok(air.audio.some(s=>s.kind==="helicopter"));
   assert.equal(air.time,reset.time);
   const moved=(await w.send({...request,dt:.1,serial:6}))[0];
-  assert.notDeepEqual(air.pixels,moved.pixels);
+  assert.notDeepEqual(air.geometry,moved.geometry);
   assert.notEqual(air.audio.find(s=>s.kind==="helicopter").x,moved.audio.find(s=>s.kind==="helicopter").x);
   const original=(await w.send({...request,view:"original",dt:0,serial:7}))[0];
   assert.equal(original.view,"original");assert.equal(original.pixels,undefined);
-  assert.equal(original.scene.length/Scene.STRIDE,ready[0].objects);
+  assert.equal(original.scene,undefined);
   assert.ok(original.geometry.length>0&&original.geometry.every(Number.isFinite));
   assert.equal(original.time,moved.time);assert.deepEqual(original.state,moved.state);assert.deepEqual(original.audio,moved.audio);
   const next=(await w.send({...request,view:"original",dt:0,serial:8}))[0];
   assert.equal(next.scene,undefined,"static meshes are transferred once per worker");
   assert.deepEqual(next.geometry,original.geometry);
   const back=(await w.send({...request,view:"ascii",dt:0,serial:9}))[0];
-  assert.deepEqual(back.pixels,moved.pixels);assert.deepEqual(back.state,moved.state);
+  assert.equal(back.type,"error");assert.equal(back.pixels,undefined);
   const market=Scene.SPAWNS.find(s=>s.id==="rongqiao-market");
   await w.send({type:"reset",spawn:market});
   const detailed=(await w.send({...request,view:"original",dt:0,serial:10}))[0];
@@ -37,12 +37,7 @@ test("the actual worker builds the city, uploads static and dynamic geometry, em
     assert.ok(pose.first>=0&&pose.end>pose.first&&pose.end<=detailed.geometry.length/Scene.STRIDE);
     assert.ok(pose.accessories.every(index=>index>=pose.first&&index<pose.end));
   }
-  const asciiMarket=(await w.send({...request,view:"ascii",dt:0,serial:11}))[0];
-  assert.equal(asciiMarket.people,undefined,"character mode only transfers printable glyphs and ink");
-  assert.deepEqual(asciiMarket.state,detailed.state);
-  assert.equal(asciiMarket.time,detailed.time);
-  const {weatherPeople,...originalLife}=detailed.life;
-  assert.deepEqual({...asciiMarket.life},originalLife);
+  const {weatherPeople}=detailed.life;
   assert.deepEqual({...weatherPeople},{umbrella:0,coat:0,running:0,sheltered:0});
 });
 

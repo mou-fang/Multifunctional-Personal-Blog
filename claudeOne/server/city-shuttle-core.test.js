@@ -686,10 +686,28 @@ test("dense villages have solid footprints, and the villages admit flight throug
   assert.equal(e.floor_material(covered.cross,1592.65,2.1575,2.4),24);
 });
 
-test("every authored portal can actually be flown through, including ascending and inclined interior streets",async()=>{
+test("each portal admits its player or flight camera, including stairways, grades and interior streets",async()=>{
   const scene=Scene.build();const e=await createEngine(scene.packed);
   for(const spawn of Scene.SPAWNS)assert.equal(e.is_space_clear(spawn.x,spawn.y,spawn.z,.8),1,spawn.name+" starts inside a structure");
   for(const passage of Scene.PASSAGES){
+    // Walking routes store foot heights. Follow every bend continuously with the full player collider.
+    if(passage.kind==="walk"){
+      const [start,...points]=passage.points;
+      assert.equal(e.reset_player(...start,0,0),1,passage.id+" cannot stand at entrance");
+      for(const [x,y,z] of points){
+        let p=state(e);
+        const limit=Math.ceil(Math.hypot(x-p[0],z-p[2])*40)+60;
+        for(let frame=0;frame<limit&&Math.hypot(x-p[0],z-p[2])>.045;frame++){
+          const turn=Math.atan2(x-p[0],p[2]-z)-p[3];
+          e.player_tick(1/60,1,turn*60/1.7,0);
+          p=state(e);
+          assert.equal(e.player_crouched(),0,passage.id+" lacks headroom");
+        }
+        assert.ok(Math.hypot(x-p[0],z-p[2])<.05&&Math.abs(y-p[1])<.25,
+          passage.id+" blocked en route to "+[x,y,z]+" at "+p.slice(0,3));
+      }
+      continue;
+    }
     for(let i=0;i<passage.points.length-1;i++){
       const a=passage.points[i],b=passage.points[i+1],delta=b.map((v,j)=>v-a[j]),length=Math.hypot(...delta),horizontal=Math.hypot(delta[0],delta[2]);
       const yaw=Math.atan2(delta[0],-delta[2]),pitch=Math.atan2(delta[1],horizontal);

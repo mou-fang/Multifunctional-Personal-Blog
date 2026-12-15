@@ -46,9 +46,10 @@
   var ARCADE_WALK=walk("arcade","修伞与缝补骑楼",[
     p(-301.25,-1026.41),p(-297.45,-1026.41),p(-297.45,-1012.54),p(-301.25,-1012.54)
   ],2.25,3);
+  var TREADS=18,westHalf=(UP.end-UP.start)/(2*TREADS),eastHalf=(DOWN.end-DOWN.start)/(2*TREADS);
   var UPPER={...walk("upper","补帧巷二层天桥",[
-    p(-313.02,-998.98),p(-312.85,crossZ),p(UP.start,crossZ),p(UP.end,crossZ,DECK),
-    p(DOWN.start,crossZ,DECK),p(DOWN.end,crossZ),p(-283.4,crossZ,.41)
+    p(-313.02,-998.98),p(-312.85,crossZ),p(UP.start-westHalf,crossZ),p(UP.end-westHalf,crossZ,DECK),
+    p(DOWN.start+eastHalf,crossZ,DECK),p(DOWN.end+eastHalf,crossZ),p(-283.4,crossZ,.41)
   ],WIDTH,4),corridor:.46,followTreads:true};
   var WALKS=Object.freeze([NORTH,REAR,ARCADE_WALK,UPPER]);
   var MAP_ROUTES=Object.freeze([NORTH,REAR,ARCADE_WALK,
@@ -152,7 +153,7 @@
     for(var h of [.31,.64,1.002])b.beam(id+"-bar-"+h,[a[0],a[1]+h,a[2]],[c[0],c[1]+h,c[2]],h>1?.074:.043,h>1?BONE:BLUE,WALL);
   }
   function stairs(b,id,from,to,up){
-    var n=18,step=(to-from)/n;
+    var n=TREADS,step=(to-from)/n;
     for(var i=0;i<n;i++){
       var h=FLOOR+(DECK-FLOOR)*(up?(i+1)/n:1-i/n);
       slab(b,id+"-tread-"+i,from+step*i,from+step*(i+1)+.012,crossZ-WIDTH*.5,crossZ+WIDTH*.5,h,.28,i%4?BONE:BLUE);

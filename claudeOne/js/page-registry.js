@@ -235,10 +235,10 @@ return Object.freeze({
       "js/city-shuttle-icey-monument.js?v=20261128-icey-portrait-r3",
       "js/city-shuttle-icey-errand.js?v=20261126-icey-plaza-r3",
       "js/city-shuttle-icey-resident-frontages.js?v=20261202-icey-cut-lanes",
-      "js/city-shuttle-icey-resident-sites.js?v=20261202-icey-cut-lanes",
+      "js/city-shuttle-icey-resident-sites.js?v=20261215-3d",
       "js/city-shuttle-icey-photo-sites.js?v=20261202-icey-photo-r2",
       "js/city-shuttle-icey-service-frontage.js?v=20261202-icey-service-lanes",
-      "js/city-shuttle-icey-service-lanes.js?v=20261202-icey-service-lanes",
+      "js/city-shuttle-icey-service-lanes.js?v=20261215-3d",
       "js/city-shuttle-icey-arrow-stalls.js?v=20261202-icey-arrow-market",
       "js/city-shuttle-icey-arrow-swap.js?v=20261202-icey-arrow-market-r3",
       "js/city-shuttle-icey-arrow-market.js?v=20261202-icey-arrow-market-r3",
@@ -261,7 +261,7 @@ return Object.freeze({
       "js/city-shuttle-lightning-sites.js?v=20261203-city-thunder",
       "js/city-shuttle-visitor-sites.js?v=20261212-wetland-bus",
       "js/city-shuttle-visitor-ship.js?v=20261204-city-visitor",
-      "js/city-shuttle-shift-sites.js?v=20261204-shift-lane-r2",
+      "js/city-shuttle-shift-sites.js?v=20261215-3d",
       "js/city-shuttle-shift-old.js?v=20261204-shift-lane-r2",
       "js/city-shuttle-shift-front.js?v=20261204-shift-lane-r2",
       "js/city-shuttle-swarm-sites.js?v=20261204-city-swarm-r3",
@@ -312,13 +312,13 @@ return Object.freeze({
       "js/city-shuttle-trailer-cast.js?v=20261212-night",
       "js/city-shuttle-trailer-scene.js?v=20261212-night"
     ],
-    developerCss: ["css/city-shuttle.css?v=20261210-cape-crossing", "css/city-shuttle-meteor.css?v=20261203-city-meteor-impact-r2"],
+    developerCss: ["css/city-shuttle.css?v=20261215-3d", "css/city-shuttle-meteor.css?v=20261203-city-meteor-impact-r2"],
     developerJs: [
       "js/city-shuttle-engine-url.js?v=20261202-shikan-irrigation",
       "js/city-shuttle-map.js?v=20261203-city-thunder",
       "js/city-shuttle-audio.js?v=20261210-wet-market",
       "js/city-shuttle-photo.js?v=20261202-icey-photo",
-      "js/city-shuttle.js?v=20261212-crowd-cull"
+      "js/city-shuttle.js?v=20261215-3d"
     ]
   },
   "anomaly-bureau": {

@@ -2,11 +2,10 @@
 (function () {
   "use strict";
   var Core=window.CityShuttleCore,Scene=window.CityShuttleScene,Lighting=window.CityShuttleLighting,Weather=window.CityShuttleWeather;
-  var workerUrl=new URL("city-shuttle-worker.js?v=20261212-crowd-cull",document.currentScript.src).href;
+  var workerUrl=new URL("city-shuttle-worker.js?v=20261215-3d",document.currentScript.src).href;
   var root=null,canvas=null,stage=null,worker=null,renderer=null,audio=null,controller=null,observer=null;
   var ready=false,active=false,paused=false,busy=false,raf=0,lastTime=0,serial=0,ticket=0;
-  var keys=Object.create(null),pressedFlags=0,look={x:0,y:0},detailed=false,original=false,hudVisible=true,sensitivity=1;
-  var asciiAvailable=false,viewSwitch=false,originalError="";
+  var keys=Object.create(null),pressedFlags=0,look={x:0,y:0},detailed=false,hudVisible=true,sensitivity=1;
   var onFoot=false,perspective="third";
   var maps=null,waypoint=null,interaction=null,modal=null,resumeAfterModal=false;
   var photoView=null,photoUrl=null,lastPhotoRun=0;
@@ -40,38 +39,9 @@
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   }
-  function createRenderer(target,terminal) {
-    var gl=null,signs=null,originalRenderer=null,decoder=new TextDecoder(),columns=0,rows=0,cellWidth=0,lineHeight=0;
-    var blank=null,buffers=[];
+  function createRenderer(target) {
+    var gl=null,signs=null,originalRenderer=null;
     var clockLabel=root.querySelector("[data-cs-clock]");
-    var layers=terminal?Array.from({length:6},function(){
-      var text=document.createElement("pre");terminal.appendChild(text);return text;
-    }):[];
-    function drawText(frame,rect){
-      if(columns!==frame.columns||rows!==frame.rows){
-        columns=frame.columns;rows=frame.rows;
-        blank=new Uint8Array((columns+1)*rows).fill(32);
-        for(var row=0;row<rows;row++)blank[row*(columns+1)+columns]=10;
-        buffers=layers.map(function(){return new Uint8Array(blank.length);});
-      }
-      var advance=rect.width/columns,leading=rect.height/rows;
-      if(cellWidth!==advance||lineHeight!==leading){
-        cellWidth=advance;lineHeight=leading;
-        terminal.style.setProperty("--cs-cell-width",advance+"px");
-        terminal.style.setProperty("--cs-line-height",leading+"px");
-        terminal.style.setProperty("--cs-type-size",Math.min(advance*1.52,leading*.91)+"px");
-      }
-      buffers.forEach(function(buffer){buffer.set(blank);});
-      var pixels=frame.pixels;
-      for(var y=0;y<rows;y++)for(var x=0;x<columns;x++){
-        var i=(y*columns+x)*4,code=pixels[i];
-        if(code<33||code>126)continue;
-        var light=(pixels[i+1]*54+pixels[i+2]*183+pixels[i+3]*19)/256;
-        var level=light<66?0:light<93?1:light<120?2:light<148?3:light<181?4:5;
-        buffers[level][y*(columns+1)+x]=code;
-      }
-      layers.forEach(function(layer,i){layer.textContent=decoder.decode(buffers[i]);});
-    }
     function prepareOriginal(){
       if(originalRenderer)return;
       gl=target.getContext("webgl2",{alpha:false,antialias:true,depth:true,powerPreference:"high-performance"});
@@ -79,44 +49,31 @@
       signs=gl.createTexture();
       gl.activeTexture(gl.TEXTURE1);
       uploadSigns(gl,signs);
-      originalRenderer=window.CityShuttleOriginal.create(gl,signs,function(){if(original)requestFrame(0);});
+      originalRenderer=window.CityShuttleOriginal.create(gl,signs,function(){requestFrame(0);});
     }
     function draw(frame) {
-      var rect=target.getBoundingClientRect(),raw=frame.view==="original";
-      if(raw){
-        var scale=detailed?window.CityShuttleOriginal.detailScale(rect.width,rect.height):1;
-        var width=Math.max(1,Math.round(rect.width*scale)),height=Math.max(1,Math.round(rect.height*scale));
-        if(target.width!==width||target.height!==height){target.width=width;target.height=height;}
-        var period=frame.duel?"dusk":lighting;
-        target.dataset.surfaceMaps=originalRenderer.draw(frame,width,height,period)?"ready":"procedural";
-        target.dataset.lighting=period;
-        var timeLabel=period==="auto"?(frame.clock||Lighting.clock(frame.time)).text:"";
-        var weather=frame.weather;
-        var weatherLabel=weather&&(weather.hailWarning||Math.max(weather.rain,weather.snow,weather.heat||0,weather.aurora||0,weather.hail||0,
-          weather.windstorm?.dust||0,weather.volcanicAsh?.local||0,weather.lightning?.cloud||0)>.055)?weather.label:"";
-        if(weatherLabel&&weather.hail>.14&&!weather.exposure)weatherLabel+=" · 有遮挡";
-        if(weatherLabel&&weather.heat>.55&&weather.heat>Math.max(weather.rain,weather.snow)&&weather.heatFeel)
-          weatherLabel+=" · "+weather.heatFeel;
-        var label=[timeLabel,weatherLabel].filter(Boolean).join(" · ")||"Petty Theft Auto";
-        if(clockLabel&&clockLabel.textContent!==label)text(clockLabel,label);
-        target.dataset.peopleMeshes=String(originalRenderer.people?.()||0);
-        target.dataset.view="original";
-        delete target.dataset.asciiGrid;
-        if(terminal)terminal.hidden=true;
-        return;
-      }
-      drawText(frame,rect);
-      terminal.hidden=false;
-      target.dataset.view="ascii";
-      delete target.dataset.lighting;
-      delete target.dataset.surfaceMaps;
-      delete target.dataset.peopleMeshes;
-      target.dataset.asciiGrid=columns+"x"+rows;
+      var rect=target.getBoundingClientRect();
+      var scale=detailed?window.CityShuttleOriginal.detailScale(rect.width,rect.height):1;
+      var width=Math.max(1,Math.round(rect.width*scale)),height=Math.max(1,Math.round(rect.height*scale));
+      if(target.width!==width||target.height!==height){target.width=width;target.height=height;}
+      var period=frame.duel?"dusk":lighting;
+      target.dataset.surfaceMaps=originalRenderer.draw(frame,width,height,period)?"ready":"procedural";
+      target.dataset.lighting=period;
+      var timeLabel=period==="auto"?(frame.clock||Lighting.clock(frame.time)).text:"";
+      var weather=frame.weather;
+      var weatherLabel=weather&&(weather.hailWarning||Math.max(weather.rain,weather.snow,weather.heat||0,weather.aurora||0,weather.hail||0,
+        weather.windstorm?.dust||0,weather.volcanicAsh?.local||0,weather.lightning?.cloud||0)>.055)?weather.label:"";
+      if(weatherLabel&&weather.hail>.14&&!weather.exposure)weatherLabel+=" · 有遮挡";
+      if(weatherLabel&&weather.heat>.55&&weather.heat>Math.max(weather.rain,weather.snow)&&weather.heatFeel)
+        weatherLabel+=" · "+weather.heatFeel;
+      var label=[timeLabel,weatherLabel].filter(Boolean).join(" · ")||"Petty Theft Auto";
+      if(clockLabel&&clockLabel.textContent!==label)text(clockLabel,label);
+      target.dataset.peopleMeshes=String(originalRenderer.people?.()||0);
+      target.dataset.view="original";
     }
     return {draw:draw,prepareOriginal:prepareOriginal,portrait:function(){return originalRenderer?.portrait()||"loading";},dispose:function(){
       if(originalRenderer)originalRenderer.dispose();
       if(signs)gl.deleteTexture(signs);
-      if(terminal){terminal.hidden=true;terminal.replaceChildren();}
     }};
   }
   function listen(target,type,fn){target.addEventListener(type,fn,{signal:controller.signal});}
@@ -823,7 +780,7 @@
     if(!root||!ready||document.hidden)return;
     if(busy){if(dt===0)pendingRefresh=true;return;}
     var rect=canvas.getBoundingClientRect();if(rect.width<1||rect.height<1)return;
-    var grid=original?{aspect:rect.width/rect.height}:Core.grid(rect.width,rect.height,detailed);busy=true;pendingDt=0;
+    var aspect=rect.width/rect.height;busy=true;pendingDt=0;
     var turnX=tsunamiFeedOpen?0:look.x+(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);
     var turnY=tsunamiFeedOpen?0:look.y+(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0);
     var flags=movementFlags();
@@ -832,10 +789,10 @@
       (keys.KeyW||keys.ArrowUp?1:0)|(keys.KeyS||keys.ArrowDown?2:0)|(keys.KeyA||keys.ArrowLeft?4:0)|(keys.KeyD||keys.ArrowRight?8:0):0;
     var clockMinute=pendingClock;
     pendingClock=null;
-    worker.postMessage({type:"frame",view:original?"original":"ascii",weather:weather,clockMinute:clockMinute,dt:active&&!paused?dt:0,flags:photoView?0:flags|pressedFlags,golfTurn:golfTurn,pilot:pilot,
+    worker.postMessage({type:"frame",view:"original",weather:weather,clockMinute:clockMinute,dt:active&&!paused?dt:0,flags:photoView?0:flags|pressedFlags,golfTurn:golfTurn,pilot:pilot,
       perspective:perspective,turnX:photoView?0:turnX,turnY:photoView?0:turnY,photoShutter:photoView?.take===true&&!photoView.encoding,
       mineHeld:active&&!paused&&!modal&&!photoView&&!tsunamiFeedOpen&&(miningTap||miningPointer||Boolean(keys.KeyQ)),
-      reducedMotion:ui.motion?.matches===true,serial:++serial,...grid});
+      reducedMotion:ui.motion?.matches===true,serial:++serial,aspect:aspect});
     if(dt>0)miningTap=false;
     if(dt>0||!active||paused)pressedFlags=0;
     look.x*=0.68;look.y*=0.68;
@@ -879,7 +836,7 @@
     catch(ignore){text(ui.status,"此浏览器暂不支持全屏");}
   }
   function syncFullscreen(){var enabled=document.fullscreenElement===stage;root.querySelectorAll("[data-cs-fullscreen]").forEach(function(button){text(button,enabled?"退出全屏 (F)":"全屏 (F)");button.setAttribute("aria-label",enabled?"退出全屏":"进入全屏");});}
-  function syncQuality(){root.querySelectorAll("[data-cs-quality]").forEach(function(button){text(button,(original?"画质：":"字符：")+(detailed?"精细":"标准"));button.setAttribute("aria-pressed",String(detailed));button.disabled=!ready;});}
+  function syncQuality(){root.querySelectorAll("[data-cs-quality]").forEach(function(button){text(button,"画质："+(detailed?"精细":"标准"));button.setAttribute("aria-pressed",String(detailed));button.disabled=!ready;});}
   function syncPerspective(){
     root.querySelectorAll("[data-cs-perspective]").forEach(function(button){
       button.disabled=!ready;
@@ -897,49 +854,26 @@
   }
   function syncLighting(){
     root.querySelectorAll("[data-cs-lighting]").forEach(function(select){
-      select.value=lighting;select.disabled=!ready||!original||Boolean(originalError);
+      select.value=lighting;select.disabled=!ready;
     });
   }
   function syncWeather(){
     root.querySelectorAll("[data-cs-weather]").forEach(function(select){
-      select.value=weather;select.disabled=!ready||!original||Boolean(originalError);
+      select.value=weather;select.disabled=!ready;
     });
   }
   function syncView(){
-    root.querySelectorAll("[data-cs-view]").forEach(function(button){
-      button.disabled=!ready||Boolean(originalError);button.setAttribute("aria-pressed",String(original));
-      var label=original?"切回 ASCII":"切换三维原图";
-      text(button,originalError?"原图不可用":label+" (V)");
-      button.title=originalError;button.setAttribute("aria-label",originalError||label);
-    });
     syncQuality();syncLighting();syncWeather();syncPerspective();
-    if(ui.clockSet)ui.clockSet.disabled=!ready||!original||Boolean(originalError);
-  }
-  function disableOriginal(message){
-    if(!asciiAvailable){fail(message);return;}
-    originalError=message;original=false;
-    if(lastFrame?.view==="original")lastFrame=null;
-    syncView();if(active&&!paused)canvas.focus();requestFrame(0);
-  }
-  function toggleView(){
-    if(!viewSwitch||!ready||originalError)return;
-    if(!original){
-      try{renderer.prepareOriginal();}
-      catch(error){disableOriginal(error.message);return;}
-    }
-    original=!original;syncView();requestFrame(0);
+    if(ui.clockSet)ui.clockSet.disabled=!ready;
   }
   function mount(scope,options) {
     unmount();root=scope.querySelector("[data-cs-root]");if(!root||!Core||!Scene)return;
     var current=++ticket;stage=root.querySelector("[data-cs-stage]");canvas=root.querySelector("[data-cs-canvas]");controller=new AbortController();
     ui={overlay:root.querySelector("[data-cs-overlay]"),title:root.querySelector("[data-cs-overlay-title]"),message:root.querySelector("[data-cs-overlay-text]"),start:root.querySelector("[data-cs-start]"),pause:root.querySelector("[data-cs-pause]"),district:root.querySelector("[data-cs-district]"),altitude:root.querySelector("[data-cs-altitude]"),speed:root.querySelector("[data-cs-speed]"),status:root.querySelector("[data-cs-status]"),sound:root.querySelector("[data-cs-sound]"),volume:root.querySelector("[data-cs-volume]")};
     ready=false;active=false;paused=false;busy=false;state=null;lastFrame=null;pendingSpawn=null;pendingClock=null;pendingRefresh=false;clearInput();
-    var terminal=root.querySelector("[data-cs-terminal]");
-    asciiAvailable=Boolean(terminal);
     onFoot=root.dataset.csGround==="true";
     vehicle=null;vehicleNearby=null;vehicleFeedback=null;golf=null;duelActive=false;duelPhase=null;duelNear=null;duelInvite=null;duelFeedbackUntil=0;
-    viewSwitch=asciiAvailable&&root.querySelectorAll("[data-cs-view]").length>0;
-    detailed=false;original=!asciiAvailable;originalError="";hudVisible=true;sensitivity=1;soundVolume=.55;soundMuted=false;soundBlocked=false;lighting="auto";weather="auto";perspective="third";
+    detailed=false;hudVisible=true;sensitivity=1;soundVolume=.55;soundMuted=false;soundBlocked=false;lighting="auto";weather="auto";perspective="third";
     try{var settings=JSON.parse(localStorage.getItem(SETTINGS_KEY)||"{}");detailed=!!settings.detailed;hudVisible=settings.hud!==false;sensitivity=Core.clamp(Number(settings.sensitivity)||1,.3,2);if(Number.isFinite(settings.volume))soundVolume=Core.clamp(settings.volume,0,1);soundMuted=settings.muted===true;if(settings.lighting!==undefined)lighting=Lighting.PERIODS.includes(settings.lighting)?settings.lighting:"day";weather=Weather?.mode(settings.weather)||"auto";if(settings.perspective==="first")perspective="first";}catch(ignore){}
     audio=window.CityShuttleAudio?new window.CityShuttleAudio.Sound({volume:soundVolume,muted:soundMuted}):null;
     ui.clockSet=root.querySelector("[data-cs-clock-set]");
@@ -1070,26 +1004,25 @@
       }
     }
     try{
-      renderer=createRenderer(canvas,asciiAvailable?terminal:null);
-      if(original)renderer.prepareOriginal();
+      renderer=createRenderer(canvas);
+      renderer.prepareOriginal();
     }catch(error){fail(error.message);return;}
-    showOverlay("城市正在载入",original?"正在准备街道、立面和三维画面…":"正在准备街道、立面和字符画面…",true);
+    showOverlay("城市正在载入","正在准备街道、立面和三维画面…",true);
     try{worker=new Worker(workerUrl);worker.postMessage({type:"init",wasmUrl:new URL(window.CityShuttleEngineUrl,document.baseURI).href,stride:Scene.STRIDE,spawn:starts[0],
-      control:onFoot?"walk":"flight",allowAscii:asciiAvailable,allowOriginal:!asciiAvailable||viewSwitch});}
+      control:onFoot?"walk":"flight"});}
     catch(error){fail(error.message);return;}
     listen(worker,"message",function(event){
       if(!root||current!==ticket)return;var message=event.data;
       if(message.type==="ready"){
         ready=true;syncView();stage.dataset.objects=String(message.objects);
-        if(original&&weather==="aurora")pendingClock=Weather.AURORA_MINUTE;
+        if(weather==="aurora")pendingClock=Weather.AURORA_MINUTE;
         if(message.collisionObjects!==undefined)stage.dataset.collisionObjects=String(message.collisionObjects);
         worker.postMessage({type:"reset",spawn:selectedPoint()});requestFrame(0);
       }
       else if(message.type==="frame"){busy=false;
-        if(message.view==="original"&&originalError){requestFrame(0);return;}
-        if(message.view!=="original"&&!asciiAvailable){fail("城市渲染组件版本不一致，请刷新页面。");return;}
+        if(message.view!=="original"){fail("城市渲染组件版本不一致，请刷新页面。");return;}
         try{renderer.draw(message);updatePhoto(message.photo);}
-        catch(error){if(message.view==="original")disableOriginal(error.message);else fail(error.message);return;}
+        catch(error){fail(error.message);return;}
         var firstFrame=!lastFrame&&!active;
         if(firstFrame&&!options?.autoStart)showOverlay("进入城市",onFoot?"用 W A S D 行走，按住 Shift 快跑。用鼠标或方向键转向，V 切换视角。":"按 W 前行，鼠标或方向键转向。",true);
         lastFrame=message;hud(message);if(audio)audio.update(message);
@@ -1165,12 +1098,11 @@
     if(ui.clockSet)listen(ui.clockSet,"change",function(){
       var value=ui.clockSet.value;
       ui.clockSet.value="";
-      if(!value||duelActive||photoView||!ready||!original)return;
+      if(!value||duelActive||photoView||!ready)return;
       pendingClock=Number(value);
       lighting="auto";syncLighting();save();requestFrame(0);
       if(active&&!paused)canvas.focus();
     });
-    root.querySelectorAll("[data-cs-view]").forEach(function(button){listen(button,"click",toggleView);});
     root.querySelectorAll("[data-cs-perspective]").forEach(function(button){listen(button,"click",togglePerspective);});
     root.querySelectorAll("[data-cs-fullscreen]").forEach(function(button){listen(button,"click",fullscreen);});
     listen(document,"fullscreenchange",syncFullscreen);
@@ -1246,7 +1178,6 @@
       if(event.code==="KeyG"&&maps){event.preventDefault();if(!event.repeat)openMap();return;}
       if(event.code==="KeyJ"&&ui.journal){event.preventDefault();if(!event.repeat)openJournal();return;}
       if(event.code==="KeyE"&&onFoot){event.preventDefault();if(!event.repeat)interact();return;}
-      if(event.code==="KeyV"&&viewSwitch){event.preventDefault();if(!event.repeat)toggleView();return;}
       if(event.code==="KeyV"&&onFoot){event.preventDefault();if(!event.repeat)togglePerspective();return;}
       if(!active)return;
       if(event.target.matches("button")&&!["KeyP","Escape","KeyF","KeyH","KeyM"].includes(event.code))return;
@@ -1287,7 +1218,7 @@
     listen(document,"visibilitychange",function(){clearInput();if(document.hidden&&active&&!paused)pause(true);else if(!document.hidden&&!active)requestFrame(0);});
     var motion=ui.motion=window.matchMedia("(prefers-reduced-motion: reduce)");
     if(motion.addEventListener)listen(motion,"change",function(){if(!active||paused)requestFrame(0);});
-    listen(canvas,"webglcontextlost",function(){if(renderer)disableOriginal("三维画面已中断。刷新页面可以重试。");});
+    listen(canvas,"webglcontextlost",function(){if(renderer)fail("三维画面已中断。刷新页面可以重试。");});
     observer=new ResizeObserver(function(){
       if(!active||paused)requestFrame(0);
       if(maps?.dialog.open){maps.overview.resize();updateMap();}
