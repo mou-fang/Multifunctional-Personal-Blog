@@ -17,7 +17,7 @@
       for(var step=1;step<=8;step++){var t=step/8,s=1-t;out.push(q.map(function(v,j){return s*s*start[j]+2*s*t*v+t*t*end[j];}));}
     }out.push(open?base[base.length-1]:out[0]);return out;
   }
-  function path(points,closed,radius){var value={points:closed?rounded(points,radius||9):points.slice()};value._path=S.segments(value);value.closed=!!closed;return value;}
+  function path(points,closed,radius,smoothLane){var value={points:closed?rounded(points,radius||9):points.slice(),closed:!!closed,smoothLane:!!smoothLane};value._path=S.segments(value);return value;}
   function point(p,distance,offset){return S.sample(p,Math.min(Math.max(distance,0),p._path.length-.00001),offset);}
   function difference(a,b){return ((a-b+Math.PI*3)%(Math.PI*2))-Math.PI;}
   function visible(p,camera,aspect,radius,range){var dx=p.x-camera[0],dy=p.y-camera[1],dz=p.z-camera[2],distance=Math.hypot(dx,dy,dz);if(distance>range)return false;if(distance<110||camera.length<5)return true;
@@ -36,7 +36,24 @@
   function light(time,junction,northSouth){var phase=(time+junction.phase)%64;if(green(time,junction,northSouth))return "green";if(northSouth?phase>=27&&phase<30:phase>=59&&phase<62)return "gold";return "red";}
   var expressPoints=S.ROADS.find(function(r){return r.id==="ring-express";}).points;
   var westCorner=expressPoints.findIndex(function(p){return p[0]===-2440&&p[2]===2450;});
-  var CITY_LINK=[[1145,.08,2110]].concat(S.ROADS.find(function(r){return r.id==="south-ramp-east";}).points.slice().reverse(),[[-2440,24,2450]],expressPoints.slice(westCorner+1),S.ROADS.find(function(r){return r.id==="north-ramp-west";}).points,[[-1750,.08,610]],S.ROADS.find(function(r){return r.id==="oldtown-bridge";}).points,[[825,.08,1200],[825,.08,2110]]);
+  // The coach turns back 140 degrees from the incoming ramp to the west
+  // carriageway. A generic ten-metre quadratic makes its inner lane reverse.
+  // Insert the two tangent points and a physical, constant-radius turning arc.
+  function rampTurn(approach,destination){
+    var q=approach[0],p=approach[1],angle=Math.atan2(q[2]-p[2],q[0]-p[0]);
+    var sweep=Math.atan2(destination[2]-q[2],destination[0]-q[0])-angle;
+    var radius=12,cut=radius*Math.tan(sweep*.5);
+    var cx=q[0]-cut*Math.cos(angle)-radius*Math.sin(angle);
+    var cz=q[2]-cut*Math.sin(angle)+radius*Math.cos(angle);
+    var arc=[];
+    for(var k=0;k<=24;k++){
+      var a=angle+sweep*k/24;
+      arc.push([cx+radius*Math.sin(a),q[1],cz-radius*Math.cos(a)]);
+    }
+    return approach.slice(1).reverse().concat(arc);
+  }
+  var southRamp=S.ROADS.find(function(r){return r.id==="south-ramp-east";}).points;
+  var CITY_LINK=[[1145,.08,2110]].concat(rampTurn(southRamp,expressPoints[westCorner]),expressPoints.slice(westCorner),S.ROADS.find(function(r){return r.id==="north-ramp-west";}).points,[[-1750,.08,610]],S.ROADS.find(function(r){return r.id==="oldtown-bridge";}).points,[[825,.08,1200],[825,.08,2110]]);
   var northCanalBridge=S.ROADS.find(function(r){return r.id==="civic-north-bridge";}).points;
   var southCanalBridge=S.ROADS.find(function(r){return r.id==="civic-south-bridge";}).points.slice().reverse();
   // Departure spacing is measured from the original woodland crossing, not
@@ -259,7 +276,7 @@
     this.plant=options?.plant||null;
     this.villa=options?.villa||null;
     this.time=0;this.vehicles=[];this.people=[];this.routes=[];this.occupiedCrossings=new Set();
-    CIRCUITS.forEach(function(c,index){[-1,1].forEach(function(direction){var route=path(direction>0?c.points:c.points.slice().reverse(),true,10);route.id=c.id+"-"+direction;route.stops=stopPoints(route);route.busStops=(c.busStops||[]).filter(function(s){return s.direction===direction;}).map(function(s){var best=Infinity,distance=0;route._path.segments.forEach(function(seg){var dx=seg.b[0]-seg.a[0],dz=seg.b[2]-seg.a[2],f=Math.max(0,Math.min(1,((s.x-seg.a[0])*dx+(s.z-seg.a[2])*dz)/(dx*dx+dz*dz))),d=(seg.a[0]+dx*f-s.x)**2+(seg.a[2]+dz*f-s.z)**2;if(d<best){best=d;distance=seg.start+seg.length*f;}});return Object.assign({},s,{distance:distance});});route.lane=c.lane;route.speed=c.speed;this.routes.push(route);
+    CIRCUITS.forEach(function(c,index){[-1,1].forEach(function(direction){var route=path(direction>0?c.points:c.points.slice().reverse(),true,10,c.id==="city-link");route.id=c.id+"-"+direction;route.stops=stopPoints(route);route.busStops=(c.busStops||[]).filter(function(s){return s.direction===direction;}).map(function(s){var best=Infinity,distance=0;route._path.segments.forEach(function(seg){var dx=seg.b[0]-seg.a[0],dz=seg.b[2]-seg.a[2],f=Math.max(0,Math.min(1,((s.x-seg.a[0])*dx+(s.z-seg.a[2])*dz)/(dx*dx+dz*dz))),d=(seg.a[0]+dx*f-s.x)**2+(seg.a[2]+dz*f-s.z)**2;if(d<best){best=d;distance=seg.start+seg.length*f;}});return Object.assign({},s,{distance:distance});});route.lane=c.lane;route.speed=c.speed;this.routes.push(route);
       var loopLength=route._path.length,woodland=c.id==="woodland-bus";
       var crossing=woodland?new S.YieldCrossing(S.WOODLAND_CROSSING).signedAhead({route:route,distance:0}):Infinity;
       for(var i=0;i<c.units;i++){var bus=c.bus&&i%c.bus===0&&i<9,truck=c.freight&&i%3!==0,emergency=c.id==="civic"&&i===11,kind=emergency?"van":bus?"bus":truck?"truck":i%7===4?"van":"car";
@@ -279,7 +296,7 @@
       taxi.speed=0;taxi.dwell=50;taxi.shiftOffset=6.3;taxi.shift="雨巷交班出租车";
       taxi.spec.passengers=[];taxi.spec.atStop=true;taxi.spec.braking=true;
     }
-    var express=S.ROADS.find(function(r){return r.id==="ring-express";});[-1,1].forEach(function(direction){var route={points:direction>0?express.points:express.points.slice().reverse(),closed:true,id:"express-"+direction,lane:6.0,speed:29,stops:[]};route._path=S.segments(route);this.routes.push(route);
+    var express=S.ROADS.find(function(r){return r.id==="ring-express";});[-1,1].forEach(function(direction){var route={points:direction>0?express.points:express.points.slice().reverse(),closed:true,smoothLane:express.smoothLane,id:"express-"+direction,lane:6.0,speed:29,stops:[]};route._path=S.segments(route);this.routes.push(route);
       for(var i=0;i<55;i++)this.vehicles.push({id:route.id+"-"+i,route:route,distance:(i/55+.007)%1*route._path.length,speed:26+i%5,maxSpeed:27+i%5,length:i%9===0?8.6:4.6,spec:{type:i%9===0?"truck":"car",paint:PAINTS[(i+direction+12)%PAINTS.length],driver:DRIVERS[(i+7)%DRIVERS.length],passengers:i%9===0?[]:[i%24],cargo:i%2?"silver":"teal"}});
     },this);
     WALK_PATHS.forEach(function(w,index){
