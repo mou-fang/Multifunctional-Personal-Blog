@@ -1,0 +1,203 @@
+const assert=require("node:assert/strict"),test=require("node:test");
+const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto");
+const Scene=require("../js/city-shuttle-scene"),Life=require("../js/city-shuttle-life");
+const F=require("../js/city-shuttle-fabric");
+const {ActivityAnchors,ActivitySample}=require("../js/city-shuttle-street-visits");
+const area=[1467,-862,1497,-817],layer=[.12,.62],halo=[1440,-889,1530,-787];
+const times=[["rush-am",460],["noon",720],["rush-pm",1040]],results=[];
+const root=path.resolve(__dirname,"..");
+const wasm=fs.readFileSync(path.join(root,fs.readFileSync(path.join(root,"js/city-shuttle-engine-url.js"),"utf8").match(/"([^"]+\.wasm)"/)[1]));
+let pack;
+function scene(){
+  return pack??=Scene.build();
+}
+function contained(q,b){
+  return q.x>=b[0]&&q.x<=b[2]&&q.z>=b[1]&&q.z<=b[3];
+}
+function relevant(p){
+  if(!p.path)return contained(p.pose,halo);
+  return p.path.points.some((v,i,a)=>i>0&&Math.min(v[0],a[i-1][0])<=halo[2]&&Math.max(v[0],a[i-1][0])>=halo[0]&&
+    Math.min(v[2],a[i-1][2])<=halo[3]&&Math.max(v[2],a[i-1][2])>=halo[1]);
+}
+function sha(){
+  const data=scene().packed;
+  return crypto.createHash("sha256").update(Buffer.from(data.buffer,data.byteOffset,data.byteLength)).digest("hex");
+}
+async function native(){
+  const s=scene(),{instance:{exports:e}}=await WebAssembly.instantiate(wasm),ptr=e.scene_buffer(s.objects.length);
+  new Float32Array(e.memory.buffer,ptr,s.packed.length).set(s.packed);
+  assert.equal(e.scene_commit(s.objects.length),s.objects.length);
+  return {
+    ground:(x,z,above)=>e.floor_height(x,z,above,2),
+    clear:(x,y,z,r)=>e.is_space_clear(x,y,z,r)===1
+  };
+}
+function checkPhysical(h,p,record,others){
+  const {x,y,z}=p.pose,scale=p.profile.height/1.77,floor=h.ground(x,z,y+.056);
+  if(!Number.isFinite(floor)||Math.abs(floor-y)>.065)return false;
+  const seated=["sit","sit-phone","eat"].includes(record.slot.mode);
+  const probes=seated?[[1.17,.18],[1.40,.19]]:[[.38,.17],[.76,.23],[1.18,.23],[1.52,.21]];
+  if(!probes.every(a=>h.clear(x,y+a[0]*scale,z,a[1]*scale)))return false;
+  if(seated){
+    // Chair contact is required, not misclassified as lower-body clipping.
+    // A ray through the middle of a slatted bench may fall in a drainage
+    // gap. Probe the actual seated footprint on either side of the centre.
+    const support=[-.15,-.10,0,.10,.15].filter(dx=>{
+      const seat=h.ground(x+dx,z,y+.65);
+      return seat-y>=.38&&seat-y<=.59;
+    });
+    if(support.length<3)return false;
+  }
+  return !others.some(q=>q!==p&&Math.abs(y-q.pose.y)<.62&&
+    Math.hypot(x-q.pose.x,z-q.pose.z)<(.40*(p.profile.height+q.profile.height)/1.77+.06));
+}
+function rounded(v){
+  if(typeof v==="number")return +v.toFixed(4);
+  if(Array.isArray(v))return v.map(rounded);
+  if(v&&typeof v==="object")return Object.fromEntries(Object.entries(v).map(([k,w])=>[k,rounded(w)]));
+  return v;
+}
+test("three real facilities bind unique roles and remain within the authored dock lot",()=>{
+  const s=scene(),facilities=new Set(s.sites.flatMap(x=>x.streetObjects||[]).map(x=>x.id));
+  const collection=new ActivityAnchors(F.ACTIVITY_ANCHORS);
+  assert.equal(collection.index.anchors.size,3);
+  assert.equal(collection.index.fixed.size,4);
+  assert.equal(collection.index.groups.get("dock-yard-gate").capacity,1);
+  assert.equal(collection.index.gateByRoute.get("dock-village-perimeter-0").length,2);
+  for(const a of F.ACTIVITY_ANCHORS){
+    assert.ok(facilities.has(a.facilityId));
+    assert.equal(a.capacity,a.slots.length);
+  }
+  const duplicate=[F.ACTIVITY_ANCHORS[0],F.ACTIVITY_ANCHORS[0]];
+  assert.throws(()=>new ActivityAnchors(duplicate),/Invalid activity anchor/);
+});
+test("sampling rejects duplicates, skipped time, unlinked labels and sub-three-second waits",()=>{
+  const a=new ActivityAnchors(F.ACTIVITY_ANCHORS),[id,route]=a.index.fixed.entries().next().value;
+  const [x,y,z]=route.slot.pose,audit=new ActivitySample(a,{bounds:area,layer,clear:()=>true});
+  const p={id,mode:route.slot.mode,pose:{x,y,z},activityAnchor:route.anchor.id};
+  const fake={...p,id:"fake-static-label"};
+  const moving={...p,id:"different-real-resident",pose:{x,y,z}};
+  const people=[p,fake,moving];
+  audit.observe(people,0);
+  for(let i=1;i<30;i++){
+    audit.observe(people,i/10);audit.observe(people,i/10);
+  }
+  assert.equal(audit.report().purposefulSeconds,0);
+  audit.observe(people,3);
+  assert.equal(audit.report().purposefulSeconds,3);
+  assert.ok(Math.abs(audit.report().personSeconds-9)<1e-7);
+  audit.observe(people,4);
+  assert.equal(audit.report().skippedSeconds,1);
+  assert.equal(audit.report().purposefulSeconds,3);
+  p.blocked=true;
+  audit.observe(people,4.1);
+  assert.equal(audit.report().purposefulSeconds,3);
+  assert.throws(()=>audit.observe([p,p],4.2),/Duplicate/);
+});
+async function simulate(minute,full,disabled=false){
+  const h=await native(),world=new Life.World({streetShift:true});
+  const globalRoster=world.people.length;
+  if(!full)world.people=world.people.filter(relevant);
+  // Compare the original traffic and fixed staff in the same loaded scene
+  // without offering any side trip; no scripted positions or clocks are used.
+  if(disabled)world.activityAnchors.index.gateByRoute.clear();
+  const live=world.people,held=world.activityAnchors.index.groups.get("dock-yard-gate"),routes=live.filter(p=>p.path?.id==="dock-village-perimeter-0");
+  assert.equal(routes.length,56);
+  const audit=new ActivitySample(world.activityAnchors,{bounds:area,layer,clear:(p,r,q)=>checkPhysical(h,p,r,q)});
+  const visitors=new Map(),last=new Map(),samples=new Map(),gateCrossings=new Set();
+  let globalSeconds=0,elapsed=0;
+  const environment={clock:{minutes:minute,quiet:0}},observer=[1484.5,1.78,-843.32];
+  for(let i=1;i<=1500;i++){
+    const time=i/10;
+    world.update(time,h,observer,environment);
+    if(i>=40)audit.observe(live,time);
+    if(i>40&&full)globalSeconds+=live.filter(p=>!p.hidden&&!p.eventOwned&&p.pose).length*.1;
+    assert.ok(held.holders.size<=1&&world.activityAnchors.reserved.size<=1,"no shared throat congestion");
+    for(const p of routes){
+      const old=last.get(p.id),trip=p.activityTrip;
+      const position=[p.pose.x,p.pose.y,p.pose.z],next={position,trip,phase:trip?.phase,distance:p.distance,travel:p.travel};
+      last.set(p.id,next);
+      if(old&&!trip&&!old.trip&&p.pose.z<-833.44&&p.pose.z>-835&&
+        (p.pose.x-1484.50)*(old.position[0]-1484.50)<=0)gateCrossings.add(p.id);
+      if(old&&(trip||old.trip)){
+        const slide=Math.hypot(position[0]-old.position[0],position[2]-old.position[2]);
+        assert.ok(slide<=.144,`teleport ${p.id} ${slide}`);
+        assert.ok(h.clear(p.pose.x,p.pose.y+1.28,p.pose.z,.22),`blocked body ${p.id}`);
+      }
+      if(trip&&!visitors.has(p.id))visitors.set(p.id,{
+        id:p.id,anchor:trip.anchor.id,start:time,phases:["approach"],entry:trip.entry.slice(),path:p.path.id,routeDistance:p.distance
+      });
+      const row=visitors.get(p.id);
+      if(trip&&old?.phase!==trip.phase&&trip.phase!=="approach"){
+        row.phases.push(trip.phase);row[trip.phase]=time;
+        if(trip.phase==="dwell"){
+          assert.ok(Math.hypot(p.pose.x-trip.slot.pose[0],p.pose.z-trip.slot.pose[2])<.03);
+          assert.ok(p.pose.z<-843,"perimeter stays open");
+          if(!samples.has(trip.anchor.id)){
+            const actors=[];
+            // This is the production pose/actor tessellation path, at the
+            // moment of real arrival, not a different fixture actor in the seat.
+            world.frame(observer,h.ground,16/9,true,null,environment,(id,at,profile,mode)=>{
+              if(id===p.id)actors.push({id,mode,x:at.x,y:at.y,z:at.z});
+            });
+            assert.ok(actors.some(a=>a.mode===trip.slot.mode));
+            samples.set(trip.anchor.id,actors[0]);
+          }
+        }
+      }
+      if(!trip&&old?.trip){
+        row.phases.push("resumed");row.finish=time;
+        row.returnError=Math.hypot(p.pose.x-row.entry[0],p.pose.z-row.entry[2]);
+        assert.equal(p.path.id,row.path);
+        assert.equal(p.distance,row.routeDistance,"the original route meter is not reset");
+        assert.ok(row.returnError<.035);
+      }
+      if(row?.finish&&time>row.finish+.5&&p.direction&&!trip)
+        row.walkedAfter=(row.walkedAfter||false)||Math.abs(p.distance-row.routeDistance)>.30;
+    }
+    if(i>40)elapsed+=.1;
+  }
+  const measure=audit.report(),completed=[...visitors.values()].filter(v=>v.finish);
+  assert.equal(measure.coverage,"partial");
+  assert.equal(measure.skippedSeconds,0);
+  assert.ok(Math.abs(measure.elapsed-elapsed)<1e-6);
+  if(disabled){
+    assert.equal(measure.mobileSeconds,0);
+    assert.equal(measure.mobileResidents,0);
+  }else assert.ok(measure.mobileSeconds>17&&measure.mobileResidents>=2);
+  assert.ok(Math.abs(measure.fixedSeconds-4*146)<1e-7);
+  assert.ok(gateCrossings.size>=6,"other perimeter residents still cross the docking gate");
+  assert.ok(completed.every(v=>v.walkedAfter));
+  assert.deepEqual(new Set(completed.map(v=>v.anchor)),new Set(disabled?[]:["dock-yard-tea-counter","dock-yard-tea-table"]));
+  assert.ok(completed.every(v=>v.phases.join(",")==="approach,dwell,return,resumed"));
+  return rounded({minute,disabled,worldRoster:globalRoster,simulatedRoster:live.length,globalSeconds:full?globalSeconds:null,
+    fullSimulation:full,localBounds:area,layer,gatePassers:gateCrossings.size,measure,visitors:[...visitors.values()],
+    actualRenderedRoles:[...samples.values()]});
+}
+const full=process.env.CITY_SHUTTLE_ACTIVITY_MODE==="full",period=process.env.CITY_SHUTTLE_ACTIVITY_PERIOD;
+let control=null;
+for(const [id,minute] of times){
+  test(`existing east-port pedestrians use, release and leave the anchors · ${id}`,{skip:Boolean(period&&period!==id)},async t=>{
+    const value=await simulate(minute,full);
+    results.push({id,...value});
+    t.diagnostic(JSON.stringify(value));
+  });
+}
+test("the noon control keeps all four existing duties and proves labels alone contribute no new purposeful time",
+    {skip:Boolean(period||full)},async t=>{
+  control=await simulate(720,false,true);
+  const sample=results.find(r=>r.id==="noon").measure;
+  assert.equal(control.measure.fixedSeconds,sample.fixedSeconds);
+  assert.ok(control.measure.purposefulSeconds+17<sample.purposefulSeconds);
+  t.diagnostic(JSON.stringify(control));
+});
+test.after(()=>{
+  const output=process.env.CITY_SHUTTLE_ACTIVITY_EVIDENCE;
+  if(!output||!results.length)return;
+  const worldKey=sha(),prefix="dock-yard-pilot";
+  const records=results.map(run=>({id:prefix+"/"+run.id,sampleRef:prefix+"/simulation-4-150/"+run.minute,
+    personSeconds:run.measure.personSeconds,purposefulSeconds:run.measure.purposefulSeconds}));
+  fs.writeFileSync(output,JSON.stringify({worldKey,coverage:"partial",periods:results,control,
+    manifest:{source:"resident-time-sample-index",scene:worldKey,ids:records.map(r=>r.id)},
+    evidence:{source:"verified-purposeful-resident-time",scene:worldKey,coverage:"partial",records}},null,2)+"\n");
+});

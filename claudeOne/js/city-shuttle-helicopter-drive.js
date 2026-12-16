@@ -21,6 +21,8 @@
     return [Math.sin(a)*Model.ROTOR_RADIUS,Model.HUB[1],Model.HUB[2]+Math.cos(a)*Model.ROTOR_RADIUS];
   });
 
+  var SEA_X=5200,SEA_NORTH=-4620,SEA_SOUTH=4500;
+  function overWaterLimit(p,margin){return Math.abs(p.x)>SEA_X-margin||p.z<SEA_NORTH+margin||p.z>SEA_SOUTH-margin;}
   function clamp(x,lo,hi){return Math.min(hi,Math.max(lo,x));}
   function approach(x,target,delta){return x+clamp(target-x,-delta,delta);}
   function wrap(x){return Math.atan2(Math.sin(x),Math.cos(x));}
@@ -163,7 +165,7 @@
           touching=true;
         }
       }
-      if(next.y<-1.30||Math.abs(next.x)>5200||next.z<-4620||next.z>4500||!clearFlight(next,hooks)){
+      if(next.y<-1.30||overWaterLimit(next,0)||!clearFlight(next,hooks)){
         pose={...pose,vx:0,vy:0,vz:0};
         if(auto)auto=null;
         blocked=true;notice="旋翼或机身净空不足 · 已刹停";return;
@@ -191,7 +193,7 @@
       var detail=starting?"主旋翼启动中":landed?local.door<.94?"滑橇接地 · 门正在开启":"停稳 · R 垂直起飞":
         auto? (descending?"对准机坪 · 垂直下降":"正在飞向 "+auto.name):speed<1.05?"悬停":"手动飞行";
       return {id:ID,kind:"helicopter",label:LABEL,pose:{...local,speed:speed,vertical:local.vy},speed:speed,travel:travel,
-        phase:phase,detail:detail,notice:notice,blocked:blocked,canLeave:occupied&&landed&&!starting&&local.door>.94,
+        phase:phase,detail:detail,notice:notice,blocked:blocked,boundary:occupied&&!landed&&overWaterLimit(local,36),canLeave:occupied&&landed&&!starting&&local.door>.94,
         nextStation:pad.name,distanceToNext:distance,camera:{eye:Model.EYE,look:-.075,distance:17,height:5.6,roll:.88,followPoint:[0,2.2,-.64]}};
     }
     return Object.freeze({candidate:candidate,board:board,update:update,leave:leave,reset:reset,display:display,

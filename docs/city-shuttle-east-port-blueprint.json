@@ -1,0 +1,2328 @@
+{
+ "bounds": [
+  1474,
+  -916,
+  1617,
+  -840
+ ],
+ "protected": {
+  "oldTeaZone": [
+   1474,
+   -861,
+   1494,
+   -840
+  ],
+  "northFacade": [
+   1468.5,
+   -1346.5,
+   1669.5,
+   -917.5
+  ],
+  "eastRoadStart": [
+   1618.5,
+   -875.45,
+   1642,
+   -844.55
+  ],
+  "dockVillage": [
+   1469,
+   -838,
+   1723,
+   -639
+  ],
+  "gates": {
+   "tea": {
+    "bounds": [
+     1482.9,
+     -868.75,
+     1486.1,
+     -860.97
+    ],
+    "from": [
+     1484.5,
+     0.35,
+     -861
+    ],
+    "to": [
+     1484.5,
+     -0.04,
+     -868.5
+    ]
+   },
+   "east": {
+    "bounds": [
+     1590.05,
+     -844,
+     1592.95,
+     -837.97
+    ],
+    "from": [
+     1591.5,
+     -0.04,
+     -844
+    ],
+    "to": [
+     1591.5,
+     0.36,
+     -838
+    ]
+   }
+  }
+ },
+ "ways": [
+  {
+   "id": "changed-shift",
+   "width": 3.15,
+   "p": [
+    [
+     1484.5,
+     -858.87
+    ],
+    [
+     1484.5,
+     -868.5
+    ],
+    [
+     1496,
+     -873.2
+    ],
+    [
+     1514,
+     -875.8
+    ],
+    [
+     1534,
+     -879
+    ],
+    [
+     1553,
+     -884.1
+    ],
+    [
+     1575.8,
+     -887.3
+    ],
+    [
+     1596,
+     -886
+    ],
+    [
+     1606,
+     -879.3
+    ],
+    [
+     1608,
+     -868
+    ],
+    [
+     1602,
+     -857
+    ],
+    [
+     1595,
+     -851
+    ],
+    [
+     1591.5,
+     -844
+    ],
+    [
+     1591.5,
+     -838
+    ],
+    [
+     1591.5,
+     -832.2
+    ]
+   ]
+  },
+  {
+   "id": "sheet-metal-arc",
+   "width": 2.75,
+   "p": [
+    [
+     1514,
+     -875.8
+    ],
+    [
+     1512,
+     -884.4
+    ],
+    [
+     1516,
+     -895
+    ],
+    [
+     1528,
+     -901.3
+    ],
+    [
+     1546,
+     -904
+    ],
+    [
+     1567,
+     -903.4
+    ],
+    [
+     1586,
+     -898.4
+    ],
+    [
+     1596,
+     -886
+    ]
+   ]
+  },
+  {
+   "id": "basket-link",
+   "width": 2.55,
+   "p": [
+    [
+     1534,
+     -879
+    ],
+    [
+     1537,
+     -870
+    ],
+    [
+     1543,
+     -866.5
+    ],
+    [
+     1549,
+     -865.2
+    ],
+    [
+     1552,
+     -866
+    ],
+    [
+     1553,
+     -865.8
+    ],
+    [
+     1555.8,
+     -864.1
+    ],
+    [
+     1561.5,
+     -866.38
+    ],
+    [
+     1567.96,
+     -867.69
+    ]
+   ]
+  },
+  {
+   "id": "lantern-run",
+   "width": 2.8,
+   "p": [
+    [
+     1484.5,
+     -868.5
+    ],
+    [
+     1484.5,
+     -869.36
+    ],
+    [
+     1490.8,
+     -866.3
+    ],
+    [
+     1495.88,
+     -865
+    ],
+    [
+     1501.6,
+     -858.8
+    ],
+    [
+     1517.8,
+     -853.7
+    ],
+    [
+     1534,
+     -851
+    ],
+    [
+     1550.6,
+     -849.5
+    ],
+    [
+     1569.2,
+     -856
+    ],
+    [
+     1582,
+     -855
+    ],
+    [
+     1595,
+     -851
+    ]
+   ]
+  }
+ ],
+ "zones": [
+  {
+   "id": "tea-lantern",
+   "name": "茶棚北廊",
+   "roles": "修补晾布、倒水站、常灯矮边凳",
+   "order": 1
+  },
+  {
+   "id": "metal-fair",
+   "name": "斜铁旧货廊",
+   "roles": "修鞋、零工扳手摊、锌板雨棚、归还旧件公示架",
+   "order": 2
+  },
+  {
+   "id": "bank-shot",
+   "name": "转角擦板场",
+   "roles": "矮潮墙、排水、罚球靶、带轮球筐",
+   "order": 3
+  },
+  {
+   "id": "night-pot",
+   "name": "晚班炉火边",
+   "roles": "折板餐桌、豆浆保温桶、折角有座围合",
+   "order": 4
+  }
+ ],
+ "court": {
+  "id": "curb-bank-shot",
+  "x": 1568.5,
+  "z": -867.8,
+  "angle": -0.2,
+  "length": 22.5,
+  "width": 8.6,
+  "approach": [
+   1555.8,
+   -864.1
+  ],
+  "nodes": [],
+  "sides": [
+   [
+    7.95,
+    0
+   ],
+   [
+    -0.55,
+    0
+   ],
+   [
+    1.15,
+    -1.66
+   ],
+   [
+    1.95,
+    1.72
+   ]
+  ]
+ },
+ "floor": -0.04,
+ "oldStart": [
+  [
+   1471.16,
+   -819
+  ],
+  [
+   1471.16,
+   -834.12
+  ],
+  [
+   1484.5,
+   -834.12
+  ],
+  [
+   1484.5,
+   -858.87
+  ]
+ ],
+ "fixtures": [
+  {
+   "id": "metal-fair-0-0",
+   "type": "rack",
+   "district": "metal-fair",
+   "at": [
+    1479.6,
+    -907.3
+   ],
+   "size": [
+    2.2,
+    1.7,
+    0.86
+   ],
+   "heading": -0.15486
+  },
+  {
+   "id": "metal-fair-0-1",
+   "type": "window",
+   "district": "metal-fair",
+   "at": [
+    1489.9,
+    -908.3
+   ],
+   "size": [
+    2.9,
+    2.12,
+    0.95
+   ],
+   "heading": -0.07486
+  },
+  {
+   "id": "metal-fair-0-2",
+   "type": "stock",
+   "district": "metal-fair",
+   "at": [
+    1501.2,
+    -908.5
+   ],
+   "size": [
+    2.45,
+    1.92,
+    1.8
+   ],
+   "heading": 0.00514
+  },
+  {
+   "id": "metal-fair-0-3",
+   "type": "wall",
+   "district": "metal-fair",
+   "at": [
+    1510.3,
+    -911.1
+   ],
+   "size": [
+    2.9,
+    1.77,
+    0.4
+   ],
+   "heading": -0.15486
+  },
+  {
+   "id": "metal-fair-1-0",
+   "type": "bench",
+   "district": "metal-fair",
+   "at": [
+    1480.3,
+    -898.2
+   ],
+   "size": [
+    2.15,
+    1.1,
+    0.78
+   ],
+   "heading": -0.34985
+  },
+  {
+   "id": "metal-fair-1-1",
+   "type": "kiosk",
+   "district": "metal-fair",
+   "at": [
+    1489.3,
+    -899.3
+   ],
+   "size": [
+    2.58,
+    2.2,
+    1.85
+   ],
+   "heading": -0.26985
+  },
+  {
+   "id": "metal-fair-1-2",
+   "type": "stand",
+   "district": "metal-fair",
+   "at": [
+    1498.5,
+    -899.7
+   ],
+   "size": [
+    1.88,
+    1.42,
+    0.87
+   ],
+   "heading": -0.18985
+  },
+  {
+   "id": "metal-fair-1-3",
+   "type": "side",
+   "district": "metal-fair",
+   "at": [
+    1508.4,
+    -900.8
+   ],
+   "size": [
+    2.7,
+    1.49,
+    0.27
+   ],
+   "heading": -0.34985
+  },
+  {
+   "id": "metal-fair-1-4",
+   "type": "rack",
+   "district": "metal-fair",
+   "at": [
+    1518.1,
+    -903.7
+   ],
+   "size": [
+    2.2,
+    1.7,
+    0.86
+   ],
+   "heading": -0.26985
+  },
+  {
+   "id": "metal-fair-1-5",
+   "type": "bench",
+   "district": "metal-fair",
+   "at": [
+    1538.8,
+    -896.7
+   ],
+   "size": [
+    2.15,
+    1.1,
+    0.78
+   ],
+   "heading": -0.18985
+  },
+  {
+   "id": "metal-fair-1-6",
+   "type": "kiosk",
+   "district": "metal-fair",
+   "at": [
+    1548.4,
+    -895.7
+   ],
+   "size": [
+    2.58,
+    2.2,
+    1.85
+   ],
+   "heading": -0.34985
+  },
+  {
+   "id": "metal-fair-1-7",
+   "type": "stand",
+   "district": "metal-fair",
+   "at": [
+    1558.1,
+    -898
+   ],
+   "size": [
+    1.88,
+    1.42,
+    0.87
+   ],
+   "heading": -0.26985
+  },
+  {
+   "id": "metal-fair-1-8",
+   "type": "side",
+   "district": "metal-fair",
+   "at": [
+    1567,
+    -895.5
+   ],
+   "size": [
+    2.7,
+    1.49,
+    0.27
+   ],
+   "heading": -0.18985
+  },
+  {
+   "id": "metal-fair-1-9",
+   "type": "rack",
+   "district": "metal-fair",
+   "at": [
+    1576.5,
+    -906.7
+   ],
+   "size": [
+    2.2,
+    1.7,
+    0.86
+   ],
+   "heading": -0.34985
+  },
+  {
+   "id": "metal-fair-1-10",
+   "type": "bench",
+   "district": "metal-fair",
+   "at": [
+    1585,
+    -904.9
+   ],
+   "size": [
+    2.15,
+    1.1,
+    0.78
+   ],
+   "heading": -0.26985
+  },
+  {
+   "id": "metal-fair-2-0",
+   "type": "stand",
+   "district": "metal-fair",
+   "at": [
+    1479.1,
+    -889.9
+   ],
+   "size": [
+    1.88,
+    1.42,
+    0.87
+   ],
+   "heading": -0.28132
+  },
+  {
+   "id": "metal-fair-2-1",
+   "type": "table",
+   "district": "metal-fair",
+   "at": [
+    1488.9,
+    -888.9
+   ],
+   "size": [
+    2.2,
+    0.89,
+    1.51
+   ],
+   "heading": -0.20132
+  },
+  {
+   "id": "metal-fair-2-2",
+   "type": "recess",
+   "district": "metal-fair",
+   "at": [
+    1497.5,
+    -889.2
+   ],
+   "size": [
+    2.24,
+    1.85,
+    0.49
+   ],
+   "heading": -0.12132
+  },
+  {
+   "id": "metal-fair-2-3",
+   "type": "kiosk",
+   "district": "metal-fair",
+   "at": [
+    1507,
+    -891.3
+   ],
+   "size": [
+    2.58,
+    2.2,
+    1.85
+   ],
+   "heading": -0.28132
+  },
+  {
+   "id": "metal-fair-2-4",
+   "type": "window",
+   "district": "metal-fair",
+   "at": [
+    1517.3,
+    -888.5
+   ],
+   "size": [
+    2.9,
+    2.12,
+    0.95
+   ],
+   "heading": -0.20132
+  },
+  {
+   "id": "metal-fair-2-5",
+   "type": "stand",
+   "district": "metal-fair",
+   "at": [
+    1527,
+    -891.4
+   ],
+   "size": [
+    1.88,
+    1.42,
+    0.87
+   ],
+   "heading": -0.12132
+  },
+  {
+   "id": "metal-fair-2-6",
+   "type": "table",
+   "district": "metal-fair",
+   "at": [
+    1536.7,
+    -888.5
+   ],
+   "size": [
+    2.2,
+    0.89,
+    1.51
+   ],
+   "heading": -0.28132
+  },
+  {
+   "id": "metal-fair-2-7",
+   "type": "recess",
+   "district": "metal-fair",
+   "at": [
+    1546.3,
+    -888.8
+   ],
+   "size": [
+    2.24,
+    1.85,
+    0.49
+   ],
+   "heading": -0.20132
+  },
+  {
+   "id": "metal-fair-2-8",
+   "type": "kiosk",
+   "district": "metal-fair",
+   "at": [
+    1555.7,
+    -893.4
+   ],
+   "size": [
+    2.58,
+    2.2,
+    1.85
+   ],
+   "heading": -0.12132
+  },
+  {
+   "id": "metal-fair-2-9",
+   "type": "window",
+   "district": "metal-fair",
+   "at": [
+    1565.4,
+    -891.8
+   ],
+   "size": [
+    2.9,
+    2.12,
+    0.95
+   ],
+   "heading": -0.28132
+  },
+  {
+   "id": "metal-fair-2-10",
+   "type": "stand",
+   "district": "metal-fair",
+   "at": [
+    1574.7,
+    -894.1
+   ],
+   "size": [
+    1.88,
+    1.42,
+    0.87
+   ],
+   "heading": -0.20132
+  },
+  {
+   "id": "metal-fair-2-11",
+   "type": "table",
+   "district": "metal-fair",
+   "at": [
+    1584.5,
+    -890.9
+   ],
+   "size": [
+    2.2,
+    0.89,
+    1.51
+   ],
+   "heading": -0.12132
+  },
+  {
+   "id": "metal-fair-2-12",
+   "type": "recess",
+   "district": "metal-fair",
+   "at": [
+    1594.4,
+    -894.9
+   ],
+   "size": [
+    2.24,
+    1.85,
+    0.49
+   ],
+   "heading": -0.28132
+  },
+  {
+   "id": "metal-fair-2-13",
+   "type": "kiosk",
+   "district": "metal-fair",
+   "at": [
+    1604.8,
+    -896.1
+   ],
+   "size": [
+    2.58,
+    2.2,
+    1.85
+   ],
+   "heading": -0.20132
+  },
+  {
+   "id": "tea-lantern-3-0",
+   "type": "table",
+   "district": "tea-lantern",
+   "at": [
+    1479.1,
+    -881.5
+   ],
+   "size": [
+    2.2,
+    0.89,
+    1.51
+   ],
+   "heading": 0.37023
+  },
+  {
+   "id": "tea-lantern-3-1",
+   "type": "planter",
+   "district": "tea-lantern",
+   "at": [
+    1488.7,
+    -880.8
+   ],
+   "size": [
+    1.1,
+    1.05,
+    0.87
+   ],
+   "heading": 0.45023
+  },
+  {
+   "id": "tea-lantern-3-2",
+   "type": "rack",
+   "district": "tea-lantern",
+   "at": [
+    1498.4,
+    -880.7
+   ],
+   "size": [
+    2.2,
+    1.7,
+    0.86
+   ],
+   "heading": 0.53023
+  },
+  {
+   "id": "tea-lantern-3-3",
+   "type": "bench",
+   "district": "tea-lantern",
+   "at": [
+    1507.9,
+    -882
+   ],
+   "size": [
+    2.15,
+    1.1,
+    0.78
+   ],
+   "heading": 0.37023
+  },
+  {
+   "id": "tea-lantern-3-4",
+   "type": "side",
+   "district": "tea-lantern",
+   "at": [
+    1520.8,
+    -882
+   ],
+   "size": [
+    2.7,
+    1.49,
+    0.27
+   ],
+   "heading": 0.45023
+  },
+  {
+   "id": "tea-lantern-3-5",
+   "type": "table",
+   "district": "tea-lantern",
+   "at": [
+    1530.4,
+    -884
+   ],
+   "size": [
+    2.2,
+    0.89,
+    1.51
+   ],
+   "heading": 0.53023
+  },
+  {
+   "id": "tea-lantern-3-6",
+   "type": "planter",
+   "district": "tea-lantern",
+   "at": [
+    1539.4,
+    -883.4
+   ],
+   "size": [
+    1.1,
+    1.05,
+    0.87
+   ],
+   "heading": 0.37023
+  },
+  {
+   "id": "tea-lantern-3-7",
+   "type": "rack",
+   "district": "tea-lantern",
+   "at": [
+    1556,
+    -879.5
+   ],
+   "size": [
+    2.2,
+    1.7,
+    0.86
+   ],
+   "heading": 0.45023
+  },
+  {
+   "id": "tea-lantern-3-8",
+   "type": "bench",
+   "district": "tea-lantern",
+   "at": [
+    1566.5,
+    -882
+   ],
+   "size": [
+    2.15,
+    1.1,
+    0.78
+   ],
+   "heading": 0.53023
+  },
+  {
+   "id": "tea-lantern-3-9",
+   "type": "side",
+   "district": "tea-lantern",
+   "at": [
+    1575.7,
+    -882.1
+   ],
+   "size": [
+    2.7,
+    1.49,
+    0.27
+   ],
+   "heading": 0.37023
+  },
+  {
+   "id": "tea-lantern-3-10",
+   "type": "table",
+   "district": "tea-lantern",
+   "at": [
+    1585.8,
+    -882.1
+   ],
+   "size": [
+    2.2,
+    0.89,
+    1.51
+   ],
+   "heading": 0.45023
+  },
+  {
+   "id": "tea-lantern-3-11",
+   "type": "planter",
+   "district": "tea-lantern",
+   "at": [
+    1594.8,
+    -882.2
+   ],
+   "size": [
+    1.1,
+    1.05,
+    0.87
+   ],
+   "heading": 0.53023
+  },
+  {
+   "id": "tea-lantern-3-12",
+   "type": "rack",
+   "district": "tea-lantern",
+   "at": [
+    1605,
+    -889.1
+   ],
+   "size": [
+    2.2,
+    1.7,
+    0.86
+   ],
+   "heading": 0.37023
+  },
+  {
+   "id": "tea-lantern-4-2",
+   "type": "counter",
+   "district": "tea-lantern",
+   "at": [
+    1502.3,
+    -869.1
+   ],
+   "size": [
+    2.48,
+    1.1,
+    0.9
+   ],
+   "heading": -0.46383
+  },
+  {
+   "id": "tea-lantern-4-3",
+   "type": "planter",
+   "district": "tea-lantern",
+   "at": [
+    1512.6,
+    -870.7
+   ],
+   "size": [
+    1.1,
+    1.05,
+    0.87
+   ],
+   "heading": -0.62383
+  },
+  {
+   "id": "tea-lantern-4-4",
+   "type": "bench",
+   "district": "tea-lantern",
+   "at": [
+    1522.2,
+    -871.5
+   ],
+   "size": [
+    2.15,
+    1.1,
+    0.78
+   ],
+   "heading": -0.54383
+  },
+  {
+   "id": "tea-lantern-4-5",
+   "type": "shade",
+   "district": "tea-lantern",
+   "at": [
+    1531.1,
+    -871.5
+   ],
+   "size": [
+    3.3,
+    2.48,
+    1.72
+   ],
+   "heading": -0.46383
+  },
+  {
+   "id": "tea-lantern-4-6",
+   "type": "table",
+   "district": "tea-lantern",
+   "at": [
+    1541.1,
+    -876
+   ],
+   "size": [
+    2.2,
+    0.89,
+    1.51
+   ],
+   "heading": -0.62383
+  },
+  {
+   "id": "tea-lantern-4-7",
+   "type": "counter",
+   "district": "tea-lantern",
+   "at": [
+    1549.8,
+    -878.6
+   ],
+   "size": [
+    2.48,
+    1.1,
+    0.9
+   ],
+   "heading": -0.54383
+  },
+  {
+   "id": "tea-lantern-4-11",
+   "type": "table",
+   "district": "tea-lantern",
+   "at": [
+    1588.5,
+    -872.5
+   ],
+   "size": [
+    2.2,
+    0.89,
+    1.51
+   ],
+   "heading": -0.46383
+  },
+  {
+   "id": "tea-lantern-4-13",
+   "type": "planter",
+   "district": "tea-lantern",
+   "at": [
+    1613.4,
+    -879.6
+   ],
+   "size": [
+    1.1,
+    1.05,
+    0.87
+   ],
+   "heading": -0.54383
+  },
+  {
+   "id": "tea-lantern-5-2",
+   "type": "bench",
+   "district": "tea-lantern",
+   "at": [
+    1511,
+    -861.4
+   ],
+   "size": [
+    2.15,
+    1.1,
+    0.78
+   ],
+   "heading": 0.85131
+  },
+  {
+   "id": "tea-lantern-5-3",
+   "type": "table",
+   "district": "tea-lantern",
+   "at": [
+    1522.2,
+    -862.1
+   ],
+   "size": [
+    2.2,
+    0.89,
+    1.51
+   ],
+   "heading": 0.69131
+  },
+  {
+   "id": "tea-lantern-5-4",
+   "type": "planter",
+   "district": "tea-lantern",
+   "at": [
+    1531.4,
+    -861.6
+   ],
+   "size": [
+    1.1,
+    1.05,
+    0.87
+   ],
+   "heading": 0.77131
+  },
+  {
+   "id": "tea-lantern-5-5",
+   "type": "counter",
+   "district": "tea-lantern",
+   "at": [
+    1542.6,
+    -861.1
+   ],
+   "size": [
+    2.48,
+    1.1,
+    0.9
+   ],
+   "heading": 0.85131
+  },
+  {
+   "id": "tea-lantern-5-6",
+   "type": "shade",
+   "district": "tea-lantern",
+   "at": [
+    1551.7,
+    -861.4
+   ],
+   "size": [
+    3.3,
+    2.48,
+    1.72
+   ],
+   "heading": 0.69131
+  },
+  {
+   "id": "tea-lantern-5-7",
+   "type": "bench",
+   "district": "tea-lantern",
+   "at": [
+    1561.6,
+    -859.9
+   ],
+   "size": [
+    2.15,
+    1.1,
+    0.78
+   ],
+   "heading": 0.77131
+  },
+  {
+   "id": "tea-lantern-5-9",
+   "type": "planter",
+   "district": "tea-lantern",
+   "at": [
+    1581.1,
+    -863.6
+   ],
+   "size": [
+    1.1,
+    1.05,
+    0.87
+   ],
+   "heading": 0.69131
+  },
+  {
+   "id": "tea-lantern-5-10",
+   "type": "counter",
+   "district": "tea-lantern",
+   "at": [
+    1591,
+    -863.5
+   ],
+   "size": [
+    2.48,
+    1.1,
+    0.9
+   ],
+   "heading": 0.77131
+  },
+  {
+   "id": "tea-lantern-5-12",
+   "type": "bench",
+   "district": "tea-lantern",
+   "at": [
+    1614,
+    -871.3
+   ],
+   "size": [
+    2.15,
+    1.1,
+    0.78
+   ],
+   "heading": 0.69131
+  },
+  {
+   "id": "night-pot-6-0",
+   "type": "table",
+   "district": "night-pot",
+   "at": [
+    1498.7,
+    -853.4
+   ],
+   "size": [
+    2.2,
+    0.89,
+    1.51
+   ],
+   "heading": 0.16352
+  },
+  {
+   "id": "night-pot-6-2",
+   "type": "bench",
+   "district": "night-pot",
+   "at": [
+    1517.4,
+    -849.4
+   ],
+   "size": [
+    2.15,
+    1.1,
+    0.78
+   ],
+   "heading": 0.32352
+  },
+  {
+   "id": "night-pot-6-3",
+   "type": "stock",
+   "district": "night-pot",
+   "at": [
+    1527.2,
+    -848.5
+   ],
+   "size": [
+    2.45,
+    1.92,
+    1.8
+   ],
+   "heading": 0.16352
+  },
+  {
+   "id": "night-pot-6-4",
+   "type": "planter",
+   "district": "night-pot",
+   "at": [
+    1537.2,
+    -845.7
+   ],
+   "size": [
+    1.1,
+    1.05,
+    0.87
+   ],
+   "heading": 0.24352
+  },
+  {
+   "id": "night-pot-6-5",
+   "type": "table",
+   "district": "night-pot",
+   "at": [
+    1547.2,
+    -844.7
+   ],
+   "size": [
+    2.2,
+    0.89,
+    1.51
+   ],
+   "heading": 0.32352
+  },
+  {
+   "id": "night-pot-6-6",
+   "type": "window",
+   "district": "night-pot",
+   "at": [
+    1557.3,
+    -846.1
+   ],
+   "size": [
+    2.9,
+    2.12,
+    0.95
+   ],
+   "heading": 0.16352
+  },
+  {
+   "id": "night-pot-6-8",
+   "type": "stock",
+   "district": "night-pot",
+   "at": [
+    1576.8,
+    -849.3
+   ],
+   "size": [
+    2.45,
+    1.92,
+    1.8
+   ],
+   "heading": 0.32352
+  },
+  {
+   "id": "night-pot-6-9",
+   "type": "planter",
+   "district": "night-pot",
+   "at": [
+    1586.2,
+    -846.9
+   ],
+   "size": [
+    1.1,
+    1.05,
+    0.87
+   ],
+   "heading": 0.16352
+  },
+  {
+   "id": "night-pot-6-11",
+   "type": "window",
+   "district": "night-pot",
+   "at": [
+    1607.1,
+    -845.6
+   ],
+   "size": [
+    2.9,
+    2.12,
+    0.95
+   ],
+   "heading": 0.32352
+  },
+  {
+   "id": "night-pot-7-0",
+   "type": "rack",
+   "district": "night-pot",
+   "at": [
+    1498.1,
+    -845
+   ],
+   "size": [
+    2.2,
+    1.7,
+    0.86
+   ],
+   "heading": 0.44162
+  },
+  {
+   "id": "night-pot-7-1",
+   "type": "window",
+   "district": "night-pot",
+   "at": [
+    1508.5,
+    -845
+   ],
+   "size": [
+    2.9,
+    2.12,
+    0.95
+   ],
+   "heading": 0.52162
+  },
+  {
+   "id": "night-pot-7-2",
+   "type": "stand",
+   "district": "night-pot",
+   "at": [
+    1527.8,
+    -857.8
+   ],
+   "size": [
+    1.88,
+    1.42,
+    0.87
+   ],
+   "heading": 0.60162
+  },
+  {
+   "id": "night-pot-7-11",
+   "type": "window",
+   "district": "night-pot",
+   "at": [
+    1609,
+    -859.7
+   ],
+   "size": [
+    2.9,
+    2.12,
+    0.95
+   ],
+   "heading": 0.60162
+  },
+  {
+   "id": "night-pot-7-12",
+   "type": "stand",
+   "district": "night-pot",
+   "at": [
+    1614.5,
+    -861.9
+   ],
+   "size": [
+    1.88,
+    1.42,
+    0.87
+   ],
+   "heading": 0.44162
+  },
+  {
+   "id": "night-pot-8-0",
+   "type": "shade",
+   "district": "night-pot",
+   "at": [
+    1594.5,
+    -906.7
+   ],
+   "size": [
+    3.3,
+    2.48,
+    1.72
+   ],
+   "heading": 1.97288
+  },
+  {
+   "id": "night-pot-8-1",
+   "type": "stand",
+   "district": "night-pot",
+   "at": [
+    1600,
+    -903.6
+   ],
+   "size": [
+    1.88,
+    1.42,
+    0.87
+   ],
+   "heading": 2.05288
+  },
+  {
+   "id": "night-pot-8-2",
+   "type": "bench",
+   "district": "night-pot",
+   "at": [
+    1610.5,
+    -905.3
+   ],
+   "size": [
+    2.15,
+    1.1,
+    0.78
+   ],
+   "heading": 2.13288
+  },
+  {
+   "id": "joint-00-worklight",
+   "type": "worklight",
+   "district": "tea-lantern",
+   "at": [
+    1492,
+    -869
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-01-soft-stop",
+   "type": "soft-stop",
+   "district": "night-pot",
+   "at": [
+    1592.5,
+    -854.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-02-spare-urn",
+   "type": "spare-urn",
+   "district": "night-pot",
+   "at": [
+    1601.5,
+    -863
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-03-mailbox",
+   "type": "mailbox",
+   "district": "metal-fair",
+   "at": [
+    1529,
+    -899
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-04-stall-rail",
+   "type": "stall-rail",
+   "district": "metal-fair",
+   "at": [
+    1544,
+    -906
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-05-net-post",
+   "type": "net-post",
+   "district": "bank-shot",
+   "at": [
+    1580,
+    -872.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-06-bucket-shelf",
+   "type": "bucket-shelf",
+   "district": "bank-shot",
+   "at": [
+    1548.5,
+    -871.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-08-rack-end",
+   "type": "rack-end",
+   "district": "night-pot",
+   "at": [
+    1602.5,
+    -878.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-09-ash-bin",
+   "type": "ash-bin",
+   "district": "metal-fair",
+   "at": [
+    1563,
+    -906
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-10-standpipe",
+   "type": "standpipe",
+   "district": "night-pot",
+   "at": [
+    1583,
+    -857
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-11-signpost",
+   "type": "signpost",
+   "district": "metal-fair",
+   "at": [
+    1518.5,
+    -899
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-12-sheet-corner",
+   "type": "sheet-corner",
+   "district": "tea-lantern",
+   "at": [
+    1485,
+    -871.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-13-mailbox",
+   "type": "mailbox",
+   "district": "metal-fair",
+   "at": [
+    1533,
+    -904.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-14-bottle-bin",
+   "type": "bottle-bin",
+   "district": "metal-fair",
+   "at": [
+    1552.5,
+    -906
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-16-sheet-corner",
+   "type": "sheet-corner",
+   "district": "tea-lantern",
+   "at": [
+    1538.5,
+    -866
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-17-vent-pipe",
+   "type": "vent-pipe",
+   "district": "night-pot",
+   "at": [
+    1556,
+    -855
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-18-worklight",
+   "type": "worklight",
+   "district": "metal-fair",
+   "at": [
+    1584,
+    -896.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-19-market-sign",
+   "type": "market-sign",
+   "district": "night-pot",
+   "at": [
+    1604,
+    -870
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-20-rack-end",
+   "type": "rack-end",
+   "district": "metal-fair",
+   "at": [
+    1573.5,
+    -904
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-21-stall-rail",
+   "type": "stall-rail",
+   "district": "bank-shot",
+   "at": [
+    1556.5,
+    -887
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-24-lamp-base",
+   "type": "lamp-base",
+   "district": "bank-shot",
+   "at": [
+    1560,
+    -871.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-26-produce-box",
+   "type": "produce-box",
+   "district": "metal-fair",
+   "at": [
+    1595,
+    -891
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-27-table-foot",
+   "type": "table-foot",
+   "district": "night-pot",
+   "at": [
+    1600.5,
+    -852.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-28-bench-end",
+   "type": "bench-end",
+   "district": "tea-lantern",
+   "at": [
+    1531,
+    -873.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-29-net-post",
+   "type": "net-post",
+   "district": "night-pot",
+   "at": [
+    1545,
+    -855
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-30-standpipe",
+   "type": "standpipe",
+   "district": "tea-lantern",
+   "at": [
+    1499.5,
+    -876.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-31-worklight",
+   "type": "worklight",
+   "district": "bank-shot",
+   "at": [
+    1574,
+    -884
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-32-mailbox",
+   "type": "mailbox",
+   "district": "night-pot",
+   "at": [
+    1572.5,
+    -853.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-33-bottle-bin",
+   "type": "bottle-bin",
+   "district": "bank-shot",
+   "at": [
+    1564,
+    -861.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-34-stall-rail",
+   "type": "stall-rail",
+   "district": "bank-shot",
+   "at": [
+    1571,
+    -874
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-35-clay-pot",
+   "type": "clay-pot",
+   "district": "metal-fair",
+   "at": [
+    1522.5,
+    -903.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-36-chair-stack",
+   "type": "chair-stack",
+   "district": "tea-lantern",
+   "at": [
+    1517.5,
+    -859.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-37-shade-foot",
+   "type": "shade-foot",
+   "district": "metal-fair",
+   "at": [
+    1589.5,
+    -898
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-38-shade-foot",
+   "type": "shade-foot",
+   "district": "tea-lantern",
+   "at": [
+    1482,
+    -866
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-39-court-sign",
+   "type": "court-sign",
+   "district": "tea-lantern",
+   "at": [
+    1491,
+    -875.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-40-net-post",
+   "type": "net-post",
+   "district": "night-pot",
+   "at": [
+    1534.5,
+    -856
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-41-display-foot",
+   "type": "display-foot",
+   "district": "night-pot",
+   "at": [
+    1590.5,
+    -850
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-42-repair-box",
+   "type": "repair-box",
+   "district": "night-pot",
+   "at": [
+    1608,
+    -881
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-43-worklight",
+   "type": "worklight",
+   "district": "night-pot",
+   "at": [
+    1566.5,
+    -852.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-44-worklight",
+   "type": "worklight",
+   "district": "bank-shot",
+   "at": [
+    1553.5,
+    -870
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-45-loose-rack",
+   "type": "loose-rack",
+   "district": "bank-shot",
+   "at": [
+    1567,
+    -873
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-46-scale-leg",
+   "type": "scale-leg",
+   "district": "metal-fair",
+   "at": [
+    1494.5,
+    -903.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-47-ball-rack",
+   "type": "ball-rack",
+   "district": "night-pot",
+   "at": [
+    1507,
+    -854.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-48-tea-urn",
+   "type": "tea-urn",
+   "district": "metal-fair",
+   "at": [
+    1516,
+    -897.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-49-herb-pot",
+   "type": "herb-pot",
+   "district": "metal-fair",
+   "at": [
+    1533.5,
+    -905.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-50-bench-end",
+   "type": "bench-end",
+   "district": "night-pot",
+   "at": [
+    1593.5,
+    -872
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-51-scale-leg",
+   "type": "scale-leg",
+   "district": "tea-lantern",
+   "at": [
+    1518.5,
+    -881
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-52-road-arrow",
+   "type": "road-arrow",
+   "district": "bank-shot",
+   "at": [
+    1576.5,
+    -864
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-53-stool",
+   "type": "stool",
+   "district": "tea-lantern",
+   "at": [
+    1508.5,
+    -879.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-55-key-box",
+   "type": "key-box",
+   "district": "tea-lantern",
+   "at": [
+    1501,
+    -863
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0
+  },
+  {
+   "id": "joint-57-folding-stool",
+   "district": "bank-shot",
+   "at": [
+    1569,
+    -862.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0,
+   "type": "folding-stool"
+  },
+  {
+   "id": "joint-59-tea-crate",
+   "district": "night-pot",
+   "at": [
+    1546,
+    -855
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0,
+   "type": "tea-crate"
+  },
+  {
+   "id": "joint-62-board-prop",
+   "district": "tea-lantern",
+   "at": [
+    1516.5,
+    -865.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0,
+   "type": "board-prop"
+  },
+  {
+   "id": "joint-79-light-post",
+   "district": "night-pot",
+   "at": [
+    1603,
+    -871
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0,
+   "type": "light-post"
+  },
+  {
+   "id": "joint-80-water-cabinet",
+   "district": "night-pot",
+   "at": [
+    1601,
+    -885.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0,
+   "type": "water-cabinet"
+  },
+  {
+   "id": "joint-81-balcony-basket",
+   "district": "night-pot",
+   "at": [
+    1604.5,
+    -855.5
+   ],
+   "size": [
+    0.74,
+    1.07,
+    0.68
+   ],
+   "heading": 0,
+   "type": "balcony-basket"
+  }
+ ]
+}

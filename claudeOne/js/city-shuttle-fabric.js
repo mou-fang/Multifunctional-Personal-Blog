@@ -286,15 +286,30 @@
     "loom-court":[["3-1",.27,7.75,8.16,.73],["3-0",.53,6.64,6.94,.70],["4-1",.46,7.36,7.84,1.16],["2-1",.54,6.81,7.33,.69]],
     nancang:[["5-2",.25,7.31,7.76,1.14],["5-3",.54,6.81,7.23,.60],["4-1",.60,7.49,8.01,1.04],["6-2",.47,7.13,6.88,.75]]
   };
+  // Three old rectangular passes merge at the kitchen delivery bend. Ground
+  // points are shared by the poured paving, street map and the same residents.
+  var kettleCorner=[-439.50,.391,1402.20],groceryCorner=[-394.75,.378,1399.20];
+  var ARCADE_LANES=Object.freeze([
+    {id:"oldtown-noodle-lane",name:"骑楼 · 粉面后弄",people:6,width:4.10,widths:[4.10,3.65,3.55,3.50,3.20,3.70],
+      fixtureAxis:"z",fixtures:[[-443.93,1359.80,1],[-430.94,1369.20,-1]],
+      points:[[-440.25,.378,1334],[-441.45,.378,1349],[-435.40,.392,1363.40],
+        [-438.15,.405,1375.50],[-441.00,.391,1390.30],kettleCorner]},
+    {id:"arcade-kitchen-lane",name:"骑楼 · 粉档灶房后巷",people:3,width:4.20,widths:[4.00,4.10,4.20,3.60,3.40,3.95,3.85,3.20,3.55],
+      fixtureAxis:"x",fixtures:[[-448.40,1396.60]],
+      points:[[-518.20,.410,1408.40],[-504.60,.399,1405.40],[-489.00,.381,1401.50],
+        [-471.80,.378,1403.00],[-455.10,.376,1401.60],kettleCorner,
+        [-420.70,.385,1398.00],[-403.00,.376,1403.75],groceryCorner]},
+    {id:"oldtown-east-grocery-lane",name:"骑楼 · 东坊小店弄",people:4,width:3.45,widths:[3.45,3.15,2.85,3.20],
+      fixtureAxis:"z",fixtures:[[-397.72,1387.30]],
+      points:[[-394.75,.378,1371.60],[-395.65,.386,1379.70],[-393.42,.378,1390.88],groceryCorner]}
+  ].map(function(lane){return Object.freeze({...lane,kind:"crooked",points:Object.freeze(lane.points),widths:Object.freeze(lane.widths)});}));
   var INNER_STREETS=[
     {id:"rain-exchange-lane",name:"雨巷 · 交易所后街",axis:"z",cross:90.5,start:15.8,end:37.2,width:6,kind:"side",
       people:3,grade:[-.098,-.098],fixtures:[[88.07,26.6],[92.87,29.6]]},
     {id:"silver-mill-lane",name:"银坊 · 云桥工人巷",axis:"z",cross:-348.25,start:-419.3,end:-399.4,width:10.5,kind:"side",
       people:3,grade:[-.098,.252],fixtures:[[-352.92,-408.6],[-343.54,-406.8]]},
     {id:"flower-gateway-lane",name:"花城 · 滨江便民巷",axis:"x",cross:1408.5,start:663,end:732,width:11,kind:"side",
-      people:6,fixtures:[[689,1403.57],[707,1413.43]]},
-    {id:"oldtown-noodle-lane",name:"骑楼 · 粉面后弄",axis:"z",cross:-440.25,start:1334,end:1400,width:8.5,kind:"side",
-      people:6,fixtures:[[-443.93,1359.8],[-436.56,1381.9]]}
+      people:6,fixtures:[[689,1403.57],[707,1413.43]]}
   ].concat([
     ["ribbon-court-lane","雨巷 · 丝带夹巷","z",46.75,49,75.0,3.5,3,[-.098,-.098]],
     ["tide-fin-west-lane","雨巷 · 潮翼西弄","z",55,-185,-145.32,4,4,[-.098,null]],
@@ -308,9 +323,7 @@
     ["flower-terrace-lane","花城 · 梯台画室后巷","x",1459,915,930,12,3],
     ["flower-hotel-lane","花城 · 酒店餐饮夹街","z",1245.5,1436.8,1521.8,3,7],
     ["flower-living-lane","花城 · 西坊住宅弄","x",1997,630.6,659.2,11,4],
-    ["arcade-kitchen-lane","骑楼 · 粉档灶房后巷","x",1401,-456.3,-440.5,10,3],
     ["oldtown-guest-lane","骑楼 · 客栈后弄","z",-871.5,1359.5,1375.5,10,3],
-    ["oldtown-east-grocery-lane","骑楼 · 东坊小店弄","z",-394.75,1371.6,1397.0,6.5,4],
     ["hospital-west-lane","北城 · 西病区步道","x",-1736.25,1015.5,1034.5,8.5,3],
     ["hospital-east-lane","北城 · 东病区连巷","z",1240.5,-1736,-1708,4,4],
     ["fire-station-lane","北城 · 消防办公楼夹道","x",-1865,1491,1537,7,5],
@@ -327,8 +340,10 @@
     ["port-riverfront-lane","东港 · 河边住区夹巷","x",436,2167,2274,4,8]
   ].map(function(v){
     return {id:v[0],name:v[1],axis:v[2],cross:v[3],start:v[4],end:v[5],width:v[6],people:v[7],grade:v[8],kind:"side"};
-  }));
+  }),ARCADE_LANES);
   function innerWalk(street){
+    if(street.points)return {id:street.id,points:street.points,speed:1.08,people:street.people,
+      corridor:.76,spread:.47,phase:.41};
     var mid=street.axis==="z"?function(x,y){return [street.cross,y,x];}:function(x,y){return [x,y,street.cross];};
     return {id:street.id,points:[mid(street.start+.46,.3775),mid(street.end-.46,.3775)],speed:1.12,people:street.people,
       corridor:Math.min(1.3,street.width*.34),spread:.59,phase:.41};
@@ -351,6 +366,47 @@
   function layout(district,rows){
     var network=Alley.network(district,rows),frontage=Alley.frontagePaths(district,rows,network);
     return {district:district,rows:rows,network:network,frontage:frontage};
+  }
+  // East Elm west strip: keep the two surveyed public courts and existing
+  // five addresses. These four partition profiles describe actual shared
+  // boundaries, not decorative offsets added to the original alley axes.
+  var ELM_PROFILES=[
+    [[0,0,8],[.09,0,8],[.48,6.20,6.20],[.80,3.90,7.05],[.95,0,8],[1,0,8]],
+    [[0,0,8],[.12,0,8],[.51,-6.35,5.80],[.83,-4.65,6.85],[.95,0,8],[1,0,8]],
+    [[0,0,8],[.11,0,8],[.45,6.40,6.35],[.78,3.65,7.45],[.95,0,8],[1,0,8]],
+    [[0,0,8],[.14,0,8],[.54,-6.50,6.15],[.85,-4.05,7.20],[.95,0,8],[1,0,8]]
+  ];
+  function eastElmPartition(plan){
+    var row=plan.rows[2],north=plan.network.roads.find(function(r){return r.id===plan.district.id+"-court-2-0-0";}),
+      south=plan.network.roads.find(function(r){return r.id===plan.district.id+"-court-3-0-0";});
+    var lots=row.lots.filter(function(lot){return lot.id.startsWith("parcel-2-0-");});
+    var rails=ELM_PROFILES.map(function(profile,index){
+      var left=lots[index],right=lots[index+1],axis=(left.right+right.left)/2;
+      var sections=profile.map(function(p){
+        var x=axis+p[1],z=row.north+(row.south-row.north)*p[0];
+        return {x:x,z:z,left:x-p[2]/2,right:x+p[2]/2};
+      });
+      var core=sections.map(function(p){return [p.x,.3775,p.z];});
+      var id=plan.district.id+"-side-alley-2-"+index;
+      var road={id:id,name:"东榆里 · "+["寄信折巷","石井窄巷","擦窗横弄","榆叶后巷"][index],
+        kind:"side",width:Math.min.apply(Math,profile.map(function(p){return p[2];})),
+        points:[[axis,.315,north.cross]].concat(core,[[axis,.315,south.cross]]),sections:sections};
+      var roads=plan.network.roads,walk=plan.network.walks.find(function(w){return w.id===id;});
+      roads[roads.findIndex(function(r){return r.id===id;})]=road;
+      // Preserve their existing curb-side turns and the same resident ID,
+      // profile and phase. Through pedestrians and the atlas share the cut.
+      walk.points=walk.points.slice(0,3).concat(core,walk.points.slice(-3));
+      return road;
+    });
+    function face(lot,side,rail){
+      var oldX=side<0?lot.left:lot.right,offset=side*.06;
+      var middle=rail?rail.sections.slice(1,-1).map(function(p){return [p[side<0?"right":"left"]+offset,p.z];}):[];
+      return [[oldX+offset,lot.north-.06]].concat(middle,[[oldX+offset,lot.south+.06]]);
+    }
+    lots.forEach(function(lot,i){
+      lot.elmGround=elmGround(lot,face(lot,-1,rails[i-1]),face(lot,1,rails[i]));
+    });
+    return plan;
   }
   var MARKET_VERANDAHS={
     "parcel-2-0-0":[.58,1.32,[.54,.62,.59]],
@@ -399,7 +455,10 @@
   var loomTightLane=loomPlan.network.roads
     .find(function(road){return road.id==="loom-court-side-alley-3-0";});
   var loomAlleyStart={id:"loom-court-tight-lane",name:"棉织巷 · 两米侧弄",x:loomTightLane.cross,y:2.10,z:2054.15,yaw:0,pitch:0};
-  var SPAWNS=Object.freeze(STREET_SPAWNS.concat([loomAlleyStart,
+  var alleyMouth=ARCADE_LANES[1].points[0],alleyIn=ARCADE_LANES[1].points[1];
+  var ARCADE_START={id:"oldtown-crooked-arcade",name:"骑楼 · 粉面折巷",x:alleyMouth[0]+.18*(alleyIn[0]-alleyMouth[0]),
+    y:alleyMouth[1]+1.64,z:alleyMouth[2]+.18*(alleyIn[2]-alleyMouth[2]),yaw:Math.atan2(alleyIn[0]-alleyMouth[0],alleyMouth[2]-alleyIn[2]),pitch:-.10};
+  var SPAWNS=Object.freeze(STREET_SPAWNS.concat([loomAlleyStart,ARCADE_START,
     {id:"nancang-market-entry",name:"南倉里 · 菜市西口",x:-956.2,y:2.21,z:1669,yaw:Math.PI/2,pitch:-.02},
     {id:"nancang-market-floor",name:"老城街市 · 鮮貨攤檔",x:-891.5,y:2.16,z:1673.35,yaw:2.727,pitch:-.115},
     {id:"nancang-terraces",name:"南倉里 · 密排天台",x:-1052,y:52.6,z:1815.9,yaw:1.20,pitch:-.205},
@@ -417,8 +476,16 @@
   var INFILL=BLOCKS.map(function(block){
     var rows=Alley.parcels(block,STYLES);
     if(block.id==="west-river-blocks")rows[2].lots.forEach(function(lot){lot.riverTerrace=Object.hasOwn(RiverTerrace.RIVER_FORMS,lot.id);});
-    return layout(block,rows);
+    var plan=layout(block,rows);
+    return block.id==="oldtown-east-courts"?eastElmPartition(plan):plan;
   });
+  var GROUND_OUTLINES=Object.freeze(INFILL.flatMap(function(plan){
+    return plan.rows.flatMap(function(row){
+      return row.lots.filter(function(lot){return lot.elmGround;}).map(function(lot){
+        return Object.freeze({id:"metro/"+plan.district.id+"/"+lot.id,points:lot.elmGround.contour});
+      });
+    });
+  }));
   var MARKET_QUARTER_LAYOUT=layout(MARKET_QUARTER,Alley.parcels(MARKET_QUARTER,STYLES));
   var PARCELS=LAYOUTS.concat(INFILL,[MARKET_QUARTER_LAYOUT]);
   var NANCANG_LAYOUT=LAYOUTS.find(function(plan){return plan.district.id==="nancang";});
@@ -555,6 +622,130 @@
       b.part(id+"-mechanical-box",x-w*.22,top+tall+1.38,z-d*.19,w*.17,1.4,d*.21,style.roof,{material:5,glyph:":"});
     }
   }
+  function elmSideDoor(lot,side,face){
+    // Refit the old numbered utility door to the real local tangent. The
+    // recess has the same width and depth; its lamp, pipe and mail slot turn
+    // with the wall, instead of being left in the old travel lane.
+    var civic=lot.type==="s"||lot.type==="g",w=civic?2.06:1.57;
+    var north=lot.north-.06+(civic?1.43:1.18),south=lot.south+.06-(civic?1.02:.93);
+    var z=north+(south-north)*(side<0?.67:.32),index=face.findIndex(function(p){return p[1]>z;});
+    var a=face[index-1],d=face[index],length=Math.hypot(d[0]-a[0],d[1]-a[1]);
+    var u=[(d[0]-a[0])/length,(d[1]-a[1])/length],x=a[0]+u[0]*(z-a[1])/u[1];
+    var yaw=Math.atan2(u[0],u[1]);
+    function world(n,t){return [x+n*u[1]+t*u[0],z-n*u[0]+t*u[1]];}
+    var cut=[world(0,-w/2),world(-side*.94,-w/2),world(-side*.94,w/2),world(0,w/2)];
+    return {side:side,yaw:yaw,world:world,w:w,edge:face.slice(0,index).concat(cut,face.slice(index))};
+  }
+  function elmSideFixtures(b,lot,door){
+    var side=door.side,w=door.w;
+    var fitted={
+      part:function(id,x,y,z,dx,dy,dz,tint,opts){
+        var p=door.world(x,z);
+        b.part(id,p[0],y,p[1],dx,dy,dz,tint,Object.assign({},opts,{yaw:(opts?.yaw||0)+door.yaw}));
+      },
+      beam:function(id,a,c,width,tint,opts){
+        var p=door.world(a[0],a[2]),q=door.world(c[0],c[2]);
+        b.beam(id,[p[0],a[1],p[1]],[q[0],c[1],q[1]],width,tint,opts);
+      }
+    };
+    Alley.sideEntry(fitted,lot,side<0?[0,.94,-w/2,w/2]:[-.94,0,-w/2,w/2],side);
+  }
+  function elmFaceDoor(lot,side){
+    var civic=lot.type==="s"||lot.type==="g",primary=side<0;
+    var width=primary?(civic?4.46:lot.type==="a"?3.32:2.43):(civic?2.56:1.80);
+    var z=primary?lot.north-.06:lot.south+.06;
+    var depth=primary?(civic?1.43:1.18):(civic?1.02:.93);
+    var x=Alley.podiumEntrance(lot,primary),inner=z-side*depth,a=x-width/2,d=x+width/2;
+    return {side:side,z:z,inner:inner,edge:[[a,z],[a,inner],[d,inner],[d,z]]};
+  }
+  function elmCap(b,id,points,y,tint,material){
+    // Ear clipping, rather than the generic loft's centre fan, keeps solid
+    // roof triangles out of a concave wall/door recess.
+    var work=points.slice(),cross=function(a,c,d){return (c[0]-a[0])*(d[1]-a[1])-(c[1]-a[1])*(d[0]-a[0]);};
+    var normal=0,count=0;
+    for(var i=0;i<work.length;i++)normal+=work[i][0]*work[(i+1)%work.length][1]-work[i][1]*work[(i+1)%work.length][0];
+    var sign=Math.sign(normal),point=function(p){return [p[0],y,p[1]];};
+    while(work.length>3){
+      var clipped=false;
+      for(var i=0;i<work.length;i++){
+        var a=work[(i+work.length-1)%work.length],c=work[i],d=work[(i+1)%work.length],turn=sign*cross(a,c,d);
+        if(Math.abs(turn)<.000001){work.splice(i,1);clipped=true;break;}
+        if(turn<0||work.some(function(p){return p!==a&&p!==c&&p!==d&&
+          sign*cross(a,c,p)>=-.000001&&sign*cross(c,d,p)>=-.000001&&sign*cross(d,a,p)>=-.000001;}))continue;
+        b.triangle(id+"-"+count++,[point(a),point(c),point(d)],tint,material);
+        work.splice(i,1);clipped=true;break;
+      }
+      if(!clipped)throw new Error("East Elm podium contour intersects: "+id);
+    }
+    if(Math.abs(cross(work[0],work[1],work[2]))>.000001)
+      b.triangle(id+"-"+count,work.map(point),tint,material);
+  }
+  function elmMasonry(b,id,ring,base,cap,north,south,plinth,brick){
+    // Solid WASM cores stay inside the shell (and behind the original display
+    // recesses). Subdivide by actual slant; one large conservative box would
+    // leave a hidden spawnable wedge next to these diagonal walls.
+    var breaks=[north,south].concat(ring.map(function(p){return p[1];}).filter(function(z){return z>north&&z<south;}));
+    breaks=Array.from(new Set(breaks)).sort(function(a,c){return a-c;});
+    function span(z){
+      var hits=[];
+      for(var i=0;i<ring.length;i++){
+        var a=ring[i],c=ring[(i+1)%ring.length];
+        if((a[1]>z)!==(c[1]>z))hits.push(a[0]+(c[0]-a[0])*(z-a[1])/(c[1]-a[1]));
+      }
+      return hits.sort(function(a,c){return a-c;});
+    }
+    for(var i=1;i<breaks.length;i++){
+      var lo=breaks[i-1],hi=breaks[i],size=hi-lo;
+      if(size<.002)continue;
+      var inner=Math.min(.003,size*.045),u=span(lo+inner),v=span(hi-inner);
+      var change=Math.max(0,...u.map(function(x,j){return Math.abs(x-v[j]);}));
+      var steps=Math.max(1,Math.ceil(change/.15)),dz=size/steps,gap=Math.min(.003,dz*.08);
+      for(var j=0;j<steps;j++){
+        var z0=lo+dz*j+gap,z1=lo+dz*(j+1)-gap,first=span(z0),last=span(z1);
+        for(var k=0;k<first.length;k+=2){
+          var left=Math.max(first[k],last[k])+.017,right=Math.min(first[k+1],last[k+1])-.017;
+          if(right-left>.035)b.part(id+"-elm-masonry-"+i+"-"+j+"-"+k,
+            (left+right)/2,(base+cap)/2,(z0+z1)/2,right-left,cap-base-.017,z1-z0,plinth,brick);
+        }
+      }
+    }
+  }
+  function elmGround(lot,westFace,eastFace){
+    var west=elmSideDoor(lot,-1,westFace),east=elmSideDoor(lot,1,eastFace);
+    var north=elmFaceDoor(lot,-1),south=elmFaceDoor(lot,1);
+    var contour=north.edge.concat(east.edge,south.edge.slice().reverse(),west.edge.slice().reverse()).map(Object.freeze);
+    return {west:west,east:east,north:north,south:south,contour:Object.freeze(contour)};
+  }
+  function elmBuilding(b,lot,base,podium,finish){
+    var id=lot.id,{west,east,north,south,contour}=lot.elmGround;
+    var cap=base+podium,plinth=finish.plinth.map(function(v,i){return v*.76+lot.style.roof[i]*.24;});
+    var brick={material:23,wx:.73,wy:.4,detail:lot.type==="s"||lot.type==="g"?2:0,glyph:":"};
+    var belt=base+.62;
+    b.loft(id+"-elm-podium",[{y:base,points:contour},{y:belt,points:contour}],plinth,Object.assign({caps:false},brick));
+    for(var door of [west,east])for(var i=1;i<door.edge.length;i++){
+      var a=door.edge[i-1],c=door.edge[i],tag=id+"-elm-flank-"+door.side+"-"+i;
+      if(door.side<0)[a,c]=[c,a];
+      var u=[a[0],belt,a[1]],v=[c[0],belt,c[1]],w=[c[0],cap,c[1]],q=[a[0],cap,a[1]];
+      b.triangle(tag+"-a",[u,v,w],plinth,brick);
+      b.triangle(tag+"-b",[u,w,q],plinth,brick);
+    }
+    elmCap(b,id+"-elm-podium-cap",contour,cap,finish.frame,{material:27,wx:.78,wy:.63});
+    elmMasonry(b,id,contour,base,cap,north.inner,south.inner,plinth,brick);
+    // The street-facing shops, display recesses and the original north and
+    // south thresholds stay at their surveyed positions above the belt.
+    Alley.frontages(b,lot,podium,finish,true);
+    for(var door of [west,east]){
+      elmSideFixtures(b,Object.assign({},lot,{recessedSideHoods:true}),door);
+      var p=door.world(-door.side*.47,0);
+      b.part(id+"-side-lintel-"+door.side,p[0],base+(podium+2.82)/2,p[1],.94,podium-2.82,door.w,plinth,
+        Object.assign({yaw:door.yaw},brick));
+    }
+    // All higher floors start inside the real polygon's narrowest envelope.
+    // Preserve each address's height, wardrobe seeds and roof typology.
+    var left=Math.max.apply(Math,west.edge.map(function(p){return p[0];}))+1.15;
+    var right=Math.min.apply(Math,east.edge.map(function(p){return p[0];}))-1.15;
+    BlockBuildings.draw(b,Object.assign({},lot,{x:(left+right)/2,w:right-left,d:lot.d-4.1}),base,podium,finish);
+  }
   function building(b,lot,village,finish){
     var id=lot.id,x=lot.x,z=lot.z,w=lot.w,d=lot.d,h=lot.h,style=lot.style,base=.36,top=base+h;
     if(village){
@@ -567,6 +758,7 @@
       return;
     }
     var podium=lot.type==="s"?4.65:3.55;
+    if(lot.elmGround){elmBuilding(b,lot,base,podium,finish);return;}
     if(lot.riverTerrace)RiverTerrace.office(b,lot,base,podium);
     else if(finish)BlockBuildings.draw(b,lot,base,podium,finish);
     else{
@@ -915,6 +1107,35 @@
     b.part("north-wall-lamp-hood",-1103.31,3.94,2061.44,.48,.13,.36,shade,{material:21,glyph:"-"});
     b.part("north-wall-lamp-tube",-1103.25,3.83,2061.44,.23,.088,.22,[.92,.78,.49],{material:6,emission:1.96,parameter:10,glyph:"-",solid:false});
   }
+  function elmPaving(b,lane,finish){
+    var sections=lane.sections,stone={material:24,wx:finish.joints[0],wy:finish.joints[1],detail:70+finish.age,phase:finish.upkeep,glyph:"."};
+    // The real pavement grades back into both existing courts. The old
+    // service-road plates remain intact beneath the short public landings.
+    for(var i of [0,sections.length-1]){
+      var s=sections[i],p=lane.points[i===0?0:lane.points.length-1],w=(s.right-s.left)/2-.075;
+      var a=[p[0]-w,p[1],p[2]],c=[p[0]+w,p[1],p[2]],d=[s.left+.075,.3775,s.z],f=[s.right-.075,.3775,s.z];
+      if(i!==0)[a,c,d,f]=[d,f,a,c];
+      b.triangle(lane.id+"-entry-"+i+"-a",[a,d,f],finish.walk,stone);
+      b.triangle(lane.id+"-entry-"+i+"-b",[a,f,c],finish.walk,stone);
+    }
+    for(var i=1;i<sections.length;i++){
+      var u=sections[i-1],v=sections[i];
+      var a=[u.left+.075,.3775,u.z],c=[u.right-.075,.3775,u.z];
+      var d=[v.left+.075,.3775,v.z],f=[v.right-.075,.3775,v.z];
+      b.triangle(lane.id+"-relaid-"+i+"-a",[a,d,f],finish.lane,stone);
+      b.triangle(lane.id+"-relaid-"+i+"-b",[a,f,c],finish.lane,stone);
+      for(var [side,p,q] of [[-1,a,d],[1,c,f]]){
+        var inset=side*.12;
+        b.beam(lane.id+"-gutter-"+side+"-"+i,[p[0]-inset,.381,p[2]],[q[0]-inset,.381,q[2]],.087,
+          [.228,.241,.229],{material:21,solid:false,glyph:"-"});
+      }
+    }
+    var u=sections[1],v=sections[2],x=u.left+.14+(v.left-u.left)*.54/(v.z-u.z),z=u.z+.54;
+    b.part(lane.id+"-inspection-grate",x+.47,.386,z,.46,.015,.55,[.24,.29,.27],
+      {material:21,wx:.075,wy:.075,glyph:"=",solid:false});
+    var yaw=Math.atan2(v.left-u.left,v.z-u.z);
+    b.part(lane.id+"-wall-junction-box",x,1.54,z,.16,.48,.37,[.31,.34,.31],{yaw:yaw,material:21,glyph:"-"});
+  }
   function authorDistrict(b,plan,village){
     var district=plan.district,rows=plan.rows,detailed=village||district.detailed;
     var finish=BlockBuildings.FINISHES[district.id];
@@ -939,7 +1160,8 @@
             strip[1]-strip[0],.488,vergeSouth-vergeNorth,[.25,.34,.26],{material:7});
         });
       }
-      Alley.pavement(b,plan.network.roads,finish);
+      Alley.pavement(b,plan.network.roads.filter(function(road){return !road.sections;}),finish);
+      plan.network.roads.filter(function(road){return road.sections;}).forEach(function(road){elmPaving(b,road,finish);});
       Alley.pavement(b,plan.frontage.roads,finish);
       rows.forEach(function(row){row.lots.forEach(function(lot){
         var shutterPaint=district.id==="dock-village"?Frontages.paintFor(lot.id):undefined;
@@ -967,6 +1189,32 @@
       }
     },{kind:village?"urban-village":detailed?"market-quarter":"infill",bounds:bounds,regions:district.regions});
   }
+  function crookedPaving(b,lane){
+    function edges(i){
+      var p=lane.points[i],prev=lane.points[Math.max(0,i-1)],next=lane.points[Math.min(lane.points.length-1,i+1)];
+      var dx=next[0]-prev[0],dz=next[2]-prev[2],scale=lane.widths[i]/(2*Math.hypot(dx,dz));
+      return [[p[0]-dz*scale,p[1],p[2]+dx*scale],[p[0]+dz*scale,p[1],p[2]-dx*scale]];
+    }
+    var boundaries=lane.points.map(function(_,i){return edges(i);});
+    for(var i=1;i<boundaries.length;i++){
+      var a=boundaries[i-1],c=boundaries[i],shade=i%2?[.417,.385,.337]:[.393,.364,.325];
+      var stone={material:24,wx:.64,wy:.43,detail:71,glyph:"."};
+      b.triangle("cut-paving-"+i+"-a",[a[0],c[0],c[1]],shade,stone);
+      b.triangle("cut-paving-"+i+"-b",[a[0],c[1],a[1]],shade,stone);
+      for(var side of [0,1]){
+        var gutter=function(s){return [s[0],s[1]+.010,s[2]];};
+        b.beam("following-drain-"+i+"-"+side,gutter(a[side]),gutter(c[side]),.094,
+          [.241,.236,.206],{material:21,solid:false,glyph:"-"});
+      }
+    }
+    // A small shared landing seats the two differently oriented cuts.
+    if(lane.id==="arcade-kitchen-lane"){
+      for(var [i,p] of [kettleCorner,groceryCorner].entries()){
+        b.cylinder("shared-landing-"+i,p[0],p[1]-.024,p[2],1.25,.045,1.25,[.414,.385,.348],
+          {material:24,wx:.48,wy:.48,glyph:"."});
+      }
+    }
+  }
   function author(b){
     LAYOUTS.forEach(function(plan){authorDistrict(b,plan,true);});
     INFILL.forEach(function(plan){authorDistrict(b,plan,false);});
@@ -982,26 +1230,34 @@
     WELLBACK.author(b,building);
     EAVES.author(b,building);
     INNER_STREETS.forEach(function(street){
-      b.site(street.id,street.name,0,0,"贴着现有两栋楼之间的便民通道，带铺地、排水、照明和小型街具",function(){
-        if(street.grade){
-          Alley.approach(b,{id:"bed",axis:street.axis,cross:street.cross,start:street.start,end:street.end,low:.366,high:.366,width:street.width-.18});
-          if(street.grade[0]!=null)Alley.approach(b,{id:"north-entry",axis:street.axis,cross:street.cross,start:street.start-4.9,end:street.start+.02,low:street.grade[0],high:.368,width:Math.min(3.95,street.width-.15)});
-          if(street.grade[1]!=null)Alley.approach(b,{id:"south-entry",axis:street.axis,cross:street.cross,start:street.end-.02,end:street.end+4.7,low:.368,high:street.grade[1],width:Math.min(3.95,street.width-.15)});
+      b.site(street.id,street.name,0,0,street.points?"顺楼脚、退让的墙角与骑楼柱脚重新切出的连通便民窄巷":"贴着现有两栋楼之间的便民通道，带铺地、排水、照明和小型街具",function(){
+        if(street.points)crookedPaving(b,street);
+        else{
+          if(street.grade){
+            Alley.approach(b,{id:"bed",axis:street.axis,cross:street.cross,start:street.start,end:street.end,low:.366,high:.366,width:street.width-.18});
+            if(street.grade[0]!=null)Alley.approach(b,{id:"north-entry",axis:street.axis,cross:street.cross,start:street.start-4.9,end:street.start+.02,low:street.grade[0],high:.368,width:Math.min(3.95,street.width-.15)});
+            if(street.grade[1]!=null)Alley.approach(b,{id:"south-entry",axis:street.axis,cross:street.cross,start:street.end-.02,end:street.end+4.7,low:.368,high:street.grade[1],width:Math.min(3.95,street.width-.15)});
+          }
+          Alley.pavement(b,[street]);
         }
-        Alley.pavement(b,[street]);
-        var fixtureOffset=street.width/2-.28,mid=(street.start+street.end)/2;
-        var fixture=street.axis==="z"?[street.cross-fixtureOffset,mid]:[mid,street.cross-fixtureOffset];
-        (street.fixtures||[fixture]).forEach(function(p,i){
+        var fixtures=street.fixtures;
+        if(!fixtures){
+          var fixtureOffset=street.width/2-.28,mid=(street.start+street.end)/2;
+          fixtures=[street.axis==="z"?[street.cross-fixtureOffset,mid]:[mid,street.cross-fixtureOffset]];
+        }
+        fixtures.forEach(function(p,i){
           var tag="fixture-"+i,shade=[.43,.45,.38],foot=i===0?[.39,.40,.36]:[.39,.32,.23];
           b.part(tag+"-base",p[0],.44,p[1],.34,.16,.35,foot,{material:21,glyph:"="});
           b.cylinder(tag+"-post",p[0],1.81,p[1],.057,2.65,.057,shade,{material:21,glyph:"|"});
           b.part(tag+"-lamp",p[0],3.175,p[1],.19,.085,.44,[.88,.79,.52],{material:6,emission:1.87,parameter:6,glyph:"-",solid:false});
           b.part(tag+"-lamp-hood",p[0],3.251,p[1],.29,.11,.56,shade,{material:21,glyph:"-"});
-          if(street.width<5.5)return;
-          var along=street.axis==="z";
-          b.part(tag+"-bench-top",p[0]+(along?0:1.4),.83,p[1]+(along?1.4:0),along?.38:1.49,.10,along?1.49:.38,foot,{material:22,glyph:"-"});
+          if(!street.fixtureAxis&&street.width<5.5)return;
+          var along=(street.fixtureAxis||street.axis)==="z",offset=1.4*(p[2]||1);
+          var benchX=street.points?(along?offset:0):(along?0:1.4);
+          var benchZ=street.points?(along?0:offset):(along?1.4:0);
+          b.part(tag+"-bench-top",p[0]+benchX,.83,p[1]+benchZ,along?.38:1.49,.10,along?1.49:.38,foot,{material:22,glyph:"-"});
           for(var leg of [-1,1]){
-            b.part(tag+"-bench-leg-"+leg,p[0]+(along?0:1.4+leg*.55),.58,p[1]+(along?1.4+leg*.55:0),.104,.405,.102,shade,{material:21,glyph:"|"});
+            b.part(tag+"-bench-leg-"+leg,p[0]+(benchX+(along?0:leg*.55)),.58,p[1]+(benchZ+(along?leg*.55:0)),.104,.405,.102,shade,{material:21,glyph:"|"});
           }
         });
       },{kind:"inner-street"});
@@ -1009,7 +1265,7 @@
   }
   var DISTRICTS=Object.freeze(VILLAGES.map(function(d){return {id:d.id,name:d.name,bounds:d.bounds,regions:d.regions};}).concat(Litchi.DISTRICT,SHIJING.district,MARKET_VILLAGES.districts,STEPS_QUARTER.district,WELLBACK.district,EAVES.district));
   return Object.freeze({author:author,SPAWNS:Object.freeze(EAVES.spawns.concat(WELLBACK.spawns,MARKET_VILLAGES.spawns,SHIJING.spawns,Litchi.SPAWNS,STEPS_QUARTER.spawns,SPAWNS,AQUARIUM.spawns,MARKET_VILLAGES.mill.spawns,BlockBuildings.SPAWNS,Frontages.SPAWNS)),DISTRICTS:DISTRICTS,
-    WALK_PATHS:Object.freeze(WALK_PATHS.concat(Litchi.WALK_PATHS,SHIJING.walks,MARKET_VILLAGES.walks)),STEPS_WALKS:STEPS_QUARTER.walks,WELLBACK_WALKS:WELLBACK.walks,EAVES_WALKS:EAVES.walks,
+    GROUND_OUTLINES:GROUND_OUTLINES,FRONTAGE_ACTIVITIES:Frontages.YARD_ANCHORS,ACTIVITY_ANCHORS:Frontages.YARD_ACTIVITY_SITES,WALK_PATHS:Object.freeze(WALK_PATHS.concat(Litchi.WALK_PATHS,SHIJING.walks,MARKET_VILLAGES.walks)),STEPS_WALKS:STEPS_QUARTER.walks,WELLBACK_WALKS:WELLBACK.walks,EAVES_WALKS:EAVES.walks,
     SUPPER:EAVES.supper,FAN_REPAIR:EAVES.fanRepair,AQUARIUM:AQUARIUM,MILL:MARKET_VILLAGES.mill,MENDING_HALL:MARKET_VILLAGES.mendingHall,
     MARKET_COUNTERS:MARKET_COUNTERS,VENDORS:Object.freeze(VENDORS.concat(Litchi.VENDORS,SHIJING.vendors,MARKET_VILLAGES.vendors,STEPS_QUARTER.vendors,WELLBACK.vendors,EAVES.vendors)),
     PASSAGES:Object.freeze(PASSAGES.concat(Litchi.PASSAGES,SHIJING.passages,MARKET_VILLAGES.passages,STEPS_QUARTER.passages,WELLBACK.passages,EAVES.passages,AQUARIUM.passages,MARKET_VILLAGES.mill.passages)),LANES:Object.freeze(LANES.concat(Litchi.LANES,SHIJING.lanes,MARKET_VILLAGES.lanes,STEPS_QUARTER.lanes,WELLBACK.lanes,EAVES.lanes)),SIGNS:Alley.SIGNS,

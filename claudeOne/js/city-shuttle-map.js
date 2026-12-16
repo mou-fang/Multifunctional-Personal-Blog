@@ -58,19 +58,20 @@
   }
 
   function buildLayers(){
-    var routes=new Map();
+    var routes=new Map(),survey=[];
     function path(type,width){
       var key=type+":"+width;
       if(!routes.has(key))routes.set(key,{type:type,width:width,path:new Path2D()});
       return routes.get(key).path;
     }
-    function line(points,type,width,closed){
+    function line(points,type,width,closed,source){
+      survey.push({points:points,type:type,width:width,closed:closed,id:source?.id||type+":"+survey.length,name:source?.name});
       var trace=path(type,width),first=points[0];
       trace.moveTo(first[0],first[2]);
       for(var i=1;i<points.length;i++)trace.lineTo(points[i][0],points[i][2]);
       if(closed)trace.closePath();
     }
-    for(var road of City.ROADS)line(road.points,road.type,road.width,road.closed);
+    for(var road of City.ROADS)line(road.points,road.type,road.width,road.closed,road);
     var shoreWalk=City.MAP.coastalWalk;
     line(shoreWalk.points,shoreWalk.type,shoreWalk.width);
     for(var refuge of City.MAP.evacuationWalks)line(refuge.points,"walk",3);
@@ -97,13 +98,24 @@
     for(var branch of IceyExhibit.MAP_ROUTES)line(branch.points,branch.type,branch.width);
     for(var trail of Zoo.PATHS)line(trail.points,"walk",trail.width);
     for(var lane of Fabric.LANES){
+      var lanePoints=lane.points||(lane.axis==="x"?[[lane.start,.25,lane.cross],[lane.end,.25,lane.cross]]:[[lane.cross,.25,lane.start],[lane.cross,.25,lane.end]]);
+      survey.push({id:lane.id,name:lane.name,points:lanePoints,type:"lane",width:lane.width});
       var trace=path("lane",Math.max(2,Math.round(lane.width/2)*2));
-      if(lane.axis==="x"){
-        trace.moveTo(lane.start,lane.cross);trace.lineTo(lane.end,lane.cross);
-      }else{
-        trace.moveTo(lane.cross,lane.start);trace.lineTo(lane.cross,lane.end);
-      }
+      trace.moveTo(lanePoints[0][0],lanePoints[0][2]);
+      for(var p of lanePoints.slice(1))trace.lineTo(p[0],p[2]);
     }
+    // A surveyed lot can supply its true first-floor polygon, rather than
+    // projecting a smaller rectangular upper floor onto the alley below.
+    var groundOutlines=(Fabric.GROUND_OUTLINES||[]).map(function(lot){
+      var path=new Path2D(),minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
+      lot.points.forEach(function(p,i){
+        if(i)path.lineTo(p[0],p[1]);else path.moveTo(p[0],p[1]);
+        minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);
+        minZ=Math.min(minZ,p[1]);maxZ=Math.max(maxZ,p[1]);
+      });
+      path.closePath();
+      return {path:path,minX:minX,maxX:maxX,minZ:minZ,maxZ:maxZ};
+    });
     var terrain=Array.from({length:4},function(){return new Path2D();});
     var [west,east,north,south]=Westland.BOUNDS,step=24;
     for(var z=north;z<south;z+=step){
@@ -131,8 +143,8 @@
       outline.closePath();
       return {type:surface.type,level:surface.level,path:outline};
     });
-    return {bounds:bounds(),routes:Array.from(routes.values()).sort(function(a,b){return ORDER.indexOf(a.type)-ORDER.indexOf(b.type);}),
-      coast:coast,
+    return {survey:survey,bounds:bounds(),routes:Array.from(routes.values()).sort(function(a,b){return ORDER.indexOf(a.type)-ORDER.indexOf(b.type);}),
+      coast:coast,groundOutlines:groundOutlines,
       terrain:terrain,pools:pools,creek:creek,
       districts:City.DISTRICTS.filter(function(district){return DISTRICT_LABELS.includes(district.id);})};
   }
@@ -155,7 +167,7 @@
     return [(point.x-view.x)*view.scale+view.width/2,(point.z-view.z)*view.scale+view.height/2];
   }
 
-  function baseMap(ctx,view,palette,dpr){
+  function baseMap(ctx,view,palette,dpr,atlas,mode){
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.fillStyle=palette.water;
     ctx.fillRect(0,0,view.width,view.height);
@@ -179,6 +191,15 @@
     ctx.lineCap="round";
     ctx.lineJoin="round";
     ctx.stroke(layers.creek);
+    if(atlas)atlas.underlay(ctx,view,mode);
+    if(scale>.10){
+      var rx=view.width/(2*scale),rz=view.height/(2*scale);
+      ctx.save();ctx.fillStyle=palette.ink;ctx.globalAlpha=.18;
+      for(var lot of layers.groundOutlines){
+        if(lot.minX<=view.x+rx&&lot.maxX>=view.x-rx&&lot.minZ<=view.z+rz&&lot.maxZ>=view.z-rz)ctx.fill(lot.path);
+      }
+      ctx.restore();
+    }
     for(var road of layers.routes){
       ctx.strokeStyle=road.type==="ramp"?palette.express:palette[road.type];
       ctx.lineWidth=Math.max(road.width,STROKES[road.type]/scale);
@@ -211,7 +232,7 @@
     var labels=[[0,0,36,34],[0,view.height-28,view.width,view.height]];
     var overview=mode==="overview";
     var size=overview?(view.width>=620?14:12):11;
-    ctx.font='600 '+size+'px system-ui,"Microsoft YaHei",sans-serif';
+    ctx.font='600 '+size+'px ZineDisplay,"Microsoft YaHei",sans-serif';
     ctx.textAlign="left";
     ctx.textBaseline="alphabetic";
     for(var landmark of City.MAP.landmarks){
@@ -226,7 +247,7 @@
       }
     }
     if(!overview)return;
-    ctx.font='600 '+(size-1)+'px system-ui,"Microsoft YaHei",sans-serif';
+    ctx.font='600 '+(size-1)+'px ZineDisplay,"Microsoft YaHei",sans-serif';
     for(var district of layers.districts){
       var [west,east,north,south]=district.bounds;
       var [x,y]=screen(view,{x:(west+east)*.5,z:(north+south)*.5});
@@ -247,7 +268,7 @@
 
   function adornments(ctx,view,palette,mode,hasSpawns){
     ctx.fillStyle=palette.ink;
-    ctx.font='600 '+(mode==="overview"?12:10)+'px system-ui,"Microsoft YaHei",sans-serif';
+    ctx.font='600 '+(mode==="overview"?12:10)+'px ZineDisplay,"Microsoft YaHei",sans-serif';
     ctx.textBaseline="alphabetic";
     ctx.textAlign="center";
     ctx.fillText("北",17,14);
@@ -270,11 +291,11 @@
     }
   }
 
-  function markers(ctx,view,palette,player,waypoint){
+  function markers(ctx,view,palette,player,waypoint,atlas){
     var origin=player?screen(view,player):null;
     if(waypoint){
       var [x,y]=screen(view,waypoint);
-      if(origin){
+      if(origin&&!atlas){
         ctx.strokeStyle=palette.waypoint;
         ctx.lineWidth=1.25;
         ctx.setLineDash([4,5]);
@@ -306,19 +327,22 @@
     if(!layers)layers=buildLayers();
     var mode=options.mode==="overview"?"overview":"minimap",spawns=options.spawnPoints||[];
     var player=null,waypoint=null,view=null,previous="",disposed=false;
+    var atlas=options.atlas;
+    if(atlas)atlas.attachWorld({roads:layers.survey,bounds:layers.bounds,landmarks:City.MAP.landmarks,districts:City.DISTRICTS,westland:Westland,surfaces:City.MAP.surfaces,coast:layers.coast});
 
     function redraw(){
       if(disposed)return false;
       var width=canvas.clientWidth,height=canvas.clientHeight;
       if(width<2||height<2){view=null;previous="";return false;}
       var dpr=Math.max(1,Math.min(2,canvas.ownerDocument.defaultView.devicePixelRatio||1));
-      var theme=canvas.ownerDocument.body.dataset.theme;
+      var theme=atlas?"street-zine":canvas.ownerDocument.body.dataset.theme;
       var inAircraft=["plane","plane-ride","helicopter"].includes(player?.transport);
       var airborne=player&&(player.mode==="flight"||player.mode==="fly"||inAircraft&&player.y>4);
       var onRail=player?.transport==="train"||player?.transport==="train-ride";
       var transportRange=airborne?530:onRail?420:player?.transport==="cycle"?255:player?.transport?300:230;
       var range=Number.isFinite(options.range)&&options.range>0?options.range:transportRange;
-      var key=[width,height,dpr,theme,mode,range,player?.x,player?.z,player?.yaw,waypoint?.x,waypoint?.z].join("/");
+      if(atlas&&mode==="minimap"&&!options.range)range=atlas.range(player,range);
+      var key=[width,height,dpr,theme,mode,range,player?.x,player?.z,player?.yaw,player?.transport,waypoint?.x,waypoint?.z,waypoint?.key,waypoint?.id,waypoint?.name,atlas?.revision].join("/");
       if(key===previous)return true;
       previous=key;
       var pixelsWide=Math.round(width*dpr),pixelsTall=Math.round(height*dpr);
@@ -326,10 +350,12 @@
       if(canvas.height!==pixelsTall)canvas.height=pixelsTall;
       view=projection(mode,width,height,player,range);
       var palette=mode==="overview"?(theme==="liquid-glass"?GLASS_ATLAS:ATLAS):(THEMES[theme]||THEMES.neumorphism);
-      baseMap(ctx,view,palette,dpr);
-      gridLabels(ctx,view,palette,mode,spawns);
-      adornments(ctx,view,palette,mode,spawns.length>0);
-      markers(ctx,view,palette,player,waypoint);
+      if(atlas){view=atlas.view(view,mode);palette=atlas.palette(palette,mode);}
+      baseMap(ctx,view,palette,dpr,atlas,mode);
+      if(atlas)atlas.draw(ctx,view,palette,mode,player,waypoint);
+      else gridLabels(ctx,view,palette,mode,spawns);
+      adornments(ctx,view,palette,mode,!atlas&&spawns.length>0);
+      markers(ctx,view,palette,player,atlas?.waypoint?.(player,waypoint)||waypoint,atlas);
       return true;
     }
 
@@ -339,6 +365,7 @@
       setMode:function(value){mode=value==="overview"?"overview":"minimap";return redraw();},
       pick:function(offsetX,offsetY){
         if(disposed||!view||!Number.isFinite(offsetX)||!Number.isFinite(offsetY)||!inside(view,offsetX,offsetY,0))return null;
+        if(atlas&&mode==="overview")return atlas.pick(view,offsetX,offsetY);
         return {x:view.x+(offsetX-view.width*.5)/view.scale,z:view.z+(offsetY-view.height*.5)/view.scale};
       },
       dispose:function(){disposed=true;view=null;previous="";}

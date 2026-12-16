@@ -6,6 +6,10 @@
 })(typeof window!=="undefined"?window:globalThis,function(){
   "use strict";
   var PAVING={material:2,wx:2.92,wy:4.3},GRAVEL={material:7,wx:1.74,wy:2.20};
+  var JUNCTION_ASPHALT={material:11,wx:3.1,wy:3.5};
+  // The north edge of the graded approach forms the paved merge into wetland-road.
+  // Only these sections overlap its live carriageway; the flood-lane shoulders beyond stay gravel.
+  var WETLAND_JOIN={fromRow:3,toRow:5,side:1,northEdge:{3:.272,4:.274,5:.280}};
   var CONCRETE={material:24,wx:1.16,wy:.79},ZINC={material:21,wx:.38,wy:.18};
   var PAINT={material:22,wx:.36,wy:.28},BRICK={material:23,wx:.29,wy:.15};
   var TREAD={material:24,wx:.75,wy:.41,solid:false};
@@ -52,6 +56,11 @@
   function point(s,offset,height){
     return [s.center.x+s.nx*offset,s.center.y+height,s.center.z+s.nz*offset];
   }
+  function junctionEdge(s,i,offset,height){
+    var p=point(s,offset,height),grade=WETLAND_JOIN.northEdge[i];
+    if(offset>0&&grade!==undefined)p[1]=grade+height+.012-Math.max(0,offset-4.25)*.007;
+    return p;
+  }
   function quad(b,id,a,c,d,e,tint,options){
     b.triangle(id+"-near",[a,d,c],tint,options);
     b.triangle(id+"-far",[a,e,d],tint,options);
@@ -61,14 +70,21 @@
     for(var i=2;i<rows.length-1;i++){
       var a=rows[i],c=rows[i+1],approach=i<10,lane=approach?4.25:4.05;
       var surface=i<15?PAVING:GRAVEL,base=i<15?ROAD:[.326,.332,.297];
-      quad(b,"lane-"+i,point(a,-lane,-.012),point(a,lane,-.012),point(c,lane,-.012),point(c,-lane,-.012),base,surface);
+      if(WETLAND_JOIN.northEdge[i]!==undefined||WETLAND_JOIN.northEdge[i+1]!==undefined){
+        // Retain the surveyed flood-lane centre and its south bank; regrade only
+        // the upper edge of the merge to meet the bus road below the front overhang.
+        quad(b,"lane-"+i,point(a,-lane,-.012),point(a,0,-.012),point(c,0,-.012),point(c,-lane,-.012),base,surface);
+        quad(b,"lane-merge-"+i,point(a,0,-.012),junctionEdge(a,i,lane,-.012),junctionEdge(c,i+1,lane,-.012),
+          point(c,0,-.012),base,surface);
+      }else quad(b,"lane-"+i,point(a,-lane,-.012),point(a,lane,-.012),point(c,lane,-.012),point(c,-lane,-.012),base,surface);
       for(var side of [-1,1]){
         var inside=lane*side,outside=(side===-1?6.85:5.33)*side;
-        var shoulderTint=side===-1?[.390,.393,.342]:[.287,.315,.252];
-        var near=point(a,Math.min(inside,outside),-.025);
-        var far=point(a,Math.max(inside,outside),-.025);
-        var nextOuter=point(c,Math.max(inside,outside),-.025),nextInner=point(c,Math.min(inside,outside),-.025);
-        quad(b,"shoulder-"+side+"-"+i,near,far,nextOuter,nextInner,shoulderTint,GRAVEL);
+        var atMerge=side===WETLAND_JOIN.side&&i>=WETLAND_JOIN.fromRow&&i<WETLAND_JOIN.toRow;
+        var shoulderTint=atMerge?[.137,.164,.165]:side===-1?[.390,.393,.342]:[.287,.315,.252];
+        var near=junctionEdge(a,i,Math.min(inside,outside),-.025);
+        var far=junctionEdge(a,i,Math.max(inside,outside),-.025);
+        var nextOuter=junctionEdge(c,i+1,Math.max(inside,outside),-.025),nextInner=junctionEdge(c,i+1,Math.min(inside,outside),-.025);
+        quad(b,"shoulder-"+side+"-"+i,near,far,nextOuter,nextInner,shoulderTint,atMerge?JUNCTION_ASPHALT:GRAVEL);
         if(i>8&&i<17){
           var line=side*(lane-.34);
           quad(b,"edge-line-"+side+"-"+i,point(a,line-.045,.004),point(a,line+.045,.004),

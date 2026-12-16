@@ -523,7 +523,26 @@
       }
     }
   }
-  function frontages(b,lot,height,streetFinish){
+  function podiumDoor(b,lot,height,primary,outer,inner,plinth,finish){
+    var side=primary?-1:1,tag=lot.id+"-frontage-"+side,style=lot.style;
+    var civic=lot.type==="s"||lot.type==="g",center=podiumEntrance(lot,primary);
+    var width=primary?(civic?4.46:lot.type==="a"?3.32:2.43):(civic?2.56:1.80);
+    var doorHeight=civic&&primary?3.01:2.53,run=Math.abs(outer-inner),middle=(outer+inner)/2;
+    var head=height-doorHeight;
+    b.part(tag+"-head",center,FLOOR+doorHeight+head/2,middle,width,head,run,plinth,finish);
+    b.part(tag+"-threshold",center,FLOOR+.019,middle,width,.038,run,[.45,.44,.39],{material:24,wx:.36,wy:.36,glyph:"."});
+    var glass=inner+side*.084;
+    b.part(tag+"-glazed-doors",center,FLOOR+(doorHeight+.036)/2,glass,width-.074,doorHeight-.037,.057,
+      civic?[.28,.43,.44]:[.23,.34,.31],{material:16,glyph:"["});
+    b.part(tag+"-door-mullion",center,FLOOR+(doorHeight+.036)/2,glass+side*.038,.075,doorHeight-.027,.085,style.trim,STEEL);
+    b.part(tag+"-door-sill",center,FLOOR+.242,glass+side*.04,width-.069,.407,.075,style.trim,STEEL);
+    var canopy=primary&&lot.type==="a"?.92:.62;
+    b.part(tag+"-weather-hood",center,FLOOR+doorHeight+.18,outer+side*canopy*.23,width+.38,.13,canopy,style.trim,
+      {material:civic?21:22,wx:.163,wy:.18,pitch:side*(civic?.035:.11),glyph:"-"});
+    b.part(tag+"-soffit-light",center,FLOOR+doorHeight-.095,outer-side*.26,primary?.66:.37,.055,.12,[.93,.86,.65],
+      {material:6,emission:1.81,parameter:3.85,glyph:"-",solid:false});
+  }
+  function frontages(b,lot,height,streetFinish,facesOnly){
     var id=lot.id,style=lot.style,west=lot.left-.06,east=lot.right+.06,north=lot.north-.06,south=lot.south+.06;
     var civic=lot.type==="s"||lot.type==="g",depth=civic?1.43:1.18,backDepth=civic?1.02:.93;
     var finish={material:23,wx:.73,wy:.40,detail:civic?2:lot.type==="r"?1:0,glyph:":"};
@@ -534,22 +553,24 @@
       if(streetFinish.upkeep>.85)Object.assign(finish,{wx:1.12,wy:.61,detail:2});
     }
     var coreNorth=north+depth,coreSouth=south-backDepth;
-    var full=[[west,east,coreNorth,coreSouth]],cutDepth=.94,cutWidth=civic?2.06:1.57;
-    for(var side of [-1,1]){
-      var z=coreNorth+(coreSouth-coreNorth)*(side<0?.67:.32),wall=side<0?west:east;
-      var opening=[side<0?wall:wall-cutDepth,side<0?wall+cutDepth:wall,z-cutWidth/2,z+cutWidth/2];
-      full=full.flatMap(function(plan){return subtract(plan,opening);});
-      sideEntry(b,lot,opening,side);
-      b.part(id+"-side-lintel-"+side,wall-side*cutDepth/2,FLOOR+(height+2.82)/2,z,cutDepth,height-2.82,cutWidth,plinth,finish);
+    if(!facesOnly){
+      var full=[[west,east,coreNorth,coreSouth]],cutDepth=.94,cutWidth=civic?2.06:1.57;
+      for(var side of [-1,1]){
+        var z=coreNorth+(coreSouth-coreNorth)*(side<0?.67:.32),wall=side<0?west:east;
+        var opening=[side<0?wall:wall-cutDepth,side<0?wall+cutDepth:wall,z-cutWidth/2,z+cutWidth/2];
+        full=full.flatMap(function(plan){return subtract(plan,opening);});
+        sideEntry(b,lot,opening,side);
+        b.part(id+"-side-lintel-"+side,wall-side*cutDepth/2,FLOOR+(height+2.82)/2,z,cutDepth,height-2.82,cutWidth,plinth,finish);
+      }
+      full.forEach(function(p,i){
+        b.part(id+"-podium-core-"+i,(p[0]+p[1])/2,FLOOR+height/2,(p[2]+p[3])/2,p[1]-p[0],height,p[3]-p[2],plinth,finish);
+      });
     }
-    full.forEach(function(p,i){
-      b.part(id+"-podium-core-"+i,(p[0]+p[1])/2,FLOOR+height/2,(p[2]+p[3])/2,p[1]-p[0],height,p[3]-p[2],plinth,finish);
-    });
     for(var side of [-1,1]){
       var primary=side<0,tag=id+"-frontage-"+side,outer=primary?north:south,inner=primary?coreNorth:coreSouth;
       var run=Math.abs(outer-inner),middle=(outer+inner)/2;
       var width=primary?(civic?4.46:lot.type==="a"?3.32:2.43):(civic?2.56:1.80);
-      var center=podiumEntrance(lot,primary),left=center-width/2,right=center+width/2,doorHeight=civic&&primary?3.01:2.53;
+      var center=podiumEntrance(lot,primary),left=center-width/2,right=center+width/2;
       for(var sidewall of [[west,left,"west"],[right,east,"east"]]){
         var pier=tag+"-pier-"+sidewall[2];
         var showDisplay=streetFinish&&sidewall[1]-sidewall[0]>7.9&&lot.address%3===(primary?0:1)&&
@@ -557,19 +578,7 @@
         if(showDisplay)displayPier(b,pier,sidewall[0],sidewall[1],outer,inner,height,finish,plinth,streetFinish,lot.address);
         else b.part(pier,(sidewall[0]+sidewall[1])/2,FLOOR+height/2,middle,sidewall[1]-sidewall[0],height,run,plinth,finish);
       }
-      var head=height-doorHeight;
-      b.part(tag+"-head",center,FLOOR+doorHeight+head/2,middle,width,head,run,plinth,finish);
-      b.part(tag+"-threshold",center,FLOOR+.019,middle,width,.038,run,[.45,.44,.39],{material:24,wx:.36,wy:.36,glyph:"."});
-      var glass=inner+side*.084;
-      b.part(tag+"-glazed-doors",center,FLOOR+(doorHeight+.036)/2,glass,width-.074,doorHeight-.037,.057,
-        civic?[.28,.43,.44]:[.23,.34,.31],{material:16,glyph:"["});
-      b.part(tag+"-door-mullion",center,FLOOR+(doorHeight+.036)/2,glass+side*.038,.075,doorHeight-.027,.085,style.trim,STEEL);
-      b.part(tag+"-door-sill",center,FLOOR+.242,glass+side*.04,width-.069,.407,.075,style.trim,STEEL);
-      var canopy=primary&&lot.type==="a"?.92:.62;
-      b.part(tag+"-weather-hood",center,FLOOR+doorHeight+.18,outer+side*canopy*.23,width+.38,.13,canopy,style.trim,
-        {material:civic?21:22,wx:.163,wy:.18,pitch:side*(civic?.035:.11),glyph:"-"});
-      b.part(tag+"-soffit-light",center,FLOOR+doorHeight-.095,outer-side*.26,primary?.66:.37,.055,.12,[.93,.86,.65],
-        {material:6,emission:1.81,parameter:3.85,glyph:"-",solid:false});
+      podiumDoor(b,lot,height,primary,outer,inner,plinth,finish);
     }
   }
   function recess(b,lot,side,bay,depth){
@@ -653,7 +662,7 @@
       for(var i=0;i<2;i++){
         var potX=x+w*(.10+i*.24);
         b.cylinder(id+"-stockpot-"+i,potX,1.57,back,.19,.28,.20,aged,STEEL);
-        b.cylinder(id+"-lid-"+i,potX,1.73,back,.201,.042,.21,aged,STEEL);
+        b.cylinder(id+"-lid-"+i,potX,1.73,back,.201,.042,.21,aged,Object.assign({detail:s<0?63:64},STEEL));
         b.ball(id+"-lid-knob-"+i,potX,1.78,back,.031,.036,.030,PIPE,{solid:false});
       }
       b.part(id+"-backsplash",x,1.92,a.back+s*.021,w*.78,.88,.07,[.64,.64,.54],{material:23,detail:2,wx:.18,wy:.17,glyph:":"});
@@ -1156,7 +1165,7 @@
     b.beam(id+"-wall-feed",[x+side*.067,.51,z-1.48],[x+side*.067,3.15,z-1.48],.075,PIPE,STEEL);
     b.part(id+"-gully",x+side*.16,.39,z-1.45,.32,.016,.65,SOOT,{material:21,wx:.075,wy:.07,glyph:"=",solid:false});
   }
-  return Object.freeze({parcels:parcels,network:network,frontagePaths:frontagePaths,pavement:pavement,facade:facade,frontages:frontages,windowOptions:windowOptions,upperPlot:upperPlot,rearEntryPlan:rearEntryPlan,
+  return Object.freeze({parcels:parcels,network:network,frontagePaths:frontagePaths,pavement:pavement,facade:facade,frontages:frontages,podiumEntrance:podiumEntrance,sideEntry:sideEntry,windowOptions:windowOptions,upperPlot:upperPlot,rearEntryPlan:rearEntryPlan,
     villageRoofStock:villageRoofStock,villageDeck:villageDeck,villageSheet:villageSheet,villageGable:villageGable,
     vendor:vendor,approach:approach,entrance:entrance,SIGNS:SIGNS,
     underpass:underpass,dryingTerrace:dryingTerrace,overheadCable:overheadCable,stairs:stairs,roofBridge:roofBridge,

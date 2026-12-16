@@ -1,0 +1,117 @@
+/* Trackside ticket punch. Only these contextual controls accept clicks. */
+.cs-stage .cs-rail-event,
+.cs-stage .cs-rail-event *{box-sizing:border-box}
+.cs-stage .cs-rail-event[hidden],
+.cs-stage .cs-rail-event [hidden]{display:none!important}
+.cs-stage .cs-rail-event{
+  --rail-accent:#00f0ff;--rail-inv:#0d0d12;--rail-paper:#ffe600;
+  position:absolute;z-index:32;right:clamp(12px,3.3%,54px);top:max(64px,10%);
+  width:min(402px,calc(100% - 24px));max-height:calc(100% - 165px);
+  display:grid;align-content:start;gap:5px;pointer-events:none;
+  user-select:none;touch-action:none;isolation:isolate;text-align:left;
+  padding:9px 12px 11px;color:#fff9df;
+  font:900 14px/1.32 var(--z-display,"Noto Sans SC","Microsoft YaHei",sans-serif);
+  border:2px solid #0d0d12;border-inline-start:5px solid var(--rail-accent);
+  background:#0d0d12ee;box-shadow:5px 5px 0 #08080be8;
+  transform-origin:100% 0;
+}
+.cs-stage .cs-rail-event[data-theme="led"],.cs-stage .cs-rail-event[data-theme="red"]{
+  --rail-accent:#ff6746;--rail-paper:#ffdd70;
+  background:radial-gradient(circle,#ff67311c .82px,transparent 1px) 0 0/4px 4px,#100d13f2
+}
+.cs-stage .cs-rail-event[data-theme="red"]{--rail-accent:#ff375a;--rail-paper:#ffb47c}
+.cs-stage .cs-rail-event[data-theme="gold"]{
+  --rail-accent:#e6c280;--rail-inv:#1b1008;--rail-paper:#efd79a;
+  background:linear-gradient(#210e0fef,#100b0bef);border:1px solid #b78f55;
+  box-shadow:0 2px 0 #210e0f;outline:1px solid #8d6c3c;outline-offset:-5px;
+  font-family:var(--z-serif,"Noto Serif SC",serif)
+}
+.cs-stage .cs-rail-event:not([data-theme="gold"])[data-motion="full"]{animation:rail-issue .17s cubic-bezier(.2,1.35,.6,1)}
+@keyframes rail-issue{from{opacity:0;transform:translateX(16px) scale(.98)}}
+.cs-stage .cs-rail-event__bar{display:flex;align-items:center;gap:7px;color:var(--rail-accent)}
+.cs-stage .cs-rail-event__tag{
+  flex:none;color:var(--rail-inv);background:var(--rail-accent);
+  padding:2px 5px;transform:skewX(-8deg);font-size:12px
+}
+.cs-stage .cs-rail-event__title{font:inherit;font-size:18px;line-height:1.17;color:var(--rail-paper)}
+.cs-stage .cs-rail-event__meta{
+  flex:none;margin-left:auto;color:var(--rail-accent);
+  font:800 12px/1.2 var(--z-mono,"Noto Sans Mono",monospace)
+}
+.cs-stage .cs-rail-event__story,.cs-stage .cs-rail-event__prompt{
+  font:inherit;margin:0;line-height:1.32;padding:0;letter-spacing:.005em;text-wrap:pretty
+}
+.cs-stage .cs-rail-event__story{font-size:13px;color:#efe3cf}
+.cs-stage .cs-rail-event__story[data-signal="true"]{color:var(--rail-accent)}
+.cs-stage .cs-rail-event__prompt{color:var(--rail-paper)}
+.cs-stage .cs-rail-event__strip{
+  display:block;position:static;pointer-events:none;width:100%;height:auto;
+  max-height:46px;aspect-ratio:666/72;min-height:29px;object-fit:fill;border:0;
+  margin:0;box-shadow:none;background:transparent
+}
+.cs-stage .cs-rail-event__keys{display:flex;align-items:stretch;gap:4px;pointer-events:none}
+.cs-stage .cs-rail-event .cs-rail-event__key{
+  all:unset;box-sizing:border-box;pointer-events:auto;touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;cursor:pointer;
+  display:flex;justify-content:center;align-items:center;gap:4px;
+  flex:1 1 0;min-width:0;min-height:44px;padding:4px;color:var(--rail-inv);
+  font:900 13px/1.18 var(--z-display,"Noto Sans SC","Microsoft YaHei",sans-serif);
+  text-align:center;word-break:break-all;background:var(--rail-paper);
+  clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)
+}
+.cs-stage .cs-rail-event .cs-rail-event__key[data-rail-action="0"]{
+  flex:0 0 61px;color:var(--rail-accent);background:#28232b
+}
+.cs-stage .cs-rail-event__code{
+  font:900 12px/1.1 var(--z-mono,monospace);color:inherit;flex:none;
+  border:1px solid currentColor;padding:1px 2px;border-radius:0;background:none;box-shadow:none
+}
+.cs-stage .cs-rail-event[data-theme="gold"] .cs-rail-event__key{
+  clip-path:none;border:1px solid #dcb975;background:#22120f;color:var(--rail-paper);
+  font-family:inherit
+}
+.cs-stage .cs-rail-event .cs-rail-event__key:is(:focus-visible,:hover,:active){
+  color:#0d0d12;background:var(--rail-accent);box-shadow:inset 0 0 0 2px currentColor
+}
+.cs-stage .cs-rail-event .cs-rail-event__key:active{transform:translateY(1px)}
+@media(max-width:700px){
+  .cs-stage .cs-rail-event{top:55px;right:50%;translate:50% 0;width:min(388px,calc(100% - 22px));padding:7px 8px 9px}
+  .cs-stage .cs-rail-event__title{font-size:16px}
+}
+@media(max-width:390px),(pointer:coarse){
+  .cs-stage .cs-rail-event__code{display:none}
+  .cs-stage .cs-rail-event .cs-rail-event__key[data-rail-action="0"]{flex-basis:47px}
+}
+@media(max-width:350px){
+  .cs-stage .cs-rail-event__title{font-size:15px}
+  .cs-stage .cs-rail-event__bar{gap:4px}
+  .cs-stage .cs-rail-event__meta,.cs-stage .cs-rail-event__tag{font-size:11px}
+  .cs-stage .cs-rail-event .cs-rail-event__key{font-size:12px}
+}
+@media(max-height:480px) and (min-width:440px){
+  .cs-stage .cs-rail-event{gap:3px;right:50%;translate:50% 0;top:46px;width:min(460px,calc(100% - 48px));padding:6px 9px 7px}
+  .cs-stage .cs-rail-event__title{font-size:15px}
+  .cs-stage .cs-rail-event__story,.cs-stage .cs-rail-event__prompt{font-size:12px;line-height:1.2}
+  .cs-stage .cs-rail-event__strip{height:32px}
+}
+@media(max-height:340px){
+  .cs-stage .cs-rail-event{gap:2px;top:43px;padding:4px 8px 5px}
+  .cs-stage .cs-rail-event__strip{height:28px;min-height:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .cs-stage .cs-rail-event{animation:none!important}
+  .cs-stage .cs-rail-event .cs-rail-event__key:active{transform:none}
+}
+/* One three-second dip, no strobe. The physical carriage keeps rendering and
+   reading the challenge remains possible even on reduced-motion devices. */
+.cs-stage[data-rail-night="dark"] .cs-canvas{filter:brightness(.16) saturate(.60)}
+.cs-stage[data-rail-night="soft"] .cs-canvas{filter:brightness(.65) saturate(.75)}
+/* Keep the centre of the frame clear for the skiff and its passenger. */
+.cs-stage .cs-rail-event[data-phase="fountain"]{
+  top:max(48px,calc(42px + env(safe-area-inset-top,0px)));
+  right:max(12px,env(safe-area-inset-right,0px));translate:none;
+  width:64px;padding:0;border:0;gap:0;box-shadow:none;background:none;animation:none
+}
+.cs-stage .cs-rail-event[data-phase="fountain"] .cs-rail-event__key[data-rail-action="0"]{
+  flex-basis:64px;border:2px solid #0d0d12;color:#ffe600;background:#16141df0
+}

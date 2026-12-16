@@ -81,7 +81,10 @@
     train.station=null;
   }
 
-  function create(world){
+  function create(world,fleet){
+    // Playable scenes use the connected network. The authored trailer and
+    // existing isolated cab lessons still have their historical timetable.
+    if(fleet)return fleet.create(RAIL,approach);
     var active=null,offsets=[0,0],returning=[null,null],boardingHold=[null,null];
 
     function timeOf(hooks){

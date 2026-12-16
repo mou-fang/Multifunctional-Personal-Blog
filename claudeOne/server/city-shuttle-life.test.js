@@ -53,9 +53,65 @@ test("the original view's weighted shoes keep the same planted and lifted feet",
 
 test("every walking corridor has a supported route for a full adult body around street furniture",async()=>{
   const e=await engine();for(const walk of Life.WALK_PATHS){const road={points:walk.points},track=Road.segments(road);for(let distance=.25;distance<track.length;distance+=.35){
-    let clear=false;for(const lane of [0,-.47,.47,-.8,.8]){const p=Road.sample(road,distance,lane),floor=e.floor_height(p.x,p.z,p.y+.8,2);if(Number.isFinite(floor)&&Math.abs(floor-p.y)<.12&&e.static_space_clear(p.x,floor+.65,p.z,.41)&&e.static_space_clear(p.x,floor+1.1,p.z,.41)&&e.static_space_clear(p.x,floor+1.55,p.z,.24)){clear=true;break;}}
+    let clear=false;for(const lane of [0,-.47,.47,-.8,.8]){const p=Road.sample(road,distance,lane),floor=e.floor_height(p.x,p.z,p.y+.8,2);if(Number.isFinite(floor)&&Math.abs(floor-p.y)<(walk.followTreads ? .176 : .12)&&e.static_space_clear(p.x,floor+.65,p.z,.41)&&e.static_space_clear(p.x,floor+1.1,p.z,.41)&&e.static_space_clear(p.x,floor+1.55,p.z,.24)){clear=true;break;}}
     assert.ok(clear,`${walk.id}: no body-sized route around the obstacle at ${distance}`);
   }}
+});
+
+test("science plaza pedestrians route around the real ICEY staircase and stay visible in both directions",async()=>{
+  const e=await engine(),w=new Life.World(),name="science-shops-south";
+  const park=w.people.filter(p=>p.path?.id===name);
+  assert.equal(park.length,28);
+  const path=park[0].path,x0=-545,x1=-482;
+  assert.deepEqual([path.points[0],path.points.at(-1)],[[-760,.39,-1039],[-320,.39,-1039]]);
+  assert(path.points.length>56,"the narrow bends should be physical curve samples");
+  w.routes=[];w.vehicles=[];
+  const east=park.filter(p=>p.direction>0).slice(0,3),west=park.filter(p=>p.direction<0).slice(0,3);
+  const actors=east.concat(west),going=new Map(actors.map(p=>[p,p.direction])),cleared=new Set();
+  w.people=actors;
+  for(const [group,start] of [[east,223],[west,path._path.length-167]])group.forEach((p,i)=>{
+    p.distance=start-p.direction*i*3.8;
+    p.pose=Road.sample(path,p.distance,p.side);
+  });
+  const camera=[-514,2.1,-1033.55,0,-.06],present=new Set(),
+    ground=(x,z,y)=>e.floor_height(x,z,y,2),clear=(x,y,z,r)=>e.static_space_clear(x,y,z,r)===1;
+  let probes=0, closest=Infinity, blockedTicks=0;
+  for(let j=0;j<=1360;j++){
+    w.update(j/16,{ground,clear},camera);
+    for(const p of actors){
+      const q=p.pose,scale=p.profile.height/1.77;
+      assert.equal(p.direction,going.get(p),p.id+" incorrectly doubled back into the crowd");
+      const f=ground(q.x,q.z,q.y+.8);
+      assert(Math.abs(q.y-f)<.035,p.id+" lost the real pavement");
+      assert(q.z>-1040.81,p.id+" entered the travel lane");
+      for(const [height,radius] of [[.63,.41],[1.04,.41],[1.54,.24]]){
+        assert(clear(q.x,f+height*scale,q.z,radius*scale),p.id+" clipped the station");
+        probes++;
+      }
+      if(q.x>x0&&q.x<x1&&p.blocked)blockedTicks++;
+      if(p.direction>0?q.x>x1:q.x<x0)cleared.add(p.id);
+      for(const other of actors){
+        if(other===p)continue;
+        const sep=Math.hypot(q.x-other.pose.x,q.z-other.pose.z);
+        assert(sep>=.43*(p.profile.height+other.profile.height)/1.77-.005,"people intersect as they pass");
+        closest=Math.min(closest,sep);
+      }
+    }
+    if(j===470){
+      const view=w.frame(camera,ground,1.7,true,null,{},(id,pose,profile,mode)=>{
+        if(!id.startsWith(name+"-"))return;
+        assert(Number.isFinite(pose.x)&&Number.isFinite(profile.height)&&["walk","wait"].includes(mode));
+        present.add(id);
+      });
+      assert.ok(view.metrics.visiblePeople>=6&&view.packed.length>0,"the real street view dropped the actors");
+    }
+  }
+  assert.equal(present.size,6,"the fixed street view lost a resident");
+  assert.equal(cleared.size,6,"one direction remained stuck on the staircase approach");
+  if(process.env.CS_SCIENCE_WALK_EVIDENCE)fs.writeFileSync(process.env.CS_SCIENCE_WALK_EVIDENCE,JSON.stringify({
+    scene:"staged pairs on the actual full WASM world, no synthetic obstacles",
+    path:name,duration:85,frames:1361,probes,closest,blockedTicks,visible:[...present],cleared:[...cleared]
+  },null,2)+"\n");
 });
 
 test("the market apron is a dense walkable neighbourhood with a clear old-tree courtyard",async()=>{

@@ -125,7 +125,32 @@
     var pitch=Math.atan2(focus[1]-eye[1],Math.hypot(eye[0]-focus[0],eye[2]-focus[2]));
     return {state:[...eye,yaw,pitch,0,0,0],player:{...rider,yaw:rider.bodyYaw,transport:vehicle.kind,showBody:true}};
   }
+  function loopCabinView(vehicle,first,yawOffset,pitchOffset,clear){
+    var p=vehicle.passenger,coach=vehicle.camera.car,sitting=p.seatBlend||0;
+    var yaw=p.bodyYaw+yawOffset,pitch=pitchOffset,showBody=false;
+    var eye=[p.x,p.y+1.64-.32*sitting,p.z];
+    if(!first&&vehicle.phase==="seated"){
+      // Ride the actual curved coach, not the tangent at the train centre.
+      var focus=[p.x,p.y+1.04,p.z],seat=vehicle.camera.seat;
+      var target=cabPoint(coach,[.09+.58*Math.sin(yawOffset),2.87+pitchOffset*.42,seat+Math.sign(seat)*2.38]);
+      var room=clear(focus,target);
+      if(room>.30){
+        eye=focus.map((x,i)=>x+(target[i]-x)*room);
+        yaw=Math.atan2(focus[0]-eye[0],eye[2]-focus[2]);
+        pitch=Math.atan2(focus[1]-eye[1],Math.hypot(focus[0]-eye[0],focus[2]-eye[2]));
+        showBody=true;
+      }
+    }
+    return {state:[...eye,yaw,pitch,0,vehicle.speed||0,0],player:{...p,yaw:p.bodyYaw,transport:vehicle.kind,showBody}};
+  }
+  function loopFields(v){
+    if(!v.aboard)return {};
+    return {aboard:true,lineId:v.lineId,direction:v.direction,transferLineId:v.transferLineId,
+      stationId:v.stationId,nextStationId:v.nextStationId,rideId:v.rideId,position:v.position,
+      pose:v.pose,secondsToDeparture:v.secondsToDeparture};
+  }
   function railPassengerView(vehicle,first,yawOffset,pitchOffset,clear){
+    if(vehicle.aboard)return loopCabinView(vehicle,first,yawOffset,pitchOffset,clear);
     var rider=vehicle.passenger,train=vehicle.pose,seated=rider.seatBlend||0,coach=vehicle.camera;
     var eye=[rider.x,rider.y+1.64-.32*seated,rider.z];
     var yaw=rider.bodyYaw+yawOffset,pitch=pitchOffset,showBody=false;
@@ -215,6 +240,10 @@
       resetCamera();
     }
     function current(){return active?.vehicle()||null;}
+    function railAction(name){
+      if(leaving||!active?.vehicle()?.aboard||!active.action?.(name))return false;
+      resetCamera();return true;
+    }
     function update(dt,flags){
       controllers.ferryDrive?.background(dt,hooks);
       controllers.waterBus?.background(dt,hooks);
@@ -227,22 +256,22 @@
       if(!vehicle)return null;
       var p=vehicle.pose,baseline=OVERVIEW[vehicle.kind]||OVERVIEW.car;
       var options=Object.assign({},baseline,vehicle.camera);
-      var bodyYaw=Math.PI-p.yaw;
+      var bodyYaw=Math.PI-(vehicle.cabPose||p).yaw;
       yawOffset=clamp(yawOffset+(turnX||0)*dt*1.45,-2.2,2.2);
       pitchOffset=clamp(pitchOffset+(turnY||0)*dt*1.15,-.58,.64);
       if(vehicle.passenger||vehicle.kind==="ferry-drive"||vehicle.kind==="water-bus-drive"){
         render.firstPerson=Boolean(first);
         var viewPassenger=passengerViews[vehicle.kind]||passengerView;
         var rider=viewPassenger(vehicle,first,yawOffset,pitchOffset,hooks.cameraClear);
-        rider.vehicle={id:vehicle.id,kind:vehicle.kind,label:vehicle.label,speed:vehicle.speed||0,
+        rider.vehicle={...loopFields(vehicle),id:vehicle.id,kind:vehicle.kind,label:vehicle.label,speed:vehicle.speed||0,
           detail:vehicle.detail,notice:vehicle.notice,canLeave:vehicle.canLeave,phase:vehicle.phase,
           stationName:vehicle.stationName,nextStation:vehicle.nextStation,secondsToDeparture:vehicle.secondsToDeparture,doors:vehicle.doors,
           flightPhase:vehicle.flightPhase,distanceToNext:vehicle.distanceToNext,blocked:vehicle.blocked};
         return rider;
       }
-      var eye=cabPoint(p,options.eye),speed=vehicle.speed||0;
+      var eye=cabPoint(vehicle.cabPose||p,options.eye),speed=vehicle.speed||0;
       var viewYaw=bodyYaw+clamp(yawOffset,-1,1);
-      var view=[...eye,viewYaw,clamp(-(p.pitch||0)+pitchOffset+(options.look||0),-1,1),(p.roll||0)*(options.roll||0),speed,0];
+      var view=[...eye,viewYaw,clamp(-((vehicle.cabPose||p).pitch||0)+pitchOffset+(options.look||0),-1,1),(p.roll||0)*(options.roll||0),speed,0];
       render.firstPerson=Boolean(first);
       if(first)clearZoom=null;
       else{
@@ -260,13 +289,13 @@
         }else render.firstPerson=true;
       }
       return {state:view,player:{x:p.x,y:p.y,z:p.z,yaw:bodyYaw,speed:speed,mode:vehicle.kind==="cycle"?"cycle":"drive",transport:vehicle.kind},
-        vehicle:{id:vehicle.id,kind:vehicle.kind,label:vehicle.label,speed:speed,
-          detail:vehicle.detail||"",notice:vehicle.notice||"",canLeave:vehicle.canLeave,
+        vehicle:{...loopFields(vehicle),id:vehicle.id,kind:vehicle.kind,label:vehicle.label,speed:speed,
+          detail:vehicle.detail||"",notice:vehicle.notice||"",canLeave:vehicle.canLeave,boundary:vehicle.boundary===true,
           phase:vehicle.phase,station:vehicle.station,stationName:vehicle.stationName,nextStation:vehicle.nextStation,doors:vehicle.doors,
           distanceToNext:vehicle.distanceToNext,canReverse:vehicle.canReverse,blocked:vehicle.blocked||false}};
     }
     return Object.freeze({nearby:nearby,status:status,busStatus:busStatus,railStatus:railStatus,planeStatus:planeStatus,
-      board:board,leave:leave,reset:reset,update:update,current:current,frame:frame,render:render});
+      board:board,leave:leave,reset:reset,update:update,current:current,frame:frame,render:render,railAction:railAction});
   }
   return Object.freeze({create:create});
 });

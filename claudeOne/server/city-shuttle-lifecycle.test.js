@@ -8,7 +8,7 @@ const Scene = require("../js/city-shuttle-scene.js");
 const Lighting = require("../js/city-shuttle-lighting.js");
 test("the page starts audio from entry, pauses on blur, resumes after unmuting while paused and disposes on exit",async()=>{
   const f=fixture({audio:true});f.api.mount(f.scope);const sound=f.sounds[0];assert.equal(sound.starts,0);f.ready(f.workers[0]);assert.equal(sound.starts,0);f.nodes.get("[data-cs-start]").dispatchEvent(new Event("click"));await Promise.resolve();assert.equal(sound.starts,1);
-  f.window.dispatchEvent(new Event("blur"));assert.equal(sound.paused,true);f.key("keydown","KeyM");assert.equal(sound.muted,true);f.key("keydown","KeyM");assert.equal(sound.muted,false);assert.equal(sound.starts,1);f.key("keydown","KeyP");await Promise.resolve();assert.equal(sound.starts,2);assert.equal(sound.paused,false);
+  f.window.dispatchEvent(new Event("blur"));assert.equal(sound.paused,true);f.key("keydown","KeyO");assert.equal(sound.muted,true);f.key("keydown","KeyO");assert.equal(sound.muted,false);assert.equal(sound.starts,1);f.key("keydown","KeyP");await Promise.resolve();assert.equal(sound.starts,2);assert.equal(sound.paused,false);
   const volume=f.nodes.get("[data-cs-volume]");volume.value="0";volume.dispatchEvent(new Event("input"));assert.equal(sound.volume,0);f.api.unmount();assert.equal(sound.disposed,true);
 });
 test("a worker failure releases sound and observers and ignores a queued frame",()=>{
@@ -110,21 +110,14 @@ function fixture(options = {}) {
   const sandbox = {
     window, document, Worker, ResizeObserver, AbortController, URL, TextDecoder,
     localStorage: { getItem: () => savedSettings ? JSON.stringify(savedSettings) : null, setItem(key,value) { savedSettings=JSON.parse(value); } },
-    performance: { now: () => 0 },
+    performance: { now: () => options.now?.() ?? 0 },
     requestAnimationFrame: fn => { const id = ++nextFrame; frames.set(id, fn); return id; },
     cancelAnimationFrame: id => frames.delete(id),
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../js/city-shuttle.js"), "utf8"), sandbox);
   function key(type, code, modifiers = {}) { const event = new Event(type, { cancelable: true }); event.code = code; event.repeat = false; Object.assign(event, modifiers); window.dispatchEvent(event); }
   function reply(worker) {
-    if(worker.messages.at(-1)?.view==="original"){
-      worker.emit({type:"frame",view:"original",geometry:new Float32Array(26),state:[0,10,335,0,0,0,0,0],elapsed:3});
-      return;
-    }
-    const { columns, rows } = Core.grid(1280, 720, false);
-    const pixels=new Uint8Array(columns*rows*4);
-    pixels.set([60,30,30,30,72,200,200,200,194,200,200,200],(columns+4)*4);
-    worker.emit({ type: "frame", pixels, columns, rows, state: [0, 10, 335, 0, 0, 0, 0, 0], elapsed: 3 });
+    worker.emit({type:"frame",view:"original",geometry:new Float32Array(26),state:[0,10,335,0,0,0,0,0],elapsed:3});
   }
   function step(time) { const [id, callback] = frames.entries().next().value; frames.delete(id); callback(time); }
   function ready(worker) { worker.emit({ type: "ready", objects: 965 }); reply(worker); }
@@ -160,81 +153,23 @@ test("changing original lighting while paused synchronizes both selectors and pr
   f.api.unmount();
 });
 
-test("original mode and ASCII share the worker and camera through toggles, then free both renderers", () => {
-  const f = fixture({ ascii: true, settings: { original: true } }); f.api.mount(f.scope); const worker = f.workers[0];
-  assert.equal(f.views[0].disabled, true);
-  f.ready(worker);
-  assert.equal(f.graphicsContexts(),0,"the character entry uses only DOM text");
-  const terminal=f.nodes.get("[data-cs-terminal]");
-  const cells=terminal.children.map(layer=>layer.textContent.split("\n")[1].slice(4,7));
-  assert.deepEqual(cells,["<  ","   ","   ","   ","   "," H "],"one actual printable ASCII character occupies each lit cell");
-  assert.equal(terminal.hidden,false);
-  assert.equal(f.views[0].disabled, false);
-  assert.equal(worker.messages.at(-1).view, "ascii", "a saved raw view must not replace the character entry screen");
-  f.views[0].dispatchEvent(new Event("click"));
-  assert.equal(worker.messages.at(-1).view, "original");
-  assert.equal(worker.messages.at(-1).dt, 0);
-  const camera = [1000, 22, 1400, 1, .2, 0, 0, 0];
-  worker.emit({ type: "frame", view: "original", geometry: new Float32Array(26), state: camera, elapsed: 3, time: 9 });
-  assert.equal(f.nodes.get("[data-cs-canvas]").dataset.view, "original");
-  assert.equal(terminal.hidden,true);
-  assert.deepEqual(f.originalViews[0].frames[0].state, camera);
-  f.views[1].dispatchEvent(new Event("click"));
-  assert.equal(worker.messages.at(-1).view, "ascii");
-  assert.equal(worker.messages.filter(message => message.type === "reset").length, 1);
-  assert.equal(f.workers.length, 1);
-  f.reply(worker);
-  assert.equal(f.nodes.get("[data-cs-canvas]").dataset.view, "ascii");
-  f.api.unmount();
-  assert.equal(f.originalViews[0].disposed, true);
-  assert.equal(terminal.children.length,0);
-  assert.equal(f.deletedTextures(),1,"only the original view creates a signage texture");
-});
-
-test("the retained ASCII renderer works when the browser cannot create WebGL2", () => {
-  const f = fixture({ ascii: true, noGraphics: true }); f.api.mount(f.scope); const worker = f.workers[0];
-  f.ready(worker);
-  assert.equal(f.graphicsContexts(),0);
-  f.views[0].dispatchEvent(new Event("click"));
-  assert.equal(f.graphicsContexts(),1);
-  assert.equal(f.views[1].disabled,true);
-  assert.match(f.views[1].title,/WebGL2/);
-  assert.equal(worker.messages.at(-1).view,"ascii");
-  assert.equal(worker.terminated,false);
-  f.reply(worker);
-  f.nodes.get("[data-cs-start]").dispatchEvent(new Event("click"));
-  f.step(200);
-  f.reply(worker);
-  f.key("keydown","KeyW");f.step(225);
-  assert.equal(worker.messages.at(-1).flags,1);
-  assert.ok(worker.messages.at(-1).dt>0);
-  assert.equal(f.nodes.get("[data-cs-terminal]").hidden,false);
-  f.api.unmount();
-});
-
-test("an entry with character controls switches to ASCII on graphics loss using the same worker", () => {
-  const f = fixture({ascii:true}); f.api.mount(f.scope); const worker = f.workers[0]; f.ready(worker);
-  f.views[0].dispatchEvent(new Event("click"));
-  worker.emit({type:"frame",view:"original",geometry:new Float32Array(26),state:[0,11,300,0,0,0,0,0],elapsed:2});
-  f.nodes.get("[data-cs-canvas]").dispatchEvent(new Event("webglcontextlost"));
-  assert.equal(worker.messages.at(-1).view,"ascii");
-  assert.equal(worker.messages.filter(message=>message.type==="reset").length,1);
-  assert.equal(worker.terminated,false);
-  f.reply(worker);
-  assert.equal(f.nodes.get("[data-cs-terminal]").hidden,false);
-  f.api.unmount();
-});
-
-test("a text-only entry never needs a graphics context or a view switch",()=>{
-  const f=fixture({ascii:true,noSwitch:true,noGraphics:true,settings:{original:true}});
-  f.api.mount(f.scope);
+test("obsolete injected character controls cannot turn off WebGL2",()=>{
+  const f=fixture({ascii:true,settings:{original:false}});f.api.mount(f.scope);
   const worker=f.workers[0];
   f.ready(worker);
-  assert.equal(worker.messages.at(-1).view,"ascii");
-  assert.equal(f.nodes.get("[data-cs-terminal]").children.length,6);
-  f.key("keydown","KeyV");
-  assert.equal(f.graphicsContexts(),0);
-  assert.equal(worker.messages.at(-1).view,"ascii");
+  f.views[0].dispatchEvent(new Event("click"));
+  assert.equal(f.graphicsContexts(),1);
+  assert.equal(worker.messages.at(-1).view,"original");
+  assert.equal(f.nodes.get("[data-cs-terminal]").children.length,0);
+  f.api.unmount();
+  assert.equal(f.originalViews[0].disposed,true);
+});
+test("an unexpected non-3D frame is rejected instead of rendered",()=>{
+  const f=fixture();f.api.mount(f.scope);
+  const worker=f.workers[0];f.ready(worker);
+  worker.emit({type:"frame",view:"ascii",pixels:new Uint8Array(4)});
+  assert.equal(worker.terminated,true);
+  assert.match(f.nodes.get("[data-cs-overlay-text]").textContent,/版本不一致/);
   f.api.unmount();
 });
 
@@ -246,7 +181,7 @@ test("with the character controls absent the first view is original and V never 
   assert.equal(start.disabled,true,"entry stays disabled until the first rendered view");
   assert.equal(f.graphicsContexts(),1);
   assert.equal(worker.messages[0].control,"walk");
-  assert.equal(worker.messages[0].allowAscii,false);
+  assert.equal(Object.hasOwn(worker.messages[0],"allowAscii"),false);
   const message=worker.messages.at(-1);
   assert.equal(message.view,"original");
   assert.equal(message.columns,undefined);
@@ -340,9 +275,9 @@ test("queued quality refresh and resizing never start a second live worker", () 
   f.reply(first); assert.equal(first.messages.at(-1).view,"original");
   assert.equal(f.nodes.get("[data-cs-canvas]").width,1600);
   f.window.innerWidth = 390; f.window.dispatchEvent(new Event("resize"));
-  assert.equal(first.terminated, true); assert.equal(f.root.dataset.unsupported, "true");
+  assert.equal(first.terminated, false); assert.equal(f.root.dataset.unsupported, "false");
   f.window.innerWidth = 1440; f.window.dispatchEvent(new Event("resize"));
-  assert.equal(f.workers.length, 2); assert.equal(f.workers.filter(w => !w.terminated).length, 1);
+  assert.equal(f.workers.length, 1); assert.equal(f.workers.filter(w => !w.terminated).length, 1);
   assert.equal(f.nodes.get("[data-cs-startpoint]").children.length, Scene.PLAYER_SPAWNS.length);
   f.api.unmount();
 });
@@ -375,4 +310,90 @@ test("browser modifier shortcuts do not become movement input", () => {
   f.reply(worker); f.step(116); assert.equal(worker.messages.at(-1).flags, 0);
   assert.notEqual(f.nodes.get("[data-cs-status]").textContent, "此浏览器暂不支持全屏");
   f.api.unmount();
+});
+
+test("rail time includes Worker/render backpressure but never pause, hidden time or a restart",()=>{
+  let now=1000;
+  const f=fixture({now:()=>now});f.api.mount(f.scope);
+  const worker=f.workers[0];f.ready(worker);
+  const start=()=>f.nodes.get("[data-cs-start]").dispatchEvent(new Event("click"));
+  const tick=ms=>{now+=ms;f.step(now);return worker.messages.at(-1);};
+  start();const first=tick(16);
+  assert.equal(first.railElapsed,0);
+  assert.equal(tick(300),first,"no second frame while the Worker is busy");
+  f.reply(worker);
+  const late=tick(1500);
+  assert.equal(late.railElapsed,1.8);
+  assert.ok(late.dt<=.1,"camera retains its separate integrator limit");
+  f.reply(worker);f.key("keydown","KeyP");now+=60000;start();
+  assert.equal(tick(30).railElapsed,0);f.reply(worker);
+  assert.equal(tick(80).railElapsed,.08);f.reply(worker);
+  f.document.hidden=true;f.document.dispatchEvent(new Event("visibilitychange"));
+  now+=100000;f.document.hidden=false;f.document.dispatchEvent(new Event("visibilitychange"));start();
+  assert.equal(tick(30).railElapsed,0);
+  f.api.unmount();
+});
+test("zero-dt redraws do not eat active rail time or double-count it across a pending refresh",()=>{
+  let now=1000;
+  const f=fixture({now:()=>now});f.api.mount(f.scope);
+  const worker=f.workers[0];f.ready(worker);
+  const tick=ms=>{now+=ms;f.step(now);return worker.messages.at(-1);};
+  const repaint=()=>f.qualities[0].dispatchEvent(new Event("click"));
+  f.nodes.get("[data-cs-start]").dispatchEvent(new Event("click"));
+  assert.equal(tick(16).railElapsed,0);f.reply(worker);
+  assert.equal(tick(40).railElapsed,.04);
+  now+=700;repaint(); // still busy
+  now+=600;f.reply(worker); // consume queued zero-dt redraw
+  assert.equal(worker.messages.at(-1).dt,0);
+  assert.equal(worker.messages.at(-1).railElapsed,0);
+  f.reply(worker);
+  now+=200;repaint();
+  assert.equal(worker.messages.at(-1).railElapsed,0);
+  f.reply(worker);
+  assert.equal(tick(100).railElapsed,1.6);f.reply(worker);
+  assert.equal(tick(25).railElapsed,.025);f.reply(worker);
+  f.key("keydown","KeyP");now+=90000;repaint();f.reply(worker);
+  f.nodes.get("[data-cs-start]").dispatchEvent(new Event("click"));
+  assert.equal(tick(100).railElapsed,0);f.reply(worker);
+  assert.equal(tick(25).railElapsed,.025);
+  f.api.unmount();
+});
+
+test("M no longer doubles as mute after moving the travel guide",()=>{
+  const f=fixture({audio:true});f.api.mount(f.scope);f.ready(f.workers[0]);
+  f.nodes.get("[data-cs-start]").dispatchEvent(new Event("click"));
+  const sound=f.sounds[0], initial=sound.muted;
+  f.key("keydown","KeyM");assert.equal(sound.muted,initial);
+  f.key("keydown","KeyO");assert.equal(sound.muted,true);
+  f.key("keydown","KeyM");assert.equal(sound.muted,true);
+  f.api.unmount();
+});
+
+test("a real City audit report runs only after a usable Worker ready event, once per mount",()=>{
+  const audit=require("../js/city-shuttle-city-audit.js");
+  const f=fixture(),out=[];
+  f.window.CityShuttleCity=require("../js/city-shuttle-city.js");
+  f.window.CityShuttleFabric=require("../js/city-shuttle-fabric.js");
+  f.window.CityShuttleCityAudit={log(input){return audit.log(input,{info:(line,r)=>out.push({line,r})});}};
+  f.api.mount(f.scope);const worker=f.workers[0];
+  assert.equal(out.length,0);
+  worker.emit({type:"ready",objects:453073});
+  worker.emit({type:"ready",objects:453073});
+  assert.equal(out.length,1);
+  assert.ok(worker.messages.some(m=>m.type==="reset"),"normal Worker flow still starts");
+  assert.equal(out[0].r.roads.motor.routes,68);
+  assert.equal(out[0].r.roads.fabric.routes,2472);
+  assert.equal(out[0].r.voids.count,null);
+  assert.match(out[0].line,/空地 未核验/);
+  f.api.unmount();
+});
+
+test("only the developer loader registers MOD-11A audit, before the game entry script",()=>{
+  const source=fs.readFileSync(path.join(__dirname,"../js/page-registry.js"),"utf8");
+  const matches=[...source.matchAll(/"js\/city-shuttle-city-audit\.js\?v=[^"]+"/g)];
+  assert.equal(matches.length,1);
+  const beginning=source.lastIndexOf("developerJs:",matches[0].index);
+  const ending=source.indexOf("]",matches[0].index);
+  assert.ok(beginning>=0&&ending>matches[0].index);
+  assert.match(source.slice(matches[0].index,ending),/"js\/city-shuttle\.js\?v=/);
 });

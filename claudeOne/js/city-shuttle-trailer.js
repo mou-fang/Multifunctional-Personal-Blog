@@ -323,6 +323,8 @@
     ++ctx.attempt;
     window.__page_city_shuttle?.unmount();
     ctx.developer = false;
+    ctx.devHost.prepend(ctx.devReturn);
+    ctx.devContent.close();
     ctx.devContent.replaceChildren();
     ctx.devHost.hidden = true;
     ctx.preview.hidden = false;
@@ -333,7 +335,7 @@
     ctx.play.focus();
   }
 
-  async function openDeveloper(ctx) {
+  async function openDeveloper(ctx, autoStart = true) {
     const attempt = ++ctx.attempt;
     const template = document.getElementById("page-city-shuttle-developer");
     ctx.developer = true;
@@ -354,8 +356,11 @@
       ctx.devContent.replaceChildren(template.content.cloneNode(true));
       ctx.preview.hidden = true;
       ctx.devHost.hidden = false;
-      window.__page_city_shuttle.mount(ctx.devContent, { autoStart: true });
-      ctx.devReturn.focus();
+      ctx.devContent.querySelector("[data-z-return]")?.append(ctx.devReturn);
+      // Only the game viewport enters the top layer. All in-game panels stay inside the canvas bounds.
+      ctx.devContent.showModal();
+      window.__page_city_shuttle.mount(ctx.devContent, { autoStart });
+      ctx.devContent.querySelector("[data-cs-canvas]")?.focus({preventScroll:true});
     } catch (error) {
       if (current !== ctx || attempt !== ctx.attempt) return;
       console.warn("[city trailer] Development scene failed", error);
@@ -428,6 +433,7 @@
     listen(playIcon, "pointerenter", event => enterTransport(ctx, event));
     listen(playIcon, "pointerleave", () => ctx.stage.removeAttribute("data-show-transport"));
     listen(ctx.devReturn, "click", () => closeDeveloper(ctx));
+    listen(ctx.devContent, "cancel", event => event.preventDefault());
     listen(ctx.logo, "load", () => {
       if (ctx.state === "paused" || ctx.state === "ended") paint(ctx, ctx.lastTime, true);
     });
@@ -466,7 +472,10 @@
     ctx.observer.observe(ctx.stage);
     paint(ctx, 0, true);
     show(ctx, "idle");
-    preload(ctx);
+    const localTest = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)
+      && new URLSearchParams(location.search).get("playtest") === "1";
+    if (localTest) void openDeveloper(ctx, false);
+    else preload(ctx);
   }
 
   function unmount() {
@@ -478,7 +487,11 @@
     stopPreload(ctx);
     ctx.observer.disconnect();
     stopFrame(ctx);
-    if (ctx.developer) window.__page_city_shuttle?.unmount();
+    if (ctx.developer) {
+      window.__page_city_shuttle?.unmount();
+      ctx.devContent.close();
+      ctx.devHost.prepend(ctx.devReturn);
+    }
     ctx.scene?.destroy();
     ctx.audio.pause();
     forgetSoundtrack(ctx);

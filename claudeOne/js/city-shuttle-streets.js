@@ -12,7 +12,16 @@
   var WOODLAND_CROSSING=Object.freeze({x:-2243.8,z:-630,span:7.6,roadWidth:26,stop:8.15,routePrefix:"woodland-bus-"});
   var GOOSE_CROSSING=Object.freeze({x:825,z:1754.2,axis:"z",span:5.6,roadWidth:20,stop:7.35});
   var GOOSE_CUT=[GOOSE_CROSSING.x,GOOSE_CROSSING.z,GOOSE_CROSSING.span];
-  var WOODLAND_ROUTE=Object.freeze([[-2410,.08,-630],[-2105,.08,-630],[-2105,.16,-537],[-2410,.16,-537]]);
+  // Keep both junctions and the existing animal crossing on the west connector.
+  // The surveyed return now follows the open north verge of the playground,
+  // south of the woodland visitor paths, instead of cutting a square off it.
+  var woodNorthWest=[-2410,.08,-630],woodNorthEast=[-2105,.08,-630];
+  var woodSouthWest=[-2444,.170,-545],woodSouthEast=[-2080,.160,-526];
+  var woodEast=gradeCorners([woodNorthEast,[-2097,.103,-599],[-2084,.155,-566],woodSouthEast],12);
+  var woodReturn=gradeCorners([woodSouthEast,[-2175,.164,-549],[-2245,.180,-532],
+    [-2315,.230,-543],[-2385,.206,-526],woodSouthWest],12);
+  var woodWest=gradeCorners([woodSouthWest,[-2433,.149,-581],[-2418,.100,-610],woodNorthWest],12);
+  var WOODLAND_ROUTE=Object.freeze([woodNorthWest].concat(woodEast,woodReturn.slice(1),woodWest.slice(1,-1)));
   ring=ring.concat(quadratic([2540,24,-2400],[2700,24,-2400],[2700,24,-2240],10),[[2700,24,2290]],quadratic([2700,24,2290],[2700,24,2450],[2540,24,2450],10),[[-2440,24,2450]],quadratic([-2440,24,2450],[-2600,24,2450],[-2600,24,2290],10),[[-2600,24,-2240]],quadratic([-2600,24,-2240],[-2600,24,-2400],[-2440,24,-2400],10));
   var ROADS=Object.freeze([
     {id:"ring-express",name:"都市环城高速",type:"express",width:36,lanes:6,closed:true,points:ring,description:"连续高架环线、四处圆弧转角、支墩、中央护栏与六条车道"},
@@ -38,9 +47,9 @@
     {id:"financial-south",name:"陆家嘴南街",type:"street",width:22,lanes:2,points:[[-1800,.08,-710],[-810,.08,-710]],description:"塔群南侧的街角咖啡、酒店落客与小广场"},
     {id:"west-connector",name:"西城联络横街",type:"arterial",width:26,lanes:4,points:[[-2450,.08,-630],[-720,.08,-630]],
       pedestrianCuts:[[WOODLAND_CROSSING.x,WOODLAND_CROSSING.z,WOODLAND_CROSSING.span]],description:"山地公园、金融街区与旧工坊之间的横街"},
-    {id:"woodland-east-link",name:"湖畔公交 · 东侧接线",type:"street",width:19,lanes:2,points:[WOODLAND_ROUTE[1],WOODLAND_ROUTE[2]],description:"公园公交从西城联络横街向公园服务道转弯"},
-    {id:"woodland-return",name:"山海绿廊 · 公园服务道",type:"street",width:18,lanes:2,points:[WOODLAND_ROUTE[3],WOODLAND_ROUTE[2]],description:"连接两段林边支路的社区公交回程"},
-    {id:"woodland-west-link",name:"湖畔公交 · 西侧接线",type:"street",width:19,lanes:2,points:[WOODLAND_ROUTE[0],WOODLAND_ROUTE[3]],description:"公园公交从服务道接回西城联络横街"},
+    {id:"woodland-east-link",name:"湖畔公交 · 东侧接线",type:"street",width:19,lanes:2,points:woodEast,description:"沿东侧开阔林缘斜转到公交回程道，接回西城联络横街"},
+    {id:"woodland-return",name:"山海绿廊 · 公园服务道",type:"street",width:18,lanes:2,points:woodReturn,description:"顺林地南缘折转，避开原访客步道与球场使用面"},
+    {id:"woodland-west-link",name:"湖畔公交 · 西侧接线",type:"street",width:19,lanes:2,points:woodWest,description:"公交沿西侧缓坡折上西城联络横街，保留原路口与候车点"},
     {id:"old-west-extension",name:"旧城北延路",type:"street",width:19,lanes:2,points:[[-215,.08,-586],[-215,.08,-2170]],description:"接续旧工坊原有窄巷，经科创区和媒体区抵达车站"},
     {id:"rain-west-detour",name:"折环总部西侧街",type:"street",width:18,lanes:2,points:[[-215,.04,-140],[-236,.04,-125],[-241,.04,-95],[-241,.04,-60],[-236,.04,-27],[-215,.04,-12]],description:"绕开折环总部基座，衔接旧城区南北生活街的实际支路"},
     {id:"rain-river-approach",name:"雨巷滨江街",type:"street",width:18,lanes:2,points:[[0,.08,410],[0,.08,610]],description:"将雨巷大道的街巷、滨江小市和北岸步道接在一起"},

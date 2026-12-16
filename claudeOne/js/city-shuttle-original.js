@@ -8,6 +8,7 @@
   var MARK_XIAO_PORTRAIT="/libs/city-shuttle-icey-20261126/mark-xiao-bv1rbxy6qe62-29s.jpg";
   var WINDOW_FINISH_STEP=window.CityShuttleBlockBuildings.WINDOW_FINISH_STEP, Lighting=window.CityShuttleLighting;
   var Skyline=window.CityShuttleSkyline, FinanceShow=window.CityShuttleFinanceShow;
+  var Afterhours=window.CityShuttleAfterhours;
   var WeatherVisual=window.CityShuttleWeatherVisual;
   var SnowVisual=window.CityShuttleSnowVisual;
   var HeatVisual=window.CityShuttleHeatVisual;
@@ -15,6 +16,9 @@
   var MarketRoutine=window.CityShuttleMarketRoutine;
   var Frontages=window.CityShuttleFrontages, CITY_SIGN_COUNT=window.CityShuttleFabric.SIGNS.length;
   var SIGN_COLUMNS=8,SIGN_WIDTH=256,SIGN_HEIGHT=128;
+  // Track lamps and station names are drawn in world space, not DOM labels.
+  var RAIL_TILES=["01  灯光秀总站","02  九龙穿楼站","03  橘子海","04  毒液港","10  艾希换乘",
+    "01  艾希空轨","02  水晶矿场","03  发光丛林","04  禁区旧站","4//  废案站","06  岩浆峡谷","07  曹家湾"];
   var GARMENT_PRINTS=(window.CityShuttleActors?.ICEY_PRINTS||[]).map(function(shape,index){
     var lines=shape.map(function(points,i){
       var channel=Math.floor(i/2)%2?"y":"x";
@@ -65,6 +69,13 @@
     flat out vec3 misc;
     void main(){
       place(vertexPoint,normal,vertexLocal,faceNormal);
+      if(shape==0&&ink.a==47.){
+        vec2 toward=eye.xz-a.xz;
+        toward=length(toward)>.001?normalize(toward):vec2(0.,1.);
+        normal=vec3(toward.x,0.,toward.y);
+        vertexPoint=a+vec3(toward.y,0.,-toward.x)*vertexLocal.x+
+          vec3(0.,vertexLocal.y,0.)+normal*vertexLocal.z;
+      }
       if(shape==0&&ink.a==44.&&extras.y>1.5){
         // A limited downward tilt keeps the cutout readable from the plaza and tucked beneath the crown.
         vec3 offset=eye-a;
@@ -204,6 +215,7 @@
     uniform vec2 lens;
     uniform vec2 pixel;
     uniform float weatherTime,weatherRain,weatherSnow,weatherExposure,weatherNight;
+    uniform bool deepView;
     uniform float weatherHeat,heatCameraHeight,weatherAsh,weatherHail,weatherWindDust,meteorDust;
     uniform vec3 heatUp;
     uniform vec2 weatherWind,ashDrift;
@@ -231,6 +243,19 @@
     void main(){
       vec2 uv=clip*.5+.5;
       vec3 light=texture(frameColor,uv).rgb;
+      // Compact mode has no post target; luminous facets still shade there.
+      // Full mode reuses this pass and frameColor, with no extra framebuffer.
+      if(deepView){
+        vec3 glow=vec3(0.);
+        for(int i=0;i<12;i++){
+          float a=float(i)*2.39996323;
+          vec2 ring=vec2(cos(a),sin(a))*(2.1+.88*float(i));
+          vec3 c=texture(frameColor,clamp(uv+pixel*ring,vec2(0.),vec2(1.))).rgb;
+          float brightness=max(c.r,max(c.g,c.b));
+          glow+=c*smoothstep(.69,.99,brightness);
+        }
+        light+=glow*(1.-.63*light)*.048;
+      }
       vec3 p=positionAt(uv);
       light=heatComposite(light,uv,p);
       if(p.z>140.||any(lessThan(min(uv,1.-uv),pixel))){color=vec4(present(light,uv,p.z),1.);return;}
@@ -415,6 +440,7 @@
       return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
     }
     float line(float value,float width,float blur){return 1.-smoothstep(width,width+blur,abs(value));}
+    ${Afterhours?.SHADER||""}
     ${FinanceShow?.SHADER||"vec3 financeScreen(vec3 p,vec3 n,vec2 pane,vec2 footprint,float t,bool still){return vec3(0.);}"}
     float openingIntegral(float phase,float margin){
       float size=1.-2.*margin;
@@ -570,6 +596,58 @@
       if(dot(n,direction)>0.)n=-n;
       bool flatFace=abs(faceNormal.y)>.6;
       bool endFace=abs(faceNormal.x)>.5;
+      if(mat==54){
+        if(abs(faceNormal.z)<.9){color=vec4(.035,.055,.086,1.);return;}
+        vec2 uv=faceUV();
+        if(faceNormal.z<0.)uv.x=1.-uv.x;
+        uv.y=.5+(uv.y-.5)*.315;
+        if(spacing.z==9.&&!reducedMotion)uv.x+=.028*step(.88,fract(time*.67))*sin(uv.y*151.+time*12.);
+        vec3 ink=atlasMark(${CITY_SIGN_COUNT+Frontages.PALETTE_COUNT}.+spacing.z,uv).rgb;
+        color=vec4(ink*mix(vec3(1.),paint.rgb,.21),1.);
+        return;
+      }
+      // Suppress only surface-water fragments at the two rail penetrations
+      // and within the covered escalator. The water collision model is untouched.
+      if(mat==3&&point.y<0.&&eye.y<9.){
+        if(abs(point.z+820.)<2.75&&point.x>294.95&&point.x<304.)discard;
+        if(eye.x>325.&&eye.x<402.&&eye.z>-1478.&&eye.z< -1238.&&
+           point.z< -1238.&&point.z> -1485.&&abs(point.x-(378.-pow(abs(point.z+1333.),2.)/616.))<11.)discard;
+        if(eye.x< -2810.&&eye.x> -3000.&&point.x< -2820.&&point.x> -2970.&&abs(point.z+624.)<12.)discard;
+      }
+      if(mat==51||mat==52||mat==53){
+        float t=reducedMotion?0.:time;
+        float depth=length(point-eye);
+        vec2 uv=point.xz*.062+point.y*vec2(.043,-.071);
+        float field=noise(uv)+.31*noise(uv*3.08)+.11*noise(uv*10.6);
+        float fres=pow(1.-clamp(abs(dot(n,direction)),0.,1.),2.);
+        vec3 light=paint.rgb;
+        if(mat==51){
+          float stria=sin(point.y*.68+field*3.61+point.z*.074);
+          float ridge=pow(max(0.,stria),6.);
+          float veins=smoothstep(.956,1.,sin(field*11.+stria*1.7));
+          light*=.41+.67*field+.27*ridge+.30*abs(n.y);
+          light+=veins*(.31+.57*fres)*paint.rgb;
+        }else if(mat==52){
+          float seam=sin(point.y*.44+field*2.3+point.x*.11);
+          float spec=pow(.5+.5*sin(point.y*.102+point.x*.086+point.z*.062+t*.46),5.);
+          light*=.72+.39*field+.13*seam+.64*fres;
+          light+=mix(paint.rgb,vec3(1.),.55)*spec*.52+vec3(.11,.17,.19)*fres;
+        }else{
+          bool lava=spacing.z==2.,fall=spacing.z==4.;
+          vec2 flow=fall?point.xy*.38+vec2(0.,t*2.3):uv*2.61+vec2(.41*t,.18*t);
+          float wave=noise(flow+.46*field)+.48*noise(flow*2.41)-.16;
+          if(lava){
+            float crust=smoothstep(.18,.49,wave);
+            light=mix(vec3(.251,.043,.018),mix(vec3(1.,.096,.009),vec3(1.,.842,.21),smoothstep(.63,1.12,wave)),crust);
+          }else{
+            float streak=pow(.5+.5*cos((point.x+point.y*.18+point.z)*.42-1.7*t),6.);
+            light*=.44+.51*wave+.46*streak;
+            light+=vec3(.11,.26,.26)*fres+.26*pow(max(0.,wave),5.);
+          }
+        }
+        color=vec4(mix(light,vec3(.109,.083,.181),.53*smoothstep(67.,340.,depth)),1.);
+        return;
+      }
       if(mat==44){
         if(!portraitLoaded||faceNormal.z>-.9)discard;
         bool statue=misc.y>1.5;
@@ -700,6 +778,9 @@
             distant=mix(vec3(.101,.091,.074),reflection,.19);
           }
         }
+        #ifdef CITY_AFTERHOURS
+        ahPlaster(base,bay,key,misc.z,d,resolving);
+        #endif
         if(resolving<.999){
           // Integrate the opening and the pane separately. Their difference is the
           // window frame, including when only the horizontal or vertical edge fits.
@@ -721,7 +802,10 @@
         }
         float inward=-dot(exterior,direction);
         if(resolving>.04&&inward>.00001&&withinOpening(bay,cell)){
-          vec2 delta=vec2(endFace?direction.z:direction.x,direction.y)/inward;
+          // Keep the ray in the same local basis as rotated façades.
+          vec3 tangent=endFace?vec3(-exterior.z,0.,exterior.x)*sign(faceNormal.x)
+                               :vec3(exterior.z,0.,-exterior.x)*sign(faceNormal.z);
+          vec2 delta=vec2(dot(tangent,direction),direction.y)/inward;
           vec2 edge=mix(cell.low,cell.high,step(vec2(0.),delta));
           vec2 toEdge=vec2(abs(delta.x)<.00001?1e6:(edge.x-bay.x)/delta.x,
                            abs(delta.y)<.00001?1e6:(edge.y-bay.y)/delta.y);
@@ -742,11 +826,10 @@
           float viewDepth=dot(point-eye,view[2]);
           gl_FragDepth=clamp(1.000055-.36002/viewDepth,0.,1.);
           vec2 openingPoint=bay+delta*depth;
-          vec2 sunward=vec2(endFace?sun.z:sun.x,sun.y)/max(.001,dot(exterior,sun));
+          vec2 sunward=vec2(dot(tangent,sun),sun.y)/max(.001,dot(exterior,sun));
           windowShade=withinOpening(openingPoint+sunward*depth,cell)?1.:.11;
           if(jamb<=depth){
-            vec3 along=endFace?vec3(0.,0.,1.):vec3(1.,0.,0.);
-            n=toEdge.x<toEdge.y?-sign(delta.x)*along:vec3(0.,-sign(delta.y),0.);
+            n=toEdge.x<toEdge.y?-sign(delta.x)*tangent:vec3(0.,-sign(delta.y),0.);
             base*=mix(1.,.80+.13*(1.-depth/glassDepth),resolving);
             contact=.80;mapStrength=.51;
           }else if(frame){
@@ -764,8 +847,16 @@
               float interior=mix(.37,1.,smoothstep(.01,.74,beyond.y));
               roomLight+=interiorLight*(.24+inside*.60*interior)*(.38+.62*aimed)*resolving;
             }
+            #ifdef CITY_AFTERHOURS
+            float decor=hash(vec2(key+cell.address*1.71,floor(grid.y+.05)+floor(grid.x)*7.));
+            ahRoom(base,roomLight,pane,delta/openingSize,finish,decor,d,width,inward,interiorLight);
+            #endif
           }
         }
+        #ifdef CITY_AFTERHOURS
+        if(finish==1.&&lowLight()>0.)
+          roomLight+=ahRelay(point,mix(clear,glazed,resolving),time,reducedMotion)*(lightWeights.y*.55+lightWeights.z);
+        #endif
       }else{
         mapScale=.54;mapStrength=.64;mapLayer=6;
       }
@@ -800,6 +891,12 @@
          if(lowLight()>0.)cloud=mix(cloud,mix(haze(),sky(direction),light),lowLight());
          color=vec4(cloud,rim*.92);
         return;
+      #ifdef CITY_AFTERHOURS
+      }else if(mat==47){
+        if(faceNormal.z<.5||d>=28.)discard;
+        color=ahMicro(local.xy,halfSize.xy,spacing.z,spacing.x,d);
+        return;
+      #endif
       }else if(mat==32){
         if(spacing.x==128.){
           // The large vent puffs need broad billows instead of metre-scale fire smoke grain.
@@ -953,6 +1050,12 @@
           float facadeSeed=sill.a+dot(n,vec3(17.,0.,27.));
           roomLight=litRoom(phase,facadeSeed,!house,footprint)*glassLevel*.84;
         }
+        #ifdef CITY_AFTERHOURS
+        // Glass financial towers, not apartments or the three projection hosts.
+        if(glazedTower&&!festivalPanel&&lowLight()>0.&&point.z< -220.&&point.z> -1800.&&
+           ((point.x> -1760.&&point.x< -930.)||(point.x>890.&&point.x<1660.)))
+          roomLight+=ahRelay(point,glassLevel,time,reducedMotion)*(lightWeights.y*.55+lightWeights.z);
+        #endif
         glazed=glassLevel;
         rough=mix(.91,.29,glazed);
         mapScale=.87;mapStrength=(1.-glazed)*(house?.81:.38);
@@ -1049,6 +1152,10 @@
         }else{
           mapLayer=4;mapStrength=mat==22?.57:.29;
         }
+        #ifdef CITY_AFTERHOURS
+        if(mat==21&&endFace&&(spacing.z==61.||spacing.z==62.))
+          ahCooler(base,rough,local.zy,d,clamp(max(length(ux),length(uy))*.75,.0005,.05));
+        #endif
         if(mat==22&&spacing.z==44.){
           // Corrugation and seams resolve to their covered area as the panels recede.
           float lap=strip(phase.x+.50,.14,footprint.x);
@@ -1386,6 +1493,14 @@
         float gloss=pow(max(0.,dot(n,normalize(ray-direction))),mix(48.,7.,rough))*(1.-rough)*.28;
         shaded+=lampColor[i].rgb*power*(base*facing+vec3(gloss));
       }
+      if(eye.y< -12.){
+        // Keep the station readable at midnight without exterior sun or rain.
+        vec3 chamber=base*(vec3(.41,.43,.51)+vec3(.24,.22,.20)*max(n.y,0.)+emissive);
+        vec3 ambientOnly=mix(chamber,shaded,.44)+roomLight*.25;
+        float distanceFade=.69*smoothstep(63.,315.,d);
+        color=vec4(mix(ambientOnly,vec3(.061,.066,.145),distanceFade),alpha);
+        return;
+      }
       // Average the low atmospheric layer along the sight line rather than at its midpoint.
       float bottom=max(0.,min(eye.y,point.y));
       float span=max(.004,abs(max(0.,eye.y)-max(0.,point.y))/94.);
@@ -1545,26 +1660,35 @@
     }
     return "";
   }
-  function batches(source,spatial,skip){
+  function batches(source,spatial,skip,collectMicro){
+    var extra=collectMicro&&Afterhours?[]:null;
     var buckets=new Map(),records=0;
     for(var i=0;i<source.length;i+=26){
       if(skip&&skip[i/26])continue;
       records++;
       var shape=source[i+16],triangle=shape===3,mat=source[i+(triangle?12:10)];
-      var effect=mat>=32&&mat<=35;
+      if(extra&&mat===21&&shape!==3&&source[i+18]>=61&&source[i+18]<=64)
+        Afterhours.emit(extra,source,i);
+      var effect=(mat>=32&&mat<=35)||mat===47;
       var pass=mat===17?1:mat===16||mat===25||effect?2:mat===30?3:0;
       var x=source[i],y=source[i+1],z=source[i+2];
-      var cx=spatial?Math.floor(x/CHUNK):0,cz=spatial?Math.floor(z/CHUNK):0;
+      var chunk=mat===47?32:CHUNK;
+      var cx=spatial?Math.floor(x/chunk):0,cz=spatial?Math.floor(z/chunk):0;
       var radius=triangle?Math.max(Math.hypot(source[i+3]-x,source[i+4]-y,source[i+5]-z),Math.hypot(source[i+6]-x,source[i+7]-y,source[i+8]-z)):
         Math.hypot(source[i+3],source[i+4],source[i+5])*(shape===2?Math.max(1,source[i+23]):1);
       var form=meshForm(shape,mat,source[i+18]);
-      var key=pass+"/"+shape+"/"+cx+"/"+cz+"/"+form+(radius>CHUNK||mat===32||mat===33?"/"+i:effect?"/fx-"+mat:"");
+      // Separate deep geometry at upload: otherwise underground and ordinary
+      // mesh instances in the same X/Z block defeat the frustum cull.
+      var level=triangle?Math.max(y,source[i+4],source[i+7]):y;
+      var layer=level<-9?-1:level<-2?0:1;
+      var key=layer+"/"+pass+"/"+shape+"/"+cx+"/"+cz+"/"+form+(radius>CHUNK||mat===32||mat===33?"/"+i:effect?"/fx-"+mat:"");
       var bucket=buckets.get(key);
-      if(!bucket){bucket={shape:shape,pass:pass,form:form,indices:[],min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};buckets.set(key,bucket);}
+      if(!bucket){bucket={layer:layer,shape:shape,pass:pass,form:form,indices:[],min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};buckets.set(key,bucket);}
       bucket.indices.push(i);
       for(var j=0;j<3;j++){bucket.min[j]=Math.min(bucket.min[j],source[i+j]-radius);bucket.max[j]=Math.max(bucket.max[j],source[i+j]+radius);}
     }
-    var data=new Float32Array(records*STRIDE),out=[],at=0;
+    var data=new Float32Array((records+(extra?extra.length/26:0))*STRIDE),out=[],at=0;
+    var score;
     for(var item of buckets.values()){
       var start=at;
       for(var i of item.indices){
@@ -1577,11 +1701,25 @@
         data[at++]=source[i+(triangle?19:22)];
         data[at++]=source[i+(triangle?15:13)];data[at++]=source[i+(triangle?18:14)];
         data[at++]=source[i+(triangle?25:18)];data[at++]=source[i+(triangle?24:15)];
-        data[at++]=source[i+(triangle?14:12)];data[at++]=source[i+23]||1;data[at++]=source[i+(triangle?13:11)];
+        data[at++]=source[i+(triangle?14:12)];data[at++]=source[i+23]||1;
+        // WINDOW_VOLUME has no glyphs. Reuse its unused GPU channel only;
+        // the shared scene, collision records and other materials are untouched.
+        if(item.pass===3&&Afterhours){
+          score=score||Afterhours.sampler(window.CityShuttleDistricts);
+          data[at++]=score(source[i],source[i+2]);
+        }else data[at++]=source[i+(triangle?13:11)];
       }
       var center=item.min.map(function(v,i){return (v+item.max[i])*.5;});
-      out.push({shape:item.shape,pass:item.pass,form:item.form,count:item.indices.length,offset:start*4,center:center,
+      out.push({layer:item.layer,shape:item.shape,pass:item.pass,form:item.form,count:item.indices.length,offset:start*4,center:center,
         radius:Math.hypot(...item.max.map(function(v,i){return v-center[i];}))});
+    }
+    if(extra&&extra.length){
+      // Pack all tiny transparent sheets in the existing static buffer.
+      var fog=batches(extra,true,null,false);
+      data.set(fog.data,at);
+      for(var item of fog.batches){
+        item.offset+=at*4;item.micro=true;out.push(item);
+      }
     }
     return {data:data,batches:out};
   }
@@ -1595,7 +1733,10 @@
   }
   function dot(a,b,start){return a[0]*b[start]+a[1]*b[start+1]+a[2]*b[start+2];}
   function range(batch,cam){
+    if(cam.eye[1]>12&&batch.layer<0)return null;
+    if(cam.eye[1]<-22&&batch.layer>0)return null;
     var delta=batch.center.map(function(v,i){return v-cam.eye[i];});
+    if(cam.eye[1]<-22&&Math.hypot(delta[0],delta[2])>batch.radius+520)return null;
     var d=dot(delta,cam.view,6),x=dot(delta,cam.view,0),y=dot(delta,cam.view,3),r=batch.radius;
     if(d+r<.36||d-r>6500)return null;
     if(Math.abs(x)>d*cam.lens[0]+r*Math.hypot(1,cam.lens[0])||
@@ -1634,7 +1775,7 @@
     var signs=window.CityShuttleFabric.SIGNS||[];
     var canvas=document.createElement("canvas");
     canvas.width=SIGN_COLUMNS*SIGN_WIDTH;
-    canvas.height=Math.max(1,Math.ceil((signs.length+Frontages.PALETTE_COUNT)/SIGN_COLUMNS))*SIGN_HEIGHT;
+    canvas.height=Math.max(1,Math.ceil((signs.length+Frontages.PALETTE_COUNT+RAIL_TILES.length)/SIGN_COLUMNS))*SIGN_HEIGHT;
     var ctx=canvas.getContext("2d");
     signs.forEach(function(sign,index){
       var x=index%SIGN_COLUMNS*SIGN_WIDTH,y=Math.floor(index/SIGN_COLUMNS)*SIGN_HEIGHT;
@@ -1650,6 +1791,16 @@
       var tile=signs.length+index;
       Frontages.paintTile(ctx,index,tile%SIGN_COLUMNS*SIGN_WIDTH,Math.floor(tile/SIGN_COLUMNS)*SIGN_HEIGHT,SIGN_WIDTH,SIGN_HEIGHT);
     }
+    RAIL_TILES.forEach(function(title,i){
+      var tile=signs.length+Frontages.PALETTE_COUNT+i;
+      var left=tile%SIGN_COLUMNS*SIGN_WIDTH,top=Math.floor(tile/SIGN_COLUMNS)*SIGN_HEIGHT;
+      ctx.save();
+      ctx.fillStyle="#0a0f19";ctx.fillRect(left,top,SIGN_WIDTH,SIGN_HEIGHT);
+      ctx.font="900 29px 'Noto Sans CJK SC','Microsoft YaHei',sans-serif";
+      ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#fff7dd";
+      ctx.fillText(title,left+128,top+63,229);
+      ctx.restore();
+    });
     var texture=gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D,texture);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
@@ -1823,7 +1974,7 @@
       var s=uniforms(skyProgram,["view","lens","skyMap","skyLoaded","sun","moon","lightWeights",
         "weatherRain","weatherSnow","weatherAurora","weatherAsh","weatherHailCloud","stormDirection","stormCloud","stormFlash","auroraTime","auroraPole","weatherStill",
         "blackSky","trailerMeteorHead","trailerMeteorTail","trailerMeteorOpacity","trailerSkyLight","nightGamma"]);
-      var contact=contactProgram&&uniforms(contactProgram,["frameColor","frameDepth","lens","pixel",
+      var contact=contactProgram&&uniforms(contactProgram,["frameColor","frameDepth","lens","pixel","deepView",
         "weatherTime","weatherRain","weatherSnow","weatherExposure","weatherNight","weatherWind","weatherStill",
         "weatherHeat","weatherAsh","weatherHail","weatherWindDust","meteorDust","heatCameraHeight","heatUp","ashDrift"]);
       var shadow=shadowProgram&&uniforms(shadowProgram,["anchor","sunView","extent","shape"]);
@@ -1869,7 +2020,7 @@
         gl.blitFramebuffer(0,0,width,height,0,0,width,height,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);
       }
       function load(buffer,data,spatial,skip){
-        var compiled=batches(data,spatial,skip);
+        var compiled=batches(data,spatial,skip,buffer===staticBuffer);
         gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,compiled.data,spatial?gl.STATIC_DRAW:gl.DYNAMIC_DRAW);
         return compiled.batches;
       }
@@ -1894,7 +2045,7 @@
       function renderShadows(anchor,distantAnchor,light){
         var key=light.shadowKey+"/"+anchor.join("/");
         function casters(batches,buffer,centre,radius,depth){
-          return batches.filter(function(batch){return (batch.pass===0||batch.pass===3)&&shadowRange(batch,centre,radius,depth,light.view);}).map(function(batch){
+          return batches.filter(function(batch){return batch.layer>=0&&(batch.pass===0||batch.pass===3)&&shadowRange(batch,centre,radius,depth,light.view);}).map(function(batch){
             return {batch:batch,buffer:buffer,depth:Math.hypot(...batch.center.map(function(v,i){return v-centre[i];}))};
           });
         }
@@ -2073,7 +2224,9 @@
         }
         if(!staticScene)throw new Error("原图场景数据尚未准备好");
         light.marketLights=MarketRoutine.hallLights(frame.clock?.minutes);
-        light.noShadows=frame.noShadows;
+        var below=cam.eye[1]<-12;
+        if(below)weather=null;
+        light.noShadows=frame.noShadows||below;
         var directDraw=compact||frame.portrait;
         if(light.lampLevel&&!roadBounds){
           var field=Lighting.roadField(lamps);
@@ -2094,6 +2247,7 @@
         var groups=frame.portrait?[[dynamic,dynamicBuffer]]:[[staticScene,staticBuffer],[dynamic,dynamicBuffer]];
         groups.forEach(function(group){
           for(var batch of group[0]){
+            if(batch.micro&&Math.hypot(batch.center[0]-cam.eye[0],batch.center[2]-cam.eye[2])>batch.radius+28)continue;
             var depth=range(batch,cam);
             if(depth!==null)lists[batch.pass].push({batch:batch,buffer:group[1],depth:depth});
           }
@@ -2141,6 +2295,7 @@
         gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,frameColor);
         gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,frameDepth);
         gl.uniform2fv(contact.lens,cam.lens);gl.uniform2f(contact.pixel,1/width,1/height);
+        gl.uniform1i(contact.deepView,below?1:0);
         gl.uniform1f(contact.weatherTime,frame.time);
         gl.uniform1f(contact.weatherAsh,weather?.volcanicAsh?.local||0);
         gl.uniform1f(contact.weatherHail,weather?.hail||0);

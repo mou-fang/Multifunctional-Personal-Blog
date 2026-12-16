@@ -58,13 +58,43 @@
       actorId:target.actorId||null,objectId:target.objectId||null};
   }
 
-  function createSession(content){
-    var tasks=TASKS.slice(),targets=TARGETS.slice(),nodes={...NODES};
-    for(var pack of content||[]){
-      tasks.push(...(pack.tasks||[]));
-      targets.push(...(pack.targets||[]));
-      Object.assign(nodes,pack.nodes);
+  class QuestRegistry {
+    constructor(){
+      // The stock story is registered the same way as district content packs.
+      this.packs=new Map([["city-start",{tasks:TASKS,targets:TARGETS,nodes:NODES}]]);
     }
+    set(key,pack){
+      if(typeof key!=="string"||!key||key==="city-start"||!pack||typeof pack!=="object")
+        throw new TypeError("街坊任务登记缺少有效名称或数据");
+      this.packs.set(key,pack);
+      return this;
+    }
+    delete(key){return key!=="city-start"&&this.packs.delete(key);}
+    compile(){
+      var tasks=new Map(),targets=new Map(),nodes=Object.create(null);
+      function insert(dest,entries,kind,pack){
+        for(var entry of entries||[]){
+          if(typeof entry?.id!=="string"||!entry.id||dest.has(entry.id))
+            throw new Error("街坊"+kind+" ID 重复或无效："+pack+"/"+entry?.id);
+          dest.set(entry.id,entry);
+        }
+      }
+      for(var [id,pack] of this.packs){
+        insert(tasks,pack.tasks,"任务",id);
+        insert(targets,pack.targets,"地点",id);
+        for(var [key,node] of Object.entries(pack.nodes||{})){
+          if(Object.hasOwn(nodes,key))throw new Error("街坊对话 ID 重复："+id+"/"+key);
+          nodes[key]=node;
+        }
+      }
+      return {tasks,targets,nodes};
+    }
+  }
+  function createSession(content){
+    var registry=content instanceof QuestRegistry?content:new QuestRegistry();
+    if(Array.isArray(content))content.forEach(function(pack,i){registry.set("district-"+i,pack);});
+    var catalog=registry.compile(),taskById=catalog.tasks,targetById=catalog.targets,nodes=catalog.nodes;
+    var tasks=Array.from(taskById.values()),targets=Array.from(targetById.values());
     var progress=new Map(tasks.map(function(task){return [task.id,0];}));
     var residentNames=new Map(targets.filter(function(target){return target.kind==="person"&&target.speaker;})
       .map(function(target){return [target.actorId||target.id,target.speaker];}));
@@ -83,7 +113,7 @@
       return scope;
     }
     function resolve(target,context){
-      var task=byId(tasks,target.taskId),step=stepFor(task),scope=contextFor(task,context);
+      var task=taskById.get(target.taskId),step=stepFor(task),scope=contextFor(task,context);
       if(step?.targetsByChoice&&Object.values(step.targetsByChoice).includes(target.id)&&target.id!==stepTarget(task,step))return null;
       var entry=typeof target.entry==="string"?target.entry:target.entry[step?.id||"idle"];
       var zone=target.locate?target.locate(scope,step):target.zone;
@@ -118,16 +148,24 @@
     }
 
     function getTask(task,context){
-      var step=stepFor(task),targetId=stepTarget(task,step),target=byId(targets,targetId),scope=contextFor(task,context);
+      var step=stepFor(task),targetId=stepTarget(task,step),target=targetById.get(targetId),scope=contextFor(task,context);
       var zone=step.marker|| (target?.locate?target.locate(scope,step):target?.zone);
       return {id:task.id,title:task.title,status:step.status,step:step.id,instruction:step.instruction,
         targetId:targetId||null,target:zone?{...zone}:null};
     }
 
+    function dialogueReach(target,resolved,p,context){
+      var valid=!!resolved&&Number.isFinite(reachable(target,resolved.zone,p,context));
+      // Opted-in workstations discard the tentative choice on real departure.
+      // A null player during a cutscene is not evidence that they walked away.
+      if(!valid&&p&&target.dismissOnLeave)dialogue=null;
+      return valid;
+    }
+
     function getDialogue(player,context){
       if(!dialogue)return null;
       var target=dialogue.target,resolved=resolve(target,context),node=nodes[dialogue.node];
-      if(!resolved||player!==undefined&&!Number.isFinite(reachable(target,resolved.zone,position(player),context)))return null;
+      if(!resolved||player!==undefined&&!dialogueReach(target,resolved,position(player),context))return null;
       return {targetId:target.id,speaker:target.speaker,text:node.text,
         choices:node.choices.map(function(choice){
           var item={id:choice.id,label:choice.label};
@@ -145,7 +183,7 @@
     }
 
     function track(id,player,context){
-      var task=byId(tasks,id);
+      var task=taskById.get(id);
       if(!task||stepFor(task).status==="complete")return null;
       tracked=id;
       return snapshot(player,context);
@@ -153,7 +191,7 @@
     function interact(player,targetId,context={}){
       var match=nearby(player,context);
       if(!match||targetId!=null&&targetId!==match.id)return null;
-      var target=byId(targets,match.id);
+      var target=targetById.get(match.id);
       dialogue={target:target,node:resolve(target,context).entry};
       return snapshot(player,context);
     }
@@ -166,7 +204,7 @@
       if(!choice)return null;
       if(choice.id==="close")return dismiss(player,context);
       var resolved=resolve(target,context),p=position(player);
-      if(!resolved||!Number.isFinite(reachable(target,resolved.zone,p,context))||
+      if(!dialogueReach(target,resolved,p,context)||
         choice.allowed&&!choice.allowed(resolved.scope,p,resolved.step))return null;
       if(choice.advance){
         if(resolved.step?.id!==choice.advance||stepTarget(resolved.task,resolved.step)!==target.id||!advance(resolved.task,context))return null;
@@ -190,8 +228,8 @@
     return Object.freeze({nearby:nearby,interact:interact,respond:respond,dismiss:dismiss,snapshot:snapshot,track:track,tick:tick,seconds:seconds,
       residentName:function(id){return residentNames.get(id);},
       outcome:function(id){return outcomes.get(id)||null;},
-      step:function(id){return stepFor(byId(tasks,id))?.id||null;}});
+      step:function(id){return stepFor(taskById.get(id))?.id||null;}});
   }
 
-  return Object.freeze({createSession:createSession});
+  return Object.freeze({createSession:createSession,QuestRegistry:QuestRegistry});
 });

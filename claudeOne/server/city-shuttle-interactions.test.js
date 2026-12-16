@@ -188,3 +188,35 @@ test('the interaction zones are on the real ferry market lane beside the vendor 
     assert.equal(engine.static_space_clear(x, floor+.94, scale.z, .42), 1);
   }
 });
+
+test('registered district content reaches the real journal and nearby dialogue from one pack',()=>{
+  const reg=new Interactions.QuestRegistry();
+  const zone={x:105,y:2,z:-100};
+  const target={id:'archive-ticket-pickup',taskId:'archive-return-ticket',kind:'object',
+    label:'查看失物票',speaker:'失物柜',zone,reach:1.4,entry:{take:'archive-ticket-read',done:'archive-ticket-end'}};
+  reg.set('story-ticket',{
+    tasks:[{id:'archive-return-ticket',title:'失物认领',steps:[
+      {id:'take',status:'available',targetId:target.id,instruction:'查看失物柜。'},
+      {id:'done',status:'complete',instruction:'失物票已登记。'}
+    ]}],
+    targets:[target],
+    nodes:{'archive-ticket-read':{text:'登记这张票？',choices:[{id:'ok',label:'登记',advance:'take',next:'archive-ticket-end'}]},
+      'archive-ticket-end':{text:'已经登记。',choices:[{id:'close',label:'合上'}]}}
+  });
+  const s=Interactions.createSession(reg);
+  assert.deepEqual(s.snapshot(zone).tasks.find(t=>t.id==='archive-return-ticket').target,zone);
+  assert.equal(s.nearby(zone).id,target.id);
+  assert.equal(s.interact(zone,target.id).dialogue.text,'登记这张票？');
+  assert.equal(s.respond('ok',zone).tasks.find(t=>t.id==='archive-return-ticket').status,'complete');
+  assert.equal(reg.delete('story-ticket'),true);
+  assert.equal(Interactions.createSession(reg).nearby(zone),null);
+  assert.equal(Interactions.createSession(reg).snapshot(zone).tasks.some(t=>t.id==='archive-return-ticket'),false);
+});
+test('registered packs reject silent replacement of a target or dialogue node',()=>{
+  const reg=new Interactions.QuestRegistry();
+  reg.set('duplicate-target',{targets:[{id:'ferry-fish-vendor'}]});
+  assert.throws(()=>Interactions.createSession(reg),/地点 ID 重复/);
+  reg.delete('duplicate-target');
+  reg.set('duplicate-node',{nodes:{greeting:{}}});
+  assert.throws(()=>Interactions.createSession(reg),/对话 ID 重复/);
+});

@@ -70,8 +70,10 @@
     },{kind:"river-landing",bounds:[PIER-2.32,PIER+2.32,Math.min(opposite,dock.head),Math.max(opposite,dock.head)]});
   }
   function author(b){for(var dock of DOCKS)addPier(b,dock);}
+  var ESTUARY_X=3100,NORTH_OUTLET=-2515;
+  function atSeaEdge(p){return Math.abs(p.x)>ESTUARY_X-9||p.z<NORTH_OUTLET+9;}
   function channel(x,z){
-    return x>-3100&&x<3100&&z>674.98&&z<1025.02||x>290&&x<470&&z>-2515&&z<=675.02;
+    return x>-ESTUARY_X&&x<ESTUARY_X&&z>674.98&&z<1025.02||x>290&&x<470&&z>NORTH_OUTLET&&z<=675.02;
   }
   function nearBerth(p){
     for(var dock of DOCKS){
@@ -243,7 +245,7 @@
       var dock=nearBerth(pose);
       var next=DOCKS[(speed<-.05?-1:1)*Math.cos(pose.yaw)<0?1:0];
       var remaining=Math.round(Math.hypot(pose.x-BERTH,pose.z-next.z));
-      return {id:ID,kind:"boat",label:LABEL,pose:{...pose},speed:speed,travel:travel,camera:CAMERA,
+      return {id:ID,kind:"boat",label:LABEL,boundary:atSeaEdge(pose),pose:{...pose},speed:speed,travel:travel,camera:CAMERA,
         blocked:blocked,notice:notice,canLeave:Math.abs(speed)<=STATIONARY&&!!dock,canReverse:true,
         detail:dock?"木栈桥泊位 · 停稳后可下船":(next===DOCKS[0]?"老城":"金融区")+"泊位 "+remaining+" 米"};
     }

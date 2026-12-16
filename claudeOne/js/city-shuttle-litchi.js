@@ -166,7 +166,7 @@
       b.part(id+"-pipe-clip-"+s,pipeX-s*.027,3.63,pipeZ,.15,.10,.26,style.trim,{material:21,glyph:"-"});
       b.part(id+"-meter-"+s,x+s*(w*.5+.054),1.73,pipeZ-.42,.11,.34,.31,STEEL,{material:21,glyph:"["});
       b.part(id+"-ac-tray-"+s,edge+s*.22,6.23,z-d*.21,.53,.14,1.15,STEEL,{material:21,glyph:"-"});
-      b.part(id+"-ac-unit-"+s,edge+s*.20,6.58,z-d*.21,.43,.53,.96,[.56,.57,.48],{material:23,glyph:":"});
+      b.part(id+"-ac-unit-"+s,edge+s*.20,6.58,z-d*.21,.43,.53,.96,[.56,.57,.48],{material:21,detail:s<0?61:62,glyph:":"});
     }
     if(!lot.gate){
       marketCourt.mass(b,lot,id+"-inner-wall",x,(plinth+.36)*.5,front-side*(d+back)*.5,opening+.02,plinth-.36,d-back,style.wall,{material:23,glyph:":"});

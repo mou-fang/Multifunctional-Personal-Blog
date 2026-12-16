@@ -3,21 +3,32 @@
 var engine = null, life = null, originalScene = null, generation = 0;
 var weather=null,observedRain=0,clockOffset=0;
 var snowPlay=null,snowControl=null;
-var heatLife=null;
+var heatLife=null,sandbox=null;
 var auroraWatch=null,auroraTraffic=null;
 var meteor=null;
 var tsunami=null,volcano=null,hail=null,hailMarket=null,tornado=null,lightning=null,visitor=null,swarm=null,plant=null,villa=null,visitorDuel=false;
-var walking = false, allowAscii = true, avatar = null, interactions = null, driving = null, golf = null;
+var walking = false, avatar = null, interactions = null, driving = null, golf = null;
 var odometer = new Map();
 var traversalSequence = 0;
 var duel=null,duelInvite=null,duelYaw=0,duelOrbit=0,duelNumber=0;
 var duelResidents=[];
+var arenaShelf=null,arenaPrompt=null,metroNetwork=null;
+importScripts("city-shuttle-rail-loops.js?v=20261216-pta-v3-91cea60","city-shuttle-rail-fleet.js?v=20261216-pta-v3-91cea60");
+importScripts("city-shuttle-arena-sites.js?v=20261216-pta-v3-91cea60","city-shuttle-arena.js?v=20261216-pta-v3-91cea60",
+  "city-shuttle-arena-props.js?v=20261216-pta-v3-91cea60");
 var exhibitZone=null,exhibitChime=0,iceyDirection=null,photoReceipt=null;
-importScripts("city-shuttle-geometry.js?v=20261120-city-mending-hall","city-shuttle-lighting.js?v=20261202-market-hall-shift","city-shuttle-weather.js?v=20261203-city-thunder", "city-shuttle-streets.js?v=20261201-flower-geese","city-shuttle-goose-sites.js?v=20261201-flower-geese","city-shuttle-airport.js?v=20261128-airport-scenic-fit", "city-shuttle-neighborhoods.js?v=20261128-airport-scenic","city-shuttle-wardrobe.js?v=20261117-balloon-coach","city-shuttle-street-visits.js?v=20261117-balloon-coach","city-shuttle-actors.js?v=20261203-city-meteor-r2","city-shuttle-cycle.js?v=20261129-city-cycle","city-shuttle-helipads.js?v=20261129-city-rotorcraft-r2", "city-shuttle-rotorcraft.js?v=20261129-city-rotorcraft-r2", "city-shuttle-sky.js?v=20261129-city-rotorcraft-r2","city-shuttle-waterbus-sites.js?v=20261201-water-bus-03","city-shuttle-transit.js?v=20261201-water-bus-03","city-shuttle-alley.js?v=20261203-city-hail-r3","city-shuttle-amenities.js?v=20261120-city-mending-hall","city-shuttle-stool-lane-sites.js?v=20261117-city-lights","city-shuttle-litchi-court.js?v=20261117-market-hoist", "city-shuttle-litchi.js?v=20261117-market-hoist","city-shuttle-shijing.js?v=20261118-village-frontage","city-shuttle-mill-sites.js?v=20261117-balloon-coach", "city-shuttle-passage-sites.js?v=20261120-city-mending-hall","city-shuttle-market-villages.js?v=20261120-city-mending-hall","city-shuttle-flower-bus-sites.js?v=20261201-flower-crew", "city-shuttle-flower-bus.js?v=20261201-flower-crew", "city-shuttle-bus-ride.js?v=20261201-flower-crew", "city-shuttle-fish-sign.js?v=20261118-foothill-streets", "city-shuttle-steps-quarter.js?v=20261118-foothill-streets","city-shuttle-wellback.js?v=20261120-city-mending-hall","city-shuttle-eaves-roofs.js?v=20261117-balloon-coach","city-shuttle-stair-supper-sites.js?v=20261117-balloon-coach","city-shuttle-fan-repair.js?v=20261118-village-frontage", "city-shuttle-eaves.js?v=20261118-village-frontage", "city-shuttle-aquarium-sites.js?v=20261117-balloon-coach","city-shuttle-river-terrace.js?v=20261202-city-routines", "city-shuttle-block-buildings.js?v=20261117-balloon-coach", "city-shuttle-frontages.js?v=20261118-foothill-streets", "city-shuttle-fabric.js?v=20261202-market-hall-shift","city-shuttle-events.js?v=20261203-city-meteor-impact-r2","city-shuttle-westland.js?v=20261120-city-mending-hall", "city-shuttle-foothill.js?v=20261118-foothill-streets", "city-shuttle-mountain-village.js?v=20261127-apiary-r2","city-shuttle-irrigation-gate.js?v=20261202-shikan-irrigation","city-shuttle-irrigation.js?v=20261202-shikan-irrigation-r2", "city-shuttle-apiary-errand.js?v=20261127-apiary-r2", "city-shuttle-apiary-work.js?v=20261127-apiary-r2","city-shuttle-capybara-sites.js?v=20261117-balloon-coach","city-shuttle-zoo.js?v=20261118-foothill-streets","city-shuttle-animal-models.js?v=20261117-balloon-coach","city-shuttle-capybaras.js?v=20261117-balloon-coach","city-shuttle-wildlife.js?v=20261117-balloon-coach","city-shuttle-deer-escape.js?v=20261117-balloon-coach","city-shuttle-course.js?v=20261117-balloon-coach","city-shuttle-club.js?v=20261201-shallow-bay-round-r5","city-shuttle-golf.js?v=20261201-shallow-bay-round-r5","city-shuttle-golf-play.js?v=20261201-shallow-bay-round-r5","city-shuttle-pet-sites.js?v=20261117-balloon-coach","city-shuttle-dog-models.js?v=20261117-balloon-coach","city-shuttle-pets.js?v=20261129-duel-roster","city-shuttle-wetland-walk-sites.js?v=20261117-balloon-coach","city-shuttle-wetland-walks.js?v=20261117-balloon-coach","city-shuttle-street-care-sites.js?v=20261117-balloon-coach", "city-shuttle-street-care-errand.js?v=20261127-banyan-carry-r2","city-shuttle-street-care.js?v=20261127-banyan-carry-r2","city-shuttle-boardroom-sites.js?v=20261126-copper-seat-r3","city-shuttle-pigeon.js?v=20261117-balloon-coach","city-shuttle-boardroom.js?v=20261126-copper-seat-r3", "city-shuttle-boardroom-errand.js?v=20261126-copper-seat-r3","city-shuttle-rain-sites.js?v=20261210-wet-market", "city-shuttle-rain.js?v=20261210-wet-market", "city-shuttle-woodland-sites.js?v=20261117-balloon-coach", "city-shuttle-woodland.js?v=20261117-balloon-coach", "city-shuttle-linen-sites.js?v=20261117-balloon-coach", "city-shuttle-linen.js?v=20261117-balloon-coach", "city-shuttle-balloon-bus-sites.js?v=20261117-balloon-coach", "city-shuttle-stool-lane.js?v=20261117-stool-lane", "city-shuttle-balloon-bus.js?v=20261117-balloon-coach", "city-shuttle-opening-sites.js?v=20261117-balloon-coach", "city-shuttle-opening.js?v=20261117-balloon-coach", "city-shuttle-ferry-sites.js?v=20261201-river-07-helm-r2", "city-shuttle-finance-show.js?v=20261120-city-mending-hall", "city-shuttle-boat-drive.js?v=20261201-river-07-helm-r2", "city-shuttle-icey-fish-sites.js?v=20261201-icey-stone-pot","city-shuttle-icey-neighborhood.js?v=20261201-icey-stone-pot", "city-shuttle-icey-arts.js?v=20261128-icey-portrait-r2", "city-shuttle-icey-show.js?v=20261126-icey-show", "city-shuttle-icey-visitors.js?v=20261202-icey-cut-lanes","city-shuttle-icey-fish.js?v=20261201-icey-stone-pot", "city-shuttle-icey-show-errand.js?v=20261126-icey-show", "city-shuttle-icey-monument.js?v=20261128-icey-portrait-r3", "city-shuttle-icey-errand.js?v=20261126-icey-plaza-r3", "city-shuttle-icey-resident-frontages.js?v=20261202-icey-cut-lanes","city-shuttle-icey-resident-sites.js?v=20261202-icey-cut-lanes","city-shuttle-icey-photo-sites.js?v=20261202-icey-photo-r2","city-shuttle-icey-service-frontage.js?v=20261202-icey-service-lanes","city-shuttle-icey-service-lanes.js?v=20261202-icey-service-lanes","city-shuttle-icey-arrow-stalls.js?v=20261202-icey-arrow-market","city-shuttle-icey-arrow-swap.js?v=20261202-icey-arrow-market-r3","city-shuttle-icey-arrow-market.js?v=20261202-icey-arrow-market-r3","city-shuttle-icey-exhibit.js?v=20261202-icey-arrow-market", "city-shuttle-south-shore.js?v=20261128-south-shore-waterline", "city-shuttle-market-routine.js?v=20261202-market-hall-shift", "city-shuttle-traffic-routine.js?v=20261202-city-routines-r2", "city-shuttle-snow-sites.js?v=20261202-city-snow-r3", "city-shuttle-snow-play.js?v=20261202-city-snow-r2", "city-shuttle-heat-sites.js?v=20261202-city-heat", "city-shuttle-heat-life.js?v=20261202-city-heat", "city-shuttle-aurora-sites.js?v=20261203-city-aurora", "city-shuttle-aurora-watch.js?v=20261203-city-aurora", "city-shuttle-aurora-traffic.js?v=20261203-city-aurora", "city-shuttle-meteor-sites.js?v=20261204-meteor-fall-r2", "city-shuttle-meteor-vfx.js?v=20261204-meteor-fall-r2", "city-shuttle-meteor-mining.js?v=20261203-city-meteor-impact-r2", "city-shuttle-meteor-tools.js?v=20261203-city-meteor-impact-r2", "city-shuttle-meteor-station.js?v=20261203-city-meteor-impact-r2", "city-shuttle-meteor-fire.js?v=20261204-meteor-fall-r2", "city-shuttle-meteor.js?v=20261204-meteor-fall-r2", "city-shuttle-tsunami-sites.js?v=20261203-city-tsunami", "city-shuttle-tsunami-wave.js?v=20261203-city-tsunami", "city-shuttle-tsunami-residents.js?v=20261203-city-tsunami", "city-shuttle-tsunami.js?v=20261203-city-tsunami", "city-shuttle-volcano-sites.js?v=20261203-city-volcano-r2", "city-shuttle-volcano-flow.js?v=20261203-city-volcano-r2", "city-shuttle-volcano-plume.js?v=20261203-city-volcano-r2", "city-shuttle-volcano.js?v=20261203-city-hail-r3", "city-shuttle-hail.js?v=20261203-city-hail-r3", "city-shuttle-hail-market.js?v=20261210-wet-market", "city-shuttle-tornado-sites.js?v=20261203-city-tornado", "city-shuttle-tornado-cloud.js?v=20261203-city-tornado", "city-shuttle-tornado.js?v=20261203-city-tornado", "city-shuttle-lightning-sites.js?v=20261203-city-thunder", "city-shuttle-lightning-bolts.js?v=20261203-city-thunder", "city-shuttle-lightning.js?v=20261203-city-thunder", "city-shuttle-visitor-sites.js?v=20261204-city-visitor", "city-shuttle-visitor-ship.js?v=20261204-city-visitor", "city-shuttle-visitor-convoy.js?v=20261204-city-visitor", "city-shuttle-visitor.js?v=20261204-city-visitor", "city-shuttle-shift-sites.js?v=20261204-shift-lane-r2", "city-shuttle-shift-old.js?v=20261204-shift-lane-r2", "city-shuttle-shift-front.js?v=20261204-shift-lane-r2", "city-shuttle-shift.js?v=20261204-shift-lane-r2", "city-shuttle-swarm-sites.js?v=20261204-city-swarm-r3", "city-shuttle-swarm-gallery.js?v=20261204-city-swarm-r3", "city-shuttle-swarm-creatures.js?v=20261205-forest-701", "city-shuttle-swarm.js?v=20261204-city-swarm-r3", "city-shuttle-701-sites.js?v=20261205-forest-701", "city-shuttle-701-pen.js?v=20261205-forest-701", "city-shuttle-701-machine.js?v=20261205-forest-701", "city-shuttle-701.js?v=20261205-forest-701", "city-shuttle-villa-sites.js?v=20261210-cape-crossing", "city-shuttle-villa-house.js?v=20261210-cape-crossing", "city-shuttle-villa-lower.js?v=20261210-cape-crossing", "city-shuttle-villa.js?v=20261210-cape-crossing", "city-shuttle-city.js?v=20261210-cape-crossing","city-shuttle-delivery.js?v=20261127-banyan-carry-r2","city-shuttle-water-fixtures.js?v=20261120-city-mending-hall","city-shuttle-water-room.js?v=20261120-city-mending-hall","city-shuttle-low-passage.js?v=20261120-city-mending-hall","city-shuttle-traversal-sites.js?v=20261120-city-mending-hall","city-shuttle-duel-stage.js?v=20261126-city-duel-residents", "city-shuttle-duel.js?v=20261204-city-visitor","city-shuttle-duel-contacts.js?v=20261129-duel-roster", "city-shuttle-duel-actors.js?v=20261204-city-visitor", "city-shuttle-scene.js?v=20261210-cape-crossing","city-shuttle-stair-supper.js?v=20261117-balloon-coach","city-shuttle-aquarium.js?v=20261117-balloon-coach","city-shuttle-ferry.js?v=20261201-river-07-helm-r2", "city-shuttle-ferry-ride.js?v=20261201-river-07-helm-r2","city-shuttle-waterbus.js?v=20261201-water-bus-03","city-shuttle-ferry-drive.js?v=20261201-river-07-helm-r2", "city-shuttle-mill.js?v=20261117-balloon-coach", "city-shuttle-litchi-hoist.js?v=20261117-market-hoist", "city-shuttle-interactions.js?v=20261201-icey-stone-pot", "city-shuttle-passage-life.js?v=20261120-city-mending-hall","city-shuttle-goose-models.js?v=20261201-flower-geese","city-shuttle-geese.js?v=20261201-flower-geese","city-shuttle-icey-resident-errand.js?v=20261202-icey-cut-lanes","city-shuttle-icey-photo-errand.js?v=20261202-icey-photo","city-shuttle-icey-service-errand.js?v=20261202-icey-service-lanes","city-shuttle-irrigation-errand.js?v=20261202-shikan-irrigation","city-shuttle-weather-people.js?v=20261202-city-rain-front","city-shuttle-life.js?v=20261210-wet-market", "city-shuttle-road-drive.js?v=20261201-flower-crew","city-shuttle-bus-drive.js?v=20261201-flower-crew", "city-shuttle-rail-drive.js?v=20261128-metro-passenger", "city-shuttle-train-ride.js?v=20261128-metro-passenger-reseat", "city-shuttle-air-drive.js?v=20261128-airport-scenic", "city-shuttle-plane-ride.js?v=20261128-airport-scenic", "city-shuttle-helicopter-drive.js?v=20261129-city-rotorcraft-r3", "city-shuttle-vehicle-control.js?v=20261201-water-bus-03");
+importScripts("city-shuttle-bridge-radio.js?v=20261216-pta-v3-91cea60","city-shuttle-east-port-row.js?v=20261216-pta-v3-91cea60");
+importScripts("city-shuttle-geometry.js?v=20261120-city-mending-hall","city-shuttle-lighting.js?v=20261202-market-hall-shift","city-shuttle-weather.js?v=20261203-city-thunder", "city-shuttle-streets.js?v=20261216-pta-v3-91cea60","city-shuttle-goose-sites.js?v=20261201-flower-geese","city-shuttle-airport.js?v=20261128-airport-scenic-fit", "city-shuttle-neighborhoods.js?v=20261216-pta-v3-91cea60","city-shuttle-wardrobe.js?v=20261117-balloon-coach","city-shuttle-street-visits.js?v=20261216-pta-v3-91cea60","city-shuttle-actors.js?v=20261203-city-meteor-r2","city-shuttle-cycle.js?v=20261129-city-cycle","city-shuttle-helipads.js?v=20261129-city-rotorcraft-r2", "city-shuttle-rotorcraft.js?v=20261129-city-rotorcraft-r2", "city-shuttle-sky.js?v=20261129-city-rotorcraft-r2","city-shuttle-waterbus-sites.js?v=20261201-water-bus-03","city-shuttle-transit.js?v=20261216-pta-v3-91cea60","city-shuttle-alley.js?v=20261216-pta-v3-91cea60","city-shuttle-amenities.js?v=20261120-city-mending-hall","city-shuttle-stool-lane-sites.js?v=20261117-city-lights","city-shuttle-litchi-court.js?v=20261117-market-hoist", "city-shuttle-litchi.js?v=20261216-pta-v3-91cea60","city-shuttle-shijing.js?v=20261118-village-frontage","city-shuttle-mill-sites.js?v=20261117-balloon-coach", "city-shuttle-passage-sites.js?v=20261120-city-mending-hall","city-shuttle-market-villages.js?v=20261120-city-mending-hall","city-shuttle-flower-bus-sites.js?v=20261201-flower-crew", "city-shuttle-flower-bus.js?v=20261201-flower-crew", "city-shuttle-bus-ride.js?v=20261201-flower-crew", "city-shuttle-fish-sign.js?v=20261118-foothill-streets", "city-shuttle-steps-quarter.js?v=20261118-foothill-streets","city-shuttle-wellback.js?v=20261120-city-mending-hall","city-shuttle-eaves-roofs.js?v=20261117-balloon-coach","city-shuttle-stair-supper-sites.js?v=20261117-balloon-coach","city-shuttle-fan-repair.js?v=20261118-village-frontage", "city-shuttle-eaves.js?v=20261118-village-frontage", "city-shuttle-aquarium-sites.js?v=20261117-balloon-coach","city-shuttle-river-terrace.js?v=20261202-city-routines", "city-shuttle-block-buildings.js?v=20261117-balloon-coach", "city-shuttle-frontages.js?v=20261216-pta-v3-91cea60", "city-shuttle-fabric.js?v=20261216-pta-v3-91cea60","city-shuttle-events.js?v=20261203-city-meteor-impact-r2","city-shuttle-westland.js?v=20261120-city-mending-hall", "city-shuttle-foothill.js?v=20261118-foothill-streets", "city-shuttle-mountain-village.js?v=20261127-apiary-r2","city-shuttle-irrigation-gate.js?v=20261202-shikan-irrigation","city-shuttle-irrigation.js?v=20261202-shikan-irrigation-r2", "city-shuttle-apiary-errand.js?v=20261127-apiary-r2", "city-shuttle-apiary-work.js?v=20261127-apiary-r2","city-shuttle-capybara-sites.js?v=20261117-balloon-coach","city-shuttle-zoo.js?v=20261118-foothill-streets","city-shuttle-animal-models.js?v=20261117-balloon-coach","city-shuttle-capybaras.js?v=20261117-balloon-coach","city-shuttle-wildlife.js?v=20261117-balloon-coach","city-shuttle-deer-escape.js?v=20261117-balloon-coach","city-shuttle-course.js?v=20261117-balloon-coach","city-shuttle-club.js?v=20261201-shallow-bay-round-r5","city-shuttle-golf.js?v=20261201-shallow-bay-round-r5","city-shuttle-golf-play.js?v=20261201-shallow-bay-round-r5","city-shuttle-pet-sites.js?v=20261117-balloon-coach","city-shuttle-dog-models.js?v=20261117-balloon-coach","city-shuttle-pets.js?v=20261129-duel-roster","city-shuttle-wetland-walk-sites.js?v=20261117-balloon-coach","city-shuttle-wetland-walks.js?v=20261117-balloon-coach","city-shuttle-street-care-sites.js?v=20261117-balloon-coach", "city-shuttle-street-care-errand.js?v=20261127-banyan-carry-r2","city-shuttle-street-care.js?v=20261127-banyan-carry-r2","city-shuttle-boardroom-sites.js?v=20261126-copper-seat-r3","city-shuttle-pigeon.js?v=20261117-balloon-coach","city-shuttle-boardroom.js?v=20261126-copper-seat-r3", "city-shuttle-boardroom-errand.js?v=20261126-copper-seat-r3","city-shuttle-rain-sites.js?v=20261210-wet-market", "city-shuttle-rain.js?v=20261210-wet-market", "city-shuttle-woodland-sites.js?v=20261117-balloon-coach", "city-shuttle-woodland.js?v=20261117-balloon-coach", "city-shuttle-linen-sites.js?v=20261117-balloon-coach", "city-shuttle-linen.js?v=20261117-balloon-coach", "city-shuttle-balloon-bus-sites.js?v=20261117-balloon-coach", "city-shuttle-stool-lane.js?v=20261117-stool-lane", "city-shuttle-balloon-bus.js?v=20261117-balloon-coach", "city-shuttle-opening-sites.js?v=20261117-balloon-coach", "city-shuttle-opening.js?v=20261117-balloon-coach", "city-shuttle-ferry-sites.js?v=20261201-river-07-helm-r2", "city-shuttle-finance-show.js?v=20261216-pta-v3-91cea60", "city-shuttle-boat-drive.js?v=20261216-pta-v3-91cea60", "city-shuttle-icey-fish-sites.js?v=20261201-icey-stone-pot","city-shuttle-icey-neighborhood.js?v=20261201-icey-stone-pot", "city-shuttle-icey-arts.js?v=20261128-icey-portrait-r2", "city-shuttle-icey-show.js?v=20261126-icey-show", "city-shuttle-icey-visitors.js?v=20261202-icey-cut-lanes","city-shuttle-icey-fish.js?v=20261201-icey-stone-pot", "city-shuttle-icey-show-errand.js?v=20261126-icey-show", "city-shuttle-icey-monument.js?v=20261128-icey-portrait-r3", "city-shuttle-icey-errand.js?v=20261126-icey-plaza-r3", "city-shuttle-icey-resident-frontages.js?v=20261202-icey-cut-lanes","city-shuttle-icey-resident-sites.js?v=20261202-icey-cut-lanes","city-shuttle-icey-photo-sites.js?v=20261202-icey-photo-r2","city-shuttle-icey-service-frontage.js?v=20261202-icey-service-lanes","city-shuttle-icey-service-lanes.js?v=20261202-icey-service-lanes","city-shuttle-icey-arrow-stalls.js?v=20261202-icey-arrow-market","city-shuttle-icey-arrow-swap.js?v=20261202-icey-arrow-market-r3","city-shuttle-icey-arrow-market.js?v=20261202-icey-arrow-market-r3","city-shuttle-icey-exhibit.js?v=20261202-icey-arrow-market", "city-shuttle-south-shore.js?v=20261128-south-shore-waterline", "city-shuttle-market-routine.js?v=20261202-market-hall-shift", "city-shuttle-traffic-routine.js?v=20261202-city-routines-r2", "city-shuttle-snow-sites.js?v=20261202-city-snow-r3", "city-shuttle-snow-play.js?v=20261202-city-snow-r2", "city-shuttle-heat-sites.js?v=20261202-city-heat", "city-shuttle-heat-life.js?v=20261202-city-heat", "city-shuttle-aurora-sites.js?v=20261203-city-aurora", "city-shuttle-aurora-watch.js?v=20261203-city-aurora", "city-shuttle-aurora-traffic.js?v=20261203-city-aurora", "city-shuttle-meteor-sites.js?v=20261204-meteor-fall-r2", "city-shuttle-meteor-vfx.js?v=20261204-meteor-fall-r2", "city-shuttle-meteor-mining.js?v=20261203-city-meteor-impact-r2", "city-shuttle-meteor-tools.js?v=20261203-city-meteor-impact-r2", "city-shuttle-meteor-station.js?v=20261203-city-meteor-impact-r2", "city-shuttle-meteor-fire.js?v=20261204-meteor-fall-r2", "city-shuttle-meteor.js?v=20261204-meteor-fall-r2", "city-shuttle-tsunami-sites.js?v=20261203-city-tsunami", "city-shuttle-tsunami-wave.js?v=20261203-city-tsunami", "city-shuttle-tsunami-residents.js?v=20261203-city-tsunami", "city-shuttle-tsunami.js?v=20261203-city-tsunami", "city-shuttle-volcano-sites.js?v=20261203-city-volcano-r2", "city-shuttle-volcano-flow.js?v=20261203-city-volcano-r2", "city-shuttle-volcano-plume.js?v=20261203-city-volcano-r2", "city-shuttle-volcano.js?v=20261203-city-hail-r3", "city-shuttle-hail.js?v=20261203-city-hail-r3", "city-shuttle-hail-market.js?v=20261210-wet-market", "city-shuttle-tornado-sites.js?v=20261203-city-tornado", "city-shuttle-tornado-cloud.js?v=20261203-city-tornado", "city-shuttle-tornado.js?v=20261203-city-tornado", "city-shuttle-lightning-sites.js?v=20261203-city-thunder", "city-shuttle-lightning-bolts.js?v=20261203-city-thunder", "city-shuttle-lightning.js?v=20261203-city-thunder", "city-shuttle-visitor-sites.js?v=20261216-pta-v3-91cea60", "city-shuttle-visitor-ship.js?v=20261204-city-visitor", "city-shuttle-visitor-convoy.js?v=20261204-city-visitor", "city-shuttle-visitor.js?v=20261204-city-visitor", "city-shuttle-shift-sites.js?v=20261204-shift-lane-r2", "city-shuttle-shift-old.js?v=20261204-shift-lane-r2", "city-shuttle-shift-front.js?v=20261204-shift-lane-r2", "city-shuttle-shift.js?v=20261204-shift-lane-r2", "city-shuttle-swarm-sites.js?v=20261204-city-swarm-r3", "city-shuttle-swarm-gallery.js?v=20261204-city-swarm-r3", "city-shuttle-swarm-creatures.js?v=20261205-forest-701", "city-shuttle-swarm.js?v=20261204-city-swarm-r3", "city-shuttle-701-sites.js?v=20261205-forest-701", "city-shuttle-701-pen.js?v=20261205-forest-701", "city-shuttle-701-machine.js?v=20261205-forest-701", "city-shuttle-701.js?v=20261205-forest-701", "city-shuttle-villa-sites.js?v=20261210-cape-crossing", "city-shuttle-villa-house.js?v=20261210-cape-crossing", "city-shuttle-villa-lower.js?v=20261210-cape-crossing", "city-shuttle-villa.js?v=20261210-cape-crossing", "city-shuttle-city.js?v=20261210-cape-crossing","city-shuttle-delivery.js?v=20261127-banyan-carry-r2","city-shuttle-water-fixtures.js?v=20261120-city-mending-hall","city-shuttle-water-room.js?v=20261120-city-mending-hall","city-shuttle-low-passage.js?v=20261120-city-mending-hall","city-shuttle-traversal-sites.js?v=20261120-city-mending-hall","city-shuttle-duel-stage.js?v=20261126-city-duel-residents", "city-shuttle-duel.js?v=20261216-pta-v3-91cea60","city-shuttle-duel-contacts.js?v=20261129-duel-roster", "city-shuttle-duel-actors.js?v=20261216-pta-v3-91cea60", "city-shuttle-scene.js?v=20261216-pta-v3-91cea60","city-shuttle-stair-supper.js?v=20261117-balloon-coach","city-shuttle-aquarium.js?v=20261117-balloon-coach","city-shuttle-ferry.js?v=20261201-river-07-helm-r2", "city-shuttle-ferry-ride.js?v=20261201-river-07-helm-r2","city-shuttle-waterbus.js?v=20261201-water-bus-03","city-shuttle-ferry-drive.js?v=20261201-river-07-helm-r2", "city-shuttle-mill.js?v=20261117-balloon-coach", "city-shuttle-litchi-hoist.js?v=20261117-market-hoist", "city-shuttle-interactions.js?v=20261216-pta-v3-91cea60", "city-shuttle-passage-life.js?v=20261120-city-mending-hall","city-shuttle-goose-models.js?v=20261201-flower-geese","city-shuttle-geese.js?v=20261201-flower-geese","city-shuttle-icey-resident-errand.js?v=20261202-icey-cut-lanes","city-shuttle-icey-photo-errand.js?v=20261202-icey-photo","city-shuttle-icey-service-errand.js?v=20261202-icey-service-lanes","city-shuttle-irrigation-errand.js?v=20261202-shikan-irrigation","city-shuttle-weather-people.js?v=20261202-city-rain-front","city-shuttle-life.js?v=20261216-pta-v3-91cea60", "city-shuttle-road-drive.js?v=20261201-flower-crew","city-shuttle-bus-drive.js?v=20261201-flower-crew", "city-shuttle-rail-drive.js?v=20261216-pta-v3-91cea60", "city-shuttle-train-ride.js?v=20261216-pta-v3-91cea60", "city-shuttle-air-drive.js?v=20261128-airport-scenic", "city-shuttle-plane-ride.js?v=20261128-airport-scenic", "city-shuttle-helicopter-drive.js?v=20261216-pta-v3-91cea60", "city-shuttle-vehicle-control.js?v=20261216-pta-v3-91cea60");
+importScripts("city-shuttle-districts.js?v=20261216-pta-v3-91cea60","city-shuttle-survey.js?v=20261216-pta-v3-91cea60");
+importScripts("city-shuttle-rail-world.js?v=20261216-pta-v3-91cea60");
+importScripts("city-shuttle-street-actors.js?v=20261216-pta-v3-91cea60","city-shuttle-sandbox.js?v=20261216-pta-v3-91cea60");
+importScripts("city-shuttle-rail-cast.js?v=20261216-pta-v3-91cea60","city-shuttle-rail-events.js?v=20261216-pta-v3-91cea60");
+var railEvents=null,labView=null;
+var railReplaced=false;
 function resetPosition(spawn){
   if(!walking){engine.reset_flight(spawn.x,spawn.y,spawn.z,spawn.yaw,spawn.pitch);return true;}
   if(!engine.reset_player(spawn.x,spawn.y,spawn.z,spawn.yaw,spawn.pitch))return false;
-  duelResidents=[];
+  duelResidents=[];arenaPrompt=null;
   avatar={bodyYaw:spawn.yaw,travel:0,gaitCycles:0,crouch:0,eyeHeight:engine.player_eye_height()};
   life?.clearPuddleSteps();
   return true;
@@ -50,7 +61,7 @@ var golfHooks={ground:groundHeight,clear:clearSpace,placePlayer:resetPosition,si
   return engine.static_camera_distance(from.x,from.y+.89,from.z,to[0],to[1]+.89,to[2])>.98;
 }};
 function createDriving(){
-  var rail=self.CityShuttleRailDrive.create(life),air=self.CityShuttleAirDrive.create(life);
+  var rail=metroNetwork,air=self.CityShuttleAirDrive.create(life);
   var planeRide=self.CityShuttlePlaneRide.create(air);
   var controllers={
     road:self.CityShuttleRoadDrive.create(life,self.CityShuttleLife.PARKED),
@@ -171,16 +182,12 @@ function activePhoto(state){
 function uploadGeometry(packed,dynamic){
   var stride=self.CityShuttleScene.STRIDE,solid=17;
   if(packed.length%stride!==0)throw new Error("城市几何记录不完整");
-  var count=packed.length/stride;
-  if(!allowAscii){
-    count=0;
-    for(var source=solid;source<packed.length;source+=stride)if(packed[source]>.5)count++;
-  }
+  var count=0;
+  for(var source=solid;source<packed.length;source+=stride)if(packed[source]>.5)count++;
   var pointer=dynamic?engine.dynamic_buffer(count):engine.scene_buffer(count);
   if(!pointer)throw new Error(dynamic?"城市活动超出碰撞容量":"城市超出静态场景容量");
   var destination=new Float32Array(engine.memory.buffer,pointer,count*stride);
-  if(allowAscii)destination.set(packed);
-  else {
+  {
     // Both triangles and primitives use the same solidity slot as Rust's decoder.
     // Transfer contiguous runs so the complete render buffer stays untouched.
     var start=0,written=0;
@@ -236,6 +243,8 @@ function sendDuelFrame(message,elapsed,start){
   duelYaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-elapsed*8));
   if(!intro)duel.step(elapsed,message.flags,duelYaw);
   var view=duel.snapshot(),p=view.player,q=view.rival;
+  if(view.ticket)view.ticket.viewYaw=duelYaw;
+  if(view.phase==="win"&&before.phase==="active")view.receipt=arenaShelf?.win(q.id);
   var back=5.65+Math.min(3.6,Math.hypot(p.x-q.x,p.z-q.z)*.24);
   var offset=[p.x-Math.sin(duelYaw)*back,p.z+Math.cos(duelYaw)*back];
   var radius=Math.hypot(...offset);
@@ -256,15 +265,32 @@ function sendDuelFrame(message,elapsed,start){
   var packed=b.finish().packed;
   var sound=[{id:"duel-score",kind:"duel-score",x:eye[0],y:eye[1],z:eye[2],radius:80,gain:.54}];
   if(encounter)sound.push(...encounter.audio);
-  var contact=view.effects.findLast(function(event){return ["hit","block","break"].includes(event.kind);});
+  var contact=view.effects.findLast(function(event){return ["hit","block","break","parry","signed","late"].includes(event.kind);});
   if(contact&&view.time-contact.time<.17)sound.push({id:"duel-impact",kind:"duel-clash",x:origin[0]+contact.x,
     y:origin[1]+contact.y,z:origin[2]+contact.z,radius:30,gain:.72,oneShot:true,event:duelNumber*100000+contact.id});
   var frame={type:"frame",view:"original",state:camera,serial:message.serial,geometry:packed,people:b.skinPoses,
     time:engine.world_time(),clock:self.CityShuttleLighting.clock(engine.world_time()+clockOffset),elapsed:performance.now()-start,duel:view,events:[],audio:sound};
   self.postMessage(frame,[packed.buffer]);
 }
+function railCameraPlaying(){
+  var phase=railEvents?.encounter()?.phase;
+  return phase==="dash"||phase==="fountain";
+}
 self.onmessage = async function(event) {
   var message = event.data;
+  // A previously offered interaction can still be queued as the camera
+  // cuts to a tunnel run or the fountain. Only the active scene owns input;
+  // keep reset, fresh frames and the event's own skip/token path alive.
+  if(railCameraPlaying()){
+    if(["vehicle","rail","golf"].includes(message.type)){
+      self.postMessage({type:message.type,changed:false,action:message.action});return;
+    }
+    if(message.type==="arena-collect"){
+      self.postMessage({type:"arena-receipt",receipt:null});return;
+    }
+    if(message.type==="snow-action"||message.type==="duel"&&["talk","start"].includes(message.action)||
+        message.type==="interaction"&&["open","choose"].includes(message.action))return;
+  }
   if(message.type === "init") {
     var ticket = ++generation;
     try {
@@ -276,11 +302,14 @@ self.onmessage = async function(event) {
       if(!engine.scene_stride||engine.scene_stride()!==message.stride)throw new Error("城市与渲染核心的版本不一致，请刷新页面。");
       if(engine.engine_version()<5||!engine.dynamic_buffer||!engine.floor_height||!engine.static_space_clear)throw new Error("城市渲染核心未更新，请刷新页面。");
       walking=message.control==="walk";
-      allowAscii=message.allowAscii!==false;
+      arenaShelf=walking?self.CityShuttleArena.create(message.arenaState):null;
+      arenaPrompt=null;
       iceyDirection=null;
       photoReceipt=null;
       if(walking&&(engine.engine_version()<7||!engine.player_eye_height||!engine.player_crouched||!engine.player_traversal_ptr))throw new Error("城市操控核心未更新，请刷新页面。");
       interactions=walking?self.CityShuttleInteractions.createSession([
+        self.CityShuttleBridgeRadio.MISSION,
+        self.CityShuttleEastPort.MISSION,
         self.CityShuttleDelivery.MISSION,self.CityShuttleWaterRoom.MISSION,self.CityShuttleIceyErrand.MISSION,
         self.CityShuttleIceyShowErrand.MISSION,self.CityShuttleBoardroomErrand.MISSION,self.CityShuttleStreetCareErrand.MISSION,
         self.CityShuttleApiaryErrand.MISSION,self.CityShuttleIceyFish.MISSION,self.CityShuttleGeese.MISSION,self.CityShuttleRain.MISSION,
@@ -293,7 +322,7 @@ self.onmessage = async function(event) {
       exhibitZone=null;exhibitChime=0;
       var scene = message.scene || self.CityShuttleScene.build().packed;
       var loaded=uploadGeometry(scene,false);
-      originalScene=message.allowOriginal===false?null:scene;
+      originalScene=scene;
       if(!resetPosition(message.spawn))throw new Error("无法在这个入口站立，请刷新页面。");
       auroraTraffic=walking?self.CityShuttleAuroraTraffic.create():null;
       meteor=walking?self.CityShuttleMeteor.create():null;
@@ -315,21 +344,43 @@ self.onmessage = async function(event) {
       villa?.arm(message.spawn);
       life=new self.CityShuttleLife.World({streetShift:walking,auroraTraffic:auroraTraffic,meteor:meteor,tsunami:tsunami,volcano:volcano,hail:hail,hailMarket:hailMarket,tornado:tornado,lightning:lightning,visitor:visitor,swarm:swarm,plant:plant,villa:villa});
       weather=new self.CityShuttleWeather.Controller();
+      sandbox=walking?self.CityShuttleSandbox.create():null;
       snowPlay=walking?self.CityShuttleSnowPlay.create(self.CityShuttleSnowSites.SITE):null;
       heatLife=walking?self.CityShuttleHeatLife.create(self.CityShuttleHeatSites.SITE):null;
       auroraWatch=walking?self.CityShuttleAuroraWatch.create(self.CityShuttleAuroraSites.SITE):null;
       snowControl=null;
       observedRain=0;
       clockOffset=0;
+      metroNetwork=self.CityShuttleRailDrive.create(life,self.CityShuttleRailFleet);
       driving=walking?createDriving():null;
+      labView=walking?self.CityShuttleRailWorld.labArrival():null;
+      railEvents=walking?self.CityShuttleRailEvents.create({
+        world:self.CityShuttleRailWorld,ledger:message.railLedger,
+        landing:function(spawn){
+          if(driving.current()||duel||duelInvite||!resetPosition(spawn))return false;
+          railReplaced=true;
+          interactions?.dismiss(playerEye());
+          return true;
+        },
+        portal:function(id){
+          if(id!=="finance-promenade"||driving.current()||duel||duelInvite)return false;
+          var spawn=self.CityShuttleScene.PLAYER_SPAWNS.find(p=>p.id===id);
+          if(!spawn||!resetPosition(spawn))return false;
+          railReplaced=true;
+          interactions?.dismiss(playerEye());
+          return {...feet(),pitch:bodyState()[4]};
+        }
+      }):null;
       golf=walking?self.CityShuttleGolfPlay.create():null;
-      self.postMessage({type:"ready",objects:scene.length/message.stride,collisionObjects:allowAscii?undefined:loaded,version:engine.engine_version()});
+      const footprint=walking?self.CityShuttleSurvey.footprints(scene,message.stride):null;
+      self.postMessage({type:"ready",objects:scene.length/message.stride,collisionObjects:loaded,version:engine.engine_version(),footprint},footprint?[footprint.buffer]:[]);
     } catch(error) {self.postMessage({type:"error",message:error.message});}
   } else if(message.type === "frame" && engine) {
     try {
-      if(!allowAscii&&message.view!=="original")throw new Error("当前场景使用原图渲染，请刷新页面。");
+      if(message.view!=="original")throw new Error("城市只支持 WebGL2 三维画面。");
       var start = performance.now();
-      var elapsed = Math.min(0.1,Math.max(0,message.dt)), remaining=elapsed;
+      var frameClock=self.CityShuttleRailFleet.frameClock(message.dt,message.railElapsed);
+      var elapsed=frameClock.physics,remaining=elapsed,railElapsed=frameClock.seconds;
       if(duel){sendDuelFrame(message,elapsed,start);return;}
       var tick=walking?engine.player_tick:engine.flight_tick;
       var inVehicle=driving?.current();
@@ -341,11 +392,16 @@ self.onmessage = async function(event) {
       if(carry===self.CityShuttle701.CARRY_ID)flags&=~16;
       if(swarm?.slowed()&&!inVehicle)flags=0;
       var prior=walking?feet():null;
+      // The engine may cap dt for collision. A platform clock must not slow
+      // down with frame rate, or keep running behind a paused menu.
+      var railLocked=railCameraPlaying();
+      metroNetwork.dispatch(railElapsed,flags,!railLocked&&!inVehicle&&!golfing?prior:null);
       while(remaining>1e-6) {
         var dt=Math.min(remaining,1/60);
-        if(inVehicle)tick(dt,0,0,0);
+        if(inVehicle||railLocked)tick(dt,0,0,0);
         else if(golfing)tick(dt,0,0,0);
-        else tick(dt,flags,message.turnX,message.turnY);
+        else if(!walking||!self.CityShuttleRailWorld.transport(engine,dt,flags,message.turnX,message.turnY))
+          tick(dt,flags,message.turnX,message.turnY);
         driving?.update(dt,message.flags);
         remaining-=dt;
       }
@@ -410,10 +466,10 @@ self.onmessage = async function(event) {
         precipitation={...precipitation,rain:Math.max(precipitation.rain,regionalLightning.rain),
           wetness:Math.max(precipitation.wetness,regionalLightning.wet)};
       }
-      var controls={...driving?.render,weather:precipitation,clock:clock,reducedMotion:message.reducedMotion===true};
+      var controls={...driving?.render,rail:metroNetwork,weather:precipitation,clock:clock,reducedMotion:message.reducedMotion===true};
       if(original&&volcano)controls.volcanoAsh=volcano.weatherAt(state)?.local||0;
       if(original&&meteor){
-        var freeMiner=!controlled&&!golfView&&!player?.traversal&&!carry&&!tsunami?.feed()&&!swarm?.feed()&&!villa?.feed()?player:null;
+        var freeMiner=!railLocked&&!controlled&&!golfView&&!player?.traversal&&!carry&&!tsunami?.feed()&&!swarm?.feed()&&!villa?.feed()?player:null;
         meteor.update(elapsed,now,freeMiner,state,{eyeHeight:engine.player_eye_height(),
           firstPerson:message.perspective==="first",profile:self.CityShuttleLife.PLAYER_PROFILE,
           clear:miningSight,ground:groundHeight,blocked:localTrafficBlocked,reducedMotion:message.reducedMotion===true},message.mineHeld===true);
@@ -503,7 +559,7 @@ self.onmessage = async function(event) {
       observedRain=climate?.rain||0;
       if(mission)mission.rainAtLane=observedRain;
       if(snowPlay&&climate){
-        var walker=shot||feed?null:snowFeet();
+        var walker=railLocked||shot||feed?null:snowFeet();
         var outside=walker&&(climate.snow||climate.snowCover)&&!roofed(walker.x,walker.y+1.62,walker.z);
         var snowClimate={...climate,exposure:outside?1:0};
         if(!walker)snowPlay.drop?.();
@@ -512,22 +568,83 @@ self.onmessage = async function(event) {
         controls.snowPlay=snowPlay;
         controls.snowFirstPerson=message.perspective==="first";
       }
-      var live=life.frame(eye,groundHeight,message.aspect,original,shot||feed||visitorPlayback?null:player,controls,observeResident);
+      if(sandbox){
+        var alerts={tsunami:tsunami?.notice(player),swarm:swarm?.notice(player),
+          tornado:tornado?.notice(player),volcano:volcano?.notice(player),
+          meteor:meteor?.notice(),lightning:lightning?.notice(player),visitor:visitor?.status()};
+        sandbox.update(elapsed,{player,vehicle:controlled?.vehicle,eye,clock,weather:climate,people:life.people,
+          ground:groundHeight,clear:clearSpace,worldTime:now,reducedMotion:!!message.reducedMotion,
+          action:railLocked?null:message.sandboxAction,phoneFamous:!!message.phoneFamous,
+          blocked:!!(railLocked||shot||feed||visitorPlayback||golfView||carry||player?.traversal||duelInvite),
+          disaster:self.CityShuttleSandbox.conflict(player,alerts)});
+        controls.sandbox=sandbox;
+      }
+      if(railEvents){
+        railReplaced=false;
+        railEvents.tick(railElapsed,{
+          player,vehicle:controlled?.vehicle,seat:inVehicle?.camera?.seat,reducedMotion:!!message.reducedMotion,
+          blocked:!!(shot||feed||visitorPlayback||golfView||carry||player?.traversal||duelInvite)
+        });
+        if(railReplaced){
+          // Both a successful return and the fountain exit update WASM now,
+          // not on the next frame. Keep the camera, marker and player in sync.
+          var afterRail=viewForPlayer(Array.from(bodyState()),message.perspective==="first",0,0,0,null);
+          state=eye=afterRail.state;player=afterRail.player;
+        }
+        controls.railEncounter=railEvents.encounter();
+        var cinematic=controls.railEncounter;
+        var reveal=labView.view(cinematic,controlled?.vehicle,railEvents.snapshot(),railElapsed,message);
+        if(cinematic?.stationId==="lab"&&cinematic.phase==="cab")
+          controls.railEncounter={...cinematic,approach:controlled?.vehicle?.direction<0?-1:1};
+        if(reveal){state=eye=reveal;player={...player,showBody:false};}
+        if(cinematic?.phase==="dash"||cinematic?.phase==="fountain"){
+          var railDash=cinematic.phase==="dash"?self.CityShuttleRailWorld.dash(cinematic):
+            self.CityShuttleRailWorld.fountain?.(cinematic);
+          if(railDash?.state?.length===8&&railDash.state.every(Number.isFinite)){
+            if(cinematic.phase==="fountain"&&cinematic.progress>.745){
+              // World returns to eye level. Restore the collision-tested boom
+              // at the same rate, so third-person riders don't jump on exit.
+              var blendBack=Math.min(1,(cinematic.progress-.745)/.255);
+              blendBack=blendBack*blendBack*(3-2*blendBack);
+              var origin=cinematic.origin;
+              railDash.state[0]+=(state[0]-origin.x)*blendBack;
+              railDash.state[1]+=(state[1]-origin.y-1.64)*blendBack;
+              railDash.state[2]+=(state[2]-origin.z)*blendBack;
+            }
+            state=eye=railDash.state;
+            player={...player,showBody:false};
+          }else railDash=null;
+        }
+      }
+      arenaPrompt=null;
+      railLocked=railCameraPlaying();
+      if(arenaShelf&&original&&!railLocked&&!shot&&!feed&&!visitorPlayback){
+        controls.arenaShelf=arenaShelf;
+        if(!duelInvite&&!controlled&&!golfView&&!player?.traversal&&!carry)
+          arenaPrompt=arenaShelf.near(snowFeet(),playerEye(),canReach);
+      }
+      if(original&&interactions){
+        const now=engine.world_time();
+        controls.bridgeRadio=self.CityShuttleBridgeRadio.listen(interactions,eye,now,message.reducedMotion);
+        controls.eastPort=self.CityShuttleEastPort.draw(interactions,eye,now,message.reducedMotion);
+      }
+      var live=life.frame(eye,groundHeight,message.aspect,original,shot||feed||visitorPlayback||railDash?null:player,controls,observeResident);
       uploadGeometry(live.packed,true);
       var audio=feed?live.audio.map(function(source){return {...source,gain:source.gain*.56};}):live.audio;
       var frame={type:"frame",state:visitorPlayback?.state||feed?.state||state,serial:message.serial,life:live.metrics,audio:audio,time:live.time,clock:clock,events:live.events};
-      if(original&&meteor){frame.meteor=meteor.notice();frame.mining=meteor.status();}
-      if(original&&volcano)frame.volcano=volcano.notice(player);
-      if(original&&tornado)frame.tornado=tornado.notice(player);
-      if(original&&lightning)frame.lightning=lightning.notice(player);
-      if(original&&swarm)frame.swarm=swarm.notice(player);
+      if(sandbox)frame.sandbox=sandbox.snapshot();
+      if(original&&meteor){frame.meteor=alerts?.meteor||meteor.notice();frame.mining=meteor.status();}
+      if(original&&volcano)frame.volcano=alerts?.volcano||volcano.notice(player);
+      if(original&&tornado)frame.tornado=alerts?.tornado||tornado.notice(player);
+      if(original&&lightning)frame.lightning=alerts?.lightning||lightning.notice(player);
+      if(original&&swarm)frame.swarm=alerts?.swarm||swarm.notice(player);
       if(original&&plant)frame.plant=mission?.plant||null;
       if(original&&villa)frame.villa=villa.notice(player);
       if(original&&visitor){
         frame.visitor=visitor.status();
         if(visitorPlayback)frame.visitorPlayback={label:visitorPlayback.label,progress:visitorPlayback.progress};
       }
-      if(original&&tsunami)frame.tsunami=tsunami.notice(player);
+      if(original&&tsunami)frame.tsunami=alerts?.tsunami||tsunami.notice(player);
       if(feed)frame.tsunamiFeed={index:feed.index,total:feed.total,name:feed.name,kind:feed.kind,guidance:feed.guidance};
       if(climate){
         frame.weather=climate;
@@ -539,11 +656,22 @@ self.onmessage = async function(event) {
           gain:climate.snow*(climate.exposure?.32:.074),pitch:.82,radius:6});
         if(snowControl)frame.snow=snowPlay.view(walker,snowControl.climate,snowControl.camera);
       }
+      if(railEvents){
+        frame.railEvent=railEvents.snapshot();
+        if(reveal)frame.railEvent={...frame.railEvent,phase:"sighting",exitLabel:"跳过",prompt:""};
+        var nightLedger=railEvents.takeLedger();
+        if(nightLedger)frame.railLedger=nightLedger;
+        var nightBed=railEvents.bed(eye);
+        if(nightBed)frame.audio.unshift(nightBed);
+        var eventSound=railEvents.sound(eye);
+        if(eventSound)frame.audio.unshift(eventSound);
+      }
+      if(arenaPrompt)frame.parcel=arenaPrompt;
       if(shot)frame.photo={...shot,exposing:controls.iceyPhoto.exposing};
       if(player)frame.player=player;
       if(interactions){
-        frame.interaction=interactions.snapshot(controlled||golfView||feed||visitorPlayback||player?.traversal?null:playerEye(),mission);
-        if(!controlled&&original&&self.CityShuttleDuelStage)frame.duelNear=duelContacts()[0]||null;
+        frame.interaction=interactions.snapshot(railLocked||controlled||golfView||feed||visitorPlayback||player?.traversal?null:playerEye(),mission);
+        if(!railLocked&&!controlled&&original&&self.CityShuttleDuelStage)frame.duelNear=duelContacts()[0]||null;
         var exhibit=original&&!controlled&&player&&self.CityShuttleIceyExhibit.status(player);
         frame.exhibit=exhibit||null;
         if(exhibit?.id!==exhibitZone){
@@ -554,27 +682,19 @@ self.onmessage = async function(event) {
       }
       if(driving){
         frame.vehicle=controlled?.vehicle||null;
-        frame.vehicleNearby=controlled||golfView||player?.carry||player?.traversal?null:driving.nearby(player);
-        if(!controlled){
+        frame.vehicleNearby=railLocked||controlled||golfView||player?.carry||player?.traversal?null:driving.nearby(player);
+        if(!controlled&&!railLocked){
           frame.ferryStatus=driving.status(player);frame.busStatus=driving.busStatus(player);
           frame.railStatus=driving.railStatus(player);frame.planeStatus=driving.planeStatus(player);
         }
       }
       if(golf){
-        var golfPlayer=controlled||player?.carry||player?.traversal||player?.crouched?null:feet();
+        var golfPlayer=railLocked||controlled||player?.carry||player?.traversal||player?.crouched?null:feet();
         frame.golf=golf.hud(golfPlayer,now,golfHooks);
       }
-      var transfer=[];
-      if(original){
-        frame.view="original";frame.geometry=live.packed;frame.people=live.people;transfer.push(live.packed.buffer);
-        if(originalScene){frame.scene=originalScene;transfer.push(originalScene.buffer);originalScene=null;}
-      }else{
-        frame.view="ascii";frame.columns=message.columns;frame.rows=message.rows;
-        var ptr=engine.render_ascii(message.columns,message.rows,message.aspect);
-        frame.pixels=new Uint8Array(message.columns*message.rows*4);
-        frame.pixels.set(new Uint8Array(engine.memory.buffer,ptr,frame.pixels.length));
-        transfer.push(frame.pixels.buffer);
-      }
+      var transfer=[live.packed.buffer];
+      frame.view="original";frame.geometry=live.packed;frame.people=live.people;
+      if(originalScene){frame.scene=originalScene;transfer.push(originalScene.buffer);originalScene=null;}
       frame.elapsed=performance.now()-start;
       self.postMessage(frame,transfer);
     } catch(error) {self.postMessage({type:"error",message:error.message});}
@@ -612,9 +732,23 @@ self.onmessage = async function(event) {
       lightning?.arm(message.spawn);
       hail?.reset();
       driving?.reset();
+      sandbox?.reset();
+      railEvents?.reset();
+      labView=walking?self.CityShuttleRailWorld.labArrival():null;
       golf?.resetView(engine.world_time(),message.spawn);
       interactions?.dismiss(playerEye());
     }
+  } else if(message.type==="rail-event"&&railEvents&&!duel&&!duelInvite){
+    if(!labView?.skip(message))railEvents.submit(message);
+  } else if(message.type==="arena-collect"&&arenaShelf){
+    // Verify both the last visible prompt and current feet. A map pin is never a pickup.
+    var receipt=null;
+    if(arenaPrompt&&arenaPrompt.id===message.id&&message.rest===arenaPrompt.rest&&!duel&&!duelInvite&&
+      !visitor?.playback()&&!tsunami?.feed()&&!swarm?.feed()&&!villa?.feed()){
+      receipt=arenaShelf.collect(message,snowFeet(),playerEye(),canReach);
+    }
+    arenaPrompt=null;
+    self.postMessage({type:"arena-receipt",receipt:receipt});
   } else if(message.type==="duel"&&walking&&interactions){
     if(message.action==="leave"&&duel){
       if(visitorDuel)visitor.finishDuel(duel.snapshot().phase);
@@ -634,7 +768,8 @@ self.onmessage = async function(event) {
       duelInvite=null;
       if(!rival){self.postMessage({type:"duel",action:"unavailable"});return;}
       visitorDuel=false;
-      duel=self.CityShuttleDuel.create(rival);
+      arenaPrompt=null;
+      duel=self.CityShuttleDuel.create({...rival,...arenaShelf.equip(message.relic,message.express)});
       duelYaw=0;duelOrbit=0;duelNumber++;
       interactions.dismiss();
       self.postMessage({type:"duel",action:"start"});
@@ -644,6 +779,9 @@ self.onmessage = async function(event) {
     var golfChanged=golf.action(message.action,message.id,golfFeet,engine.world_time(),golfHooks);
     if(golfChanged&&message.action==="activate"){interactions.dismiss();duelInvite=null;}
     self.postMessage({type:"golf",changed:golfChanged,action:message.action});
+  } else if(message.type==="rail"&&driving&&!duel&&!golf?.locked()){
+    var changed=driving.railAction(message.action);
+    self.postMessage({type:"rail",changed:changed,action:message.action});
   } else if(message.type==="vehicle"&&driving&&!duel&&!golf?.locked()){
     var changed=message.action==="leave"?driving.leave():
       message.action==="board"&&!carriedLoad()&&!traversalState()&&driving.board(message.id,feet());
@@ -712,7 +850,8 @@ self.onmessage = async function(event) {
         var visiting=visitor.choose(message.choice);
         if(visiting==="duel"){
           visitorDuel=true;
-          duel=self.CityShuttleDuel.create({profile:"visitor",id:"night-visitor-witness",name:"第九号观察员",
+          arenaPrompt=null;
+          duel=self.CityShuttleDuel.create({...arenaShelf.equip(message.relic,false),profile:"visitor",id:"night-visitor-witness",name:"第九号观察员",
             appearance:{scale:1.09,width:.88}});
           duelYaw=0;duelOrbit=0;duelNumber++;duelInvite=null;
           interactions.dismiss(playerEye());

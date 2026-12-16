@@ -21,10 +21,12 @@
     node?require("./city-shuttle-airport"):root.CityShuttleAirport,
     node?require("./city-shuttle-south-shore"):root.CityShuttleSouthShore,
     node?require("./city-shuttle-helipads"):root.CityShuttleHelipads,
-    node?require("./city-shuttle-cycle"):root.CityShuttleCycle);
+    node?require("./city-shuttle-cycle"):root.CityShuttleCycle,
+    node?require("./city-shuttle-bridge-radio"):root.CityShuttleBridgeRadio,
+    node?require("./city-shuttle-east-port-row"):root.CityShuttleEastPort);
   if (typeof module === "object" && module.exports) module.exports = scene;
   if (root) root.CityShuttleScene = scene;
-})(typeof window !== "undefined" ? window : globalThis, function (City,G,Delivery,Water,WaterFixtures,LowPassage,Traversal,FerrySites,DuelStage,IceyExhibit,BoardroomSites,StreetCareErrand,ApiaryErrand,FlowerBusSites,Transit,Airport,SouthShore,Helipads,Cycle) {
+})(typeof window !== "undefined" ? window : globalThis, function (City,G,Delivery,Water,WaterFixtures,LowPassage,Traversal,FerrySites,DuelStage,IceyExhibit,BoardroomSites,StreetCareErrand,ApiaryErrand,FlowerBusSites,Transit,Airport,SouthShore,Helipads,Cycle,BridgeRadio,EastPort) {
   "use strict";
   var STRIDE = 26;
   var PALETTE = {
@@ -64,7 +66,7 @@
     "ferry-village","loom-court-market","dock-village","finance-quay-arcade","shidong-mending-hall",
     "silver-terraces-passage","park-children","qing-cape-bridge","qing-cape-terraces-footpath",
     "qing-cape-foothill-slope-link","qing-cape-foothill-mid-court","ferry-gallery-drying-deck",
-    "bronze-court-terrace","finance-promenade","oldtown-launch"
+    "bronze-court-terrace","finance-promenade","oldtown-launch","oldtown-crooked-arcade"
   ].map(function(id){
     var point=SPAWNS.find(function(spawn){return spawn.id===id;});
     return point&&Object.assign({},point,{y:point.y-1.30,pitch:id==="finance-promenade"?point.pitch:-.10});
@@ -650,7 +652,11 @@
     DuelStage.author(arena);
     var exhibit=new G.Builder("exhibit");
     IceyExhibit.author(exhibit);
-    for(var extension of [City.build(),delivery.finish(),waters.finish(),passage.finish(),traversal.finish(),arena.finish(),exhibit.finish()]){
+    var radio=new G.Builder("bridge");
+    BridgeRadio.author(radio);
+    var eastPort=new G.Builder("east-port");
+    EastPort.author(eastPort);
+    for(var extension of [City.build(),delivery.finish(),waters.finish(),passage.finish(),traversal.finish(),arena.finish(),exhibit.finish(),radio.finish(),eastPort.finish()]){
       var offset=objects.length;
       extension.sites.forEach(function(site){sites.push(Object.assign({},site,{start:site.start+offset}));});
       objects=objects.concat(extension.objects);

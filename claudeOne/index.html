@@ -692,7 +692,7 @@
 
   <!-- Defer preserves dependencies while letting all page templates parse. -->
   <script src="/js/config.js" defer></script>
-  <script src="/js/page-registry.js?v=20261211-trailer" defer></script>
+  <script src="/js/page-registry.js?v=20261216-pta-v3-91cea60" defer></script>
   <script src="/js/site-pages.js" defer></script>
   <script src="/js/device-support.js" defer></script>
   <script src="/js/shell.js?v=20261025-release-reveal" defer></script>
@@ -2933,52 +2933,18 @@
       </div>
       <div class="cs-trailer__dev" data-trailer-dev hidden>
         <button class="btn cs-trailer__return" type="button" data-trailer-return>返回预告片</button>
-        <div data-trailer-dev-content></div>
+        <dialog data-trailer-dev-content aria-label="小盗猎车手 · 街头漫游"></dialog>
       </div>
     </section>
   </template>
 
   <template id="page-city-shuttle-developer" data-trailer-dev-template>
     <section class="cs-root" data-cs-root data-cs-ground="true">
-      <header class="cs-hero page-chunk" data-reveal-order="2">
-        <div>
-          <h1>小盗猎车手 Petty Theft Auto</h1>
-          <p>从城中村菜市出发，步行穿过握手楼夹巷，沿楼梯和坡道走到滨江、金融区和山地村落。</p>
-        </div>
-        <div class="cs-hero__telemetry" aria-label="游戏特性">
-          <div><small>WORLD</small><strong>原创城市</strong></div>
-          <div><small>WALK</small><strong>自由探索</strong></div>
-          <div><small>VIEW</small><strong>实时三维</strong></div>
-        </div>
-      </header>
-
-      <section class="cs-shell page-chunk" data-reveal-order="3">
+      <section class="cs-shell">
         <div class="cs-stage" data-cs-stage role="application" aria-label="三维城市步行探索">
-          <canvas class="cs-canvas" data-cs-canvas tabindex="0" aria-label="三维城市画面。W A S D 行走，Shift 快跑，按住 C 蹲伏，空格翻越低障碍，方向键转向，V 切换视角，P 暂停。"></canvas>
+          <canvas class="cs-canvas" data-cs-canvas tabindex="0" aria-label="三维城市画面。Tab 装备轮盘，M 地图，B 手机。W A S D 行走，Shift 快跑，按住 C 蹲伏，空格翻越低障碍，方向键转向，V 切换视角，P 暂停。"></canvas>
 
-          <div class="cs-stage-actions" aria-label="画面控制">
-            <button type="button" data-cs-hud-toggle>显示 / 隐藏信息 (H)</button>
-            <button type="button" data-cs-quality aria-pressed="false" disabled>画质：标准</button>
-            <button type="button" data-cs-perspective aria-pressed="false" disabled>第三人称 (V)</button>
-            <button type="button" data-cs-open-map aria-haspopup="dialog" disabled>地图 (G)</button>
-            <select data-cs-lighting aria-label="画面光照时段" disabled><option value="auto">昼夜循环</option><option value="dawn">黎明</option><option value="day">日间</option><option value="dusk">黄昏</option><option value="night">夜间</option></select>
-            <select data-cs-weather aria-label="画面天气" disabled><option value="auto">自然天气</option><option value="clear">晴天</option><option value="light">小雨</option><option value="rain">中雨</option><option value="heavy">大雨</option><option value="thunder">连雷暴</option><option value="storm">特大暴雨</option><option value="hail">冰雹</option><option value="giant-hail">超大冰雹</option><option value="flurry">小雪</option><option value="snow">中雪</option><option value="heavy-snow">大雪</option><option value="blizzard">暴雪</option><option value="heatwave">极端热浪</option><option value="aurora">极光夜</option></select>
-            <button type="button" data-cs-fullscreen aria-label="进入全屏">全屏 (F)</button>
-          </div>
 
-          <div class="cs-hud" aria-hidden="true">
-            <div class="cs-hud__location">
-              <small data-cs-clock>Petty Theft Auto</small>
-              <strong data-cs-district>南倉里</strong>
-            </div>
-            <div class="cs-hud__flight">
-              <div><small>VELOCITY</small><strong data-cs-speed>0 m/s</strong></div>
-              <div><small>HEIGHT</small><strong data-cs-altitude>0 m</strong></div>
-              <div><small>FRAME RATE</small><strong data-cs-fps>— FPS</strong></div>
-            </div>
-            <span class="cs-flight-status" data-cs-status>自由探索</span>
-            <span class="cs-flight-hint" data-cs-controls-hint>W A S D 行走 · Shift 快跑 · C 蹲伏 · 空格翻越 · E 互动</span>
-          </div>
 
           <canvas class="cs-minimap" data-cs-minimap aria-hidden="true" hidden></canvas>
           <button class="cs-meteor-notice" data-cs-meteor-notice type="button" title="标记坠落现场" hidden></button>
@@ -3086,7 +3052,7 @@
           <span class="cs-snow-aim" data-cs-snow-aim aria-hidden="true" hidden></span>
 
           <dialog class="cs-panel cs-map-panel" data-cs-map-panel aria-labelledby="cs-map-title">
-            <header><div><h2 id="cs-map-title">城市漫游地图</h2><p data-cs-map-location></p></div><button type="button" data-cs-map-close autofocus>关闭</button></header>
+            <header><div><h2 id="cs-map-title">城市漫游折页</h2><p data-cs-map-location></p></div><button type="button" data-cs-map-close autofocus>关闭</button></header>
             <canvas class="cs-map-sheet" data-cs-map-sheet aria-label="城市街区、主路与地标总览"></canvas>
             <footer>
               <label>标记地点 <select data-cs-map-destination></select></label>
@@ -3123,43 +3089,59 @@
           </dialog>
 
           <div class="cs-overlay" data-cs-overlay>
-            <div class="cs-overlay__card">
+            <section class="cs-overlay__card" aria-labelledby="cz-heading">
+              <div class="cz-issue" aria-hidden="true"><b>PTA</b> VOL. 03 <i></i> CITY SHUTTLE</div>
+              <h1 id="cz-heading">小盗猎车手</h1>
               <h2 data-cs-overlay-title>城市正在载入</h2>
               <p data-cs-overlay-text role="status">正在准备街道、立面和三维画面…</p>
-              <div class="cs-controls" data-cs-pause-controls aria-label="操作说明">
-                <span>鼠标 / 方向键 · 转向</span><span>W A S D · 行走</span><span>按住 Shift · 快跑</span><span>按住 X · 慢走</span>
-                <span>按住 C · 蹲伏</span><span>空格 · 翻越低障碍</span><span>V · 切换视角</span><span>H · 隐藏信息</span><span>Esc / P · 暂停</span>
-              </div>
-              <div class="cs-settings">
-                <label>鼠标灵敏度 <input data-cs-sensitivity type="range" min="0.3" max="2" step="0.1" value="1"></label>
-              </div>
               <div class="cs-overlay__actions">
                 <button type="button" data-cs-start disabled>进入城市</button>
+                <span data-z-return></span>
               </div>
-            </div>
+              <details class="cz-info">
+                <summary>手边操作</summary>
+                <div class="cs-controls" data-cs-pause-controls aria-label="操作说明">
+                  <span>WASD · 行走</span><span>鼠标 / 方向键 · 转向</span><span>Shift · 快跑</span><span>X · 慢走</span>
+                  <span>C · 蹲伏</span><span>空格 · 翻越</span><span>E · 互动</span><span>Y · 拾取</span>
+                  <span>Tab · 装备轮盘</span><span>M / G · 旅游折页</span><span>B · 手机</span><span>J · 任务</span>
+                  <span>N · 找热闹</span><span>K · 捣蛋</span><span>T · 交谈</span><span>V · 切换视角</span>
+                  <span>H · 隐藏信息</span><span>O · 静音</span><span>Esc / P · 暂停</span><span>F · 全屏 / 列车快进</span>
+                </div>
+              </details>
+              <div data-z-home>
+                <details class="cz-info" data-z-settings>
+                  <summary data-z-open-settings>城市调台</summary>
+                  <div class="cz-switches">
+                    <label class="cs-lighting">光照 <select data-cs-lighting aria-label="城市光照时段" disabled><option value="auto">昼夜循环</option><option value="dawn">黎明</option><option value="day">日间</option><option value="dusk">黄昏</option><option value="night">夜间</option></select></label>
+                    <label class="cs-lighting">天气 <select data-cs-weather aria-label="城市天气" disabled><option value="auto">自然天气</option><option value="clear">晴天</option><option value="light">小雨</option><option value="rain">中雨</option><option value="heavy">大雨</option><option value="thunder">连雷暴</option><option value="storm">特大暴雨</option><option value="hail">冰雹</option><option value="giant-hail">超大冰雹</option><option value="flurry">小雪</option><option value="snow">中雪</option><option value="heavy-snow">大雪</option><option value="blizzard">暴雪</option><option value="heatwave">极端热浪</option><option value="aurora">极光夜</option></select></label>
+                    <label class="cs-lighting">对时 <select data-cs-clock-set aria-label="设定城市时刻" disabled><option value="">选择时刻</option><option value="375">06:15 开档</option><option value="480">08:00 通勤</option><option value="735">12:15 午间</option><option value="1120">18:40 收档</option><option value="1380">23:00 夜班</option></select></label>
+                    <button type="button" data-cs-quality aria-pressed="false" disabled>画质：标准</button>
+                    <button type="button" data-cs-sound aria-pressed="true">声音：开启 (O)</button>
+                    <label class="cs-volume">音量 <input data-cs-volume type="range" min="0" max="100" step="1" value="55" aria-label="城市音量"></label>
+                    <label>灵敏度 <input data-cs-sensitivity type="range" min="0.3" max="2" step="0.1" value="1"></label>
+                    <button type="button" data-cs-perspective aria-pressed="false" disabled>第三人称 (V)</button>
+                    <button type="button" data-cs-hud-toggle>显示 / 隐藏信息 (H)</button>
+                    <button type="button" data-cs-fullscreen aria-label="进入全屏">全屏 (F)</button>
+                  </div>
+                  <section class="cz-ticker" aria-label="实况数据">
+                    <span data-cs-clock></span><strong data-cs-district></strong>
+                    <span data-cs-speed></span><span data-cs-altitude></span><span data-cs-fps></span>
+                    <span data-cs-status></span><span data-cs-controls-hint></span>
+                  </section>
+                </details>
+              </div>
+              <details class="cz-info">
+                <summary>换个出发点</summary>
+                <div class="cz-switches"><label class="cs-startpoint">出发地点 <select data-cs-startpoint aria-label="城市出发位置"></select></label><button type="button" data-cs-reset>返回出发位置</button></div>
+              </details>
+              <div class="cs-stage-actions" aria-label="随身操作">
+                <button type="button" data-cs-open-map aria-haspopup="dialog" disabled>地图 (M)</button>
+                <button type="button" data-cs-open-journal aria-haspopup="dialog" disabled>街坊任务 (J)</button>
+                <button type="button" data-cs-pause>暂停 / 继续 (P)</button>
+              </div>
+            </section>
           </div>
         </div>
-
-        <div class="cs-toolbar" aria-label="探索设置">
-          <button type="button" data-cs-pause>暂停 / 继续 (P)</button>
-          <button type="button" data-cs-open-journal aria-haspopup="dialog" disabled>街坊任务 (J)</button>
-          <label class="cs-startpoint">出发地点 <select data-cs-startpoint aria-label="城市出发位置"></select></label>
-          <button type="button" data-cs-reset>返回出发位置</button>
-          <button type="button" data-cs-sound aria-pressed="true">声音：开启 (M)</button>
-          <label class="cs-volume">音量 <input data-cs-volume type="range" min="0" max="100" step="1" value="55" aria-label="城市音量"></label>
-          <button type="button" data-cs-quality aria-pressed="false" disabled>画质：标准</button>
-          <label class="cs-lighting">光照 <select data-cs-lighting aria-label="城市光照时段" disabled><option value="auto">昼夜循环</option><option value="dawn">黎明</option><option value="day">日间</option><option value="dusk">黄昏</option><option value="night">夜间</option></select></label>
-          <label class="cs-lighting">天气 <select data-cs-weather aria-label="城市天气" disabled><option value="auto">自然天气</option><option value="clear">晴天</option><option value="light">小雨</option><option value="rain">中雨</option><option value="heavy">大雨</option><option value="thunder">连雷暴</option><option value="storm">特大暴雨</option><option value="hail">冰雹</option><option value="giant-hail">超大冰雹</option><option value="flurry">小雪</option><option value="snow">中雪</option><option value="heavy-snow">大雪</option><option value="blizzard">暴雪</option><option value="heatwave">极端热浪</option><option value="aurora">极光夜</option></select></label>
-          <button type="button" data-cs-fullscreen aria-label="进入全屏">全屏 (F)</button>
-          <label class="cs-lighting">对时 <select data-cs-clock-set aria-label="设定城市时刻" disabled><option value="">选择时刻</option><option value="375">06:15 开档</option><option value="480">08:00 通勤</option><option value="735">12:15 午间</option><option value="1120">18:40 收档</option><option value="1380">23:00 夜班</option></select></label>
-          <span>PC 键鼠 · 步行探索</span>
-        </div>
-      </section>
-
-      <section class="cs-info page-chunk" data-reveal-order="4">
-        <article><span>01 / 沿街</span><h3>跟着街坊走进小巷</h3><p>在榕桥菜市下看店主、顾客和路过的行人。沿排水沟转入背巷，抬头能看到楼梯接到架空廊。</p></article>
-        <article><span>02 / 向上</span><h3>沿山路走进梯田</h3><p>沿青岬山谷的坡道走过农舍、茶垄和蜂箱。抬头能看到山脊上的松林。</p></article>
-        <article><span>03 / 穿行</span><h3>从中庭到站台</h3><p>运河步桥连接两岸。西湾站可以近看地铁制动、停靠和开门，站台楼梯通往街区。</p></article>
       </section>
     </section>
   </template>

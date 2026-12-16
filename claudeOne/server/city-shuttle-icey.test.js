@@ -67,12 +67,27 @@ test("the arts district joins real street routes and completes the arrow errand 
       const count = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]));
       for (let n = 0; n <= count; n++) {
         const t = n / count, x = a[0] + (b[0] - a[0]) * t, z = a[2] + (b[2] - a[2]) * t;
-        const floor = engine.floor_height(x, z, .8, 1);
-        assert.ok(floor > .34 && floor < .49, route.id + " loses its walking surface");
+        const expected = a[1] + (b[1] - a[1]) * t;
+        const stairLanding = route.followTreads === true || Math.max(...route.points.map(p=>p[1]))-Math.min(...route.points.map(p=>p[1])) > .25;
+        const floor = engine.floor_height(x, z, expected + .55, 1.4);
+        // A route records the line between landings, while the real treads are discrete.
+        const tolerance = stairLanding ? .176 : .076;
+        assert.ok(Number.isFinite(floor) && Math.abs(floor - expected) < tolerance, route.id + " loses its walking surface");
         assert.equal(engine.static_space_clear(x, floor + .95, z, .24), 1, route.id + " has an obstructed center");
       }
     }
   }
+  // Walk from the ground up the actual west staircase; a loose floor probe
+  // cannot hide a missing tread, blocked landing, or unreachable deck.
+  const stairs = Exhibit.MAP_ROUTES.find(route => route.id === "icey-cut-lanes-stairs-west");
+  assert.ok(stairs);
+  const [startX,startY,startZ] = stairs.points[0];
+  assert.equal(engine.reset_player(startX,startY,startZ,Math.PI/2,0),1);
+  for(let i=0;i<490;i++)engine.player_tick(1/60,1,0,0);
+  const walker = new Float32Array(engine.memory.buffer,engine.state_ptr(),8);
+  const [topX,topY,topZ] = stairs.points.at(-1);
+  assert.ok(walker[0]>topX+1 && Math.abs(walker[1]-topY)<.05 && Math.abs(walker[2]-topZ)<.06,
+    "the controllable protagonist must reach the bridge deck, not just the map marker");
   const mission = Interactions.createSession([Errand.MISSION]);
   const guide = Errand.MISSION.targets.find(target => target.id === Visitors.ATTENDANT.id);
   const repair = Errand.MISSION.targets.find(target => target.id === "icey-route-repair");

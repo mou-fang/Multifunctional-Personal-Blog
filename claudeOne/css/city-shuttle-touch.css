@@ -1,0 +1,41 @@
+.cs-touch,.cs-touch[hidden],.cs-touch__actions[hidden],.cs-touch__vehicle[hidden]{display:none}
+.cs-root[data-touch="true"] .cs-touch:not([hidden]){display:flex}
+.cs-touch{position:absolute;z-index:6;inset:auto 10px 10px;justify-content:space-between;align-items:end;gap:8px;pointer-events:none}
+.cs-touch__move,.cs-touch__actions,.cs-touch__vehicle{display:grid;gap:4px;pointer-events:auto;touch-action:none}
+.cs-touch__move{grid-template-columns:repeat(3,44px)}
+.cs-touch__move button:first-child{grid-column:2}
+.cs-touch__move button:nth-child(2){grid-column:1}
+.cs-touch__actions,.cs-touch__vehicle{grid-template-columns:repeat(2,minmax(44px,auto))}
+.cs-touch button{min-height:44px;min-width:44px;padding:0 8px;color:#f9fcff;background:#091e2de8;border:1px solid #b6cfdfbb;border-radius:9px;font-size:12px;font-weight:650;touch-action:none;user-select:none}
+.cs-touch__move button{font-size:20px}
+.cs-touch button:focus-visible{outline:2px solid #a6f3d4;outline-offset:-3px}
+.cs-touch button:disabled{opacity:.46}
+.cs-touch button[data-held]{background:#216658;border-color:#b5ffe6}
+.cs-root[data-touch="true"] .cs-canvas{touch-action:none}
+.cs-root[data-touch="true"] .cs-stage-actions{left:10px;right:10px;top:10px;gap:4px;flex-wrap:wrap}
+.cs-root[data-touch="true"] .cs-hud__location{top:102px;left:10px}
+.cs-root[data-touch="true"] .cs-hud__flight{display:none}
+.cs-root[data-touch="true"] .cs-flight-status{bottom:151px;left:10px}
+.cs-root[data-touch="true"] .cs-flight-hint{display:none}
+.cs-root[data-touch="true"] .cs-minimap{bottom:155px;right:10px}
+.cs-root[data-touch="true"] .cs-exhibit-caption{bottom:177px;max-width:82%;width:max-content}
+.cs-root[data-touch="true"] .cs-overlay__card{padding-right:22px}
+.cs-root[data-touch="true"] .cs-stage:not(:fullscreen){min-height:clamp(440px,64dvh,650px)}
+@media (max-height:500px) and (orientation:landscape){
+  .cs-root[data-touch="true"] .cs-stage:not(:fullscreen){min-height:360px}
+}
+@media (max-height:500px) and (orientation:landscape){
+  .cs-root[data-touch="true"] .cs-touch{bottom:70px}
+}
+
+/* The pad supplies the actionable E control; keep the desktop duplicate away
+   from touch buttons. Leave the map above the short landscape action column. */
+.cs-root[data-touch="true"] .cs-interact{display:none}
+@media (max-height:500px) and (orientation:landscape){
+  .cs-root[data-touch="true"] .cs-minimap{bottom:220px;width:87px;height:87px}
+}
+@media (max-height:500px) and (orientation:landscape){
+  .cs-root[data-touch="true"][data-duel="true"] .cs-touch{
+    bottom:max(70px,env(safe-area-inset-bottom));
+  }
+}

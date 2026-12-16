@@ -1,8 +1,9 @@
 /* Fixed rail, ferry and aviation infrastructure and timetables; no infinite or random city. */
 (function(root,factory){var node=typeof module==="object"&&module.exports,api=factory(node?require("./city-shuttle-actors.js"):root.CityShuttleActors,
   node?require("./city-shuttle-sky.js"):root.CityShuttleSky,node?require("./city-shuttle-airport.js"):root.CityShuttleAirport,
-  node?require("./city-shuttle-waterbus-sites.js"):root.CityShuttleWaterBusSites);
-  if(node)module.exports=api;if(root)root.CityShuttleTransit=api;})(typeof window!=="undefined"?window:globalThis,function(A,Sky,Airport,WaterBus){
+  node?require("./city-shuttle-waterbus-sites.js"):root.CityShuttleWaterBusSites,
+  node?require("./city-shuttle-rail-loops.js"):root.CityShuttleRailLoops);
+  if(node)module.exports=api;if(root)root.CityShuttleTransit=api;})(typeof window!=="undefined"?window:globalThis,function(A,Sky,Airport,WaterBus,Loops){
   "use strict";
   var RAIL_Z=-2220,TRACK_OFFSET=4.68,HALF_GAUGE=.76,RAIL_HEAD=14.23;
   var WHEEL_Y=.39,WHEEL_RADIUS=.36,TRAIN_Y=RAIL_HEAD-WHEEL_Y+WHEEL_RADIUS;
@@ -24,6 +25,7 @@
     {id:"east",name:"东港站",title:"EAST PORT",x:1710,access:[[1780,-2132],[1721,-2132],[1721,-2029]]},
     {id:"eastern-terminal",name:"东港终点站",title:"PORT TERMINAL",x:2300,access:[[2370,-2127],[2311,-2110],[2311,-2029]]}
   ]);
+  if(typeof module==="object"&&module.exports)require("./city-shuttle-rail-world.js");
   var eastStation=STATIONS.find(function(s){return s.id==="east";});
   var PASSENGER_SPAWN=Object.freeze({id:"metro-passenger",name:eastStation.name+" · 街面地铁入口",
     x:eastStation.x+STAIRS.lowerX+1.4,y:STAIRS.groundY,z:RAIL_Z+71,yaw:0,pitch:-.04});
@@ -57,7 +59,11 @@
     }
   }
   function author(b){
-    b.site("transit-north-rail","北城轨道走廊",0,RAIL_Z,"独立桥面、轨道与供电沿线连接五座车站，两组双端驾驶的列车按月台往返",function(b){
+    if(Loops){
+      Loops.infrastructure(b);
+      globalThis.CityShuttleRailWorld?.author(b,Loops);
+    }
+    b.site("transit-north-rail","北城轨道走廊",0,RAIL_Z,"北部五站保留街面入口，双轨接入跨海观光环线",function(b){
       [-1,1].forEach(function(side){
         var z=side*TRACK_OFFSET,length=TRACK_HALF_LENGTH;
         b.part("rail-deck-"+side,0,13.6,z,length*2,.8,4.3,"stone");
@@ -79,7 +85,8 @@
           b.cylinder("insulator-"+side+"-"+x,x,19.1,z,.09,.28,.09,"ivory");
         }
         b.beam("contact-wire-"+side,[-length,18.92,z],[length,18.92,z],.035,"silver",{solid:false});
-        [-2397,2397].forEach(function(x,i){
+        // Buffers belong only to the old trailer set, never across a live loop.
+        if(!Loops)[-2397,2397].forEach(function(x,i){
           b.part("buffer-base-"+side+"-"+i,x,14.35,z,3,.6,2.6,"stone");
           b.part("buffer-stop-"+side+"-"+i,x,15.01,z,.8,1,2.4,"red");
         });
@@ -296,22 +303,46 @@
     e.beam(id+"brake",[brake,1.951,lever],[brake,2.12,lever-direction*(pose.braking?.087:.017)],.044,"warm",{material:21});
     e.part(id+"door-indicator",[driver,2.085,panel+direction*.064],[.061,.023,.05],pose.open>0?"gold":"green",{material:6,emission:.56});
   }
-  function drawTrain(b,id,time,track,camera,controller,firstPerson,driverProfile){
-    var pose=controller?controller.pose(track,time):railPose(time,track);
+  function drawTrain(b,id,time,track,camera,controller,firstPerson,driverProfile,live,controls){
+    var pose=live||(controller?controller.pose(track,time):railPose(time,track));
     var distance=Math.hypot(pose.x-camera[0],pose.y-camera[1],pose.z-camera[2]);
     if(distance>4800)return null;
     b.site("train-"+id,"城市列车",pose.x,pose.z,"四节双端驾驶列车，只有面向月台的门会停站打开",function(b){
-      var e=new A.Emitter(b,pose,id+"-");
+      function carriage(centre){
+        if(!live)return new A.Emitter(b,pose,id+"-");
+        var coach=controller.carPose(pose,centre),emitter=new A.Emitter(b,coach,id+"-");
+        var transform=emitter.point.bind(emitter);
+        emitter.point=function(p){
+          var q=transform(p);q[0]+=coach.x-pose.x;q[2]+=coach.z-pose.z;return q;
+        };
+        return emitter;
+      }
+      var e,brief=live&&distance>230;
       for(var i=0;i<CAR_COUNT;i++){
-        var z=carCentre(i);
-        e.part("car-floor-"+i,[0,.825,z],[CAR_HALF_WIDTH*2,.19,CAR_HALF_LENGTH*2],"stone");
+        e=carriage(carCentre(i));
+        var z=live?0:carCentre(i);
+        if(brief){
+          e.part("coach-low-"+i,[0,1.42,0],[2.98,1.11,19.5],pose.lineId==="L2"?"teal":"ivory");
+          e.part("coach-band-"+i,[0,2.60,0],[2.97,1.27,19.38],"blue",{material:5});
+          e.part("coach-cap-"+i,[0,3.35,0],[3.01,.25,19.56],"silver");
+          continue;
+        }
+        var encounter=controls?.railEncounter;
+        var acting=pose.playerCar===i&&encounter?.active&&encounter.phase==="cab"&&globalThis.CityShuttleRailEvents?.drawCabin;
+        if(acting)acting(e,encounter,time,i,controls.reducedMotion);
+        e.part("car-floor-"+i,[0,.825,z],[CAR_HALF_WIDTH*2,.19,CAR_HALF_LENGTH*2],
+          pose.suspended?"glass":"stone",pose.suspended?{material:16}:undefined);
+        if(pose.suspended){
+          for(var edge of [-1,1])e.part("glass-rim-"+i+"-"+edge,[edge*1.41,.822,z],[.14,.22,19.46],"teal",{material:6,emission:.65});
+          for(var bracket of [-6.7,6.7])e.part("roof-bogie-"+i+"-"+bracket,[0,4.08,z+bracket],[1.58,1.13,1.27],"ink",{material:21});
+        }
         e.part("car-roof-"+i,[0,3.4,z],[CAR_HALF_WIDTH*2,.24,19.6],"silver");
         e.part("roof-unit-"+i,[0,3.66,z-2],[1.78,.30,4.5],"stone");
         if(distance<140){
           e.part("roof-intake-"+i,[0,3.825,z-2],[1.51,.035,3.72],[.37,.45,.45],{material:22,wx:.115,wy:.115,glyph:"="});
           e.part("ceiling-strip-"+i,[0,3.265,z],[.35,.048,17.7],[.83,.86,.73],{material:6,emission:.38,glyph:"-"});
           e.beam("aisle-overhead-"+i,[-.37,2.91,z-7.4],[-.37,2.91,z+7.4],.045,"silver",{material:21,glyph:"-"});
-          for(var post of [-3.55,0,3.55]){
+          if(!acting)for(var post of [-3.55,0,3.55]){
             e.beam("aisle-post-"+i+"-"+post,[-.37,.929,z+post],[-.37,3.21,z+post],.049,"silver",{material:21,glyph:"|"});
           }
         }
@@ -321,15 +352,15 @@
         }else{
           [-1,1].forEach(function(side){
             carSide(e,i,side,z,pose.doorSide===side?pose.open:0,distance<95);
-            [-6.7,6.7].forEach(function(k,j){[-.62,.62].forEach(function(a,n){
+            if(!pose.suspended)[-6.7,6.7].forEach(function(k,j){[-.62,.62].forEach(function(a,n){
               e.ball("wheel-"+i+"-"+side+"-"+j+"-"+n,[side*HALF_GAUGE,WHEEL_Y,z+k+a],[.10,WHEEL_RADIUS,WHEEL_RADIUS],"ink");
               if(distance<95)e.ball("wheel-rim-"+i+"-"+side+"-"+j+"-"+n,[side*(HALF_GAUGE+.10),WHEEL_Y,z+k+a],[.018,.23,.23],"silver");
             });});
           });
-          [-6.7,6.7].forEach(function(k,j){e.part("bogie-frame-"+i+"-"+j,[0,.46,z+k],[1.6,.22,2.05],"stone");});
+          if(!pose.suspended)[-6.7,6.7].forEach(function(k,j){e.part("bogie-frame-"+i+"-"+j,[0,.46,z+k],[1.6,.22,2.05],"stone");});
         }
         if(i<CAR_COUNT-1)e.part("inter-car-coupler-"+i,[0,1.72,z-CAR_SPACING*.5],[1.8,1.82,1.08],"roof",{material:5,glyph:"="});
-        if(i===1||i===2){
+        if(!live&&(i===1||i===2)){
           e.part("pantograph-base-"+i,[0,3.66,z+3.1],[.9,.31,1.7],"stone");
           e.beam("pantograph-arm-"+i,[0,3.81,z+2.4],[0,4.65,z+3.2],.08,"silver");
           e.part("pantograph-contact-"+i,[0,4.685,z+3.2],[1.65,.07,.12],"silver");
@@ -338,13 +369,15 @@
           var side=j%2?1:-1,seat=2.6-Math.floor(j/2)*2.6,k=z+seat;
           e.part("seat-"+i+"-"+j,[side*.92,1.32,k],[.65,.18,.67],"teal");
           e.part("seat-back-"+i+"-"+j,[side*1.22,1.67,k],[.16,.68,.70],"teal");
-          if(side===pose.doorSide||!passengerBays.some(function(bay){return bay.car===i&&bay.seat===seat;})){
+          if(!acting&&(side===pose.doorSide||!passengerBays.some(function(bay){return bay.car===i&&bay.seat===seat;}))){
             seatRider(e,"passenger-"+i+"-"+j+"-",[side*.80,.87,k],-side*Math.PI/2,A.PROFILES[(i*4+j+3)%24],"ride",time);
           }
         }
       }
-      var end=TRAIN_END;
+      if(brief)return;
+      var end=live?CAR_HALF_LENGTH:TRAIN_END;
       [-1,1].forEach(function(direction){
+        e=carriage(direction*carCentre(0));
         var leading=pose.direction===direction,z=end*direction;
         e.part("cab-end-panel-"+direction,[0,1.33,z],[2.96,.83,.14],"ivory");
         e.part("cab-windscreen-"+direction,[0,2.54,z],[2.66,1.62,.12],"glass",{material:distance<95?16:5,glyph:" "});
@@ -628,7 +661,15 @@
     });
     if(Math.hypot(2758-camera[0],-1520-camera[2])<2000)b.site("port-hoist","东港岸吊起升",2758,-1520,"吊具、钢索与集装箱上下移动，体现正在作业的码头",function(b){var y=27+Math.sin(time*.12)*15;b.beam("hoist-cable-left",[-4,70,-4],[-4,y+4,-4],.05,"silver",{solid:false});b.beam("hoist-cable-right",[4,70,4],[4,y+4,4],.05,"silver",{solid:false});b.part("spreader",0,y+4,0,11,.6,12,"gold",{solid:false});b.part("lifted-container",0,y,0,10,7,12,"red",{material:5,glyph:"|",solid:false});});
   }
-  function draw(b,time,camera,controls,driverProfile,player){var sounds=[],metrics={trains:0,boats:0,planes:0};[0,1].forEach(function(track){var sound=drawTrain(b,"metro-"+track,time,track,camera,controls?.rail,controls?.firstPerson,driverProfile);if(sound){metrics.trains++;sounds.push(sound);}});
+  function draw(b,time,camera,controls,driverProfile,player){
+    var sounds=[],metrics={trains:0,boats:0,planes:0};
+    if(controls?.rail?.nearby){
+      globalThis.CityShuttleRailWorld?.draw(b,time,camera,controls.railEncounter,controls.reducedMotion);
+      controls.rail.nearby(camera,function(train,distance){
+        var sound=drawTrain(b,train.unit,time,train.service,camera,controls.rail,controls.firstPerson,driverProfile,train,controls);
+        if(sound){metrics.trains++;if(distance<sound.radius)sounds.push(sound);}
+      });
+    }else [0,1].forEach(function(track){var sound=drawTrain(b,"metro-"+track,time,track,camera,controls?.rail,controls?.firstPerson,driverProfile);if(sound){metrics.trains++;sounds.push(sound);}});
     FERRY_SERVICES.forEach(function(v,i){
       var pose=controls?.riverTraffic?.pose(time,i)||ferryPose(time,v[0],v[1]);
       var sound=i===WaterBus.INDEX&&controls?.drawWaterBus?

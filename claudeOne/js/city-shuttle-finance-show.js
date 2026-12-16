@@ -108,6 +108,10 @@
         if(harbor>0.)artwork+=promenadeHarbor(q,t)*harbor;
         if(fireworks>0.)artwork+=promenadeFireworks(q,cycle-43.5,false)*fireworks;
       }
+      #ifdef CITY_AFTERHOURS
+      vec2 spreadQ=fwidth(q);
+      artwork=ahShow(artwork,q,t,still,clamp(.64*max(spreadQ.x,spreadQ.y),.27,1.8));
+      #endif
       vec2 lattice=p.xy/vec2(1.84,2.15);
       float spread=max(fwidth(lattice.x),fwidth(lattice.y));
       float diode=1.-smoothstep(.25,.27+spread*.52,length(fract(lattice)-.5));

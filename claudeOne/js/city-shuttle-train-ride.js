@@ -64,6 +64,7 @@
   function sitAt(train,bay,blend){return [train.x+bay.centre+bay.seat,train.z+train.doorSide*(SEAT_FRONT+(SEAT_CENTRE-SEAT_FRONT)*blend)];}
 
   function create(rail){
+    if(rail.passengers)return rail.passengers({walkingPath,stepOn,smooth});
     var ride=null;
     function entry(player,hooks){
       if(ride||!player||![player.x,player.y,player.z].every(Number.isFinite)||

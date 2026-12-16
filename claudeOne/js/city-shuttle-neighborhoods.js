@@ -276,7 +276,15 @@
       balconies(b,"guesthouse-balconies",-98,53.5,6.1,[-13,13],[8,16,24],1);b.part("tea-window-screen",26,13,-18,68,6,.2,"gold",{material:5,glyph:"+",wx:1.8,wy:1.8});ac(b,"guest-ac",-81,26,54,0);plant(b,"tea-court-tree",-32,22,9.4,5.6,5.1,-.7);bench(b,"tea-seat",-30,37,0);
     });
     site(b,"oldtown-east-north","老城北街 · 曲尺住宅",-337,1322,"曲尺公寓、坡顶小学旧楼与一排沿街杂货共同形成混合社区",function(b){
-      paving(b,"community-ground",0,0,317,206);volume(b,"west-home",-80,9,38,125,.36,35,"ivory");volume(b,"north-home",-26,-64,186,35,.36,35,"stone");volume(b,"east-old-school",111,-6,54,96,.36,23,"brick");volume(b,"south-shops",16,69,141,31,.36,8,"ivory");
+      paving(b,"community-ground",0,0,317,206);
+      // Retain the housing wing and its east wall, but actually set back the
+      // west front into the parcel for the slanted approach to the noodle lane.
+      // Heights, courtyard boundary and the upper service line are unchanged.
+      var clippedHome=[[-99,-53.5],[-61,-53.5],[-61,71.5],[-99,71.5],[-99,62],
+        [-93.65,50],[-93.55,37],[-99,25]];
+      b.loft("west-home",[{y:.36,points:clippedHome},{y:35.36,points:clippedHome}],"ivory",
+        {material:1,wx:3.7,wy:3.3,trim:"ivory",emission:.12});
+      volume(b,"north-home",-26,-64,186,35,.36,35,"stone");volume(b,"east-old-school",111,-6,54,96,.36,23,"brick");volume(b,"south-shops",16,69,141,31,.36,8,"ivory");
       balconies(b,"north-balcony",-26,-46.5,7,[-61,-30,1,32,63],[8,17,26,33],1);pitchedRoof(b,"old-school-roof",111,-6,60,101,24,7,"roof");storefront(b,"fruit-shop",-20,86,48,"FRUIT","gold");storefront(b,"tailor",53,86,33,"TAILOR","teal");roofService(b,"north-home-roof",17,-64,36.2,[7,6]);
       plant(b,"courtyard-camphor",14,-4,13.1,6.6,6.2,.8);b.part("play-court",26,.43,20,49,.12,44,"green",{material:7});bench(b,"residents-seat",-40,45,0);bin(b,"court-bin",-54,43);
     });
@@ -752,21 +760,133 @@
     b.cylinder("east-roof-vent-neck",115.6,eastTop+7.51,-9.65,.67,.59,.67,mortar,metal);
     b.beam("east-roof-tank-outlet",[116,eastTop+2.72,-12.45],[116,eastTop+.59,-14.3],.24,rust,metal);
   }
+  var SCIENCE_GROUND=.36;
+  var SCIENCE_STONE={material:27,wx:1.28,wy:.73}, SCIENCE_GLASS={material:1,wx:3.9,wy:3.42,trim:[.55,.66,.64],emission:.10};
+  var SCIENCE_TIN={material:22,wx:.48,wy:.35,glyph:"="};
+  function scienceRect(x0,z0,x1,z1){return [[x0,z0],[x1,z0],[x1,z1],[x0,z1]];}
+  function scienceChamfer(x0,z0,x1,z1,a,c){return [[x0+a,z0],[x1-c,z0],[x1,z0+c],[x1,z1],[x0,z1],[x0,z0+a]];}
+  function scienceArc(x0,z0,x1,z1,r){
+    var ring=[[x0,z0],[x1-r,z0]];
+    for(var j=1;j<=8;j++){
+      var a=-Math.PI/2+j*Math.PI/16;
+      ring.push([x1-r+Math.cos(a)*r,z0+r+Math.sin(a)*r]);
+    }
+    return ring.concat([[x1,z1],[x0,z1]]);
+  }
+  function scienceCross(a,c,d){return (c[0]-a[0])*(d[1]-a[1])-(c[1]-a[1])*(d[0]-a[0]);}
+  function sciencePrism(b,id,ring,low,high,tint,finish){
+    var point=function(p,y){return [p[0],y,p[1]];};
+    // These are the load-bearing render and sweep faces, not a box hidden under cutouts.
+    // The first face keeps the original lot ID and gives census readers a stable boundary reference.
+    ring.forEach(function(p,i){
+      var q=ring[(i+1)%ring.length],a=point(p,low),c=point(q,low),d=point(q,high),e=point(p,high);
+      b.triangle(i===0?id:id+"-exterior-"+i+"a",[a,d,c],tint,finish);
+      b.triangle(id+"-exterior-"+i+"b",[a,e,d],tint,finish);
+    });
+    // The stock loft uses a centroid fan, which would incorrectly cap these L/U notches.
+    var cap=ring.slice(),ear=0;
+    while(cap.length>=3){
+      var index=cap.findIndex(function(c,i){
+        var a=cap[(i+cap.length-1)%cap.length],d=cap[(i+1)%cap.length];
+        return scienceCross(a,c,d)>.001&&!cap.some(function(p){
+          return p!==a&&p!==c&&p!==d&&scienceCross(a,c,p)>-.001&&scienceCross(c,d,p)>-.001&&scienceCross(d,a,p)>-.001;
+        });
+      });
+      if(index<0)throw new Error("Untriangulable science block: "+id);
+      var a=cap[(index+cap.length-1)%cap.length],c=cap[index],d=cap[(index+1)%cap.length];
+      b.triangle(id+"-deck-"+ear++,[point(a,high),point(d,high),point(c,high)],tint,SCIENCE_STONE);
+      cap.splice(index,1);
+    }
+    // A small inward margin avoids coincident render surfaces. Closed exterior mesh stops sweeps;
+    // fitted solid interior strips also stop occupancy/spawn probes without obstructing the recesses.
+    var xs=Array.from(new Set(ring.map(function(p){return p[0];}))).sort(function(a,c){return a-c;});
+    function intersections(x){
+      var hits=[];
+      ring.forEach(function(p,i){
+        var q=ring[(i+1)%ring.length];
+        if((p[0]>x)!==(q[0]>x))hits.push(p[1]+(q[1]-p[1])*(x-p[0])/(q[0]-p[0]));
+      });
+      return hits.sort(function(a,c){return a-c;});
+    }
+    for(var i=0;i+1<xs.length;i++){
+      var from=xs[i],to=xs[i+1],width=to-from;
+      if(width<.0001)continue;
+      var inset=Math.min(.004,width*.024),a=intersections(from+inset),c=intersections(to-inset);
+      // With one core per roof vertex interval, a single 45° edge leaves a deep
+      // triangular void beside an otherwise solid wall. Choose the strip count
+      // by the largest depth change incl. the edge of a steep arc, not its X length.
+      var change=Math.max(0,...a.map(function(z,i){return Math.abs(z-c[i]);})),
+        slices=Math.max(1,Math.ceil(change/.15)),span=width/slices,gap=Math.min(.0035,span*.08);
+      for(var k=0;k<slices;k++){
+        var left=from+span*k+gap,right=from+span*(k+1)-gap,lo=intersections(left),hi=intersections(right);
+        for(var j=0;j<lo.length;j+=2){
+          var front=Math.max(lo[j],hi[j])+.018,back=Math.min(lo[j+1],hi[j+1])-.018;
+          if(back-front>.035)b.part(id+"-core-"+i+"-"+j+(k?"-"+k:""),(left+right)/2,(low+high)/2,(front+back)/2,
+            right-left,high-low-.036,back-front,tint,SCIENCE_STONE);
+        }
+      }
+    }
+  }
+  function scienceNorthLots(b){
+    var f=SCIENCE_GROUND,book=[.71,.665,.55],terra=[.58,.30,.22],copper=[.63,.42,.27],jade=[.29,.50,.47];
+    sciencePrism(b,"south-bookstore",[[-189.5,72],[-50.5,72],[-50.5,100.5],[-72,100.5],[-72,114],[-189.5,114]],
+      f,6.46,book,SCIENCE_STONE);
+    sciencePrism(b,"book-upper",[[-182,73.8],[-53.4,73.8],[-53.4,98.9],[-77,98.9],[-77,108.1],[-182,108.1]],
+      6.46,12.36,[.56,.46,.34],SCIENCE_GLASS);
+    b.part("book-shed-infill",-153,13.58,87,20.4,2.44,10.1,terra,SCIENCE_TIN);
+    b.part("book-shed-roof",-153,15,87,22.1,.26,11.45,copper,Object.assign({pitch:.070},SCIENCE_TIN));
+    b.part("book-notch-coping",-60.5,6.59,100.17,19.6,.26,.52,book,SCIENCE_STONE);
+    b.part("book-corner-inset-glass",-72.062,3.04,105.9,.18,3.84,8.8,[.53,.69,.62],{material:1,wx:2.2,wy:3.84,trim:copper,emission:.23});
+    b.part("book-notch-inset-glass",-61.2,3.04,100.552,15.8,3.84,.16,[.63,.63,.44],{material:1,wx:3.9,wy:3.84,trim:copper,emission:.24});
+    b.part("book-corner-lintel",-70.94,5.23,106.9,2.26,.34,12.25,terra,SCIENCE_TIN);
+
+    sciencePrism(b,"south-makers",[[14.5,74],[48,74],[48,88.4],[78,88.4],[78,74],[167.5,74],[167.5,114],[14.5,114]],
+      f,5.76,[.42,.58,.52],SCIENCE_STONE);
+    sciencePrism(b,"makers-west-workrooms",scienceRect(18.5,91.1,88.2,109),5.76,13.56,[.53,.60,.48],SCIENCE_GLASS);
+    sciencePrism(b,"makers-east-workrooms",scienceChamfer(91.3,76.2,163.4,110,3.6,4.4),5.76,19.06,jade,SCIENCE_GLASS);
+    sciencePrism(b,"makers-lamp-studio",scienceRect(107,80.6,149,99.3),19.06,22.66,[.42,.52,.48],SCIENCE_TIN);
+    b.part("makers-terrace-screen",47.7,14.38,107.58,56.2,1.39,.12,[.46,.63,.55],{material:10,wx:.18,wy:.154,glyph:"|"});
+    b.part("makers-yard-clerestory",63,3.06,88.32,19.8,2.56,.20,[.46,.65,.59],{material:1,wx:4.95,wy:2.56,trim:jade,emission:.26});
+    b.part("makers-yard-overhang",63,4.75,87.64,21.4,.31,1.54,jade,SCIENCE_TIN);
+    b.part("makers-yard-sill",63,1.61,88.11,20.8,.34,.57,[.64,.65,.55],SCIENCE_STONE);
+    // Fill the original walking-level break between the sidewalk edge and the storefront apron,
+    // not the traffic lanes. Existing shopfront, court approach and road positions stay fixed.
+    for(var [name,x,width] of [["books",-120,13.5],["court",-7,15.6],["makers",91,14.3]]){
+      walkway(b,name+"-curb-link",[[x,.24,124.8],[x,.262,132.26]],width,[.49,.53,.48]);
+    }
+  }
+  function scienceSouthLots(b){
+    var f=SCIENCE_GROUND,clay=[.59,.49,.38],stone=[.66,.68,.60],glass=[.42,.59,.61],blue=[.28,.45,.54];
+    sciencePrism(b,"north-wall",scienceChamfer(-186.5,-181.5,180.5,-134.5,12.8,17.2),f,8.66,clay,SCIENCE_STONE);
+    sciencePrism(b,"north-wall-shoulder",scienceChamfer(-182,-175,175.8,-134.5,9,13.2),8.66,24.36,stone,SCIENCE_GLASS);
+    sciencePrism(b,"north-wall-west-residences",scienceChamfer(-176.4,-172.2,-11.5,-139.5,6,4),24.36,43.46,[.61,.59,.52],SCIENCE_GLASS);
+    sciencePrism(b,"north-wall-east-residences",scienceChamfer(6.2,-171.7,162,-137.3,7,8),24.36,52.26,glass,SCIENCE_GLASS);
+    b.part("north-wall-west-lift",-123,45.06,-155.5,29.1,3.20,14,clay,SCIENCE_TIN);
+    b.part("north-wall-east-shade",116,54.12,-155.8,29.2,.39,17.9,blue,SCIENCE_TIN);
+    for(var x of [105.3,126.7])b.part("north-wall-shade-post-"+x,x,53.1,-151,.22,1.68,.22,blue,SCIENCE_TIN);
+    balconies(b,"north-upper-west",-3,-139.5,8.5,[-145,-96,-47],[28,38],1);
+    balconies(b,"north-upper-east",-3,-137.3,8.5,[51,100,149],[28,38],1);
+    sciencePrism(b,"east-tower",scienceArc(128.5,-31.5,189.5,91.5,18),f,11.16,[.48,.63,.58],SCIENCE_GLASS);
+    sciencePrism(b,"east-tower-arc-storeys",scienceArc(132.7,-26,187,88.1,14),11.16,68.36,glass,SCIENCE_GLASS);
+    sciencePrism(b,"east-tower-mid",scienceArc(139,-22.4,185.9,77.6,13),68.36,119.36,[.43,.52,.57],SCIENCE_GLASS);
+    sciencePrism(b,"east-setback",scienceArc(147.6,-10,184,68.2,10),119.36,148.36,blue,SCIENCE_GLASS);
+    b.part("east-tower-bronze-head",165.8,148.59,31,27,.46,43,[.64,.55,.38],SCIENCE_TIN);
+  }
   function fabric(b){
     // Authored street walls close the large voids between the original sites.
     // Each plot has its own footprint, setbacks, roof and public connection.
     site(b,"fabric-science-north","科创北街 · 折角书院街坊",-538,-1195,"连续临街书店、斜冠写字楼和错台住宅围合两条可通行内巷",function(b){
       paving(b,"block",0,0,474,252);volume(b,"west-court-wing",-188,-4,52,194,.36,71,"brick");volume(b,"east-court-wing",188,-15,53,181,.36,93,"ivory");volume(b,"north-homes",-28,-101,245,39,.36,52,"stone");volume(b,"north-setback",-66,-107,151,25,52.36,21,"silver");
-      volume(b,"south-bookstore",-120,93,139,42,.36,12,"ivory");volume(b,"south-makers",91,94,153,40,.36,17,"teal");volume(b,"centre-workshop",6,-5,87,53,.36,36,"brick");
+      scienceNorthLots(b);volume(b,"centre-workshop",6,-5,87,53,.36,36,"brick");
       b.loft("east-cut-crown",[{y:93.36,points:[[161,-105],[215,-105],[215,75],[161,75]]},{y:120,points:[[168,-83],[207,-96],[207,35],[168,60]]}],"blue",{material:1,wx:4.4,wy:4.5});
       balconies(b,"north-living",-28,-81.5,7.8,[-100,-60,-20,20,60,100],[8,19,30,41,50],1);storefront(b,"books",-120,115,90,"CITY BOOKS","gold");storefront(b,"makers",91,115,105,"MAKER STREET","teal");pitchedRoof(b,"workshop-roof",6,-5,91,58,36.7,9,"roof");
       roofService(b,"west-services",-188,-38,71.4,[10,8]);roofPlant(b,"north-garden",44,-105,52.4,56,23);plant(b,"court-tree",-60,14,13,6.1,5.3,.4);bench(b,"court-seat",-57,34,0);bin(b,"recycling",-44,35);b.light("laneway-light",128,5,42,"warm",34);
     },"urban-block");
     site(b,"fabric-science-south","科创南街 · 双院住居",-548,-832,"街墙公寓、坡顶托育、不同高度塔楼与两个开放院落组成紧凑居住街区",function(b){
-      paving(b,"block",0,0,463,383);volume(b,"north-wall",-3,-158,367,47,.36,42,"ivory");volume(b,"west-wall",-183,-31,45,168,.36,57,"stone");volume(b,"east-tower",159,30,61,123,.36,123,"silver");volume(b,"east-setback",169,13,40,83,123.36,25,"glass");
+      paving(b,"block",0,0,463,383);scienceSouthLots(b);volume(b,"west-wall",-183,-31,45,168,.36,57,"stone");
       volume(b,"south-wall",-35,149,288,48,.36,64,"brick");volume(b,"south-setback",-67,143,169,29,64.36,17,"ivory");volume(b,"centre-homes",-41,24,147,44,.36,34,"teal");volume(b,"nursery-house",58,-58,63,78,.36,14,"gold");
-      balconies(b,"north-porches",-3,-134.5,8.5,[-145,-96,-47,2,51,100,149],[8,18,28,38],1);balconies(b,"south-porches",-35,173,7.6,[-103,-61,-19,23,65,107],[9,21,33,45,57],1);pitchedRoof(b,"nursery-gable",58,-58,69,85,14.8,5.2,"roof");
-      storefront(b,"corner-grocery",-108,-133,60,"GROCER","teal");storefront(b,"south-clinic",31,174,66,"COMMUNITY CLINIC","gold");roofPlant(b,"centre-green",-40,24,34.4,116,30);roofService(b,"east-service",169,13,148.4,[9,11]);plant(b,"north-court-tree",-61,-81,12,5.6,5.2,-.5);plant(b,"south-court-tree",49,89,11,5,4.8,.6);bench(b,"residents",32,111,0);bin(b,"south-bin",52,112);
+      balconies(b,"north-porches",-3,-134.5,8.5,[-145,-96,-47,2,51,100,149],[8,18],1);balconies(b,"south-porches",-35,173,7.6,[-103,-61,-19,23,65,107],[9,21,33,45,57],1);pitchedRoof(b,"nursery-gable",58,-58,69,85,14.8,5.2,"roof");
+      storefront(b,"corner-grocery",-108,-133,60,"GROCER","teal");storefront(b,"south-clinic",31,174,66,"COMMUNITY CLINIC","gold");roofPlant(b,"centre-green",-40,24,34.4,116,30);roofService(b,"east-service",166,24,148.36,[9,11]);plant(b,"north-court-tree",-61,-81,12,5.6,5.2,-.5);plant(b,"south-court-tree",49,89,11,5,4.8,.6);bench(b,"residents",32,111,0);bin(b,"south-bin",52,112);
     },"urban-block");
     site(b,"fabric-media-south","媒体街 · 连续生活街坊",20,-1197,"高低错落的沿街建筑、低层餐饮和穿行院落把央视南侧接到运河桥",function(b){
       paving(b,"block",0,0,414,164);volume(b,"west-house",-155,-4,49,130,.36,65,"ivory");volume(b,"west-step",-157,-12,35,80,65.36,16,"stone");volume(b,"north-newsrooms",-37,-53,158,32,.36,39,"blue");volume(b,"east-home",144,-3,69,119,.36,88,"silver");volume(b,"south-cafe",-57,46,112,37,.36,11,"brick");volume(b,"south-photo-studio",66,48,82,34,.36,23,"ivory");

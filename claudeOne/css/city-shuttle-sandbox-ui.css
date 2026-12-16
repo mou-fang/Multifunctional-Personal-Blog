@@ -1,0 +1,28 @@
+.cs-streetpulse{position:absolute;z-index:4;top:69px;right:14px;max-width:min(304px,85%);display:grid;gap:7px;padding:10px 12px;color:#f9fcff;border:1px solid #b6cfdf88;border-radius:12px;background:#111b27ee;box-shadow:0 8px 28px #00121f54;font-size:12px}
+.cs-streetpulse[hidden]{display:none}
+.cs-streetpulse strong{letter-spacing:.06em}
+.cs-streetpulse p{margin:0;line-height:1.45;color:#dce9f1}
+.cs-streetpulse__badge{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cs-streetpulse__rank{font:700 12px/1 system-ui,sans-serif;color:#ffe39e}
+.cs-streetpulse__actions{display:flex;gap:5px;flex-wrap:wrap}
+.cs-streetpulse button{padding:6px 8px;min-height:34px;border:1px solid #a8cdd580;color:inherit;background:#193949;border-radius:8px;font:inherit;cursor:pointer}
+.cs-streetpulse button:hover{background:#2a5968}.cs-streetpulse button:focus-visible{outline:2px solid #d3ffeb}
+.cs-streetpulse button:disabled{opacity:.55;cursor:default}
+.cs-streetpulse button[hidden]{display:none}
+.cs-root[data-touch=true] .cs-streetpulse{right:10px;top:103px;max-width:min(177px,47%);font-size:11px}
+.cs-root[data-touch=true] .cs-streetpulse button{min-height:40px}
+@media(max-width:430px){.cs-root[data-touch=true] .cs-streetpulse__badge{flex-wrap:wrap;gap:4px}}
+/* Touch layouts keep event actions outside both the steering pad and the radar. */
+@media (max-width:480px) and (orientation:portrait){
+  .cs-root[data-touch=true] .cs-stage:has(.cs-streetpulse:not([hidden])) .cs-minimap{
+    left:10px;right:auto;bottom:150px;width:90px;height:90px;
+  }
+  .cs-root[data-touch=true] .cs-stage:has(.cs-streetpulse:not([hidden])) .cs-flight-status{display:none}
+}
+@media (max-height:500px) and (orientation:landscape){
+  .cs-root[data-touch=true] .cs-streetpulse{
+    left:152px;right:113px;top:auto;bottom:10px;max-width:none;
+    padding:6px 7px;gap:4px;
+  }
+  .cs-root[data-touch=true] .cs-streetpulse__badge{flex-wrap:nowrap}
+}

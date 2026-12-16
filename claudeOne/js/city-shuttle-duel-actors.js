@@ -2,10 +2,11 @@
 (function(root,factory){
   var node=typeof module==="object"&&module.exports;
   var api=factory(node?require("./city-shuttle-actors"):root.CityShuttleActors,
-    node?require("./city-shuttle-dog-models"):root.CityShuttleDogModels);
+    node?require("./city-shuttle-dog-models"):root.CityShuttleDogModels,
+    node?require("./city-shuttle-arena-props"):root.CityShuttleArenaProps);
   if(node)module.exports=api;
   if(root)root.CityShuttleDuelActors=api;
-})(typeof window!=="undefined"?window:globalThis,function(Actors,Dogs){
+})(typeof window!=="undefined"?window:globalThis,function(Actors,Dogs,Props){
   "use strict";
 
   var METAL={material:21,solid:false};
@@ -113,6 +114,21 @@
       spin=-1.32*fall;tilt=-.24*fall;hip[1]-=.10*fall;
       grip=blend(grip,[.54,.95,.11],fall);edge=blend(edge,[.95,.08,.11],fall);
       freeHand=blend([-.26,1.05,.25],[-.48,.88,.15],fall);
+    }
+    if(actor.heavy&&(mode==="windup"||mode==="swing"||mode==="recover")){
+      var ready=mode==="windup"?smooth(t):mode==="swing"?1:1-smooth(t);
+      var impact=mode==="swing"?smooth(t):mode==="recover"?1:0;
+      var lift=actor.leap?(mode==="windup"?.64*Math.sin(t*PI*.59):mode==="swing"?.615*(1-ramp(t,0,.53)):0):0;
+      var brace=blend([.25,1.78,-.19],[.13,.93,.65],impact);
+      grip=blend([.30,1.23,.39],brace,ready);
+      edge=blend([.51,.81,.28],blend([.31,.76,-.58],[.01,-.39,.94],impact),ready);
+      hip[1]+=lift-.12*ready*(1-impact);grip[1]+=lift;
+      feet[0][1]+=lift*1.25;feet[1][1]+=lift;
+      bend+=.18*impact*ready;turn*=.37;
+    }
+    if(actor.relic==="twins"&&!freeHand){
+      freeHand=mode==="guard"?[-.29,1.38,.39]:[-.32,1.14+.15*pulse,mode==="swing"?.57:.27];
+      if(actor.leap)freeHand[1]+=Math.max(0,hip[1]-.99);
     }
     var collar=offset(hip,[0,1,bend],.46-.21*tuck);
     var head=offset(collar,[0,1,bend],.20-.06*tuck);
@@ -344,7 +360,17 @@
           var focus=space.point(pose.head),charging=actor.mode==="windup"?actor.progress:.16;
           for(var i=-1;i<=1;i++)b.ball("optic-"+i,focus[0]+.092*i*Math.cos(actor.yaw),focus[1]+.028*(1-Math.abs(i)),
             focus[2]+.10*Math.cos(actor.yaw),.039,.023,.039,gear.lamp,{...LUMEN,emission:.48+charging*.61});
-        }else blade(b,pose,space,gear,model);
+        }else if(!Props.relic(b,pose,space,actor,time))blade(b,pose,space,gear,model);
+        if(actor.exo)for(var side of [-1,1]){
+          var high=space.point(offset(pose.collar,[side,.12,-.49],.28));
+          var low=space.point(offset(pose.hip,[side,.09,-.71],.18));
+          b.beam("exo-link-"+side,high,low,.079,[.86,.62,.19],METAL);
+          b.ball("exo-light-"+side,...high,.073,.073,.073,[.29,1,.78],LUMEN);
+        }
+        if(actor.heavy&&actor.charge>0&&actor.mode==="windup"){
+          var ember=space.point(offset(pose.wrists[1],pose.edge,1.2)),radius=.055+.093*actor.charge;
+          b.ball("held-charge",...ember,radius,radius,radius,actor.charge>=.98?[1,.87,.41]:gear.lamp,LUMEN);
+        }
         if(pose.item==="glob")glob(b,"in-hand",space.point(pose.wrists[0]),.103);
         if(pose.item==="flask"){
           var hold=space.point(pose.wrists[0]);
@@ -369,10 +395,16 @@
         if(projectile){
           var p=[projectile.x,projectile.y,projectile.z];
           glob(b,"airborne",p,.137);
+          for(var n=1;n<=3;n++){
+            var a=snapshot.player;
+            b.ball("mud-drift-"+n,p[0]+(a.x-p[0])*.038*n,p[1]+.033*n,p[2]+(a.z-p[2])*.038*n,
+              .076-.014*n,.052,.071,SPORE,{...LUMEN,emission:.28});
+          }
           b.ball("airborne-speck",p[0]-.12,p[1]+.055,p[2]+.08,.049,.039,.045,SPORE,LUMEN);
         }
         for(var i=0;i<list.length;i++){
           var e=list[i],age=Math.max(0,snapshot.time-e.time),mud=e.kind==="poison"||e.kind==="splat";
+          if(Props.burst(b,e,i,age))continue;
           if(e.kind==="spectral-wave"){
             var reach=Math.min(5.75,age*32+.3),fade=1-clamp(age/.48);
             if(fade<.05)continue;
@@ -403,6 +435,7 @@
     var at=Array.isArray(origin)?origin:[origin.x,origin.y,origin.z];
     fighter(b,"duel-player",snapshot.player,at,snapshot.time,false);
     fighter(b,"duel-rival",snapshot.rival,at,snapshot.time,true);
+    Props.contest(b,snapshot,at);
     effects(b,snapshot,at);
   }
 
