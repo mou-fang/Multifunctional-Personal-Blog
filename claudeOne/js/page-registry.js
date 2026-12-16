@@ -156,7 +156,7 @@ return Object.freeze({
       "js/city-shuttle-lighting.js?v=20261202-market-hall-shift",
       "js/city-shuttle-weather.js?v=20261203-city-thunder",
       "js/city-shuttle-weather-visual.js?v=20261203-city-tornado",
-      "js/city-shuttle-streets.js?v=20261216-pta-v3-91cea60",
+      "js/city-shuttle-streets.js?v=20261216-pta-v3-9b3d49a",
       "js/city-shuttle-goose-sites.js?v=20261201-flower-geese",
       "js/city-shuttle-airport.js?v=20261128-airport-scenic-fit",
       "js/city-shuttle-neighborhoods.js?v=20261216-pta-v3-91cea60",
@@ -169,11 +169,11 @@ return Object.freeze({
       "js/city-shuttle-sky.js?v=20261211-trailer-tour",
       "js/city-shuttle-waterbus-sites.js?v=20261201-water-bus-03",
       "js/city-shuttle-transit.js?v=20261216-pta-v3-91cea60",
-      "js/city-shuttle-alley.js?v=20261216-pta-v3-91cea60",
+      "js/city-shuttle-alley.js?v=20261216-pta-v3-9b3d49a",
       "js/city-shuttle-amenities.js?v=20261120-city-mending-hall",
       "js/city-shuttle-stool-lane-sites.js?v=20261117-city-lights",
       "js/city-shuttle-litchi-court.js?v=20261117-market-hoist",
-      "js/city-shuttle-litchi.js?v=20261216-pta-v3-91cea60",
+      "js/city-shuttle-litchi.js?v=20261216-pta-v3-9b3d49a",
       "js/city-shuttle-shijing.js?v=20261118-village-frontage",
       "js/city-shuttle-mill-sites.js?v=20261117-balloon-coach",
       "js/city-shuttle-passage-sites.js?v=20261120-city-mending-hall",
@@ -191,7 +191,7 @@ return Object.freeze({
       "js/city-shuttle-river-terrace.js?v=20261202-city-routines",
       "js/city-shuttle-block-buildings.js?v=20261117-balloon-coach",
       "js/city-shuttle-frontages.js?v=20261216-pta-v3-91cea60",
-      "js/city-shuttle-fabric.js?v=20261216-pta-v3-91cea60",
+      "js/city-shuttle-fabric.js?v=20261216-pta-v3-9b3d49a",
       "js/city-shuttle-events.js?v=20261203-city-meteor-impact-r2",
       "js/city-shuttle-westland.js?v=20261120-city-mending-hall",
       "js/city-shuttle-foothill.js?v=20261118-foothill-streets",
@@ -318,7 +318,7 @@ return Object.freeze({
       "js/city-shuttle-arena-ui.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-rail-event-ui.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-zine.js?v=20261216-pta-v3-91cea60",
-      "js/city-shuttle.js?v=20261216-pta-v3-91cea60"
+      "js/city-shuttle.js?v=20261216-pta-v3-9b3d49a"
     ]
   },
   "anomaly-bureau": {

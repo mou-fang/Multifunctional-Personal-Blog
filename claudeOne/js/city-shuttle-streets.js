@@ -8,7 +8,95 @@
   "use strict";
   function quadratic(a,b,c,count){var out=[];for(var i=1;i<=count;i++){var t=i/count,s=1-t;out.push(a.map(function(v,j){return s*s*v+2*s*t*b[j]+t*t*c[j];}));}return out;}
   function gradeCorners(points,radius){var out=[points[0]];for(var i=1;i<points.length-1;i++){var p=points[i-1],q=points[i],r=points[i+1],a=p.map(function(v,j){return v-q[j];}),c=r.map(function(v,j){return v-q[j];}),la=Math.hypot.apply(Math,a),lc=Math.hypot.apply(Math,c),cut=Math.min(radius,la*.25,lc*.25),start=q.map(function(v,j){return v+a[j]/la*cut;}),end=q.map(function(v,j){return v+c[j]/lc*cut;});out.push(start);out=out.concat(quadratic(start,q,end,8));}out.push(points[points.length-1]);return out;}
-  var ring=[[-2440,24,-2400],[2540,24,-2400]];
+  // Cubic, arc-tangent viaduct survey. Each run ends on a real interchange.
+  // The tangent vectors at its ends meet the retained, level ramps exactly;
+  // interior tangents bisect neighbouring guide chords rather than a grid.
+  function contour(out,start,finish,knots){
+    var controls=[out[out.length-1]].concat(knots);
+    var dirs=controls.map(function(p,i){
+      if(i===0)return start;
+      if(i===controls.length-1)return finish;
+      var v=controls[i+1].map(function(n,j){return n-controls[i-1][j];});
+      var len=Math.hypot.apply(Math,v);
+      return v.map(function(n){return n/len;});
+    });
+    for(var i=1;i<controls.length;i++){
+      var a=controls[i-1],b=controls[i],u=dirs[i-1],v=dirs[i];
+      var length=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
+      // Constrain the actual turn within each cubic. Endpoint headings
+      // alone miss the sharp parts of an S bend (the net sweep can be 0).
+      var point=function(t){
+        var s=1-t;
+        return a.map(function(x,k){
+          return x+(b[k]-x)*t*t*(3-2*t)+length*t*s*(s*u[k]-t*v[k]);
+        });
+      };
+      var subdivide=function(l,p,r,q){
+        var t=(l+r)*.5,m=point(t),dx=q[0]-p[0],dz=q[2]-p[2];
+        var error=Math.hypot(m[0]-(p[0]+q[0])*.5,m[2]-(p[2]+q[2])*.5);
+        if(Math.hypot(dx,dz)>70||error>.63||Math.abs(m[1]-(p[1]+q[1])*.5)>.085||
+            error>.014*Math.hypot(dx,dz)){
+          subdivide(l,p,t,m);out.push(m);subdivide(t,m,r,q);
+        }
+      };
+      var mid=point(.5);
+      subdivide(0,a,.5,mid);out.push(mid);subdivide(.5,mid,1,b);
+      out.push(b);
+    }
+  }
+  function ringRoad(){
+    var east=[1,0,0],south=[0,0,1],west=[-1,0,0],north=[0,0,-1];
+    // The fixed span over the FM 03 listening post is station zero. Keep its
+    // 91 m pier spacing and the footpath from the eastern station untouched.
+    var r=[[1291,24,-2400],[1660,24,-2400],[1700,24,-2400]];
+    contour(r,east,east,[[1985,28,-2525],[2180,27,-2498],[2430,24,-2400]]);
+    r.push([2540,24,-2400]);
+    contour(r,east,south,[[2700,24,-2240]]);
+    // Freight cranes, the cargo ramp and the glass-floor rail crossing.
+    contour(r,south,south,[[2691,23,-1975],[2698,24,-1680],[2700,24,-1610]]);
+    r.push([2700,24,-1560],[2700,24,-1480]);
+    contour(r,south,south,[[2664,27,-1230],[2787,31,-930],[2739,33,-618],
+      [2635,34,-390],[2750,31,-60],[2775,30,145],[2644,30,490],
+      [2675,36,720],[2800,40,930],[2760,37,1107],[2618,28,1510],
+      [2662,26,1750],[2772,30,2070],[2780,29,2210]]);
+    contour(r,south,west,[[2540,25,2450]]);
+    // Follow the marsh north of the golf course. The level turnout carries
+    // both directions of the cross-city coach, not a straight-line shortcut.
+    contour(r,west,west,[[2250,26,2589],[1885,24,2447],[1670,24,2450]]);
+    r.push([1520,24,2450],[1390,24,2450]);
+    contour(r,west,west,[[1060,26,2512],[770,30,2600],[450,31,2498],
+      [140,34,2460],[-175,39,2528],[-474,43,2645],[-698,42,2640],
+      [-1020,38,2522],[-1260,32,2452],[-1550,28,2462],[-1820,24,2386],
+      [-2140,24,2450]]);
+    // Keep a clear airfield aperture between the runway and hangars.
+    r.push([-2440,24,2450]);
+    contour(r,west,north,[[-2610,24,2280]]);
+    contour(r,north,north,[[-2690,21,1970],[-2508,27,1540],[-2518,29,1296],
+      [-2669,34,908],[-2630,35,670],[-2559,28,338],[-2636,28,-64],
+      [-2564,30,-395],[-2604,37,-772],[-2564,44,-1060],[-2636,47,-1380],
+      [-2570,36,-1690],[-2641,28,-2020],[-2600,24,-2240]]);
+    contour(r,north,east,[[-2440,24,-2400]]);
+    r.push([-2390,24,-2400],[-1940,24,-2400],[-1820,24,-2400]);
+    // North cape, the canal mouth and the station district return.
+    contour(r,east,east,[[-1570,25,-2491],[-1310,28,-2536],[-920,29,-2400],
+      [-700,28,-2346],[-410,27,-2390],[-141,32,-2510],[135,41,-2547],
+      [462,42,-2439],[721,32,-2347],[1150,24,-2400]]);
+    r.push(r[0]);
+    return r;
+  }
+  function northLink(){
+    // The west fork, crossing onto the finance ramp and both ears of the
+    // east fork stay level. The relief road dips behind the railway halls.
+    var r=[[-2390,24,-2400],[-1800,24,-2320],[-1690,24,-2305]];
+    contour(r,[.99083,0,.13511],[.98995,0,-.14142],[
+      [-1450,25,-2270],[-1170,28,-2356],[-960,28,-2334],[-706,30,-2265],
+      [-465,33,-2298],[-218,32,-2336],[95,29,-2265],[411,33,-2348],
+      [650,30,-2298],[926,28,-2260],[1305,25,-2325],[1532,24,-2313],
+      [1734,24,-2273],[1950,24,-2320],[2238,24,-2357]]);
+    r.push([2540,24,-2400]);
+    return r;
+  }
+  var ring=ringRoad();
   var WOODLAND_CROSSING=Object.freeze({x:-2243.8,z:-630,span:7.6,roadWidth:26,stop:8.15,routePrefix:"woodland-bus-"});
   var GOOSE_CROSSING=Object.freeze({x:825,z:1754.2,axis:"z",span:5.6,roadWidth:20,stop:7.35});
   var GOOSE_CUT=[GOOSE_CROSSING.x,GOOSE_CROSSING.z,GOOSE_CROSSING.span];
@@ -22,10 +110,9 @@
     [-2315,.230,-543],[-2385,.206,-526],woodSouthWest],12);
   var woodWest=gradeCorners([woodSouthWest,[-2433,.149,-581],[-2418,.100,-610],woodNorthWest],12);
   var WOODLAND_ROUTE=Object.freeze([woodNorthWest].concat(woodEast,woodReturn.slice(1),woodWest.slice(1,-1)));
-  ring=ring.concat(quadratic([2540,24,-2400],[2700,24,-2400],[2700,24,-2240],10),[[2700,24,2290]],quadratic([2700,24,2290],[2700,24,2450],[2540,24,2450],10),[[-2440,24,2450]],quadratic([-2440,24,2450],[-2600,24,2450],[-2600,24,2290],10),[[-2600,24,-2240]],quadratic([-2600,24,-2240],[-2600,24,-2400],[-2440,24,-2400],10));
   var ROADS=Object.freeze([
-    {id:"ring-express",name:"都市环城高速",type:"express",width:36,lanes:6,closed:true,smoothLane:true,points:ring,description:"连续高架环线、四处圆弧转角、支墩、中央护栏与六条车道"},
-    {id:"north-link",name:"北城高速联络线",type:"express",width:26,lanes:4,points:[[-2390,24,-2400],[-1800,24,-2320],[-1100,24,-2280],[0,24,-2250],[1240,24,-2290],[2540,24,-2400]],description:"空港、北城与东港之间的高架联络线"},
+    {id:"ring-express",name:"都市环城高速",type:"express",width:36,lanes:6,closed:true,smoothLane:true,points:ring,description:"北岬沿海、东港外绕、南岸观潮、西山抬升的连续六车道环线"},
+    {id:"north-link",name:"北城高速联络线",type:"express",width:26,lanes:4,smoothLane:true,points:northLink(),description:"空港、北城与东港之间的高架联络线"},
     {id:"south-ramp-east",name:"花城东匝道",type:"ramp",width:12,lanes:2,points:[[1520,24,2450],[1460,24,2400],[1390,20,2340],[1300,14,2290],[1200,7,2280],[1145,.08,2220]],description:"双向接驳匝道，把高速长途公交接到花城商业街"},
     {id:"north-ramp-west",name:"金融区西匝道",type:"ramp",width:12,lanes:2,points:[[-1940,24,-2400],[-1880,24,-2360],[-1792,24,-2317],[-1800,24,-2240],[-1800,24,-2190],[-1805,20,-2110],[-1810,14,-2030],[-1810,7,-1940],[-1810,.08,-1845],[-1810,.08,-1735],[-1750,.08,-1735]],description:"从高速联络线跨过轨道后缓慢下降，沿绿顶隧道西侧进入金融大道"},
     {id:"port-ramp",name:"东港货运匝道",type:"ramp",width:12,lanes:2,points:[[2700,24,-1560],[2654,24,-1527],[2600,18.5,-1500],[2530,12,-1465],[2470,6.1,-1432],[2410,.08,-1408],[2380,.08,-1400]],description:"货运车辆独立进出港区的高架连接，末段平接主干道"},
@@ -158,8 +245,11 @@
     }
     return {segments:result,length:total};
   }
+  // Static authored paths are shared across nearby curb cuts and map queries.
+  // Dynamic routes carry their own _path and need no global lifetime.
+  var authoredPaths=new Map(ROADS.map(function(road){return [road,segments(road)];}));
   function sample(road,distance,offset){
-    var path=road._path||segments(road),parts=path.segments;
+    var path=road._path||authoredPaths.get(road)||segments(road),parts=path.segments;
     distance=((distance%path.length)+path.length)%path.length;
     var low=0,high=parts.length-1;
     while(low<high){
@@ -190,15 +280,16 @@
     JUNCTIONS.forEach(function(j){var t=((j.x-a[0])*dx+(j.z-a[2])*dz)/(length*length),x=a[0]+dx*t,z=a[2]+dz*t;if(t>=0&&t<=1&&Math.hypot(x-j.x,z-j.z)<road.width/2+1){var half=(j.width/2+4)/length;cuts.push([Math.max(0,t-half),Math.min(1,t+half)]);}});
     // Every physical street crossing needs a curb opening, including unsignalled
     // side streets. A signal list is not a complete map of road connections.
-    ROADS.forEach(function(other){if(other===road||other.type==="walk")return;segments(other).segments.forEach(function(s){var ex=s.delta[0],ez=s.delta[2],cross=dx*ez-dz*ex;if(Math.abs(cross)<.001)return;var ax=s.a[0]-a[0],az=s.a[2]-a[2],t=(ax*ez-az*ex)/cross,u=(ax*dz-az*dx)/cross;if(t<-.01||t>1.01||u<-.01||u>1.01)return;var y=a[1]+(c[1]-a[1])*t,oy=s.a[1]+s.delta[1]*u;if(Math.abs(y-oy)>.55)return;var half=(other.width/2+6)/(length*Math.max(.25,Math.abs(cross)/(length*Math.hypot(ex,ez))));cuts.push([Math.max(0,t-half),Math.min(1,t+half)]);});});
+    ROADS.forEach(function(other){if(other===road||other.type==="walk")return;authoredPaths.get(other).segments.forEach(function(s){var ex=s.delta[0],ez=s.delta[2],cross=dx*ez-dz*ex;if(Math.abs(cross)<.001)return;var ax=s.a[0]-a[0],az=s.a[2]-a[2],t=(ax*ez-az*ex)/cross,u=(ax*dz-az*dx)/cross;if(t<-.01||t>1.01||u<-.01||u>1.01)return;var y=a[1]+(c[1]-a[1])*t,oy=s.a[1]+s.delta[1]*u;if(Math.abs(y-oy)>.55)return;var half=(other.width/2+6)/(length*Math.max(.25,Math.abs(cross)/(length*Math.hypot(ex,ez))));cuts.push([Math.max(0,t-half),Math.min(1,t+half)]);});});
     cuts.sort(function(a,c){return a[0]-c[0];});cuts.push([1,1]);var cursor=0,index=0,yaw=Math.atan2(dx,dz),offset=road.width/2*side;
     cuts.forEach(function(cut){if(cut[0]-cursor>.0001){var p=a.map(function(v,i){return v+(c[i]-v)*cursor;}),q=a.map(function(v,i){return v+(c[i]-v)*cut[0];});b.beam(id+"-"+index++,[p[0]+Math.cos(yaw)*offset,p[1]+.25,p[2]-Math.sin(yaw)*offset],[q[0]+Math.cos(yaw)*offset,q[1]+.25,q[2]-Math.sin(yaw)*offset],.28,"ivory");}cursor=Math.max(cursor,cut[1]);});
   }
   function raisedGaps(road,path){var gaps=[];
     if(road.type==="ramp")gaps.push([0,75],[path.length-90,path.length]);
+    if(road.id==="north-ramp-west")gaps.push([93,219]);
     if(road.type==="bridge")gaps.push([0,30],[path.length-35,path.length]);
     if(road.id==="north-link")gaps.push([0,350],[460,790],[path.length-350,path.length]);
-    if(road.id==="ring-express")[[1520,2450],[-1940,-2400],[2700,-1560],[-2390,-2400],[2540,-2400]].forEach(function(p){var best=Infinity,distance=0;path.segments.forEach(function(seg){var dx=seg.b[0]-seg.a[0],dz=seg.b[2]-seg.a[2],t=Math.max(0,Math.min(1,((p[0]-seg.a[0])*dx+(p[1]-seg.a[2])*dz)/(dx*dx+dz*dz))),delta=Math.hypot(seg.a[0]+dx*t-p[0],seg.a[2]+dz*t-p[1]);if(delta<best){best=delta;distance=seg.start+t*seg.length;}});gaps.push([distance-88,distance+88]);});
+    if(road.id==="ring-express")[[1520,2450],[-1940,-2400],[2700,-1560],[-2390,-2400,55,260],[2540,-2400,272,55]].forEach(function(p){var best=Infinity,distance=0;path.segments.forEach(function(seg){var dx=seg.b[0]-seg.a[0],dz=seg.b[2]-seg.a[2],t=Math.max(0,Math.min(1,((p[0]-seg.a[0])*dx+(p[1]-seg.a[2])*dz)/(dx*dx+dz*dz))),delta=Math.hypot(seg.a[0]+dx*t-p[0],seg.a[2]+dz*t-p[1]);if(delta<best){best=delta;distance=seg.start+t*seg.length;}});gaps.push([distance-(p[2]||88),distance+(p[3]||88)]);});
     ROADS.forEach(function(other){if(other===road||other.type==="walk")return;var op=segments(other);path.segments.forEach(function(a){op.segments.forEach(function(c){var dx=a.delta[0],dz=a.delta[2],ex=c.delta[0],ez=c.delta[2],cross=dx*ez-dz*ex;if(Math.abs(cross)<.001)return;var ax=c.a[0]-a.a[0],az=c.a[2]-a.a[2],t=(ax*ez-az*ex)/cross,u=(ax*dz-az*dx)/cross;if(t<0||t>1||u<0||u>1||Math.abs(a.a[1]+t*a.delta[1]-c.a[1]-u*c.delta[1])>.55)return;var d=a.start+t*a.length,half=(other.width/2+7)/Math.max(.25,Math.abs(cross)/(Math.hypot(dx,dz)*Math.hypot(ex,ez)));gaps.push([d-half,d+half]);});});});return gaps;
   }
   function section(p,normal,offset,height){
@@ -220,10 +311,74 @@
       var nz=seg.normal?seg.incoming.z+(seg.outgoing.z-seg.incoming.z)*t:-Math.sin(yaw);
       return [seg.a[0]+seg.delta[0]*t+nx*offset,seg.a[1]+seg.delta[1]*t+height,seg.a[2]+seg.delta[2]*t+nz*offset];
     }
-    cuts.forEach(function(cut){if(cut[0]-cursor>.0001)b.beam(id+"-"+index++,at(cursor),at(cut[0]),width,tint);cursor=Math.max(cursor,cut[1]);});
+    cuts.forEach(function(cut){
+      if(cut[0]-cursor>.0001){
+        var a=at(cursor),c=at(cut[0]),name=id+"-"+index++;
+        if(road.type==="express"&&height<1){
+          var span=Math.hypot(c[0]-a[0],c[1]-a[1],c[2]-a[2]);
+          b.part(name,(a[0]+c[0])*.5,(a[1]+c[1])*.5-height+.64,(a[2]+c[2])*.5,
+            width,.99,span+.065,side?"stone":tint,
+            {yaw:Math.atan2(c[0]-a[0],c[2]-a[2]),pitch:-Math.asin((c[1]-a[1])/span)});
+        }else b.beam(name,a,c,width,tint);
+      }
+      cursor=Math.max(cursor,cut[1]);
+    });
+  }
+  // Preserve the wetland observation deck and its service spur, as well
+  // as the whole runway aperture. A pier may slide along the same deck,
+  // but must not migrate sideways off its crosshead.
+  function reserveGround(p){
+    return p.x>2545&&p.x<2657&&p.z>2355&&p.z<2460||
+      p.x>2255&&p.x<2405&&p.z>2493&&p.z<2555||
+      p.x> -2352&&p.x< -2261&&p.z>2320&&p.z<2480;
+  }
+  function viaductPier(b,road,survey,d){
+    var express=road.type==="express",offset=road.width*.07+1.1;
+    var p=sample(survey,d,offset);
+    if(express){
+      // No columns in the two navigation channels. A pair of arched ribs
+      // connects the actual shore bearings in each case.
+      if((p.z>730&&p.z<1020)||(p.z< -2200&&p.x>280&&p.x<480))return null;
+      if(reserveGround(p)){
+        for(var shift=8;shift<=48&&reserveGround(p);shift+=8){
+          p=sample(survey,d-shift,offset);
+          if(reserveGround(p))p=sample(survey,d+shift,offset);
+        }
+        if(reserveGround(p))throw Error("Unresolved pier foundation: "+road.id+" "+d);
+      }
+    }
+    var k=Math.round(d),bottom=express?-2.5:0;
+    b.cylinder("viaduct-pier-"+k,p.x,(p.y-2+bottom)/2,p.z,1.25,p.y-2-bottom,1.25,"stone");
+    b.part("pier-cap-"+k,p.x,p.y-2.2,p.z,road.width*.81,1.3,3.3,"silver",{yaw:p.yaw});
+    b.part("pier-footing-"+k,p.x,.28,p.z,4.6,.56,5.2,"stone",{yaw:p.yaw});
+    return d;
+  }
+  function navigationArc(b,road,survey,from,to){
+    var mid=sample(survey,(from+to)/2),east=mid.x>2000,west=mid.x< -2000;
+    var paint=east?[.82,.21,.085]:west?[.076,.38,.39]:[.45,.54,.59];
+    var beacon=east?"gold":west?"teal":"ivory",rise=(to-from)*.13;
+    var tag="channel-"+from+"-",ribs=[null,null],count=24;
+    for(var i=0;i<=count;i++){
+      var t=i/count,d=from+(to-from)*t,h=4*rise*t*(1-t);
+      for(var j=0;j<2;j++){
+        var side=j?1:-1,p=sample(survey,d,side*(road.width/2+1.2));
+        var top=[p.x,p.y+h-.6,p.z],name=tag+j+"-"+i;
+        if(i)b.beam(name+"-rib",ribs[j],top,1.18,paint,{material:21});
+        if(i>0&&i<count){
+          b.beam(name+"-hanger",[p.x,p.y-.64,p.z],top,.19,"silver");
+          b.ball(name+"-beacon",p.x,p.y+h-.6,p.z,.65,.65,.65,beacon,{material:6,emission:1.38,solid:false});
+        }
+        // Extend the cross-tie out from the deck so the suspension rods
+        // are mechanically connected, without entering a traffic lane.
+        var foot=sample(survey,d,side*(road.width/2-1.6));
+        b.beam(name+"-tie",[foot.x,p.y-.64,foot.z],[p.x,p.y-.64,p.z],.67,paint);
+        ribs[j]=top;
+      }
+      if(i>1&&i<count-1&&i%3===0)b.beam(tag+"cross-"+i,ribs[0],ribs[1],.76,paint);
+    }
   }
   function authorRoad(b,road){b.site("road-"+road.id,road.name,0,0,road.description,function(b){
-    var path=segments(road),survey={_path:path},isRaised=["express","ramp","bridge"].includes(road.type),walk=road.type==="walk",gaps=isRaised?raisedGaps(road,path):[];
+    var path=authoredPaths.get(road),survey={_path:path},isRaised=["express","ramp","bridge"].includes(road.type),walk=road.type==="walk",gaps=isRaised?raisedGaps(road,path):[];
     var amber=/^(oldtown|old-west|port)-/.test(road.id);
     var lampTint=amber?[.99,.65,.31]:isRaised||road.id.startsWith("financial-")?[.72,.83,.96]:[.92,.84,.69];
     road.points.forEach(function(p,i){if(i===road.points.length-1&&road.closed)return;
@@ -243,14 +398,17 @@
         deckLength+=front+back;
         centre=centre.map(function(v,k){return v+(back-front)*.5*seg.delta[k]/seg.length;});
       }
-      var skin=seg.normal&&(Math.abs(pitch)+Math.abs(seg.incoming.pitch)+Math.abs(seg.outgoing.pitch)>.000001)?.09:0;
+      var skin=seg.normal&&(Math.abs(pitch)+Math.abs(seg.incoming.pitch)+Math.abs(seg.outgoing.pitch)>.000001) ? .09 : 0;
       if(skin)topSkin(b,i,seg,road.width);
       b.part("surface-"+i,centre[0],centre[1]-skin*.5,centre[2],road.width,walk?.24:.38-skin,deckLength+.4,walk?"stone":"asphalt",{material:walk?2:11,wx:3.1,wy:3.5,yaw:yaw,pitch:pitch});
       if(isRaised){b.part("box-girder-"+i,centre[0],centre[1]-1.10,centre[2],road.width-1.2,1.9,deckLength+.6,"stone",{yaw:yaw,pitch:pitch});
         if(road.type==="express")raisedEdge(b,"central-barrier-"+i,seg,road,0,.64,.52,"ivory",gaps);}
       [-1,1].forEach(function(side){var dx=Math.cos(yaw)*road.width/2*side,dz=-Math.sin(yaw)*road.width/2*side;
-        if(isRaised)raisedEdge(b,"curb-"+i+"-"+side,seg,road,side,.25,.28,"silver",gaps);else if(!walk)curbPieces(b,"curb-"+i+"-"+side,a,c,road,side);else b.beam("curb-"+i+"-"+side,[a[0]+dx,a[1]+.25,a[2]+dz],[c[0]+dx,c[1]+.25,c[2]+dz],.16,"ivory",{solid:false});
-        if(isRaised)raisedEdge(b,"guardrail-"+i+"-"+side,seg,road,side,1.25,.23,"silver",gaps);
+        // The ramps all join from inside the ring. Keep the sea-facing
+        // parapet intact through those openings.
+        var edgeGaps=road.id==="ring-express"&&side===1?[]:gaps;
+        if(isRaised)raisedEdge(b,"curb-"+i+"-"+side,seg,road,side,.25,.28,"silver",edgeGaps);else if(!walk)curbPieces(b,"curb-"+i+"-"+side,a,c,road,side);else b.beam("curb-"+i+"-"+side,[a[0]+dx,a[1]+.25,a[2]+dz],[c[0]+dx,c[1]+.25,c[2]+dz],.16,"ivory",{solid:false});
+        if(isRaised)raisedEdge(b,"guardrail-"+i+"-"+side,seg,road,side,1.25,.23,"silver",edgeGaps);
         else if(!walk){
           var driveways=(road.driveways||[]).filter(function(d){return d.side===side;});
           var sidewalkGaps=(road.sidewalkGaps||[]).map(function(g){return {x:g[0],z:g[1],width:g[2],open:true};});
@@ -277,12 +435,17 @@
     });
     if(!walk){for(var lane=1;lane<road.lanes;lane++){
       var offset=(lane/road.lanes-.5)*road.width;
-      for(var distance=4;distance<path.length-4;distance+=14){var a=sample(survey,distance,offset),c=sample(survey,Math.min(distance+6,path.length-.1),offset);
+      var spacing=road.type==="express"?19:14;
+      for(var distance=4;distance<path.length-4;distance+=spacing){
+        // The median already separates traffic. Only paint its merge openings.
+        if(road.type==="express"&&offset===0&&!gaps.some(function(g){return distance>=g[0]&&distance<=g[1];}))continue;
+        var a=sample(survey,distance,offset),c=sample(survey,Math.min(distance+spacing*3/7,path.length-.1),offset);
         if(road.id==="west-connector"&&a.x<WOODLAND_CROSSING.x+4.6&&c.x>WOODLAND_CROSSING.x-4.6)continue;
         if(road.id==="flower-west"&&a.z<GOOSE_CROSSING.z+8&&c.z>GOOSE_CROSSING.z-8)continue;
         b.beam("lane-line-"+lane+"-"+Math.round(distance),[a.x,a.y+.25,a.z],[c.x,c.y+.25,c.z],.14,lane===road.lanes/2?"gold":"ivory",{material:6,emission:.06,solid:false});
       }
     }}
+    var lastBearing=null;
     for(var d=28;d<path.length-24;d+=isRaised?91:76){var p=sample(survey,d,road.width/2+1.1);
       if(!isRaised||!gaps.some(function(g){return d>=g[0]&&d<=g[1];})){
       b.cylinder("lamp-post-"+Math.round(d),p.x,p.y+4.8,p.z,.17,9.6,.17,"silver");
@@ -290,9 +453,30 @@
         {yaw:p.yaw,material:6,detail:Lighting.ROAD_LENS,emission:isRaised?49:amber?37:43,parameter:isRaised?46:36,solid:false,glyph:"*"});
       b.beam("lamp-arm-"+Math.round(d),[p.x,p.y+9.6,p.z],[p.x-1.3*Math.cos(p.yaw),p.y+9.6,p.z+1.3*Math.sin(p.yaw)],.16,"silver");
       }
-      if(isRaised&&p.y>4){var px=p.x-road.width*.43*Math.cos(p.yaw),pz=p.z+road.width*.43*Math.sin(p.yaw);b.cylinder("viaduct-pier-"+Math.round(d),px,(p.y-2)/2,pz,1.25,p.y-2,1.25,"stone");b.part("pier-cap-"+Math.round(d),px,p.y-2.2,pz,road.width*.81,1.3,3.3,"silver",{yaw:p.yaw});b.part("pier-footing-"+Math.round(d),px,.28,pz,4.6,.56,5.2,"stone",{yaw:p.yaw});}
+      if(isRaised&&p.y>4){
+        var bearing=viaductPier(b,road,survey,d);
+        if(bearing!==null){
+          if(lastBearing!==null&&bearing-lastBearing>150)navigationArc(b,road,survey,lastBearing,bearing);
+          lastBearing=bearing;
+        }
+      }
     }
-    if(isRaised)for(var d=9;d<path.length-5;d+=12){if(gaps.some(function(g){return d>=g[0]&&d<=g[1];}))continue;[-1,1].forEach(function(side){var p=sample(survey,d,side*(road.width/2-.18));b.cylinder("guard-post-"+side+"-"+d,p.x,p.y+.73,p.z,.055,1.12,.055,"silver");});if(d%36===9){var p=sample(survey,d);b.part("deck-expansion-joint-"+d,p.x,p.y+.205,p.z,road.width-.7,.025,.16,"ink",{yaw:p.yaw,pitch:p.pitch,solid:false});}}
+    // Expressways carry continuous concrete parapets, with a steel cap
+    // and paired retroreflectors. Ramps retain the open metal post design.
+    var express=road.type==="express";
+    if(isRaised)for(var d=9;d<path.length-5;d+=express?36:12){
+      if(gaps.some(function(g){return d>=g[0]&&d<=g[1];}))continue;
+      [-1,1].forEach(function(side){
+        var p=sample(survey,d,side*(road.width/2-.18));
+        if(express)b.part("reflector-"+side+"-"+d,p.x,p.y+.91,p.z,.095,.15,.44,side>0?"gold":"ivory",
+          {yaw:p.yaw,pitch:p.pitch,solid:false,material:6,emission:1.12});
+        else b.cylinder("guard-post-"+side+"-"+d,p.x,p.y+.73,p.z,.055,1.12,.055,"silver");
+      });
+      if((d-9)%(express?108:36)===0){
+        var p=sample(survey,d);
+        b.part("deck-expansion-joint-"+d,p.x,p.y+.205,p.z,road.width-.7,.025,.16,"ink",{yaw:p.yaw,pitch:p.pitch,solid:false});
+      }
+    }
     if(isRaised){[path.length*.23,path.length*.61].forEach(function(d,i){var p=sample(survey,d);b.beam("gantry-"+i,[p.x-Math.cos(p.yaw)*road.width*.45,p.y+6.7,p.z+Math.sin(p.yaw)*road.width*.45],[p.x+Math.cos(p.yaw)*road.width*.45,p.y+6.7,p.z-Math.sin(p.yaw)*road.width*.45],.35,"silver");
       b.part("direction-sign-"+i,p.x,p.y+6.7,p.z,8.5,2.1,.25,"teal",{yaw:p.yaw,material:6,emission:.2,solid:false});});}
   },{kind:"road",roadId:road.id});}

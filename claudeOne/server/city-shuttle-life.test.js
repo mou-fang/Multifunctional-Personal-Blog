@@ -254,6 +254,7 @@ test("residents cross both village streets and keep clear of the actual traffic"
   world.vehicles=world.vehicles.filter(vehicle=>world.routes.includes(vehicle.route));
   const hooks={ground:(x,z,y)=>e.floor_height(x,z,y,2),clear:(x,y,z,r)=>e.static_space_clear(x,y,z,r)===1};
   let waited=false,yielded=false;
+  const stopped=new Map();
   for(let step=0;step<=6000;step++){
     world.update(step*.1,hooks);
     for(const person of world.people){
@@ -262,11 +263,22 @@ test("residents cross both village streets and keep clear of the actual traffic"
       crossing.after||=position>crossing.far;
       crossing.road||=position>crossing.near+2&&position<crossing.far-2&&Math.abs(person.pose.y-.27)<.02;
       waited||=!!person.blocked&&(position<crossing.near||position>crossing.far);
+      crossing.still=crossing.distance===person.distance?(crossing.still||0)+1:0;
+      crossing.distance=person.distance;
+      assert.ok(crossing.still<450,person.id+" blocked around the corner or at a turnaround");
+      if(crossing.last)assert.ok(Math.hypot(person.pose.x-crossing.last.x,person.pose.z-crossing.last.z)<.20,
+        person.id+" jumps to another lane at a corner");
+      crossing.last=person.pose;
+      crossing.onStreet=position>=crossing.near&&position<=crossing.far?(crossing.onStreet||0)+1:0;
+      assert.ok(crossing.onStreet<450,person.id+" cannot get through the waiting queue at the far curb");
     }
     for(const vehicle of world.vehicles){
       const pose=Road.sample(vehicle.route,vehicle.distance,vehicle.route.lane);
       if(pose.x<790||pose.x>846||pose.z<1186||pose.z>1382)continue;
-      yielded||=vehicle.speed<.4&&world.occupiedCrossings.size>0;
+      const holding=vehicle.speed<.4&&world.occupiedCrossings.size>0;
+      yielded||=holding;
+      stopped.set(vehicle,holding?(stopped.get(vehicle)||0)+1:0);
+      assert.ok(stopped.get(vehicle)<450,vehicle.id+" never leaves a crossing queue");
       for(const person of world.people){
         const x=person.pose.x-pose.x,z=person.pose.z-pose.z;
         const sin=Math.sin(pose.yaw),cos=Math.cos(pose.yaw);

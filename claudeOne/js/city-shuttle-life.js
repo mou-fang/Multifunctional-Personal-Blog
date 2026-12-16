@@ -35,7 +35,6 @@
   function green(time,junction,northSouth){var phase=(time+junction.phase)%64;return northSouth?phase<27:phase>=32&&phase<59;}
   function light(time,junction,northSouth){var phase=(time+junction.phase)%64;if(green(time,junction,northSouth))return "green";if(northSouth?phase>=27&&phase<30:phase>=59&&phase<62)return "gold";return "red";}
   var expressPoints=S.ROADS.find(function(r){return r.id==="ring-express";}).points;
-  var westCorner=expressPoints.findIndex(function(p){return p[0]===-2440&&p[2]===2450;});
   // The coach turns back 140 degrees from the incoming ramp to the west
   // carriageway. A generic ten-metre quadratic makes its inner lane reverse.
   // Insert the two tangent points and a physical, constant-radius turning arc.
@@ -53,7 +52,14 @@
     return approach.slice(1).reverse().concat(arc);
   }
   var southRamp=S.ROADS.find(function(r){return r.id==="south-ramp-east";}).points;
-  var CITY_LINK=[[1145,.08,2110]].concat(rampTurn(southRamp,expressPoints[westCorner]),expressPoints.slice(westCorner),S.ROADS.find(function(r){return r.id==="north-ramp-west";}).points,[[-1750,.08,610]],S.ROADS.find(function(r){return r.id==="oldtown-bridge";}).points,[[825,.08,1200],[825,.08,2110]]);
+  var northRamp=S.ROADS.find(function(r){return r.id==="north-ramp-west";}).points;
+  function interchange(ramp){
+    var i=expressPoints.findIndex(function(p){return p.every(function(v,k){return v===ramp[0][k];});});
+    if(i<0)throw Error("Missing ring-road interchange");
+    return i;
+  }
+  var westernArc=expressPoints.slice(interchange(southRamp)+1,interchange(northRamp));
+  var CITY_LINK=[[1145,.08,2110]].concat(rampTurn(southRamp,westernArc[0]),westernArc,northRamp,[[-1750,.08,610]],S.ROADS.find(function(r){return r.id==="oldtown-bridge";}).points,[[825,.08,1200],[825,.08,2110]]);
   var northCanalBridge=S.ROADS.find(function(r){return r.id==="civic-north-bridge";}).points;
   var southCanalBridge=S.ROADS.find(function(r){return r.id==="civic-south-bridge";}).points.slice().reverse();
   // Departure spacing is measured from the original woodland crossing, not
@@ -300,7 +306,10 @@
       for(var i=0;i<55;i++)this.vehicles.push({id:route.id+"-"+i,route:route,distance:(i/55+.007)%1*route._path.length,speed:26+i%5,maxSpeed:27+i%5,length:i%9===0?8.6:4.6,spec:{type:i%9===0?"truck":"car",paint:PAINTS[(i+direction+12)%PAINTS.length],driver:DRIVERS[(i+7)%DRIVERS.length],passengers:i%9===0?[]:[i%24],cargo:i%2?"silver":"teal"}});
     },this);
     WALK_PATHS.forEach(function(w,index){
-      var route=path(w.points,!!w.closed,5),length=route._path.length;
+      // The pottery crossing bends 90 degrees on its far pavement. Keep
+      // both queues on their continuous miters rather than jumping across
+      // the corner into the opposite queue when changing chords.
+      var route=path(w.points,!!w.closed,5,!!w.roadCrossing),length=route._path.length;
       route.id=w.id;
       var wardrobe=Wardrobe.role(w);
       route.stops=w.crossings?stopPoints(route):[];
@@ -310,7 +319,7 @@
        route.treadHeight=w.treadHeight;
       route.corridor=w.corridor||Math.max(.85,(w.spread||.55)+.35);
       route.roadCrossing=w.roadCrossing?new S.YieldCrossing(w.roadCrossing):null;
-      var offset=w.laneOffset??Math.min(route.corridor*.75,Math.max(.47,(w.spread||.55)*.8));
+      var offset=w.laneOffset??(w.roadCrossing?Math.min(.61,route.corridor):Math.min(route.corridor*.75,Math.max(.47,(w.spread||.55)*.8)));
       for(var i=0;i<w.people;i++){
         var direction=i%2?1:-1,side=direction*offset;
         var start=w.roadCrossing?.starts?.[i]??(i+(w.phase??.5))/w.people*length;
@@ -385,8 +394,10 @@
     var at=crossing.config,offset=crossingOffset(person,crossing);
     var approach=Math.abs(offset)-at.roadWidth*.5;
     if(offset*person.direction>=0||approach<.22||approach>1.53)return false;
-    // Allow time for the full traversal, using cruise speed for approaching cars.
-    if(!clearance.has(crossing))clearance.set(crossing,crossing.canWalk(vehicles,(at.roadWidth+2.8)/.99+6.0));
+    // A gap to the centre line at the slowest walker speed plus six
+    // seconds to react. Once committed, both traffic directions yield until
+    // the final pedestrian clears the far kerb (occupiedCrossings).
+    if(!clearance.has(crossing))clearance.set(crossing,crossing.canWalk(vehicles,at.roadWidth*.5/.99+6.0));
     return !clearance.get(crossing);
   }
   function walkToShelter(person,weather,dt,hooks,near,free,occupy){
@@ -496,7 +507,22 @@
       var snapshot=wetland.photo(p)??deer.photo(p)??care.photo(p)??this.woodland.photo(p)??balloons.photo(p)??geese.photo(p);
       if(snapshot&&snapshot.stamp!==p.photoStamp){p.photoStamp=snapshot.stamp;p.photoYaw=snapshot.yaw;p.photoTime=2.65;return;}
       if(anchors.step(p,dt,activityContext))return;
-      p.blocked=aquarium.holds(p)||waitsAtCurb(p,this.vehicles,crossingClearance)||(p.path.stops||[]).some(function(stop){var ahead=(stop.distance-p.distance)*p.direction,edge=stop.junction.width/2+2.4;return ahead>=edge&&ahead<edge+1.5&&!green(this.time,stop.junction,stop.northSouth);},this);if(p.blocked)return;
+      // After turning around, a resident may be on the wrong half of the
+      // crossing. Waiting for a car must stop forward motion, not prevent a
+      // checked lateral step to clear the exit for people already on the road.
+      var crossingLane=!!p.path.roadCrossing;
+      if(crossingLane&&(Math.abs(p.side-p.direction*p.baseSide)>.04||waitsAtCurb(p,this.vehicles,crossingClearance))){
+        p.blocked=true;p.detourSide=null;p.stuck=0;
+        var move=Math.max(-dt*.85,Math.min(dt*.85,p.direction*p.baseSide-p.side));
+        if(Math.abs(move)<1e-6)return;
+        var nextSide=p.side+move,shifted=supported(p,point(p.path,p.distance,nextSide),hooks);
+        if(shifted&&free(p,shifted)){
+          p.side=nextSide;p.travel+=Math.abs(move);p.movingSpeed=Math.abs(move)/dt;
+          shifted.yaw=p.yaw;occupy(p,shifted);
+        }
+        return;
+      }
+      p.blocked=aquarium.holds(p)||(p.path.stops||[]).some(function(stop){var ahead=(stop.distance-p.distance)*p.direction,edge=stop.junction.width/2+2.4;return ahead>=edge&&ahead<edge+1.5&&!green(this.time,stop.junction,stop.northSouth);},this);if(p.blocked)return;
       var stride=p.speed*dt*(startled?.kind==="startle"&&startled.holding?1.51:1);
       var length=p.path._path.length,distance=p.distance+p.direction*stride;
       var arrival=distance>=length?p.path.visit:null;
@@ -505,12 +531,14 @@
       }
       distance=arrival?length-.00001:(distance+length)%length;
       var approaching=p.path.visit&&p.direction>0&&length-distance<1.8;
-      var queue=p.path.walkQueue&&p.pose.x>p.path.walkQueue[0]&&p.pose.x<p.path.walkQueue[1];
+      // Keep a queue on each side of the crossing and its approaches.
+      // Overtaking a stopped neighbour would put both queues in one lane.
+      var queue=crossingLane||p.path.walkQueue&&p.pose.x>p.path.walkQueue[0]&&p.pose.x<p.path.walkQueue[1];
       var desired=approaching?0:(queue?null:p.detourSide)??deer.shoulder(p)??p.direction*p.baseSide;
       var step=dt*.85,side=p.side+Math.max(-step,Math.min(step,desired-p.side)),sides=[side,p.side,p.side+step,p.side-step],accepted=null,acceptedSide=p.side;
       var queuedOnClearWalk=false;
       for(var candidate of sides){
-        if(Math.abs(candidate)>p.path.corridor||queue&&Math.abs(candidate-p.direction*p.baseSide)>.12)continue;
+        if(Math.abs(candidate)>p.path.corridor||queue&&Math.abs(candidate-p.direction*p.baseSide)>(crossingLane ? .04 : .12))continue;
         var pose=supported(p,point(p.path,distance,candidate),hooks);
         if(!pose)continue;
         if(free(p,pose)){accepted=pose;acceptedSide=candidate;break;}
