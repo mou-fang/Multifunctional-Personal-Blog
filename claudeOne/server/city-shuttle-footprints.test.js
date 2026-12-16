@@ -1,0 +1,70 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {createHash}=require('node:crypto');
+const Census=require('../scripts/city-shuttle-footprints.cjs');
+const Audit=require('../js/city-shuttle-city-audit');
+const Scene=require('../js/city-shuttle-scene');
+
+const rect=(l,n,r,s)=>[[l,n],[r,n],[r,s],[l,s]];
+const intersect=(a,b)=>Census.conflicts([{id:'a',firstFloor:a},{id:'b',firstFloor:b}]);
+
+test('positive-area overlaps exclude both addresses, not shared edges or open courtyards',()=>{
+  const square=rect(0,0,4,4),u=[[0,0],[1,0],[1,3],[3,3],[3,0],[4,0],[4,4],[0,4]];
+  assert.deepEqual(intersect(square,rect(4,0,10,4)),[]);
+  assert.deepEqual(intersect(square,rect(-4,-4,0,0)),[]);
+  assert.deepEqual(intersect(u,rect(1,1,3,3)),[]);
+  assert.equal(intersect(square,square).length,1);
+  assert.equal(intersect(u,rect(1,1,3,3.01)).length,1);
+  assert.equal(intersect([[0,0],[4,4],[4,4.1],[0,.1]],[[0,2],[4,-2],[4,-1.9],[0,2.1]]).length,1);
+});
+
+test('source roster is independent; real packed collision walls, not doors or decoration, determine the result',()=>{
+  const plans=Census.inventory();
+  assert.equal(plans.size,2161);
+  const scene=Scene.build(),worldKey=createHash('sha256').update(scene.packed).digest('hex');
+  const groups=Census.collect(scene,plans);
+  const checked=Census.survey(scene);
+  assert.equal(checked.worldKey,worldKey);
+  const {audit,byKind,pending,disputed,intersections}=checked;
+  assert.deepEqual([audit.status,audit.share,checked.evidence.buildings.coverage],['incomplete',null,'partial']);
+  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2066,7]);
+  assert.deepEqual(new Set(audit.missing),new Set(pending.map(p=>p.id)));
+  assert.equal(pending.length,95);
+  assert.equal(intersections.length,3);
+  assert.equal(disputed.length,6);
+  assert.ok(disputed.every(r=>audit.missing.includes(r.id)));
+  assert.equal(disputed.filter(r=>Audit.outline(r.firstFloor).nonRectangular).length,3);
+  assert.equal(byKind.elm.nonRectangular,5);
+  assert.equal(byKind.prism.nonRectangular,2);
+  assert.equal(byKind.litchi.verified,172);
+  for(const kind of ['village','podium','box','litchi'])assert.equal(byKind[kind].nonRectangular,0);
+  const records=checked.evidence.buildings.records;
+  assert.ok(records.some(r=>r.floorY>1),'stepped villages must use the real elevation');
+  for(const r of records){
+    assert.ok(plans.has(r.id));
+    const wall=groups.get(r.id)[0];
+    assert.equal(r.boundaryRef,wall.id);
+    assert.equal(wall.v[17],1);
+    assert.ok(Math.abs((wall.v[16]===3?wall.v[1]:wall.v[1]-wall.v[4])-r.floorY)<.0006);
+  }
+
+  // Deleting interior masonry, not just a corner, must invalidate a square.
+  const find=kind=>records.find(r=>plans.get(r.id).kind===kind).id;
+  const rejected=(id,parts)=>assert.throws(()=>Census.verify(plans.get(id),parts));
+  for(const kind of ['village','podium','litchi','elm','prism','box']){
+    const id=find(kind),parts=groups.get(id);
+    rejected(id,[]);
+    for(let i=0;i<parts.length;i++)rejected(id,parts.filter((_,j)=>j!==i));
+    const altered=parts.map(({id,v})=>({id,v:v.slice()}));
+    altered[0].v[17]=0;rejected(id,altered);
+    altered[0].v[17]=1;
+    altered[0].v[1]+=7;rejected(id,altered);
+  }
+  const id=find('village'),plan=plans.get(id);
+  assert.equal(plan.cuts.length,4);
+  assert.throws(()=>Census.verify({...plan,cuts:[]},groups.get(id)));
+  const bent=find('elm'),fake=groups.get(bent).map(({id,v})=>({id,v:v.slice()}));
+  fake[1].v[3]+=.05;rejected(bent,fake);
+  assert.equal(Census.inventory().size,2161);
+});

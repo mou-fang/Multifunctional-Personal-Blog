@@ -156,6 +156,7 @@
   function house(b,lot){
     var id=lot.id,x=lot.x,z=lot.z,w=lot.w,d=lot.d,side=lot.side,front=lot.front,style=lot.style,top=.36+lot.h;
     var plinth=lot.gate?3.78:lot.market?4.25:3.60,opening=lot.gate?2.68:lot.market?5.55:1.72,back=lot.gate?d:lot.market?2.5:1.23;
+    if(b.indexLitchi)b.indexLitchi(lot,opening,back);
     marketCourt.mass(b,lot,id+"-wall",x,(plinth+top)*.5,z,w,top-plinth,d,style.wall,
       {material:30,wx:style.pitch,wy:style.floor,mask:lot.type==="w"?1:2,detail:.68,phase:.60,parameter:.20,trim:style.trim});
     for(var s of [-1,1]){

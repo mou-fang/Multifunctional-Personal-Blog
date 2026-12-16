@@ -558,6 +558,7 @@
       for(var side of [-1,1]){
         var z=coreNorth+(coreSouth-coreNorth)*(side<0?.67:.32),wall=side<0?west:east;
         var opening=[side<0?wall:wall-cutDepth,side<0?wall+cutDepth:wall,z-cutWidth/2,z+cutWidth/2];
+        if(b.indexDoor)b.indexDoor(lot,opening);
         full=full.flatMap(function(plan){return subtract(plan,opening);});
         sideEntry(b,lot,opening,side);
         b.part(id+"-side-lintel-"+side,wall-side*cutDepth/2,FLOOR+(height+2.82)/2,z,cutDepth,height-2.82,cutWidth,plinth,finish);
@@ -571,6 +572,7 @@
       var run=Math.abs(outer-inner),middle=(outer+inner)/2;
       var width=primary?(civic?4.46:lot.type==="a"?3.32:2.43):(civic?2.56:1.80);
       var center=podiumEntrance(lot,primary),left=center-width/2,right=center+width/2;
+      if(!facesOnly&&b.indexDoor)b.indexDoor(lot,[left,right,Math.min(outer,inner),Math.max(outer,inner)]);
       for(var sidewall of [[west,left,"west"],[right,east,"east"]]){
         var pier=tag+"-pier-"+sidewall[2];
         var showDisplay=streetFinish&&sidewall[1]-sidewall[0]>7.9&&lot.address%3===(primary?0:1)&&
@@ -596,6 +598,10 @@
     var room=lot.sideRoom;
     if(room){
       if(room.side<0)west=room.cut;else east=room.cut;
+    }
+    if(b.indexDoor){
+      for(var aperture of [frontOpening,west,east])b.indexDoor(lot,aperture);
+      if(!lot.utility)b.indexDoor(lot,rear.cut);
     }
     var volume=[[lot.left,lot.right,lot.north,lot.south]];
     for(var cut of [frontOpening,west,east])volume=volume.flatMap(function(plan){return subtract(plan,cut);});

@@ -714,7 +714,10 @@
     var west=elmSideDoor(lot,-1,westFace),east=elmSideDoor(lot,1,eastFace);
     var north=elmFaceDoor(lot,-1),south=elmFaceDoor(lot,1);
     var contour=north.edge.concat(east.edge,south.edge.slice().reverse(),west.edge.slice().reverse()).map(Object.freeze);
-    return {west:west,east:east,north:north,south:south,contour:Object.freeze(contour)};
+    // Before the four recessed doors are cut, keep the actual structural
+    // vertices. Recesses must not turn a rectangular building into a pass.
+    return {west:west,east:east,north:north,south:south,contour:Object.freeze(contour),
+      envelope:Object.freeze(eastFace.concat(westFace.slice().reverse()))};
   }
   function elmBuilding(b,lot,base,podium,finish){
     var id=lot.id,{west,east,north,south,contour}=lot.elmGround;
@@ -748,6 +751,9 @@
   }
   function building(b,lot,village,finish){
     var id=lot.id,x=lot.x,z=lot.z,w=lot.w,d=lot.d,h=lot.h,style=lot.style,base=.36,top=base+h;
+    // Optional, offline-only authored inventory. This runs before dispatch,
+    // including buildings whose lower floor has its own specialist author.
+    if(b.indexBuilding)b.indexBuilding(lot,village,base);
     if(village){
       var plot=Alley.facade(b,lot);
       if(lot.verandah)marketVerandah(b,lot);
