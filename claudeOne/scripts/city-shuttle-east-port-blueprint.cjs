@@ -10,7 +10,13 @@ const d=require('../../docs/city-shuttle-east-port-blueprint.json');
 const G=req('geometry'),S=req('scene'),Life=req('life'),Fabric=req('fabric'),Rail=req('rail-loops'),Street=req('streets'),Events=req('events');
 const h=crypto.createHash,sha=x=>h('sha256').update(x).digest('hex');
 const bytes=fs.readFileSync(path.join(live,fs.readFileSync(path.join(live,'js','city-shuttle-engine-url.js'),'utf8').match(/"([^"]+\.wasm)"/)[1]));
-const BASE=S.build(),old=survey(BASE,defaultPlan());
+// This is the archive of the pre-construction plan. Avoid placing the
+// draft on top of both finished phases when replaying in a later build.
+const built=S.build(),baselineObjects=built.objects.filter(o=>!/^east-port\/(shift-row|bank-court)$/.test(o.owner));
+const baselineData=new Float32Array(baselineObjects.length*26);
+baselineObjects.forEach((o,i)=>baselineData.set(o.values,26*i));
+const BASE={...built,objects:baselineObjects,packed:baselineData,sites:built.sites.filter(s=>!/^east-port\/(shift-row|bank-court)$/.test(s.id))};
+const old=survey(BASE,defaultPlan());
 function meters(p,q){return Math.hypot(p[0]-q[0],p[1]-q[1]);}
 function minmax(a){return [Math.min(...a),Math.max(...a)];}
 const B=d.bounds,gateT=d.protected.gates.tea,gateD=d.protected.gates.east,F=d.floor;

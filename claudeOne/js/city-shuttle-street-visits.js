@@ -85,6 +85,7 @@
       if(a.hours&&(!Number.isFinite(clock)||clock<a.hours[0]||clock>=a.hours[1]))continue;
       var g=this.index.groups.get(a.group);
       if(g.holders.size>=g.capacity||this.reserved.has(s.id)||
+          (a.gate.accepts&&!a.gate.accepts(p))||
           xyDistance(p.pose,a.gate.pose)>a.gate.radius||
           Math.abs(p.pose.y-a.gate.pose[1])>.17||
           (a.gate.northOnly&&p.pose.z>a.gate.pose[2]))continue;
@@ -167,6 +168,74 @@
     var fixed=this.index.fixed.get(p.id);
     return fixed&&p.activityAnchor===fixed.anchor.id&&p.mode===fixed.slot.mode?fixed:null;
   };
+  // A two-sided wind sign: only somebody approaching its painted face
+  // turns in. Own the sign per world, never mutate the shared parcel plan.
+  function WindMenu(site){
+    this.site=site;this.face=0;this.phase="idle";this.served=0;
+    this.ring=-Infinity;this.turn=-Infinity;this.from=0;
+    var spur=site.at(2.01,0),slot={id:site.id+"-seat",pose:site.at(1.32,0),mode:"buy",
+      yaw:site.yaw-Math.PI/2,seconds:4,inbound:[spur],outbound:[spur]};
+    this.anchor={id:site.id,facilityId:site.facilityId,group:site.id,capacity:1,groupCapacity:1,
+      gate:{route:site.route,pose:site.at(2.8,0),radius:1.28,
+        accepts:p=>this.face!==0&&p.direction===-this.face&&this.side(p.pose)===this.face},slots:[slot]};
+  }
+  WindMenu.prototype.side=function(p){
+    var {zone,yaw}=this.site;
+    return (p.x-zone.x)*Math.sin(yaw)+(p.z-zone.z)*Math.cos(yaw)>=0?1:-1;
+  };
+  WindMenu.prototype.flip=function(eye,time){
+    if(this.phase!=="idle")return false;
+    var face=this.side(eye);
+    if(face===this.face)return false;
+    this.from=this.angle(time);this.face=face;this.turn=time;
+    return true;
+  };
+  WindMenu.prototype.angle=function(time){
+    var target=this.face<0?Math.PI:0;
+    return target+(this.from-target)*Math.max(0,1-(time-this.turn)/.27)**2;
+  };
+  WindMenu.prototype.update=function(anchors,time){
+    var trip=anchors.active.get(this.site.route+"-0")?.activityTrip;
+    if(trip?.phase==="return"&&this.face&&trip.seconds+1e-8>=trip.slot.seconds){
+      this.ring=time;this.served++;this.face=0;this.turn=-Infinity;
+    }
+    this.phase=trip?.phase||"idle";
+  };
+  WindMenu.prototype.draw=function(b,audio,events,camera,time,reducedMotion){
+    var s=this.site,q=s.zone,d=Math.hypot(camera[0]-q.x,camera[1]-q.y,camera[2]-q.z);
+    if(d>42)return;
+    var ready=this.face!==0,dwell=this.phase==="dwell";
+    var yaw=s.yaw+this.angle(reducedMotion?Infinity:time);
+    b.site(s.id,"风碗里",0,0,"朝哪头开张，就只招呼哪头来的人。",function(){
+      function paint(id,x,y,z,w,h,depth,tint,roll=0){
+        b.part(id,q.x+x*Math.cos(yaw)+z*Math.sin(yaw),q.y+y,q.z-x*Math.sin(yaw)+z*Math.cos(yaw),
+          w,h,depth,tint,{yaw,roll,material:6,solid:false,emission:.62});
+      }
+      paint("enamel",0,0,0,.72,.55,.068,ready?"teal":"brick");
+      for(var side of [-1,1]){
+        if(side>0&&ready){
+          paint("bowl",0,-.075,.044,.32,.105,.023,"white");
+          paint("rim",0,.004,.044,.44,.052,.023,"warm");
+          for(var i=-1;i<=1;i++)paint("steam-"+i,i*.112,.124,.044,.033,.132,.023,"warm",-.27);
+        }else for(var slash of [-1,1])paint("closed-"+side+"-"+slash,0,0,side*.044,.43,.053,.023,"warm",slash*.77);
+      }
+      var [x,,z]=s.at(.51,-.07);
+      if(dwell){
+        b.cylinder("soup",x,1.36,z,.151,.14,.151,"ivory",{parameter:.64,solid:false});
+        b.cylinder("broth",x,1.43,z,.14,.012,.14,"warm",{solid:false});
+      }
+      if(d>15||reducedMotion)return;
+      for(var j=0;j<4;j++){
+        var t=(time*.65+j*.25)%1,p=s.at(.34+.07*Math.sin(t*6),.43+t*.1);
+        b.ball("simmer-"+j,p[0],1.59+t*.57,p[2],.04,.072,.04,"ivory",{solid:false});
+      }
+    });
+    if(d>12)return;
+    var label=dwell?"「加葱，照旧。」":this.phase==="approach"?"「等等！这边还有一碗！」":
+      time-this.ring<3?"空碗归位，再换一头试试。":ready?"汤牌朝"+(this.face>0?"南":"北")+"，只等迎面来的人。":"站在想招呼的那头，扳一下汤牌。";
+    events.push({id:s.id,kind:"street-life",phase:this.phase,...q,label,range:12,face:this.face,served:this.served});
+    if(time-this.ring<.38)audio.unshift({id:s.id,kind:"browse-bell",...q,radius:12,pitch:1.12,gain:.38,oneShot:true,event:this.served});
+  };
   // A report observes actual poses and IDs over time. A 2.99-second pause,
   // obstructed approach, label without a resident or duplicated actor cannot
   // create purposeful seconds. No unsupported "city-wide" coverage flag.
@@ -220,5 +289,5 @@
       scopedShare:this.total?purposeful/this.total:null,byAnchor:Object.fromEntries(this.byAnchor)};
   };
 
-  return Object.freeze({ActivityAnchors:ActivityAnchors,ActivitySample:ActivitySample,WINDOWS:Object.freeze(WINDOWS),WALKS:Object.freeze(WALKS),SPAWNS:Object.freeze(SPAWNS)});
+  return Object.freeze({WindMenu:WindMenu,ActivityAnchors:ActivityAnchors,ActivitySample:ActivitySample,WINDOWS:Object.freeze(WINDOWS),WALKS:Object.freeze(WALKS),SPAWNS:Object.freeze(SPAWNS)});
 });

@@ -266,6 +266,7 @@
     }
     function flash(message, seconds=2.4) {
       feedbackUntil = (lastFrame?.time || 0) + seconds;
+      feedback.setAttribute("aria-live","polite");
       paint(feedback,message); feedback.hidden = false;
     }
     function tuner(body) {
@@ -512,8 +513,22 @@
       const task=f.interaction?.task;
       const taskKey=task?.status==="active"?[task.id,task.step,task.instruction].join("/"):"";
       if (taskKey!==oldTask) {taskUntil=f.time+4.5;oldTask=taskKey;}
-      flag(root,"zTask",!!taskKey&&f.time<taskUntil);
-      if (f.time>=feedbackUntil) feedback.hidden=true;
+      const taskShowing=!!taskKey&&f.time<taskUntil;
+      const court=f.eastCourt;
+      const playing=court?.kind==="throw"||court?.kind==="flight";
+      if (f.time>=feedbackUntil||playing) {
+        // Don't let the last meter reading surface after a shorter-lived shot.
+        if(playing)feedbackUntil=0;
+        const cue=(playing||!taskShowing||court?.command)&&court?.hint;
+        feedback.hidden=!cue;
+        if(cue){
+          // The percentage is visual. Do not queue dozens of utterances per second.
+          const live=court.kind==="throw"?"off":"polite";
+          if(feedback.getAttribute("aria-live")!==live)feedback.setAttribute("aria-live",live);
+          paint(feedback,cue);
+        }
+      }
+      flag(root,"zTask",taskShowing&&feedback.hidden);
     }
     function reset() {
       leftWard=true;geo="";feedbackUntil=0;oldTask="";

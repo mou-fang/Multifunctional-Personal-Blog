@@ -2,11 +2,12 @@
 (function () {
   "use strict";
   var Core=window.CityShuttleCore,Scene=window.CityShuttleScene,Lighting=window.CityShuttleLighting,Weather=window.CityShuttleWeather;
-  var workerUrl=new URL("city-shuttle-worker.js?v=20261216-pta-v3-db33359",document.currentScript.src).href;
+  var workerUrl=new URL("city-shuttle-worker.js?v=20261216-pta-v3-east-pair",document.currentScript.src).href;
   var root=null,canvas=null,stage=null,worker=null,renderer=null,audio=null,controller=null,observer=null,touch=null;
   var ready=false,active=false,paused=false,busy=false,raf=0,lastTime=0,serial=0,ticket=0;
   var keys=Object.create(null),pressedFlags=0,look={x:0,y:0},detailed=false,hudVisible=true,sensitivity=1;
   var onFoot=false,perspective="third";
+  var courtHeld=null;
   var maps=null,waypoint=null,interaction=null,modal=null,resumeAfterModal=false;
   var photoView=null,photoUrl=null,lastPhotoRun=0;
   var miningPointer=false,miningTap=false;
@@ -81,6 +82,8 @@
   function listen(target,type,fn){target.addEventListener(type,fn,{signal:controller.signal});}
   function text(node,value){if(node){var next=String(value??"");if(node.textContent!==next)node.textContent=next;}}
   function clearInput(){
+    if((courtHeld||lastFrame?.eastCourt?.kind==="throw")&&worker)worker.postMessage({type:"east-court",kind:"cancel"});
+    courtHeld=null;
     if(golfChargeHeld&&worker)worker.postMessage({type:"golf",action:"cancel-power"});
     golfChargeHeld=false;keys=Object.create(null);pressedFlags=0;look.x=0;look.y=0;
     miningPointer=false;miningTap=false;
@@ -146,7 +149,11 @@
   }
   function drawStreetPulse(now){
     var view=ui.streetPulse;if(!view)return;
-    var hidden=!now||!active||paused||duelActive||photoView||tsunamiFeedOpen||!!modal;
+    // The court and street activity share the one top-centre notice slot.
+    // Keep the street event alive; lend the slot only while a shot is active.
+    const round=lastFrame?.eastCourt;
+    var hidden=!now||!active||paused||duelActive||photoView||tsunamiFeedOpen||!!modal||
+      round?.kind==="throw"||round?.kind==="flight";
     view.card.hidden=hidden;if(hidden)return;
     var quiet=!now.active&&!now.wanted;
     if(view.card.dataset.quiet!==String(quiet))view.card.dataset.quiet=String(quiet);
@@ -801,6 +808,7 @@
       var exit=vehicle.kind==="train"?"在站台下车":vehicle.kind==="plane"?"下机":vehicle.kind==="boat"?"下船":"下车";
       return {action:"leave",label:exit};
     }
+    if(lastFrame?.eastCourt?.command)return {action:"bank-shot",...lastFrame.eastCourt.command};
     if(golf?.near)return {action:"golf",label:golf.near.label,id:golf.near.id};
     if(golf?.locked)return null;
     if(vehicleNearby&&(!interaction?.nearby||vehicleNearby.distance<interaction.nearby.distance)){
@@ -822,6 +830,10 @@
     if(!ready||!active||paused||modal)return;
     var target=interactionOption();
     if(!target)return;
+    if(target.action==="bank-shot"){
+      worker.postMessage({type:"east-court",id:target.id,kind:target.kind,nonce:target.nonce});
+      return;
+    }
     if(target.action==="train")return railAction("train");
     if(target.action==="talk"||target.action==="station"){
       if(target.action==="station")canvas.focus();
@@ -1368,7 +1380,16 @@
       }
       if(["KeyG","KeyM"].includes(event.code)&&maps){event.preventDefault();if(!event.repeat)openMap();return;}
       if(event.code==="KeyJ"&&ui.journal){event.preventDefault();if(!event.repeat)openJournal();return;}
-      if(event.code==="KeyE"&&onFoot){event.preventDefault();if(!event.repeat)interact();return;}
+      if(event.code==="KeyE"&&onFoot){
+        event.preventDefault();
+        if(!event.repeat){
+          const cmd=lastFrame?.eastCourt?.command;
+          if(cmd&&cmd.kind!=="throw"&&active&&!paused&&!modal)
+            courtHeld={id:cmd.id,nonce:cmd.nonce+1,at:performance.now()};
+          interact();
+        }
+        return;
+      }
       if(event.code==="KeyV"&&onFoot){event.preventDefault();if(!event.repeat)togglePerspective();return;}
       if(!active)return;
       if(event.target.matches("button")&&!["KeyP","Escape","KeyF","KeyH","KeyO"].includes(event.code))return;
@@ -1396,6 +1417,12 @@
     });
     listen(window,"keyup",function(event){
       keys[event.code]=false;
+      if(event.code==="KeyE"&&courtHeld){
+        const held=courtHeld;courtHeld=null;
+        // A quick tap leaves the meter running for the next tap, like touch.
+        if(!paused&&active&&!modal&&!vehicle&&performance.now()-held.at>250)
+          worker.postMessage({type:"east-court",kind:"throw",id:held.id,nonce:held.nonce});
+      }
       if(event.code==="Space"&&golfChargeHeld){
         golfChargeHeld=false;event.preventDefault();
         worker.postMessage({type:"golf",action:paused?"cancel-power":"strike"});

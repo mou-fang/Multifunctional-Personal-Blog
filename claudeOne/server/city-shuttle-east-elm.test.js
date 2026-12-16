@@ -12,10 +12,6 @@ const Life=require("../js/city-shuttle-life.js");
 const Visits=require("../js/city-shuttle-street-visits.js");
 const Audit=require("../js/city-shuttle-city-audit.js");
 const district="oldtown-east-courts",owner="metro/"+district;
-const laneIds=Array.from({length:4},(_,i)=>district+"-side-alley-2-"+i);
-const lanes=laneIds.map(id=>Fabric.LANES.find(l=>l.id===id));
-const accessIds=[2,3].map(i=>district+"-court-"+i+"-0-0");
-const lotIds=Array.from({length:5},(_,i)=>"parcel-2-0-"+i);
 const visitor=Visits.WALKS.find(w=>w.id===district+"-window-visitor");
 const approach=Visits.SPAWNS.find(w=>w.id===district+"-window");
 const asset=fs.readFileSync(path.join(__dirname,"../js/city-shuttle-engine-url.js"),"utf8").match(/"([^"]+\.wasm)"/)[1];
@@ -34,45 +30,6 @@ function approvedMap(t){
   registry.setRoads("world",roads);
   return {roads,graph:registry.graph("foot")};
 }
-test("the Elm partition replaces four original lanes and joins both public courts in Atlas",t=>{
-  const {roads,graph}=approvedMap(t);
-  const old=[-111.25153374233129,-72.84662576687117,-26.840490797546018,18.079754601226988];
-  assert.deepEqual(lanes.map(l=>l.points[0][0]),old);
-  for(const [i,lane] of lanes.entries()){
-    assert.equal(lane.axis,undefined);
-    assert.equal(lane.points.at(-1)[0],old[i]);
-    const length=routeKey(lane);
-    assert.ok(length>46&&length<50);
-    let curved=0;
-    for(const s of Streets.segments(lane).segments)
-      if(Math.atan2(Math.abs(s.delta[0]),Math.abs(s.delta[2]))>Math.PI/36)curved+=Math.hypot(s.delta[0],s.delta[2]);
-    assert.ok(curved/length>.50,"there must be real slanted length, not vertex noise");
-    assert.equal(roads.filter(r=>r.id===lane.id).length,1);
-    assert.equal(roads.find(r=>r.id===lane.id).points,lane.points);
-    const actor=Life.WALK_PATHS.find(w=>w.id===lane.id);
-    assert.equal(actor.people,1);
-    assert.deepEqual(actor.points.slice(3,-3),lane.points.slice(1,-1));
-    for(const [j,p] of [lane.points[0],lane.points.at(-1)].entries()){
-      const court=Fabric.LANES.find(l=>l.id===accessIds[j]);
-      assert.equal(p[2],court.cross);
-      assert.ok(p[0]>court.start&&p[0]<court.end,"existing sidewalk still connects");
-    }
-    const parent=graph.edges.filter(e=>e.road.id===lane.id);
-    assert.ok(parent.length>=lane.points.length-1);
-    assert.ok(parent.some(e=>e.a.links.some(([,q])=>q.road===null))&&parent.some(e=>e.b.links.some(([,q])=>q.road===null)));
-    const a=lane.points[2],b=lane.points.at(-3),other=lanes[(i+1)%4];
-    for(const [start,end] of [[place(a),place(b)],[place(b),place(a)],
-      [place(a),place(other.points[2])],[place(b),place(other.points.at(-3))]]){
-      const r=graph.route(start,end);
-      assert.ok(r&&r.approach<.03&&r.last<.03,"guidance cannot replace a route with a straight-line hint");
-      assert.ok(r.points.some(p=>lane.points.some(q=>near(p,place(q)))),"guide must actually enter the surveyed lane");
-    }
-  }
-  const from={x:approach.x,y:.35,z:approach.z};
-  const to=place(lanes[0].points[2]);
-  assert.ok(graph.route(from,to),"the original published visitor area remains connected to the west Elm lanes");
-});
-
 function walk(e,points){
   const state=()=>Array.from(new Float32Array(e.memory.buffer,e.state_ptr(),8));
   const a=points[0],b=points[1],yaw=Math.atan2(b[0]-a[0],a[2]-b[2]);
@@ -92,7 +49,53 @@ function walk(e,points){
   }
   return {meters,frames};
 }
-test("physical East Elm floors, doors, residents and the original shop visitor run in native WASM",async t=>{
+for(const band of [0,1]){
+const old=band?[104.72820512820513,148.94358974358977,188.7692307692308,235.1794871794872,282.6871794871795]
+    :[-111.25153374233129,-72.84662576687117,-26.840490797546018,18.079754601226988];
+const laneIds=old.map((_,i)=>district+"-side-alley-2-"+(band?i+5:i));
+const lanes=laneIds.map(id=>Fabric.LANES.find(l=>l.id===id));
+const accessIds=[2,3].map(i=>district+"-court-"+i+"-"+band+"-"+band);
+const lotIds=Array.from({length:lanes.length+1},(_,i)=>"parcel-2-"+band+"-"+i);
+test("East Elm band "+band+" replaces existing lanes and joins both public courts in Atlas",t=>{
+  const {roads,graph}=approvedMap(t);
+
+  assert.deepEqual(lanes.map(l=>l.points[0][0]),old);
+  for(const [i,lane] of lanes.entries()){
+    assert.equal(lane.axis,undefined);
+    assert.equal(lane.points.at(-1)[0],old[i]);
+    const length=routeKey(lane);
+    assert.ok(length>(band?45:46)&&length<50);
+    let curved=0;
+    for(const s of Streets.segments(lane).segments)
+      if(Math.atan2(Math.abs(s.delta[0]),Math.abs(s.delta[2]))>Math.PI/36)curved+=Math.hypot(s.delta[0],s.delta[2]);
+    assert.ok(curved/length>.50,"there must be real slanted length, not vertex noise");
+    assert.equal(roads.filter(r=>r.id===lane.id).length,1);
+    assert.equal(roads.find(r=>r.id===lane.id).points,lane.points);
+    const actor=Life.WALK_PATHS.find(w=>w.id===lane.id);
+    assert.equal(actor.people,1);
+    assert.deepEqual(actor.points.slice(3,-3),lane.points.slice(1,-1));
+    for(const [j,p] of [lane.points[0],lane.points.at(-1)].entries()){
+      const court=Fabric.LANES.find(l=>l.id===accessIds[j]);
+      assert.equal(p[2],court.cross);
+      assert.ok(p[0]>court.start&&p[0]<court.end,"existing sidewalk still connects");
+    }
+    const parent=graph.edges.filter(e=>e.road.id===lane.id);
+    assert.ok(parent.length>=lane.points.length-1);
+    assert.ok(parent.some(e=>e.a.links.some(([,q])=>q.road===null))&&parent.some(e=>e.b.links.some(([,q])=>q.road===null)));
+    const a=lane.points[2],b=lane.points.at(-3),other=lanes[(i+1)%lanes.length];
+    for(const [start,end] of [[place(a),place(b)],[place(b),place(a)],
+      [place(a),place(other.points[2])],[place(b),place(other.points.at(-3))]]){
+      const r=graph.route(start,end);
+      assert.ok(r&&r.approach<.03&&r.last<.03,"guidance cannot replace a route with a straight-line hint");
+      assert.ok(r.points.some(p=>lane.points.some(q=>near(p,place(q)))),"guide must actually enter the surveyed lane");
+    }
+  }
+  const from={x:approach.x,y:.35,z:approach.z};
+  const to=place(lanes[0].points[2]);
+  assert.ok(graph.route(from,to),"the original published visitor area remains connected to the Elm lanes");
+});
+
+test("East Elm band "+band+" floors, doors, residents and original shop visitor run in native WASM",async t=>{
   const {instance:{exports:e}}=await WebAssembly.instantiate(wasm);
   const scene=Scene.build(),ptr=e.scene_buffer(scene.objects.length);
   new Float32Array(e.memory.buffer,ptr,scene.packed.length).set(scene.packed);
@@ -140,7 +143,7 @@ test("physical East Elm floors, doors, residents and the original shop visitor r
       doors.push({name,meters:trip.meters});
     }
   }
-  assert.equal(doors.length,20);assert.ok(masonryProbes>43_000);
+  assert.equal(doors.length,lotIds.length*4);assert.ok(masonryProbes>(band?55_000:43_000));
   const oldGlass=find("parcel-0-0-0-frontage-1-pier-west-display-glass");
   assert.ok(oldGlass&&oldGlass.id===visitor.visit.window.display,"the existing window exhibit is not a replacement asset");
   assert.equal(e.reset_player(approach.x,approach.y,approach.z,approach.yaw,approach.pitch),1);
@@ -168,19 +171,47 @@ test("physical East Elm floors, doors, residents and the original shop visitor r
       trips.push(trip);
     }
   }
-  assert.ok(maximumGradeError<.075&&samples>2200);
-  // Prove the two preserved public courts connect the four real alleys.
-  const first=lanes[0].points,last=lanes[3].points;
+  assert.ok(maximumGradeError<.075&&samples>(band?2700:2200));
+  if(band){
+    const spine=district+"-side-alley-2-4",road=Fabric.LANES.find(l=>l.id===spine);
+    assert.equal(road.cross,64.5);assert.ok(Math.abs(road.width-11)<1e-6);
+    assert.deepEqual(Life.WALK_PATHS.find(w=>w.id===spine).points,[[64.5,.36,2273.45],[64.5,.36,2306.55]]);
+    for(const z of [2224.5,2268.5,2312,2355,2389]){
+      assert.ok(Math.abs(ground(64.5,z,.8)-.35)<.001);
+      assert.equal(e.floor_material(64.5,z,.8,2),24);
+    }
+    const line=[[64.5,.3775,2194],[64.5,.3775,2417]];
+    for(const p of [line,line.slice().reverse()])assert.ok(walk(e,p).meters>222.6);
+  }
+  // Prove the two preserved public courts connect all real alleys.
+  const first=lanes[0].points,last=lanes.at(-1).points;
   const graph=approvedMap(t).graph;
   const oldEntry=[approach.x,ground(approach.x,approach.z,approach.y),approach.z];
   const guide=graph.route(place(oldEntry),place(first[2]));
   const walkFromVisitor=[oldEntry,...guide.points.map(p=>[p.x,ground(p.x,p.z,.91),p.z])];
   const approachTrip=walk(e,walkFromVisitor);
   assert.ok(approachTrip.meters>83&&Math.abs(approachTrip.meters-guide.lengthTotal)<2);
+  const counterTrips=[];
+  if(band){
+    // The Worker test starts at the stall. Prove both E positions are
+    // actually reachable from a published entrance without spawning there.
+    const menu=Fabric.ELM_MENU,q=menu.zone;
+    for(const side of [-1,1]){
+      const end=menu.at(1.58,-.56+1.26*side);
+      const route=graph.route(place(oldEntry),place(end));
+      assert.ok(route&&route.last<1.6);
+      const trip=walk(e,[oldEntry,...route.points.map(p=>[p.x,ground(p.x,p.z,.91),p.z]),end]);
+      const [x,y,z]=new Float32Array(e.memory.buffer,e.state_ptr(),3);
+      assert.ok(Math.hypot(x-q.x,z-q.z)<menu.mission.targets[0].reach);
+      assert.equal(Math.sign((x-q.x)*Math.sin(menu.yaw)+(z-q.z)*Math.cos(menu.yaw)),side);
+      assert.ok(e.static_camera_distance(x,y+e.player_eye_height(),z,q.x,q.y,q.z)>.98);
+      counterTrips.push({side,...trip});
+    }
+  }
   const loop=first.concat(last.slice().reverse(),[first[0]]);
   for(const p of [loop,loop.slice().reverse()]){
     const trip=walk(e,p);
-    assert.ok(trip.meters>345&&Math.abs(trip.meters-Streets.segments({points:loop}).length)<2);
+    assert.ok(trip.meters>(band?420:345)&&Math.abs(trip.meters-Streets.segments({points:loop}).length)<2);
     trips.push(trip);
   }
   const life=new Life.World(),residents=life.people.filter(p=>laneIds.includes(p.path?.id));
@@ -192,7 +223,7 @@ test("physical East Elm floors, doors, residents and the original shop visitor r
   const hooks={ground,clear};life.update(0,hooks);
   let browseFrames=0;
   for(let n=1;n<=1200;n++){
-    life.update(n/20,hooks,[-76,1.8,2292]);
+    life.update(n/20,hooks,[band?189:-76,1.8,2292]);
     if(olderVisitor.activity==="browse")browseFrames++;
     if(n%10)continue;
     for(const p of life.people){
@@ -207,11 +238,14 @@ test("physical East Elm floors, doors, residents and the original shop visitor r
   const manifest={scene:key,source:Audit.SOURCES.buildings.manifest,ids:records.map(r=>r.id)};
   const evidence={scene:key,source:Audit.SOURCES.buildings.evidence,coverage:"partial",records};
   const report=Audit.report({roads:Streets.ROADS,lanes:Fabric.LANES,worldKey:key,manifests:{buildings:manifest},evidence:{buildings:evidence}});
-  assert.equal(report.buildings?.status,"incomplete","five lots are not a citywide building census");
-  if(process.env.CITY_SHUTTLE_ELM_EVIDENCE){
-    fs.writeFileSync(process.env.CITY_SHUTTLE_ELM_EVIDENCE,JSON.stringify({scene:key,loaded,
+  assert.equal(report.buildings?.status,"incomplete","a strip of lots is not a citywide building census");
+  const evidenceFile=process.env[band?"CITY_SHUTTLE_ELM_EAST_EVIDENCE":"CITY_SHUTTLE_ELM_EVIDENCE"];
+  t.diagnostic(JSON.stringify({key,loaded,samples,maximumGradeError,meters:trips.reduce((s,r)=>s+r.meters,0),doors:doors.length,masonryProbes,approachTrip,counterTrips,minTravel}));
+  if(evidenceFile){
+    fs.writeFileSync(evidenceFile,JSON.stringify({scene:key,loaded,
       coverage:"local-only",manifest,evidence,roads:lanes.map(l=>({id:l.id,length:routeKey(l),width:l.width})),
-      samples,maximumGradeError,trips,doors,masonryProbes,approachTrip,nativeResidentCount:residents.length,minTravel,olderVisitor:olderVisitor.id,
+      samples,maximumGradeError,trips,doors,masonryProbes,approachTrip,counterTrips,nativeResidentCount:residents.length,minTravel,olderVisitor:olderVisitor.id,
       browseSeconds:browseFrames/20},null,2)+"\n");
   }
 });
+}

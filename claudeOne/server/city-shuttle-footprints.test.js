@@ -28,14 +28,14 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.equal(checked.worldKey,worldKey);
   const {audit,byKind,pending,disputed,intersections}=checked;
   assert.deepEqual([audit.status,audit.share,checked.evidence.buildings.coverage],['incomplete',null,'partial']);
-  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2066,7]);
+  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2066,13]);
   assert.deepEqual(new Set(audit.missing),new Set(pending.map(p=>p.id)));
   assert.equal(pending.length,95);
   assert.equal(intersections.length,3);
   assert.equal(disputed.length,6);
   assert.ok(disputed.every(r=>audit.missing.includes(r.id)));
   assert.equal(disputed.filter(r=>Audit.outline(r.firstFloor).nonRectangular).length,3);
-  assert.equal(byKind.elm.nonRectangular,5);
+  assert.equal(byKind.elm.nonRectangular,11);
   assert.equal(byKind.prism.nonRectangular,2);
   assert.equal(byKind.litchi.verified,172);
   for(const kind of ['village','podium','box','litchi'])assert.equal(byKind[kind].nonRectangular,0);

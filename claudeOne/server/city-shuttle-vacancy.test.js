@@ -11,7 +11,7 @@ const current=Scene.build(),plan=defaultPlan(),post=survey(current,plan);
 // only the named bridge and east-port extensions, never the original piers,
 // decks, station, street or anything built by another district.
 const radio=id=>/^bridge\/north-ring-(greenway|radio)(\/|$)/.test(id);
-const added=id=>radio(id)||/^east-port\/shift-row(\/|$)/.test(id);
+const added=id=>radio(id)||/^east-port\/(?:shift-row|bank-court)(\/|$)/.test(id);
 const prior=current.objects.filter(o=>!added(o.id));
 const buffer=new Float32Array(prior.length*26);
 prior.forEach((o,i)=>buffer.set(o.values,26*i));
@@ -205,7 +205,7 @@ test('missing support, crossed waterline, counterfeit road and false slope stay 
   assert.throws(()=>planIndex(scene,[{...plan[0],bounds:[5,1,1,4]}]));
 });
 
-test('live 60 x 20 lower window now has continuous occupancy; the deck is unchanged and east port remains open',t=>{
+test('live 60 x 20 lower window now has continuous occupancy; the deck is unchanged and both port phases occupy the parent window',t=>{
   const find=(doc,id)=>Object.values(doc.proofs).find(p=>p.domain.id===id);
   const under=find(post,'north-ring/below');
   assert.equal(post.worldKey,sum(current.packed));
@@ -216,10 +216,11 @@ test('live 60 x 20 lower window now has continuous occupancy; the deck is unchan
   assert.ok(under.occupiedCentres.length>20);
   for(const p of under.occupiedCentres)assert.ok(radio(p.id));
   assert.deepEqual(find(post,'north-ring/carriageway'),proof('north-ring/carriageway'));
-  assert.deepEqual(post.audit.observedEmpty.map(x=>x.id),['east-port/north-block']);
-  const remain=post.audit.observedEmpty[0].rect;
-  assert.ok(C.inside(find(post,'east-port/north-block').domain.bounds,remain));
-  assert.ok(remain[0]>1538&&remain[2]-remain[0]>60&&remain[3]-remain[1]>70);
+  const port=find(post,'east-port/north-block');
+  assert.equal(port.proof,'occupied-any-orientation');
+  assert.ok(port.reservations.some(item=>item.id==='entry/east-port-bank-shot'));
+  assert.deepEqual(post.audit.observedEmpty,[]);
+  assert.deepEqual(post.scope.unresolved,[]);
   assert.equal(post.audit.count,null);assert.equal(post.audit.status,'incomplete');
   assert.deepEqual(post.audit.missing,packet.audit.missing);
   t.diagnostic(JSON.stringify({prior:packet.worldKey,current:post.worldKey,

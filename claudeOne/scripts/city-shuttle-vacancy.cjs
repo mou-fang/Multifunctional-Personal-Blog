@@ -138,7 +138,7 @@ function indexScene(scene,plan){
     eachCell(b,(x,z)=>{for(const item of bins.get(id(x,z))||[])if(C.overlap(C.expand(item.a,C.PAD),b))result.add(item);});
     return [...result].sort((a,b)=>a.index-b.index);
   }
-  return {query,lookup};
+  return {query,lookup,hasSite:id=>owners.has(id)};
 }
 function traffic(o,b){
   if(!o||o.site?.kind!=='road'||o.v[16]!==0||o.v[10]!==11||o.v[17]!==1||!C.flatContains(o.v,b))return null;
@@ -155,7 +155,7 @@ function traffic(o,b){
   }
   return {roadId:road.id,lanes:road.lanes,width:road.width,from:p,to:q,top:o.a[5]};
 }
-function reservations(r,y){
+function reservations(r,y,index){
   const a=[];
   function protect(id,rect){
     if(C.overlap(rect,r.bounds))a.push({id,rect});
@@ -169,6 +169,9 @@ function reservations(r,y){
     protect('lane/'+l.id,rect);
   }
   for(const p of [...Scene.PLAYER_SPAWNS,...Scene.SPAWNS]){
+    // Counterfactual scenes must remove the entrance along with its site.
+    // Never let the addition of a spawn alone hide a pre-existing clear prism.
+    if(p.siteId&&!index.hasSite(p.siteId))continue;
     if(Math.abs(p.y-y)>4)continue;
     protect('entry/'+p.id,[p.x-.5,p.z-.5,p.x+.5,p.z+.5]);
   }
@@ -240,7 +243,7 @@ function inspect(index,r){
   }else if(all.some(o=>o.a[4]>y+4&&traffic(o,b))){
     return unknown('elevated-deck-needs-lower-layer');
   }
-  const points=[],solidRefs=[],outer=[],meshRefs=[],avoid=reservations(r,y);
+  const points=[],solidRefs=[],outer=[],meshRefs=[],avoid=reservations(r,y,index);
   for(const o of all){
     if(o===s||o.a[5]+C.PAD<y||o.a[4]-C.PAD>limit)continue;
     outer.push(C.expand(o.a,C.PAD));

@@ -185,12 +185,13 @@ test("the cat cafe resident keeps solid ears and an attached moving tail in the 
 });
 test("every dense parcel has pedestrian frontage on all four faces and its new entrances are recessed",async()=>{
   const scene=Scene.build(),e=await engine(),byId=new Map(scene.objects.map(o=>[o.id,o]));
-  const segments=[[],[]];
+  const segments=[[],[]],paths=[],ground=new Set(Fabric.GROUND_OUTLINES.map(o=>o.id));
   for(const walk of Life.WALK_PATHS){
     if(!walk.people)continue;
     for(let i=1;i<walk.points.length;i++){
       const a=walk.points[i-1],b=walk.points[i];
       if(Math.abs(a[1]-.38)>.20||Math.abs(b[1]-.38)>.20)continue;
+      paths.push([a,b]);
       const dx=Math.abs(a[0]-b[0]),dz=Math.abs(a[2]-b[2]);
       const axis=dx>dz*3?0:dz>dx*3?2:-1;
       if(axis<0)continue;
@@ -205,7 +206,25 @@ test("every dense parcel has pedestrian frontage on all four faces and its new e
     for(const wall of walls){
       const [x,,z,w,,d]=wall.values,stem=wall.id.slice(0,-5);
       const faces=[[0,x-w,x+w,z-d,-1],[0,x-w,x+w,z+d,1],[1,z-d,z+d,x-w,-1],[1,z-d,z+d,x+w,1]];
-      for(const [axis,from,to,edge,sign] of faces){
+      // On a surveyed dogleg the upper-storey box is a setback, not
+      // the street wall. In the frame of each ground-floor threshold,
+      // require an occupied, locally parallel route crossing its normal.
+      if(ground.delete(stem)){
+        for(const sign of [-1,1])for(const type of ["frontage","side"]){
+          const sill=byId.get(stem+"-"+type+"-"+sign+"-threshold");
+          assert.ok(sill,stem+" lacks its measured first-floor doorway");
+          const [tx,,tz,sw,,sd,yaw]=sill.values;
+          const [nx,nz,depth]=type==="side"?[Math.cos(yaw)*sign,-Math.sin(yaw)*sign,sw]:[0,sign,sd];
+          const tangent=p=>-(p[0]-tx)*nz+(p[2]-tz)*nx;
+          const normal=p=>(p[0]-tx)*nx+(p[2]-tz)*nz-depth;
+          assert.ok(paths.some(([a,b])=>{
+            const ta=tangent(a),tb=tangent(b),span=tb-ta;
+            if(ta*tb>0||Math.abs(span)<=3)return false;
+            const na=normal(a),delta=normal(b)-na,gap=na-delta*ta/span;
+            return Math.abs(span)>3*Math.abs(delta)&&gap>.38&&gap<=8;
+          }),sill.id+" does not face a walkable resident route");
+        }
+      }else for(const [axis,from,to,edge,sign] of faces){
         const hasWalk=segments[axis].some(s=>{
           const gap=(s.cross-edge)*sign;
           return gap>.38&&gap<=8&&Math.min(s.end,to)-Math.max(s.start,from)>Math.min(3,(to-from)*.26);
@@ -234,6 +253,7 @@ test("every dense parcel has pedestrian frontage on all four faces and its new e
       lots++;
     }
   }
+  assert.deepEqual([...ground],[],"a surveyed parcel was omitted from the frontage check");
   assert.equal(lots,1897);
   assert.equal(entries,2364);
   assert.equal(sideKits,2854);

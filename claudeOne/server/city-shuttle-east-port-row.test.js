@@ -32,13 +32,18 @@ const prior={...S,objects:old,sites:S.sites.filter(v=>v!==own),packed:priorBuf};
 const named=(q,id)=>Object.values(q.proofs).find(p=>p.domain.id===id);
 const lot={id:'east-port/shift-row',layer:'ground',bounds:W.BOUNDS,surface:'metro/city-ground/north-east-land'};
 
-test('author only the west part; physical support kills the west vacancy, not the entire port or world',t=>{
+test('west support kills only the west vacancy; removing the court restores the actual east vacancy',t=>{
  const plan=defaultPlan().concat(lot);
  const a=survey(prior,plan),b=survey(S,plan),was=named(a,lot.id),now=named(b,lot.id);
  assert.equal(was.emptyRects.length,1);
  assert.equal(now.proof,'occupied-any-orientation');assert.deepEqual(now.emptyRects,[]);
- assert.ok(named(b,'east-port/north-block').emptyRects.length===1);
- const tile=named(b,'east-port/north-block').emptyRects[0];
+ const court='east-port/bank-court',keep=S.objects.filter(o=>o.owner!==court);
+ const data=new Float32Array(keep.length*26);
+ keep.forEach((o,i)=>data.set(o.values,i*26));
+ const west=survey({...S,objects:keep,sites:S.sites.filter(s=>s.id!==court),packed:data},plan);
+ assert.deepEqual(named(b,'east-port/north-block').emptyRects,[]);
+ assert.equal(named(west,'east-port/north-block').emptyRects.length,1);
+ const tile=named(west,'east-port/north-block').emptyRects[0];
  assert.ok(tile[0]>1538&&tile[2]-tile[0]>60&&tile[3]-tile[1]>70);
  const exclude=new Set([lot.id,'east-port/north-block']);
  const record=p=>p.evidence.voids.records.filter(r=>!exclude.has(r.id)).map(r=>[r.id,r.state,r.emptyRects,r.reason]);
@@ -54,7 +59,7 @@ test('author only the west part; physical support kills the west vacancy, not th
  assert.ok(now.occupiedCentres.filter(p=>p.id.startsWith(ownPrefix)).length>=80);
  assert.equal(own.streetObjects.length,W.FIXTURES.length);
  t.diagnostic(JSON.stringify({before:a.worldKey,after:b.worldKey,objects:S.objects.length,added:own.count,solids,
-  props:own.streetObjects.length,countedComponents:ids.size,siteCentres:now.occupiedCentres.length,remaining:tile,unscanned:b.scope.pending.length}));
+  props:own.streetObjects.length,countedComponents:ids.size,siteCentres:now.occupiedCentres.length,beforeCourt:tile,unscanned:b.scope.pending.length}));
 });
 
 test('new shells and side props use their own land; the only contact is a 3cm graded entrance',t=>{

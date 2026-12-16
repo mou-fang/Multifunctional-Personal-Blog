@@ -44,12 +44,12 @@ test("frozen scene roads and Fabric are measured as authored, not as map decorat
   assert.equal(r.roads.status,"fail");
   const {motor,fabric,footways,network}=r.roads;
   assert.deepEqual([motor.rawRoutes,motor.routes,motor.positiveOffAxis,motor.nonOrthogonalRoutes],[68,68,11,8]);
-  assert.deepEqual([fabric.rawRoutes,fabric.routes,fabric.aliases,fabric.nonOrthogonalRoutes],[2478,2472,6,7]);
+  assert.deepEqual([fabric.rawRoutes,fabric.routes,fabric.aliases,fabric.nonOrthogonalRoutes],[2478,2472,6,12]);
   assert.equal(footways.routes,4);
   assert.equal(network.routes,2540);
   assert.ok(Math.abs(motor.nonOrthogonalMeters-22466.47010586306)<1e-6);
   assert.ok(Math.abs(motor.meters-95165.52966586711)<1e-6);
-  assert.ok(Math.abs(network.meters-219520.66799111076)<1e-5);
+  assert.ok(Math.abs(network.meters-219580.7347804277)<1e-5);
   for(const key of ["buildings","props","voids","actors"])assert.equal(r[key].status,"incomplete");
   assert.deepEqual([r.buildings.share,r.props.counts,r.voids.count,r.actors.share],[null,null,null,null]);
 });
@@ -169,7 +169,7 @@ test("console includes visible gate evidence and never serializes an absent vaca
   assert.equal(lines.length,1);
   assert.equal(lines[0].data,r);
   assert.match(lines[0].line,/车行 路线一半以上偏轴 11\.76%（8\/68） \/ 偏轴里程 23\.61%/);
-  assert.match(lines[0].line,/巷网 路线一半以上偏轴 0\.28%（7\/2472） \/ 偏轴里程 0\.23%/);
+  assert.match(lines[0].line,/巷网 路线一半以上偏轴 0\.49%（12\/2472） \/ 偏轴里程 0\.35%/);
   assert.match(lines[0].line,/>15×15m 空地 未核验/);
   assert.match(lines[0].line,/静车\/挑牌\/人眼层原生实例 未核验/);
 });

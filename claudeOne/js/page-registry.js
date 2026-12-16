@@ -161,7 +161,7 @@ return Object.freeze({
       "js/city-shuttle-airport.js?v=20261128-airport-scenic-fit",
       "js/city-shuttle-neighborhoods.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-wardrobe.js?v=20261117-balloon-coach",
-      "js/city-shuttle-street-visits.js?v=20261216-pta-v3-91cea60",
+      "js/city-shuttle-street-visits.js?v=20261216-pta-v3-east-pair",
       "js/city-shuttle-actors.js?v=20261203-city-meteor-r2",
       "js/city-shuttle-cycle.js?v=20261129-city-cycle",
       "js/city-shuttle-helipads.js?v=20261129-city-rotorcraft-r2",
@@ -191,7 +191,7 @@ return Object.freeze({
       "js/city-shuttle-river-terrace.js?v=20261202-city-routines",
       "js/city-shuttle-block-buildings.js?v=20261117-balloon-coach",
       "js/city-shuttle-frontages.js?v=20261216-pta-v3-91cea60",
-      "js/city-shuttle-fabric.js?v=20261216-pta-v3-9b3d49a",
+      "js/city-shuttle-fabric.js?v=20261216-pta-v3-east-pair",
       "js/city-shuttle-events.js?v=20261203-city-meteor-impact-r2",
       "js/city-shuttle-westland.js?v=20261120-city-mending-hall",
       "js/city-shuttle-foothill.js?v=20261118-foothill-streets",
@@ -282,7 +282,8 @@ return Object.freeze({
       "js/city-shuttle-duel-stage.js?v=20261126-city-duel-residents",
       "js/city-shuttle-bridge-radio.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-east-port-row.js?v=20261216-pta-v3-91cea60",
-      "js/city-shuttle-scene.js?v=20261216-pta-v3-db33359",
+      "js/city-shuttle-east-court.js?v=20261216-pta-v3-east-pair",
+      "js/city-shuttle-scene.js?v=20261216-pta-v3-east-pair",
       "js/city-shuttle-people.js?v=20261202-icey-cut-lanes",
       "js/city-shuttle-skyline.js?v=20261118-village-frontage",
       "js/city-shuttle-original.js?v=20261216-pta-v3-91cea60",
@@ -317,8 +318,8 @@ return Object.freeze({
       "js/city-shuttle-arena.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-arena-ui.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-rail-event-ui.js?v=20261216-pta-v3-91cea60",
-      "js/city-shuttle-zine.js?v=20261216-pta-v3-91cea60",
-      "js/city-shuttle.js?v=20261216-pta-v3-db33359"
+      "js/city-shuttle-zine.js?v=20261216-pta-v3-east-pair",
+      "js/city-shuttle.js?v=20261216-pta-v3-east-pair"
     ]
   },
   "anomaly-bureau": {

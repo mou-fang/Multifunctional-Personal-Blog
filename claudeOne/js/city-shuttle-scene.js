@@ -23,10 +23,11 @@
     node?require("./city-shuttle-helipads"):root.CityShuttleHelipads,
     node?require("./city-shuttle-cycle"):root.CityShuttleCycle,
     node?require("./city-shuttle-bridge-radio"):root.CityShuttleBridgeRadio,
-    node?require("./city-shuttle-east-port-row"):root.CityShuttleEastPort);
+    node?require("./city-shuttle-east-port-row"):root.CityShuttleEastPort,
+    node?require("./city-shuttle-east-court"):root.CityShuttleEastCourt);
   if (typeof module === "object" && module.exports) module.exports = scene;
   if (root) root.CityShuttleScene = scene;
-})(typeof window !== "undefined" ? window : globalThis, function (City,G,Delivery,Water,WaterFixtures,LowPassage,Traversal,FerrySites,DuelStage,IceyExhibit,BoardroomSites,StreetCareErrand,ApiaryErrand,FlowerBusSites,Transit,Airport,SouthShore,Helipads,Cycle,BridgeRadio,EastPort) {
+})(typeof window !== "undefined" ? window : globalThis, function (City,G,Delivery,Water,WaterFixtures,LowPassage,Traversal,FerrySites,DuelStage,IceyExhibit,BoardroomSites,StreetCareErrand,ApiaryErrand,FlowerBusSites,Transit,Airport,SouthShore,Helipads,Cycle,BridgeRadio,EastPort,EastCourt) {
   "use strict";
   var STRIDE = 26;
   var PALETTE = {
@@ -83,7 +84,7 @@
     {id:"airport-training-apron",name:"西湾空港 · 教练机坪",x:-2205,y:.234,z:1503,yaw:0,pitch:-.10}
   ],Traversal.SPAWNS,FerrySites.PASSENGER_PORTS.flatMap(function(port){return [port.spawn,port.crew];}),
     Transit.WATER_BUS.SPAWNS,IceyExhibit.SPAWNS,IceyExhibit.STORE_SPAWN,Cycle.SPAWNS,City.GOLF_SPAWNS,City.GOOSE_SPAWN,City.IRRIGATION_SPAWN,City.RAIN_SPAWN,City.ROUTINE_SPAWNS,City.SNOW_SPAWN,City.HEAT_SPAWN,City.AURORA_SPAWNS,City.METEOR_SPAWNS,City.TSUNAMI_SPAWNS,City.VOLCANO_SPAWNS,City.HAIL_SPAWNS,City.TORNADO_SPAWNS,City.LIGHTNING_SPAWNS,City.VISITOR_SPAWNS,City.SWARM_SPAWNS,City.PLANT_SPAWNS,City.VILLA_SPAWNS,
-    City.ROADS.find(function(road){return road.id==="ring-express";}).bay.start));
+    City.ROADS.find(function(road){return road.id==="ring-express";}).bay.start,EastCourt.SPAWN));
   function build() {
     var objects = [], sites = [], current = null;
     function site(id, name, description, x, z, draw) {
@@ -657,6 +658,7 @@
     BridgeRadio.author(radio);
     var eastPort=new G.Builder("east-port");
     EastPort.author(eastPort);
+    EastCourt.author(eastPort);
     for(var extension of [City.build(),delivery.finish(),waters.finish(),passage.finish(),traversal.finish(),arena.finish(),exhibit.finish(),radio.finish(),eastPort.finish()]){
       var offset=objects.length;
       extension.sites.forEach(function(site){sites.push(Object.assign({},site,{start:site.start+offset}));});

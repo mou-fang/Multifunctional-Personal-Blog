@@ -37,6 +37,15 @@ function inventory(){
       const world=([x,z])=>[x+this.current.x,z+this.current.z];
       plan.envelope=lot.elmGround.envelope.map(world);
       plan.doorRing=lot.elmGround.contour.map(world);
+      // Validate side panels against their actual full storey, not merely
+      // the low sill around the two door and window facades.
+      const {east,west,contour}=lot.elmGround;
+      const onFlank=(edge,a,b)=>edge.includes(a)&&edge.includes(b);
+      plan.topByFace=contour.map((a,i)=>{
+        const next=contour[(i+1)%contour.length];
+        const lateral=onFlank(east.edge,a,next)||onFlank(west.edge,a,next);
+        return plan.floorY+(lateral?(lot.type==='s'?4.65:3.55):.62);
+      });
     }
     add(plan);
   };
@@ -144,7 +153,8 @@ function skin(plan,parts){
     const a=parts[i].v,b=parts[i+1].v;
     check(a[16]===3&&b[16]===3&&a[17]===1&&b[17]===1,'not-solid-face');
     const A=[a[0],a[1],a[2]],B=Array.from(prism?a.slice(6,9):a.slice(3,6));
-    const C=Array.from(prism?a.slice(3,6):a.slice(6,9));cap??=C[1];
+    const C=Array.from(prism?a.slice(3,6):a.slice(6,9));
+    if(plan.kind==='elm')cap=plan.topByFace[i/2];else cap??=C[1];
     check(near(A[1],low)&&near(B[1],low)&&cap>low+.5&&same(C,[B[0],cap,B[2]]),'wrong-wall-level');
     const D=[A[0],cap,A[2]];
     check(same(b.subarray(0,9),prism?[...A,...D,...C]:[...A,...C,...D]),'open-face');

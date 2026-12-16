@@ -59,7 +59,8 @@ function note(frame,label){
  evidence.views.push({serial:frame.serial,label,objects:frame.geometry.length/Scene.STRIDE,
   geometry:sha(frame.geometry),audio:frame.audio.filter(v=>v.id?.startsWith('east-port-')).map(v=>v.id)});
 }
-(async()=>{
+module.exports={boot,note,evidence};
+if(require.main===module)(async()=>{
  const g=await boot({x:1471.16,y:.389,z:-819,yaw:0,pitch:0});
  let f=await g.frame(),travel=0,worst=0,tasks=[];
  function mark(label){

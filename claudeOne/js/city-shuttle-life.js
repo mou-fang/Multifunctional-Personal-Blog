@@ -309,7 +309,8 @@
       // The pottery crossing bends 90 degrees on its far pavement. Keep
       // both queues on their continuous miters rather than jumping across
       // the corner into the opposite queue when changing chords.
-      var route=path(w.points,!!w.closed,5,!!w.roadCrossing),length=route._path.length;
+      // The Elm doglegs need continuous offsets too, not crossing AI.
+      var route=path(w.points,!!w.closed,5,!!w.roadCrossing||!!w.miterOffset),length=route._path.length;
       route.id=w.id;
       var wardrobe=Wardrobe.role(w);
       route.stops=w.crossings?stopPoints(route):[];
@@ -333,7 +334,8 @@
           pose:pose,movingSpeed:0,travel:0,rainGear:w.rainGear?.[i]});
       }
     },this);
-    this.activityAnchors=new StreetVisits.ActivityAnchors(Fabric.ACTIVITY_ANCHORS);
+    this.elmMenu=new StreetVisits.WindMenu(Fabric.ELM_MENU);
+    this.activityAnchors=new StreetVisits.ActivityAnchors(Fabric.ACTIVITY_ANCHORS.concat(this.elmMenu.anchor));
     this.marketVendors=[];
     SOCIAL.forEach(function(s){
       var pose={x:s.x,y:s.y,z:s.z,yaw:s.yaw};
@@ -558,6 +560,7 @@
       else {p.stuck=(p.stuck||0)+dt;p.blocked=true;}
       if(p.stuck>2.2){p.direction*=-1;p.detourSide=null;p.stuck=0;p.waiting=.35;}
     },this);
+    this.elmMenu.update(anchors,this.time);
     this.pedestrianBuckets=buckets;
   };
   World.prototype.peopleNear=function(x,z,y,r){
@@ -1119,6 +1122,7 @@
       var attenuation=s.kind==="birds"?.90:s.kind==="crowd"?.74:0;
       audio.push(attenuation&&quiet?{...s,gain:s.gain*(1-attenuation*quiet)}:s);
     });
+    if(original)this.elmMenu.draw(b,audio,windowVisits,camera,this.time,controls?.reducedMotion);
     if(waterRoom)waterRoom.draw(b,camera,this.time,waterRoom,audio,windowVisits);
     var iceyErrand=controls?.iceyErrand;
     if(iceyErrand)iceyErrand.draw(b,camera,iceyErrand.step,iceyErrand.seconds,audio);
