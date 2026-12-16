@@ -97,6 +97,21 @@
     return r;
   }
   var ring=ringRoad();
+  // A lay-by between two lamp posts on the protected level span. The
+  // playable vehicle, door spawn, merge markings and barrier gap all use
+  // this single survey, not independent world-space guesses.
+  function capeBay(anchor,width){
+    var x=anchor[0],y=anchor[1]+.19,z=anchor[2]-width*.5;
+    var car={id:"cape-red-car",label:"北岬红色轿车",type:"car",paint:"red",
+      x:x+53,y:y,z:z-4.2,yaw:Math.atan2(45,7.2)};
+    var s=Math.sin(car.yaw),c=Math.cos(car.yaw);
+    return {x:x,y:y,z:z,from:36,to:108,car:car,start:{
+      id:"road-cape-start",name:"北环 · 临海试车湾",
+      x:car.x+c*2.36+s*.35,y:y,z:car.z-s*2.36+c*.35,yaw:Math.PI-.54,pitch:-.29
+    }};
+  }
+  var ringWidth=36;
+  var ringBay=capeBay(ring[0],ringWidth);
   var WOODLAND_CROSSING=Object.freeze({x:-2243.8,z:-630,span:7.6,roadWidth:26,stop:8.15,routePrefix:"woodland-bus-"});
   var GOOSE_CROSSING=Object.freeze({x:825,z:1754.2,axis:"z",span:5.6,roadWidth:20,stop:7.35});
   var GOOSE_CUT=[GOOSE_CROSSING.x,GOOSE_CROSSING.z,GOOSE_CROSSING.span];
@@ -111,7 +126,7 @@
   var woodWest=gradeCorners([woodSouthWest,[-2433,.149,-581],[-2418,.100,-610],woodNorthWest],12);
   var WOODLAND_ROUTE=Object.freeze([woodNorthWest].concat(woodEast,woodReturn.slice(1),woodWest.slice(1,-1)));
   var ROADS=Object.freeze([
-    {id:"ring-express",name:"都市环城高速",type:"express",width:36,lanes:6,closed:true,smoothLane:true,points:ring,description:"北岬沿海、东港外绕、南岸观潮、西山抬升的连续六车道环线"},
+    {id:"ring-express",name:"都市环城高速",type:"express",width:ringWidth,lanes:6,closed:true,smoothLane:true,points:ring,bay:ringBay,description:"北岬沿海、东港外绕、南岸观潮、西山抬升的连续六车道环线"},
     {id:"north-link",name:"北城高速联络线",type:"express",width:26,lanes:4,smoothLane:true,points:northLink(),description:"空港、北城与东港之间的高架联络线"},
     {id:"south-ramp-east",name:"花城东匝道",type:"ramp",width:12,lanes:2,points:[[1520,24,2450],[1460,24,2400],[1390,20,2340],[1300,14,2290],[1200,7,2280],[1145,.08,2220]],description:"双向接驳匝道，把高速长途公交接到花城商业街"},
     {id:"north-ramp-west",name:"金融区西匝道",type:"ramp",width:12,lanes:2,points:[[-1940,24,-2400],[-1880,24,-2360],[-1792,24,-2317],[-1800,24,-2240],[-1800,24,-2190],[-1805,20,-2110],[-1810,14,-2030],[-1810,7,-1940],[-1810,.08,-1845],[-1810,.08,-1735],[-1750,.08,-1735]],description:"从高速联络线跨过轨道后缓慢下降，沿绿顶隧道西侧进入金融大道"},
@@ -377,8 +392,57 @@
       if(i>1&&i<count-1&&i%3===0)b.beam(tag+"cross-"+i,ribs[0],ribs[1],.76,paint);
     }
   }
+  function authorCapeBay(b,bay){
+    var x=bay.x,y=bay.y,z=bay.z;
+    var eyes={material:6,emission:.58,solid:false},paint={solid:false};
+    // Cast the flared apron up against the deck, over cantilevered ribs.
+    var rim=[[x+bay.from,z],[x+48,z-10.8],[x+71,z-10.8],[x+bay.to,z]];
+    function corner(i,h){return [rim[i][0],y+h,rim[i][1]];}
+    b.triangle("bay-paving-west",[corner(0,0),corner(2,0),corner(1,0)],"asphalt",{material:11});
+    b.triangle("bay-paving-east",[corner(0,0),corner(3,0),corner(2,0)],"asphalt",{material:11});
+    b.triangle("bay-base-west",[corner(0,-.58),corner(1,-.58),corner(2,-.58)],"stone");
+    b.triangle("bay-base-east",[corner(0,-.58),corner(2,-.58),corner(3,-.58)],"stone");
+    for(var i=0;i<3;i++){
+      var a=rim[i],q=rim[i+1],yaw=Math.atan2(q[0]-a[0],q[1]-a[1]);
+      b.part("bay-edge-"+i,(q[0]+a[0])/2,y+.18,(q[1]+a[1])/2,.27,1.52,
+        Math.hypot(q[0]-a[0],q[1]-a[1])+.14,"stone",{yaw:yaw});
+      b.beam("bay-rail-"+i,corner(i,1.02),corner(i+1,1.02),.19,"silver");
+      for(var k=0;k<4;k++)b.ball("bay-marker-"+i+"-"+k,
+        a[0]+(q[0]-a[0])*k/4,y+1.13,a[1]+(q[1]-a[1])*k/4,.14,.09,.14,"warm",eyes);
+    }
+    [44,50,57,64,71,78,85,92,99].forEach(function(d){
+      var end=z-Math.min(10.7,(d-bay.from)*.9,(bay.to-d)*10.8/37);
+      b.beam("bay-brace-"+d,[x+d,y-2,z+1.8],[x+d,y-.74,end+.43],.65,"teal");
+    });
+    // A bus-stop-style shade and a sea-facing timber bench behind the car.
+    [-1,1].forEach(function(sign){
+      b.cylinder("bay-canopy-post-"+sign,x+63+2.35*sign,y+1.54,z-7.3,.11,3.08,.11,"teal");
+      b.part("bay-stool-"+sign,x+63+1.52*sign,y+.23,z-8.3,.2,.46,.63,"silver");
+    });
+    b.part("bay-visor",x+63,y+3.1,z-8.53,5.6,.18,3.33,"teal");
+    b.part("bay-light",x+63,y+2.955,z-8.9,4.25,.09,.19,"white",eyes);
+    b.part("bay-seat",x+63,y+.49,z-8.3,4.05,.13,.62,"warm");
+    b.part("bay-backrest",x+63,y+.78,z-7.97,4.05,.42,.095,"warm");
+    // Reflective parking sign facing approaching traffic, with a raised P.
+    b.cylinder("bay-sign-post",x+47,y+1.52,z-8,.078,3.04,.078,"silver");
+    b.part("bay-sign",x+47,y+3.1,z-8,.14,1.68,1.42,"blue");
+    [[0,-.30,1.14,.14],[.27,.30,.61,.14],[.55,0,.14,.65],[.02,0,.14,.65]].forEach(function(s,i){
+      b.part("bay-sign-P-"+i,x+46.9,y+3.1+s[0],z-8+s[1],.055,s[2],s[3],"white",eyes);
+    });
+    var car=bay.car;
+    function mark(dx,dz){return [car.x+dx*Math.cos(car.yaw)+dz*Math.sin(car.yaw),y+.026,
+      car.z-dx*Math.sin(car.yaw)+dz*Math.cos(car.yaw)];}
+    [-1,1].forEach(function(side){
+      b.beam("bay-outline-"+side,mark(side*1.58,-3),mark(side*1.58,3),.09,"ivory",paint);
+      for(var k=8;k<=26;k+=6)b.beam("bay-arrow-"+side+"-"+k,mark(side*1.04,k-1.5),mark(0,k),.17,"warm",eyes);
+    });
+    b.beam("bay-outline-tail",mark(-1.58,-3),mark(1.58,-3),.09,"ivory",paint);
+    for(var k=42;k<=101;k+=6)b.part("bay-dash-"+k,x+k,y+.024,z-.02,2.85,.036,.19,"ivory",paint);
+  }
   function authorRoad(b,road){b.site("road-"+road.id,road.name,0,0,road.description,function(b){
     var path=authoredPaths.get(road),survey={_path:path},isRaised=["express","ramp","bridge"].includes(road.type),walk=road.type==="walk",gaps=isRaised?raisedGaps(road,path):[];
+    var outerGaps=road.bay?[[road.bay.from,road.bay.to]]:[];
+    if(road.bay)authorCapeBay(b,road.bay);
     var amber=/^(oldtown|old-west|port)-/.test(road.id);
     var lampTint=amber?[.99,.65,.31]:isRaised||road.id.startsWith("financial-")?[.72,.83,.96]:[.92,.84,.69];
     road.points.forEach(function(p,i){if(i===road.points.length-1&&road.closed)return;
@@ -406,7 +470,7 @@
       [-1,1].forEach(function(side){var dx=Math.cos(yaw)*road.width/2*side,dz=-Math.sin(yaw)*road.width/2*side;
         // The ramps all join from inside the ring. Keep the sea-facing
         // parapet intact through those openings.
-        var edgeGaps=road.id==="ring-express"&&side===1?[]:gaps;
+        var edgeGaps=road.id==="ring-express"&&side===1?outerGaps:gaps;
         if(isRaised)raisedEdge(b,"curb-"+i+"-"+side,seg,road,side,.25,.28,"silver",edgeGaps);else if(!walk)curbPieces(b,"curb-"+i+"-"+side,a,c,road,side);else b.beam("curb-"+i+"-"+side,[a[0]+dx,a[1]+.25,a[2]+dz],[c[0]+dx,c[1]+.25,c[2]+dz],.16,"ivory",{solid:false});
         if(isRaised)raisedEdge(b,"guardrail-"+i+"-"+side,seg,road,side,1.25,.23,"silver",edgeGaps);
         else if(!walk){
@@ -467,6 +531,7 @@
     if(isRaised)for(var d=9;d<path.length-5;d+=express?36:12){
       if(gaps.some(function(g){return d>=g[0]&&d<=g[1];}))continue;
       [-1,1].forEach(function(side){
+        if(side===1&&outerGaps.some(function(g){return d>=g[0]&&d<=g[1];}))return;
         var p=sample(survey,d,side*(road.width/2-.18));
         if(express)b.part("reflector-"+side+"-"+d,p.x,p.y+.91,p.z,.095,.15,.44,side>0?"gold":"ivory",
           {yaw:p.yaw,pitch:p.pitch,solid:false,material:6,emission:1.12});

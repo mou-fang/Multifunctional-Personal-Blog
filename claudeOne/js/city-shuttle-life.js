@@ -34,7 +34,7 @@
   function cellKey(p){return Math.floor(p.x/2)*8192+Math.floor(p.z/2);}
   function green(time,junction,northSouth){var phase=(time+junction.phase)%64;return northSouth?phase<27:phase>=32&&phase<59;}
   function light(time,junction,northSouth){var phase=(time+junction.phase)%64;if(green(time,junction,northSouth))return "green";if(northSouth?phase>=27&&phase<30:phase>=59&&phase<62)return "gold";return "red";}
-  var expressPoints=S.ROADS.find(function(r){return r.id==="ring-express";}).points;
+  var expressRoad=S.ROADS.find(function(r){return r.id==="ring-express";}),expressPoints=expressRoad.points;
   // The coach turns back 140 degrees from the incoming ramp to the west
   // carriageway. A generic ten-metre quadratic makes its inner lane reverse.
   // Insert the two tangent points and a physical, constant-radius turning arc.
@@ -104,7 +104,7 @@
     {id:"garage-middle-b",x:2472,y:4.585,z:2007,yaw:-Math.PI/2,type:"van",paint:"white"},
     {id:"garage-upper-a",x:2407,y:8.585,z:2037,yaw:Math.PI/2,type:"car",paint:"gold"},
     {id:"garage-upper-b",x:2472,y:8.585,z:2073,yaw:-Math.PI/2,type:"car",paint:"silver"},
-    Villa.homeCar()
+    Villa.homeCar(),expressRoad.bay.car
   ]);
   var FOOTPRINTS={car:[1.02,2.48],van:[1.14,2.72],truck:[1.36,4.15],bus:[1.35,5.48]};
   function footprint(pose,type,id){
@@ -302,7 +302,7 @@
       taxi.speed=0;taxi.dwell=50;taxi.shiftOffset=6.3;taxi.shift="雨巷交班出租车";
       taxi.spec.passengers=[];taxi.spec.atStop=true;taxi.spec.braking=true;
     }
-    var express=S.ROADS.find(function(r){return r.id==="ring-express";});[-1,1].forEach(function(direction){var route={points:direction>0?express.points:express.points.slice().reverse(),closed:true,smoothLane:express.smoothLane,id:"express-"+direction,lane:6.0,speed:29,stops:[]};route._path=S.segments(route);this.routes.push(route);
+    var express=expressRoad;[-1,1].forEach(function(direction){var route={points:direction>0?express.points:express.points.slice().reverse(),closed:true,smoothLane:express.smoothLane,id:"express-"+direction,lane:6.0,speed:29,stops:[]};route._path=S.segments(route);this.routes.push(route);
       for(var i=0;i<55;i++)this.vehicles.push({id:route.id+"-"+i,route:route,distance:(i/55+.007)%1*route._path.length,speed:26+i%5,maxSpeed:27+i%5,length:i%9===0?8.6:4.6,spec:{type:i%9===0?"truck":"car",paint:PAINTS[(i+direction+12)%PAINTS.length],driver:DRIVERS[(i+7)%DRIVERS.length],passengers:i%9===0?[]:[i%24],cargo:i%2?"silver":"teal"}});
     },this);
     WALK_PATHS.forEach(function(w,index){
