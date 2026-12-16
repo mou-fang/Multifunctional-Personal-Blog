@@ -397,3 +397,27 @@ test("only the developer loader registers MOD-11A audit, before the game entry s
   assert.ok(beginning>=0&&ending>matches[0].index);
   assert.match(source.slice(matches[0].index,ending),/"js\/city-shuttle\.js\?v=/);
 });
+
+test("court input holds once, taps twice, and cancels on blur without spending a shot",()=>{
+  let time=10;
+  const f=fixture({now:()=>time});
+  f.api.mount(f.scope);
+  const w=f.workers[0];
+  f.ready(w);
+  f.nodes.get("[data-cs-start]").dispatchEvent(new Event("click"));
+  const frame=(nonce,kind)=>w.emit({type:"frame",view:"original",geometry:new Float32Array(26),
+    state:[0,10,335,0,0,0,0,0],elapsed:3,eastCourt:{kind,command:{id:"bank-1",nonce,kind}}});
+  const actions=()=>w.messages.filter(v=>v.type==="east-court").map(v=>[v.kind,v.nonce]);
+  frame(8,"ready");
+  f.key("keydown","KeyE");f.key("keydown","KeyE",{repeat:true});
+  time+=840;f.key("keyup","KeyE");
+  assert.deepEqual(actions(),[["ready",8],["throw",9]]);
+  frame(11,"ready");f.key("keydown","KeyE");time+=93;f.key("keyup","KeyE");
+  assert.deepEqual(actions().at(-1),["ready",11]);
+  frame(12,"throw");f.key("keydown","KeyE");time+=400;f.key("keyup","KeyE");
+  assert.deepEqual(actions().slice(2),[["ready",11],["throw",12]]);
+  frame(14,"replay");f.key("keydown","KeyE");time+=650;
+  f.window.dispatchEvent(new Event("blur"));f.key("keyup","KeyE");
+  assert.deepEqual(actions().slice(4),[["replay",14],["cancel",undefined]]);
+  f.api.unmount();
+});

@@ -15,8 +15,13 @@ const yardSites=scene.sites.filter(s=>/^metro\/(?:dock-yard-|vehicle-dock-yard-)
 const records=yardSites.flatMap(s=>s.streetObjects);
 const yardParts=yardSites.flatMap(s=>scene.objects.slice(s.start,s.start+s.count));
 const yardIds=new Set(yardParts.map(o=>o.id));
-const baselinePacked=new Float32Array((scene.objects.length-yardParts.length)*Scene.STRIDE);
-scene.objects.filter(o=>!yardIds.has(o.id)).forEach((o,i)=>baselinePacked.set(o.values,i*Scene.STRIDE));
+// Reconstruct the pre-tea grass only: the later shift-row ramp is bolted
+// 33 mm into the tea island. Removing the island but not its two joining
+// triangles leaves a floating lip at z=-861. Keep the rest of both phases.
+const rampIds=["east-port/shift-row/tea-ramp-w","east-port/shift-row/tea-ramp-e"];
+const afterGrass=new Set([...yardIds,...rampIds]);
+const baselinePacked=new Float32Array((scene.objects.length-afterGrass.size)*Scene.STRIDE);
+scene.objects.filter(o=>!afterGrass.has(o.id)).forEach((o,i)=>baselinePacked.set(o.values,i*Scene.STRIDE));
 const signature=buffer=>crypto.createHash("sha256").update(Buffer.from(buffer.buffer,buffer.byteOffset,buffer.byteLength)).digest("hex");
 const route=Frontages.YARD_ROUTE;
 const samples=[.30,.72,1.14,1.54]; // Native standing capsule probes.
@@ -130,6 +135,12 @@ test("stable semantic IDs point to real road-car, painted awning and solid sign 
 });
 test("east-port candidate was a real clear 20 × 21 m patch, not a road, authored lot or rail station", async t=>{
   const [x0,z0,x1,z1]=Frontages.YARD_BOUNDS;
+  for(const id of rampIds){
+    const ramp=partById.get(id);
+    assert.ok(ramp&&ramp.values[16]===3&&ramp.values[17]===1,id);
+    const [xmin,,zmin,xmax,,zmax]=rectFor(ramp);
+    assert.ok(xmin>=1483&&xmax<=1486&&zmin<z0&&zmax>z0&&zmax-z0<.034,id);
+  }
   const e=await loadWorld(baselinePacked);
   let samples=0,min=Infinity,max=-Infinity;
   for(let x=x0;x<=x1;x+=.5)for(let z=z0;z<=z1;z+=.5){
@@ -140,7 +151,7 @@ test("east-port candidate was a real clear 20 × 21 m patch, not a road, authore
   }
   assert.ok(max-min<.001);
   const before=scene.objects.filter(o=>{
-    if(yardIds.has(o.id))return false;
+    if(afterGrass.has(o.id))return false;
     const [xmin,ymin,zmin,xmax,ymax,zmax]=rectFor(o);
     return xmin<x1&&xmax>x0&&zmin<z1&&zmax>z0&&ymax>max+.035&&ymin<max+15;
   });
@@ -161,7 +172,7 @@ test("east-port candidate was a real clear 20 × 21 m patch, not a road, authore
   assert.ok(egress>450);
   assert.ok(track>50);
   verified++;
-  t.diagnostic(JSON.stringify({bounds:Frontages.YARD_BOUNDS,baselineFloor:[min,max],samples,absenceOfMeshes:true,
+  t.diagnostic(JSON.stringify({bounds:Frontages.YARD_BOUNDS,detachedRamp:rampIds,baselineFloor:[min,max],samples,absenceOfMeshes:true,
     nearestRoadEdgeLowerBound:road,nearestStationLowerBound:station,railAccessLowerBound:egress,trackLowerBound:track}));
 });
 test("real WASM avatar walks both directions, along the tea access leg, and doesn't pass through the parked vehicle shell",async t=>{
@@ -232,7 +243,7 @@ test("the live City Shuttle worker uses all yard meshes and the resident registr
 });
 test.after(()=>{
   if(!process.env.CITY_SHUTTLE_DOCK_EVIDENCE||verified!==4)return;
-  const doc={scene:signature(scene.packed),baseline:signature(baselinePacked),route,lot:{bounds:Frontages.YARD_BOUNDS},
+  const doc={scene:signature(scene.packed),baseline:signature(baselinePacked),detachedRamp:rampIds,route,lot:{bounds:Frontages.YARD_BOUNDS},
     scope:"dock-yard-microlot-only",coverage:"partial",manifest:{source:"authored-street-object-index",
       scene:signature(scene.packed),ids:records.map(r=>r.id)},props:{source:"verified-rendered-street-objects",
       scene:signature(scene.packed),coverage:"partial",records}};

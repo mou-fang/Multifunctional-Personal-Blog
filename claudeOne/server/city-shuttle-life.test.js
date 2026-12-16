@@ -388,9 +388,12 @@ test("residents turn from their alleys into all the side rooms, use the facility
   assert.ok(waterStarted&&waterStopped);
 });
 test("the passages between adjacent blocks have physical paving, drainage, services and walkers",async()=>{
-  const scene=Scene.build(),e=await engine(),objects=new Set(scene.objects.map(o=>o.id));
-  const owners=new Map(scene.objects.filter(o=>o.id.endsWith("-walkable-slab"))
-    .map(o=>[o.id.split("/").at(-1).slice(0,-14),o.owner]));
+  const scene=Scene.build(),e=await engine(),objects=new Map(scene.objects.map(o=>[o.id,o]));
+  const owners=new Map();
+  for(const o of scene.objects){
+    const name=o.id.split("/").at(-1),lane=name.replace(/-(walkable-slab|relaid-1-a)$/,"");
+    if(lane!==name)owners.set(lane,o.owner);
+  }
   const sites=new Map(scene.sites.map(s=>[s.id,s]));
   const walks=new Set(Life.WALK_PATHS.map(w=>w.id));
   const sideLanes=Fabric.LANES.filter(lane=>lane.kind==="side");
@@ -399,13 +402,48 @@ test("the passages between adjacent blocks have physical paving, drainage, servi
     const site=sites.get(owners.get(lane.id));
     assert.ok(site,lane.id+" lacks a named pavement");
     const prefix=site.id+"/"+lane.id;
-    for(const suffix of ["walkable-slab","gutter--1","gutter-1","inspection-grate","wall-junction-box"]){
-      assert.ok(objects.has(prefix+"-"+suffix),lane.id+" lacks "+suffix);
+    function part(suffix){
+      const o=objects.get(prefix+"-"+suffix);
+      assert.ok(o&&o.owner===site.id,lane.id+" lacks "+suffix);
+      return o.values;
     }
-    for(const fraction of [.1,.5,.9]){
-      const along=lane.start+(lane.end-lane.start)*fraction;
-      const [x,z]=lane.axis==="z"?[lane.cross,along]:[along,lane.cross];
-      assert.equal(e.floor_material(x,z,1.1+(lane.elevation||0),1),24,lane.id+" lacks a physical pedestrian surface");
+    part("inspection-grate");part("wall-junction-box");
+    if(lane.sections){
+      const last=lane.sections.length-1,points=lane.points;
+      assert.equal(points.length,last+3);
+      assert.ok(points[1][1]>points[0][1]&&points.at(-2)[1]>points.at(-1)[1],lane.id+" has no approach ramps");
+      for(let i=1;i<points.length;i++){
+        const entry=i===1||i===points.length-1;
+        const surface=entry?"entry-"+(i===1?0:last):"relaid-"+(i-1);
+        for(const face of ["a","b"]){
+          const v=part(surface+"-"+face);
+          assert.deepEqual([v[12],v[16],v[17]],[24,3,1],lane.id+" panel does not provide a solid tile surface");
+        }
+        if(!entry)for(const side of [-1,1]){
+          const v=part("gutter-"+side+"-"+(i-1)),edge=side<0?"left":"right";
+          const [a,b]=[lane.sections[i-2],lane.sections[i-1]];
+          assert.equal(v[10],21);
+          const inset=side*((a[edge]+b[edge])/2-v[0]);
+          assert.ok(Math.abs(inset-.195)<.012&&Math.abs(v[2]-(a.z+b.z)/2)<.01,
+            lane.id+" drainage is not on the edge of its pavement section");
+        }
+        const a=points[i-1],b=points[i],dx=b[0]-a[0],dz=b[2]-a[2],length=Math.hypot(dx,dz);
+        // Sample each physical deck and both ramps, rather than the old
+        // straight-line chord. The native floor may include the overlapping
+        // court slab at a ramp foot, but must match its authored grade.
+        for(const f of [.1,.5,.9])for(const shoulder of [-.9,0,.9]){
+          const x=a[0]+dx*f+shoulder*dz/length,z=a[2]+dz*f-shoulder*dx/length,y=a[1]+(b[1]-a[1])*f;
+          assert.equal(e.floor_material(x,z,y+.34,1),24,lane.id+" lacks physical tile on section "+i);
+          assert.ok(Math.abs(e.floor_height(x,z,y+.34,1)-y)<.012,lane.id+" wrong floor height on section "+i);
+        }
+      }
+    }else{
+      for(const suffix of ["walkable-slab","gutter--1","gutter-1"])part(suffix);
+      for(const fraction of [.1,.5,.9]){
+        const along=lane.start+(lane.end-lane.start)*fraction;
+        const [x,z]=lane.axis==="z"?[lane.cross,along]:[along,lane.cross];
+        assert.equal(e.floor_material(x,z,1.1+(lane.elevation||0),1),24,lane.id+" lacks a physical pedestrian surface");
+      }
     }
     if(site.kind!=="urban-village"||lane.width<5.5)assert.ok(walks.has(lane.walkId||lane.id),lane.id+" has no resident route");
   }
