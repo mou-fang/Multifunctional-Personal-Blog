@@ -1,0 +1,113 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const C=require('../scripts/city-shuttle-clearance.cjs'),V=require('../scripts/city-shuttle-vacancy.cjs');
+const X=require('../scripts/city-shuttle-coverage.cjs'),Scene=require('../js/city-shuttle-scene');
+const City=require('../js/city-shuttle-city'),Audit=require('../js/city-shuttle-city-audit');
+const scene=Scene.build({render:true}),p=X.expandSurvey(scene),m=p.manifests.voids;
+const hash=x=>crypto.createHash('sha256').update(x).digest('hex');
+const positives=()=>p.audit.observedEmpty.filter(x=>p.proofs[p.evidence.voids.records.find(r=>r.id===x.id).scanRef].claim==='existence-only');
+
+test('partitioning a centre domain preserves strict sub-millimetre openings across all four tile corners',()=>{
+  const domain=[-80,-80,80,80],centres=C.expand(domain,-7.5);
+  const boxes=[[-80,-80,-7.5001,80],[7.5001,-80,80,80],[-80,-80,80,-7.5001],[-80,7.5001,80,80]];
+  const seen=[];
+  const result=X.tileSweep([centres],b=>{seen.push(b);return boxes.filter(o=>C.overlap(o,b));},72.5);
+  assert.equal(result.queries,4);assert.equal(result.hits.length,4);
+  assert.ok(seen.every(b=>C.inside(b,[-7.5,-7.5,7.5,7.5])));
+  for(const {rect} of result.hits){
+    assert.ok(C.inside(domain,rect)&&rect[2]-rect[0]>15&&rect[3]-rect[1]>15);
+    assert.ok(!boxes.some(b=>C.overlap(b,rect)));
+  }
+  boxes[1][0]=7.4999;
+  assert.equal(X.tileSweep([centres],()=>boxes,72.5).hits.length,0);
+  assert.throws(()=>Array.from(X.tiles(centres,0)));
+});
+
+test('tiled and global existence agree over 150 deterministic scenes, including a thin final tile',()=>{
+  let seed=18;
+  const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>9)%120;
+  for(let i=0;i<150;i++){
+    const domain=[-35,-41,41.01,56.97];
+    const obstacles=Array.from({length:rnd()},()=>{
+      const x=rnd()-60,z=rnd()-60;return [x,z,x+rnd()/3,z+rnd()/3];
+    });
+    const local=X.tileSweep([C.expand(domain,-7.5)],b=>obstacles.filter(o=>C.overlap(o,b)),20.33);
+    assert.equal(local.hits.length>0,!!C.gap(domain,obstacles),'trial '+i);
+  }
+});
+
+test('manifest remains independent, pending includes all inconclusive attempts, no complete-city claim',()=>{
+  const {planned,pending}=V.planIndex(scene,V.defaultPlan());
+  assert.deepEqual(m.regions,[...planned,...pending]);
+  assert.equal(m.ids.length,128);
+  assert.equal(p.worldKey,hash(scene.packed));
+  assert.deepEqual(Audit.report(p).voids,p.audit);
+  assert.deepEqual(p.scope.pending,p.audit.missing);
+  assert.ok(p.scope.unresolved.every(r=>p.scope.pending.includes(r.id)));
+  assert.equal(p.audit.observed+p.scope.pending.length,m.ids.length);
+  assert.equal(p.audit.status,'incomplete');assert.equal(p.audit.count,null);
+  assert.ok(p.audit.observed>8);
+  assert.deepEqual(p.audit.errors,['missing-or-incomplete-evidence','unverified-count:'+p.scope.pending.length]);
+  for(const [key,proof] of Object.entries(p.proofs))
+    assert.equal(key,'proof/'+hash(JSON.stringify({worldKey:p.worldKey,proof})));
+  const touched=Object.values(p.proofs).filter(r=>r.sweep);
+  assert.equal(touched.length,14);
+  for(const {domain:r,sweep} of touched){
+    assert.ok(sweep.inBounds.queries);
+    assert.equal(sweep.crossBoundary.queries>0,!C.inside(C.expand(r.bounds,-7.5),sweep.centres));
+  }
+});
+
+test('forged grass and missing supports cannot turn a plate into a usable positive; paint alone proves no negative',()=>{
+  const r=m.regions.find(a=>a.note?.kind==='surface'&&a.layer==='ground');
+  const index=V.indexScene(scene,[{surface:r.note.ref,bounds:[-2640,-2560,-2600,-2530]}]);
+  const s=index.lookup.get(r.note.ref),v=s.v.slice();
+  for(const [k,value] of [[0,0],[3,3],[6,.2],[10,3],[16,1],[17,0],[24,.2],[25,.3]]){
+    const changed={...s,v:v.slice()};changed.v[k]=value;
+    index.lookup.set(s.id,changed);
+    assert.equal(X.scanPlate(index,r).state,'unknown');
+  }
+  index.lookup.delete(s.id);assert.equal(X.scanPlate(index,r).state,'unknown');
+  const body={...s,v:s.v.slice(),a:s.a.slice()};body.v[17]=0;
+  index.lookup.set(s.id,s);
+  const local={...r,bounds:[-2640,-2560,-2600,-2530],note:{...r.note,includeHalo:[-2647.5,-2567.5,-2592.5,-2522.5]}};
+  assert.equal(X.scanPlate({...index,query:()=>[s,body]},local).state,'unknown');
+});
+
+test('every retained existence example is supported, non-overlapping, and replayable against native WASM',async t=>{
+  const wasm=fs.readFileSync(path.join(__dirname,'..',
+    fs.readFileSync(path.join(__dirname,'../js/city-shuttle-engine-url.js'),'utf8').match(/"([^"]+\.wasm)"/)[1]));
+  const {instance}=await WebAssembly.instantiate(wasm),e=instance.exports;
+  let n=0;
+  for(let i=0;i<scene.packed.length;i+=26)if(scene.packed[i+17]>.5)n++;
+  const ptr=e.scene_buffer(n);assert.ok(ptr);
+  const solid=new Float32Array(e.memory.buffer,ptr,n*26);
+  for(let i=0,j=0;i<scene.packed.length;i+=26)if(scene.packed[i+17]>.5){
+    solid.set(scene.packed.subarray(i,i+26),j);j+=26;
+  }
+  assert.equal(e.scene_commit(n),n);
+  const list=positives(),seen=[];
+  assert.ok(list.length>0&&list.some(r=>r.id.startsWith('boundary/')));
+  let probes=0;
+  for(const {id,rect} of list){
+    const row=p.evidence.voids.records.find(r=>r.id===id),q=p.proofs[row.scanRef];
+    const plate=City.MAP.surfaces.find(s=>'metro/city-ground/'+s.id===q.domain.note.ref);
+    assert.ok(plate&&!plate.water&&C.inside(row.bounds,rect));
+    assert.equal(q.replay.proof,'clear-prism');assert.deepEqual(q.replay.candidateMeshes,[]);
+    assert.deepEqual(q.replay.reservations,[]);
+    if(row.layer==='seam')assert.ok(!C.inside(q.domain.note.inner,rect)&&C.overlap(q.domain.note.inner,rect));
+    const [x0,z0,x1,z1]=rect;
+    assert.ok(x1-x0>15&&z1-z0>15);
+    assert.ok(!seen.some(b=>C.overlap(b,rect)),'do not count a single physical example twice');
+    seen.push(rect);
+    const nx=Math.ceil(x1-x0),nz=Math.ceil(z1-z0);
+    for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){
+      const x=x0+.27+(x1-x0-.54)*i/nx,z=z0+.27+(z1-z0-.54)*j/nz;
+      assert.ok(Math.abs(e.floor_height(x,z,.56,1.2)-q.floorY)<.001,id);
+      assert.equal(e.floor_material(x,z,.56,1.2),7,id);
+      for(const h of [.3,.7,1.1,1.55]){assert.equal(e.static_space_clear(x,q.floorY+h,z,.24),1,id);probes++;}
+    }
+  }
+  t.diagnostic('native static clearance probes: '+probes+' in '+list.length+' examples (not a citywide count)');
+});

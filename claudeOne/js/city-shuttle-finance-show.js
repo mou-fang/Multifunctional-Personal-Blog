@@ -122,7 +122,8 @@
       return artwork*screen*panel*mix(.09+diode*.91,.65,resolution)*1.66;
     }`;
 
-  var api=Object.freeze({ID:ID,SPAWN:SPAWN,MATERIAL:MATERIAL,SOURCE:SOURCE,SHADER:SHADER,author:author});
+  var api=Object.freeze({ID:ID,SPAWN:SPAWN,MATERIAL:MATERIAL,SOURCE:SOURCE,SHADER:SHADER,author:author,
+    revisits:function(id){return !!PANELS[id];}});
   if(typeof module==="object"&&module.exports)module.exports=api;
   if(root)root.CityShuttleFinanceShow=api;
 })(typeof window!=="undefined"?window:globalThis);

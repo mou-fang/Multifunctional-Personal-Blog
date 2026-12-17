@@ -85,7 +85,7 @@
   ],Traversal.SPAWNS,FerrySites.PASSENGER_PORTS.flatMap(function(port){return [port.spawn,port.crew];}),
     Transit.WATER_BUS.SPAWNS,IceyExhibit.SPAWNS,IceyExhibit.STORE_SPAWN,Cycle.SPAWNS,City.GOLF_SPAWNS,City.GOOSE_SPAWN,City.IRRIGATION_SPAWN,City.RAIN_SPAWN,City.ROUTINE_SPAWNS,City.SNOW_SPAWN,City.HEAT_SPAWN,City.AURORA_SPAWNS,City.METEOR_SPAWNS,City.TSUNAMI_SPAWNS,City.VOLCANO_SPAWNS,City.HAIL_SPAWNS,City.TORNADO_SPAWNS,City.LIGHTNING_SPAWNS,City.VISITOR_SPAWNS,City.SWARM_SPAWNS,City.PLANT_SPAWNS,City.VILLA_SPAWNS,
     City.ROADS.find(function(road){return road.id==="ring-express";}).bay.start,EastCourt.SPAWN));
-  function build() {
+  function assemble(stream) {
     var objects = [], sites = [], current = null;
     function site(id, name, description, x, z, draw) {
       current = { id: id, name: name, description: description, x: x, z: z, start: objects.length, count: 0 };
@@ -659,20 +659,33 @@
     var eastPort=new G.Builder("east-port");
     EastPort.author(eastPort);
     EastCourt.author(eastPort);
-    for(var extension of [City.build(),delivery.finish(),waters.finish(),passage.finish(),traversal.finish(),arena.finish(),exhibit.finish(),radio.finish(),eastPort.finish()]){
-      var offset=objects.length;
-      extension.sites.forEach(function(site){sites.push(Object.assign({},site,{start:site.start+offset}));});
-      objects=objects.concat(extension.objects);
+    var metro=City.compose(stream);
+    var groups=[{objects:objects,sites:sites},metro,delivery,waters,passage,traversal,arena,exhibit,radio,eastPort];
+    var total=groups.reduce(function(n,g){return n+g.objects.length;},0);
+    var packed=new Float32Array(total*STRIDE),offset=0,allSites=[],allObjects=[];
+    // City already checked its own ids; also guard the custom centre and
+    // extension records against each other and against the city namespace.
+    for(var group of groups){
+      if(stream&&group===metro)metro.writeTo(packed,offset);
+      else{
+        for(var i=0;i<group.objects.length;i++){
+          var o=group.objects[i];
+          if(group!==metro){
+            if(metro.ids.has(o.id))throw new Error("Duplicate authored object: "+o.id);
+            metro.ids.add(o.id);
+          }
+          if(o.values.length!==STRIDE||o.values.some(function(v){return !Number.isFinite(v);}))throw new Error("Invalid geometry: "+o.id);
+          packed.set(o.values,(offset+i)*STRIDE);
+          if(!stream)allObjects.push(o);
+        }
+      }
+      if(!stream)group.sites.forEach(function(site){allSites.push(Object.assign({},site,{start:site.start+offset}));});
+      offset+=group.objects.length;
     }
-    var ids = new Set();
-    objects.forEach(function(object) {
-      if (ids.has(object.id)) throw new Error("Duplicate authored object: " + object.id);
-      ids.add(object.id);
-      if (object.values.length !== STRIDE || object.values.some(function(v){return !Number.isFinite(v);})) throw new Error("Invalid geometry: " + object.id);
-    });
-    var packed = new Float32Array(objects.length * STRIDE);
-    objects.forEach(function(o,i){packed.set(o.values,i*STRIDE);});
-    return { objects: objects, sites: sites, packed: packed, spawns: SPAWNS, passages: PASSAGES, stride: STRIDE };
+    if(stream)return packed;
+    return {objects:allObjects,sites:allSites,packed:packed,spawns:SPAWNS,passages:PASSAGES,stride:STRIDE};
   }
-  return Object.freeze({ build: build, SPAWNS: SPAWNS, PLAYER_SPAWNS:PLAYER_SPAWNS, PASSAGES:PASSAGES, STRIDE: STRIDE });
+  function build(){return assemble(false);}
+  function buildPacked(){return assemble(true);}
+  return Object.freeze({ build: build, buildPacked: buildPacked, SPAWNS: SPAWNS, PLAYER_SPAWNS:PLAYER_SPAWNS, PASSAGES:PASSAGES, STRIDE: STRIDE });
 });

@@ -99,7 +99,37 @@
     },this);
   };
   Builder.prototype.finish=function(){var packed=new Float32Array(this.objects.length*STRIDE);this.objects.forEach(function(o,i){packed.set(o.values,i*STRIDE);});return {objects:this.objects,sites:this.sites,packed:packed,stride:STRIDE};};
+  // Packed-only Worker path. Keep one complete authoring site for post-draw
+  // metadata queries. Its record indices never move; reclaim the large JS
+  // value arrays when the next site starts, except for late paint passes.
+  function PacketBuilder(prefix,revisits){
+    Builder.call(this,prefix);
+    this.revisits=revisits;
+    this.blocks=[];
+  }
+  PacketBuilder.prototype=Object.create(Builder.prototype);
+  PacketBuilder.prototype.constructor=PacketBuilder;
+  PacketBuilder.prototype.flush=function(site){
+    var block=new Float32Array(site.count*STRIDE);
+    for(var i=0;i<site.count;i++){
+      var o=this.objects[site.start+i];
+      if(o.values.length!==STRIDE||o.values.some(function(v){return !Number.isFinite(v);}))throw new Error("Invalid geometry: "+o.id);
+      block.set(o.values,i*STRIDE);
+      this.objects[site.start+i]=null;
+    }
+    this.blocks.push({start:site.start,packed:block});
+  };
+  PacketBuilder.prototype.site=function(){
+    if(this.current)throw new Error("Nested site authoring");
+    var last=this.sites[this.sites.length-1];
+    if(last&&!this.revisits(last.id))this.flush(last);
+    return Builder.prototype.site.apply(this,arguments);
+  };
+  PacketBuilder.prototype.writeTo=function(packed,start){
+    for(var site of this.sites)if(site.count&&this.objects[site.start])this.flush(site);
+    for(var block of this.blocks)packed.set(block.packed,(start+block.start)*STRIDE);
+  };
   function polygon(rx,rz,count,yaw,shape){var points=[];for(var i=0;i<count;i++){var angle=i*Math.PI*2/count,f=shape?shape(angle):1;var x=Math.cos(angle)*rx*f,z=Math.sin(angle)*rz*f;points.push([x*Math.cos(yaw||0)+z*Math.sin(yaw||0),-x*Math.sin(yaw||0)+z*Math.cos(yaw||0)]);}return points;}
   function roundedRectangle(rx,rz,corner,yaw){var points=[];[[rx-corner,rz-corner,0],[-rx+corner,rz-corner,Math.PI/2],[-rx+corner,-rz+corner,Math.PI],[rx-corner,-rz+corner,Math.PI*1.5]].forEach(function(c){for(var i=0;i<4;i++){var a=c[2]+i*Math.PI/6,x=c[0]+Math.cos(a)*corner,z=c[1]+Math.sin(a)*corner;points.push([x*Math.cos(yaw||0)+z*Math.sin(yaw||0),-x*Math.sin(yaw||0)+z*Math.cos(yaw||0)]);}});return points;}
-  return Object.freeze({Builder:Builder,COLORS:COLORS,polygon:polygon,roundedRectangle:roundedRectangle,STRIDE:STRIDE});
+  return Object.freeze({Builder:Builder,PacketBuilder:PacketBuilder,COLORS:COLORS,polygon:polygon,roundedRectangle:roundedRectangle,STRIDE:STRIDE});
 });

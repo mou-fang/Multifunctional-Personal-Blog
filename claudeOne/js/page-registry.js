@@ -152,7 +152,7 @@ return Object.freeze({
     // Both modes share world data and rendering without starting the playable game.
     citySceneJs: [
       "js/city-shuttle-core.js?v=20261120-city-mending-hall",
-      "js/city-shuttle-geometry.js?v=20261120-city-mending-hall",
+      "js/city-shuttle-geometry.js?v=20261217-pta-pack1",
       "js/city-shuttle-lighting.js?v=20261202-market-hall-shift",
       "js/city-shuttle-weather.js?v=20261203-city-thunder",
       "js/city-shuttle-weather-visual.js?v=20261203-city-tornado",
@@ -208,7 +208,7 @@ return Object.freeze({
       "js/city-shuttle-golf.js?v=20261201-shallow-bay-round-r5",
       "js/city-shuttle-pet-sites.js?v=20261117-balloon-coach",
       "js/city-shuttle-wetland-walk-sites.js?v=20261117-balloon-coach",
-      "js/city-shuttle-street-care-sites.js?v=20261117-balloon-coach",
+      "js/city-shuttle-street-care-sites.js?v=20261217-pta-pack1",
       "js/city-shuttle-street-care-errand.js?v=20261127-banyan-carry-r2",
       "js/city-shuttle-boardroom-sites.js?v=20261126-copper-seat-r3",
       "js/city-shuttle-pigeon.js?v=20261117-balloon-coach",
@@ -225,7 +225,7 @@ return Object.freeze({
       "js/city-shuttle-opening-sites.js?v=20261117-balloon-coach",
       "js/city-shuttle-ferry-sites.js?v=20261201-river-07-helm-r2",
       "js/city-shuttle-afterhours.js?v=20261216-pta-v3-91cea60",
-      "js/city-shuttle-finance-show.js?v=20261216-pta-v3-91cea60",
+      "js/city-shuttle-finance-show.js?v=20261217-pta-pack1",
       "js/city-shuttle-boat-drive.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-icey-fish-sites.js?v=20261201-icey-stone-pot",
       "js/city-shuttle-icey-neighborhood.js?v=20261201-icey-stone-pot",
@@ -272,7 +272,7 @@ return Object.freeze({
       "js/city-shuttle-villa-sites.js?v=20261210-cape-crossing",
       "js/city-shuttle-villa-house.js?v=20261210-cape-crossing",
       "js/city-shuttle-villa-lower.js?v=20261210-cape-crossing",
-      "js/city-shuttle-city.js?v=20261210-cape-crossing",
+      "js/city-shuttle-city.js?v=20261217-pta-pack1",
       "js/city-shuttle-districts.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-delivery.js?v=20261127-banyan-carry-r2",
       "js/city-shuttle-water-fixtures.js?v=20261120-city-mending-hall",
@@ -283,7 +283,7 @@ return Object.freeze({
       "js/city-shuttle-bridge-radio.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-east-port-row.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-east-court.js?v=20261216-pta-v3-east-pair",
-      "js/city-shuttle-scene.js?v=20261216-pta-v3-east-pair",
+      "js/city-shuttle-scene.js?v=20261217-pta-pack1",
       "js/city-shuttle-people.js?v=20261202-icey-cut-lanes",
       "js/city-shuttle-skyline.js?v=20261118-village-frontage",
       "js/city-shuttle-original.js?v=20261216-pta-v3-91cea60",
@@ -319,7 +319,7 @@ return Object.freeze({
       "js/city-shuttle-arena-ui.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-rail-event-ui.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-zine.js?v=20261216-pta-v3-east-pair",
-      "js/city-shuttle.js?v=20261216-pta-v3-east-pair"
+      "js/city-shuttle.js?v=20261217-pta-pack1"
     ]
   },
   "anomaly-bureau": {

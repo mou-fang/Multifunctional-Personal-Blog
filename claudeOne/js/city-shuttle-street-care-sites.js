@@ -70,9 +70,9 @@
     record[13]=style.joints[0]; record[14]=style.joints[1];
     record[18]=FLAG+style.age; record[22]=style.upkeep;
   }
-  function finishSurfaces(b){
-    var blocks={"metro/banyan-lanes":"market","metro/banyan-court-life":"market",
+  var blocks={"metro/banyan-lanes":"market","metro/banyan-court-life":"market",
       "metro/block-port-repair-yard":"workshop","metro/block-port-shift-market":"workshop","metro/block-flower-axis-park":"garden"};
+  function finishSurfaces(b){
     for(var site of b.sites){
       var key=blocks[site.id];if(!key)continue;
       var style=CONDITIONS[key];
@@ -181,6 +181,6 @@
     b.site("port-maintained-walk","东港修造街 · 轮班补修道",0,0,"原有机修匝道一侧保留补缝、轮班等候座和翻新的隔离线",port,{kind:"service-lane",surfaceCondition:"workshop"});
     finishSurfaces(b);
   }
-  return Object.freeze({author:author,CONDITIONS:CONDITIONS,MARKET:MARKET,BAGS:BAGS,PAPER:PAPER,GARDEN:GARDEN,
+  return Object.freeze({author:author,revisits:function(id){return !!blocks[id];},CONDITIONS:CONDITIONS,MARKET:MARKET,BAGS:BAGS,PAPER:PAPER,GARDEN:GARDEN,
     CARD:CARD,LEAVES:LEAVES,WALKS:WALKS,SPAWNS:SPAWNS});
 });

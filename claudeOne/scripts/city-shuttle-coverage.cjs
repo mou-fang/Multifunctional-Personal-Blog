@@ -1,0 +1,134 @@
+/* MOD-11A: offline extension of the first eight survey windows.
+ * A positive witness disproves "zero" locally. It never enumerates a lot,
+ * certifies an entire layer, or licenses placing geometry on a player path. */
+'use strict';
+const fs=require('node:fs'),crypto=require('node:crypto');
+const Scene=require('../js/city-shuttle-scene'),City=require('../js/city-shuttle-city');
+const Audit=require('../js/city-shuttle-city-audit');
+const V=require('./city-shuttle-vacancy.cjs'),C=require('./city-shuttle-clearance.cjs');
+const R=C.SIDE/2,SPAN=128;
+const digest=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const plates=new Map(City.MAP.surfaces.map(s=>['metro/city-ground/'+s.id,s]));
+const side=b=>Math.min(b[2]-b[0],b[3]-b[1]);
+const intersect=(a,b)=>[Math.max(a[0],b[0]),Math.max(a[1],b[1]),Math.min(a[2],b[2]),Math.min(a[3],b[3])];
+function strip(a,b){
+  const [l,t,r,u]=intersect(a,b);
+  if(l>=r||t>=u)return [a];
+  return [[a[0],a[1],a[2],t],[a[0],u,a[2],a[3]],[a[0],t,l,u],[r,t,a[2],u]].filter(C.bounds);
+}
+// Split the CENTER domain, not the physical ground. Every tile sees a full
+// half-window outside all four sides, including the final short tile.
+function *tiles(centres,span=SPAN){
+  if(!C.bounds(centres)||!Number.isFinite(span)||span<=0)throw Error('Invalid centre domain or tile size');
+  for(let z=centres[1];z<centres[3];z+=span)for(let x=centres[0];x<centres[2];x+=span)
+    yield [x,z,Math.min(x+span,centres[2]),Math.min(z+span,centres[3])];
+}
+function tileSweep(centres,obstacles,span=SPAN){
+  const hits=[],hash=crypto.createHash('sha256');
+  let queries=0,blocked=0;
+  for(const b of centres.filter(C.bounds))for(const tile of tiles(b,span)){
+    const window=C.expand(tile,R),outer=obstacles(window);
+    // A full cover by envelopes means only "no positive from this method".
+    // It cannot establish occupancy at human height, nor rule out rotation.
+    const rect=outer.some(o=>C.inside(o,tile))?null:C.witness(window,outer);
+    hash.update(JSON.stringify([tile,outer.length,rect]));
+    queries++;
+    if(rect)hits.push({tile,rect});else blocked++;
+  }
+  return {queries,blocked,hits,digest:hash.digest('hex')};
+}
+function plateMatches(s,m){
+  if(!s||!m||s.site?.id!=='metro/city-ground')return false;
+  const v=s.v;
+  return v[16]===0&&v[6]===0&&v[24]===0&&v[25]===0&&v[4]>0&&
+    v[0]===Math.fround(m.x)&&v[2]===Math.fround(m.z)&&v[3]===Math.fround(m.width/2)&&
+    v[5]===Math.fround(m.depth/2)&&v[10]===(m.water?3:7)&&v[17]===(m.water?0:1);
+}
+function scanPlate(index,r){
+  const ref=r.note.ref,m=plates.get(ref),s=index.lookup.get(ref);
+  const base={domain:r,surfaceIndex:s?.index};
+  const unknown=proof=>({...base,state:'unknown',proof});
+  if(!plateMatches(s,m))return unknown('missing-or-changed-plate');
+  // Whole water layer only if the real, flat, render-only water surface and
+  // an unmixed waterline contain even the halo. Shoreline edges stay open.
+  const halo=r.note.includeHalo||C.expand(r.bounds,R);
+  if(m.water){
+    const proof=V.inspect(index,{...r,bounds:halo,surface:ref,layer:'water'});
+    return {...proof,domain:r,checkedBounds:halo};
+  }
+  if(r.layer!=='ground'&&r.layer!=='seam')return unknown('wrong-layer');
+  const y=s.a[5],safe=C.expand(s.a,-(R+2*C.PAD));
+  const all=intersect(r.bounds,safe),inner=intersect(C.expand(r.bounds,-R),safe);
+  if(!C.bounds(all))return unknown('inadequate-support');
+  // Search each residual piece WITH its cross-boundary centre band. A
+  // witness outside the manifest rectangle is diagnostic, not credited.
+  // A seam additionally has to straddle the original named window.
+  const avoid=V.reservations({bounds:halo},y,index);
+  function blockers(window){
+    const outer=[];
+    for(const o of index.query(window)){
+      if(o===s||o.a[5]+C.PAD<y)continue;
+      if(o.a[4]-C.PAD>y+15&&o.site?.kind!=='road')continue;
+      outer.push(C.expand(o.a,C.PAD));
+    }
+    for(const a of avoid)if(C.overlap(a.rect,window))outer.push(a.rect);
+    return outer;
+  }
+  const inside=tileSweep([inner],blockers),band=tileSweep(strip(all,inner),blockers);
+  const crosses=rect=>r.layer!=='seam'||(C.bounds(intersect(rect,r.note.inner))&&!C.inside(r.note.inner,rect));
+  const hits=inside.hits.filter(h=>crosses(h.rect)).sort((a,b)=>side(b.rect)-side(a.rect));
+  const summary=t=>({queries:t.queries,blocked:t.blocked,withOpenings:t.hits.length,digest:t.digest});
+  base.floorY=y;base.volume=[y,y+15];base.halo=halo;base.reservations=avoid.length;
+  base.sweep={centres:all,span:SPAN,inBounds:summary(inside),crossBoundary:summary(band)};
+  if(band.hits.length)base.sweep.boundaryExample=band.hits[0];
+  if(!hits.length)return unknown('no-certified-interior-witness');
+  // Independent, untiled replay of the full rectangle, including passage,
+  // spawn and lane reservations as well as all non-colliding artwork.
+  for(const {tile,rect} of hits){
+    if(!C.inside(r.bounds,rect)||side(rect)<=C.SIDE||blockers(rect).length)continue;
+    const replay=V.inspect(index,{id:r.id,layer:'ground',surface:ref,bounds:rect});
+    if(replay.proof!=='clear-prism'||replay.emptyRects.length!==1||replay.volume[0]!==y)continue;
+    return {...base,state:'scanned',proof:'continuous-plate-witness',claim:'existence-only',
+      emptyRects:[rect],tile,replay};
+  }
+  return unknown('witness-recheck-failed');
+}
+function recordProof(packet,proof){
+  const {domain:r}=proof,ref='proof/'+digest({worldKey:packet.worldKey,proof});
+  const row={id:r.id,layer:r.layer,bounds:r.bounds,scanRef:ref};
+  const records=packet.evidence.voids.records;
+  packet.proofs[ref]=proof;
+  const key=b=>b.map(x=>Math.round(x*100)).join(',');
+  const used=new Set(records.flatMap(a=>a.emptyRects.map(key)));
+  if(proof.state==='unknown'||proof.emptyRects.some(b=>used.has(key(b)))){
+    packet.scope.unresolved.push({...row,issue:proof.state==='unknown'?proof.proof:'duplicate-window'});return;
+  }
+  records.push({...row,state:proof.state,emptyRects:proof.emptyRects,...(proof.reason?{reason:proof.reason}:{})});
+}
+function expandSurvey(scene=Scene.build({render:true})){
+  const packet=V.survey(scene),{scope,manifests}=packet;
+  const regions=manifests.voids.regions.filter(r=>r.note);
+  const plateRegions=regions.filter(r=>['surface','cross-boundary-centres'].includes(r.note.kind));
+  const index=V.indexScene(scene,plateRegions.map(r=>({bounds:r.note.includeHalo||C.expand(r.bounds,R),surface:r.note.ref})));
+  for(const r of plateRegions)recordProof(packet,scanPlate(index,r));
+  packet.version=2;
+  packet.audit=Audit.report(packet).voids;
+  scope.method='halo-centre-sweep-v2';
+  scope.observedWitnesses=packet.audit.observedEmpty.length;
+  scope.pending=packet.audit.missing.slice();
+  scope.limits.push('Pending includes attempted but inconclusive sweeps. Opening tiles can overlap; never sum them as lots.',
+    'Positive records certify one rectangle, not the rest of its parent plate. High road projections are reserved for separate lower-layer checks.');
+  if(packet.audit.errors.some(e=>e!=='missing-or-incomplete-evidence'&&e!=='unverified-count:'+scope.pending.length))throw Error('Invalid coverage packet: '+packet.audit.errors.join(','));
+  return packet;
+}
+module.exports={tiles,tileSweep,plateMatches,scanPlate,recordProof,expandSurvey};
+if(require.main===module){
+  const args=process.argv.slice(2);
+  if(args.length&&(args.length!==2||args[0]!=='--out'))throw Error('Usage: node scripts/city-shuttle-coverage.cjs [--out evidence.json]');
+  const p=expandSurvey(),a=p.audit;
+  if(args.length)fs.writeFileSync(args[1],JSON.stringify(p,null,2)+'\n');
+  console.log(JSON.stringify({worldKey:p.worldKey,objects:p.objects,status:a.status,
+    observed:a.observed,expected:a.expected,pending:p.scope.pending.length,count:a.count,
+    attemptedUnresolved:p.scope.unresolved.map(o=>[o.id,o.issue]),
+    examplesNotLotCount:a.observedEmpty},null,2));
+}

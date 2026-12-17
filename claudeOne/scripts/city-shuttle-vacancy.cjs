@@ -288,7 +288,7 @@ function survey(scene=Scene.build(),plan=defaultPlan()){
       'A negative certificate concerns this window only, not aesthetic quality or playability.']};
   return {version:1,worldKey,objects:scene.objects.length,scope,manifests,evidence,proofs,audit};
 }
-module.exports={defaultPlan,planIndex,survey};
+module.exports={defaultPlan,planIndex,survey,indexScene,reservations,inspect};
 if(require.main===module){
   const args=process.argv.slice(2);
   let out,plan;
