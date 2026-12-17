@@ -156,10 +156,10 @@
     {id:"rain-west-detour",name:"折环总部西侧街",type:"street",width:18,lanes:2,points:[[-215,.04,-140],[-236,.04,-125],[-241,.04,-95],[-241,.04,-60],[-236,.04,-27],[-215,.04,-12]],description:"绕开折环总部基座，衔接旧城区南北生活街的实际支路"},
     {id:"rain-river-approach",name:"雨巷滨江街",type:"street",width:18,lanes:2,points:[[0,.08,410],[0,.08,610]],description:"将雨巷大道的街巷、滨江小市和北岸步道接在一起"},
     {id:"civic-north-west",name:"北城大道 · 西岸",type:"arterial",width:30,lanes:4,points:[[-2475,.08,-2010],[220,.08,-2010]],description:"西城终点站、金融区、体育场和媒体区的北部街道"},
-    {id:"civic-north-bridge",name:"北城大道 · 运河桥",type:"bridge",width:30,lanes:4,points:[[220,.08,-2010],[248,.08,-2010],[295,8.2,-2010],[474,8.2,-2010],[530,.08,-2010],[560,.08,-2010]],description:"北城公交沿带桥台和防护栏的桥面跨越运河"},
+    {id:"civic-north-bridge",gradeSkin:true,name:"北城大道 · 运河桥",type:"bridge",width:30,lanes:4,points:[[220,.08,-2010],[248,.08,-2010],[295,8.2,-2010],[474,8.2,-2010],[530,.08,-2010],[560,.08,-2010]],description:"北城公交沿带桥台和防护栏的桥面跨越运河"},
     {id:"civic-north",name:"北城公共服务大道",type:"arterial",width:30,lanes:4,points:[[560,.08,-2010],[1740,.08,-2010]],description:"连接东岸桥头、学校、医院和公共交通枢纽"},
     {id:"civic-south",name:"北城南横街",type:"street",width:22,lanes:2,points:[[547,.08,-1390],[1770,.08,-1390]],description:"中国尊、社区服务与文化区相连的横街"},
-    {id:"civic-south-bridge",name:"媒体区 · 运河桥",type:"bridge",width:22,lanes:2,points:[[216,.08,-1390],[244,.08,-1390],[292,7.6,-1390],[471,7.6,-1390],[518,.08,-1390],[547,.08,-1390]],description:"媒体区生活街以连续桥面接到中国尊和北城南横街"},
+    {id:"civic-south-bridge",gradeSkin:true,name:"媒体区 · 运河桥",type:"bridge",width:22,lanes:2,points:[[216,.08,-1390],[244,.08,-1390],[292,7.6,-1390],[471,7.6,-1390],[518,.08,-1390],[547,.08,-1390]],description:"媒体区生活街以连续桥面接到中国尊和北城南横街"},
     {id:"civic-south-west",name:"媒体区生活横街",type:"street",width:22,lanes:2,points:[[-215,.08,-1390],[216,.08,-1390]],description:"媒体区住宅、公共广场与运河西岸桥头的连接横街"},
     {id:"port-gate",name:"东港物流大道",type:"arterial",width:32,lanes:4,points:[[1740,.08,-2010],[2380,.08,-2010],[2380,.08,500]],description:"物流仓储、制造车间与码头之间的重型车辆通道"},
     {id:"port-cross",name:"港区生活横街",type:"street",width:23,lanes:2,points:[[1630,.08,-860],[2600,.08,-860]],description:"物流办公、餐饮、维修与货物中转的交叉街"},
@@ -508,8 +508,18 @@
         deckLength+=front+back;
         centre=centre.map(function(v,k){return v+(back-front)*.5*seg.delta[k]/seg.length;});
       }
-      var skin=seg.normal&&(Math.abs(pitch)+Math.abs(seg.incoming.pitch)+Math.abs(seg.outgoing.pitch)>.000001) ? .09 : 0;
-      if(skin)topSkin(b,i,seg,road.width);
+      // These straight canal bridges change grade without changing yaw.
+      // Keep lane frames, curbs, barriers and paint untouched. Join the
+      // driving faces exactly above the recessed slab ends, including the
+      // first and last flat approach so the lip cannot win a floor probe.
+      var surfaceFrame=seg;
+      if(road.gradeSkin){
+        var span=Math.hypot(seg.delta[0],seg.delta[2]);
+        var normal={x:seg.delta[2]/span,z:-seg.delta[0]/span};
+        surfaceFrame={a:a,b:c,incoming:normal,outgoing:normal};
+      }
+      var skin=road.gradeSkin||seg.normal&&(Math.abs(pitch)+Math.abs(seg.incoming.pitch)+Math.abs(seg.outgoing.pitch)>.000001) ? .09 : 0;
+      if(skin)topSkin(b,i,surfaceFrame,road.width);
       b.part("surface-"+i,centre[0],centre[1]-skin*.5,centre[2],road.width,walk?.24:.38-skin,deckLength+.4,walk?"stone":"asphalt",{material:walk?2:11,wx:3.1,wy:3.5,yaw:yaw,pitch:pitch});
       if(isRaised){b.part("box-girder-"+i,centre[0],centre[1]-1.10,centre[2],road.width-1.2,1.9,deckLength+.6,"stone",{yaw:yaw,pitch:pitch});
         if(road.type==="express")raisedEdge(b,"central-barrier-"+i,seg,road,0,.64,.52,"ivory",gaps);}
