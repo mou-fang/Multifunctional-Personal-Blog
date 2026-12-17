@@ -493,12 +493,12 @@
     {id:"oldtown-flower-link",name:"南岸社区连接",type:"street",width:20,lanes:2,points:[[550,.08,1200],[825,.08,1200]],
       sidewalkGaps:[[807.48,1200,4.44]],pedestrianCuts:[[807.48,1200,4.44]],description:"骑楼北街接通广州塔西街，补齐两片城区之间的道路"},
     {id:"oldtown-riverlane",name:"滨江生活街",type:"street",width:14,lanes:2,smoothLane:true,points:riverLane(),description:"从西湾桥脚顺江湾穿行，到骑楼中街与观景临停位"},
-    {id:"flower-east-local",name:"花城东侧邻里路",type:"street",width:20,lanes:2,points:[[1570,.08,1180],[1570,.08,2200],[1740,.08,2200]],description:"新商住街区、南岸社区路和东岸湿地相连"},
+    {id:"flower-east-local",name:"花城东侧邻里路",type:"street",width:20,lanes:2,sidewalkGaps:[[1570,1180,20,null,0]],points:[[1570,.08,1180],[1570,.08,2200],[1740,.08,2200]],description:"新商住街区、南岸社区路和东岸湿地相连"},
     westAccess,
     westTerminal,
     eastAccess,
     {id:"science-south",name:"科创南侧街",type:"street",width:18,lanes:2,points:[[-810,.08,-630],[-215,.08,-630]],description:"金融区联络横街与科创生活街的完整连接"},
-    {id:"flower-local-north",name:"东岸邻里北街",type:"street",width:20,lanes:2,sidewalkGaps:[[1740,1180,28],[1145,1180,30]],points:[[1145,.08,1180],[1740,.08,1180]],description:"广州塔东路、邻里商业与朝天门水岸相接"},
+    {id:"flower-local-north",name:"东岸邻里北街",type:"street",width:20,lanes:2,sidewalkGaps:[[1740,1180,28],[1145,1180,30],[1570,1180,20,-1]],points:[[1145,.08,1180],[1740,.08,1180]],description:"广州塔东路、邻里商业与朝天门水岸相接"},
     eastTerminal,
   ]);
   ROADS.forEach(function(r){if(["ramp","bridge"].includes(r.type))r.points=gradeCorners(r.points,r.type==="bridge"?38:28);if(r.type==="ramp")r.smoothLane=true;});
