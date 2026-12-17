@@ -30,8 +30,8 @@ function pathMetres(a,b,side){
 test("old Banyan fixtures are unique mesh groups and 15–25 real metres apart on both sidewalks",t=>{
   const b=new G.Builder(D.PREFIX);D.author(b);
   assert.equal(site.streetObjects.length,59);
-  assert.equal(objects.length,b.objects.length);
-  assert.deepEqual(objects,b.objects);
+  assert.equal(objects.length,b.sites[0].count);
+  assert.deepEqual(objects,b.objects.slice(0,b.sites[0].count));
   assert.deepEqual(site.streetObjects,b.sites[0].streetObjects);
   assert.equal(scene.objects.length,scene.packed.length/S.STRIDE);
   assert.ok(scene.objects.length<460000&&objects.length<790);
@@ -196,7 +196,7 @@ test("existing resident controller physically approaches, dwells on, and leaves 
   const hooks={ground:(x,z,y)=>physics.floor_height(x,z,y,1.5),clear:(...a)=>physics.static_space_clear(...a)===1};
   const local=w.people.filter(p=>p.path?.id===D.WALKS[0].id||D.PEOPLE.some(q=>q.id===p.id)),totals=new Map(),returns=new Set(),begun=new Set();
   assert.equal(local.length,6);
-  assert.equal(w.dailyStaff.length,3);
+  assert.equal(w.dailyStaff.filter(p=>p.id.startsWith(D.ID)).length,3);
   assert.equal(w.riverStaff.length,7);
   let last=new Map(),peak=0;
   for(let f=0;f<=2390;f++){

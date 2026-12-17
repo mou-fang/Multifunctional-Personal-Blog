@@ -173,7 +173,7 @@
     PEOPLE.push(Object.freeze({id:seats.fixed,anchor:id,...fixed,mode,profile:[7,20,0][i],
       appearance:{worn:true,bag:false,top:[OCHRE,OILBLUE,JADE][i]}}));
     ANCHORS.push(Object.freeze({id,facilityId:PREFIX+"/"+BANYAN+"/"+s.id+"-service-worktop",
-      group:id,groupCapacity:1,capacity:2,hours:[370,1195],gate:{route:WALK_ID,pose:xyz(s.front),radius:.91},
+      group:id,groupCapacity:1,capacity:2,hours:[350,1195],gate:{route:WALK_ID,pose:xyz(s.front),radius:.91},
       slots:[waiting,seats]}));
   }
   const lotRing=[[-25,-5.5],[-20.8,-7.6],[-12.5,-7.3],[-9.8,-4.95],[-8.9,-1.55],[-8.9,1.55],[-12.4,6.9],[-22.4,7.9],[-25.5,4.55]];
@@ -422,6 +422,180 @@
         BACKS.forEach(s=>rearYard(b,groups,s));
         b.current.streetObjects=Object.freeze(groups);
       },{kind:"street-frontage"});
+    authorMarket(b);
+  }
+  const MARKET_ID="market-a-balanced-scale";
+  const MARKET=Object.freeze({
+    id:"market-west",roadId:"oldtown-market-local",name:"菜市横巷 · 西口鲜货",span:[469,637.6],
+    stations:Object.freeze([
+      station(469,["planter","mail"],["post","bin"]),
+      station(487,["lamp","bin"],["notice","rack"]),
+      station(505,["rack","notice"],["planter","post"]),
+      station(522,["post","mail"],["lamp","bin"]),
+      station(542,["planter","bin"],["notice","mail"]),
+      station(562,["lamp","planter"],["rack","post"]),
+      station(582,["notice","rack"],["mail","bin"]),
+      station(602,["mail","post"],["lamp","planter"]),
+      station(620.6,["lamp","bin"],["notice","post"]),
+      station(637.6,["planter","mail"],["bin","post"])
+    ])
+  });
+  const SHOPS=Object.freeze([
+    {id:"tea",x:-1243.65,z:1460,w:5.88,d:462,y:.36,tint:BRICK,name:"炭火茶铺",icon:"cup"},
+    {id:"scales",x:-1190.68,z:1461.5,w:6.61,d:517,y:.36,tint:[.72,.275,.19],name:"西口老秤",icon:"scale"},
+    {id:"sew",x:-1166.60,z:1461.5,w:6.11,d:542,y:.36,tint:OILBLUE,name:"补衣改扣",icon:"thread"},
+    {id:"flower",x:-1139.23,z:1461.5,w:7.42,d:568,y:.36,tint:JADE,name:"花叶果档",icon:"leaf"}
+  ].map(Object.freeze));
+  const scales=SHOPS[1],marketFeet={x:scales.x+.22,y:F,z:1455.64};
+  const marketEntry=along(MARKET,scales.d,-7.0);
+  const MARKET_SPAWN=Object.freeze({...marketEntry,id:MARKET_ID,siteId:PREFIX+"/"+MARKET.id,
+    name:"菜市横巷 · 西口老秤",yaw:Math.atan2(marketFeet.x-marketEntry.x,marketEntry.z-marketFeet.z),pitch:-.06});
+
+  function glyph(f,key,u,h,v,icon,scale,tint,rotate=false){
+    const paths={
+      cup:[[[-.34,.08],[-.27,-.25],[.23,-.25],[.31,.08],[-.34,.08]],[[.27,.01],[.52,.02],[.50,-.16],[.24,-.17]],
+        [[-.18,.175],[-.21,.31],[-.135,.42]],[[.05,.17],[.005,.31],[.071,.43]]],
+      scale:[[[-.44,.17],[.44,.17]],[[0,.38],[0,-.37]],[[.30,.17],[.43,-.16],[.175,-.16],[.30,.17]],
+        [[-.30,.17],[-.43,-.16],[-.175,-.16],[-.30,.17]],[[-.24,-.37],[.24,-.37]]],
+      thread:[[[-.32,.35],[.2,.35],[.36,-.31],[-.20,-.31],[-.32,.35]],[[.06,.35],[-.07,.17],[.17,.035],[-.18,-.17],[.18,-.31]]],
+      leaf:[[[-.31,-.29],[-.33,.082],[-.08,.30],[.40,.39],[.25,.03],[.047,-.22],[-.31,-.29]],
+        [[-.45,-.49],[.23,.18]],[[.015,-.028],[-.06,.17]]]
+    }[icon];
+    const point=([x,y])=>rotate?[u,h+y*scale,v+x*scale]:[u+x*scale,h+y*scale,v];
+    paths.forEach((seq,i)=>seq.slice(1).forEach((q,j)=>f.beam(key+"-"+i+"-"+j,point(seq[j]),point(q),.055*scale,tint,paint)));
+  }
+  function blade(b,groups,s){
+    const wallZ=s.z,x=s.x+s.w*.335,y=5.46,z=wallZ-1.46;
+    const p={x,y:s.y,z,yaw:PI/2},c={...p,y:0,yaw:0};
+    kit(b,groups,s.id+"-blade","market-blade",p,y-p.y,()=>{
+      const q=frame(b,s.id+"-blade",c);
+      q.p("body",0,y,0,1.61,1.64,.166,s.tint,{yaw:PI/2});
+      b.beam(s.id+"-blade-arm0",[x,y-.57,wallZ],[x,y-.57,z],.101,ZINC);
+      b.beam(s.id+"-blade-arm1",[x,y+.57,wallZ],[x,y+.57,z],.101,ZINC);
+      for(const face of [-1,1]){
+        q.p("face-"+face,face*.089,y,0,.024,1.38,1.31,SOOT,trim);
+        for(const h of [-.688,.688])q.p("border-"+face+"-"+h,face*.108,y+h,0,.039,.058,1.40,WARM,lamp);
+        glyph(q,"market-icon-"+face,face*.106,y,0,s.icon,.95,PAPER,true);
+      }
+    },{kind:"sign",mount:"projecting",wall:[x,wallZ],normal:[0,-1],projection:1.46+.805});
+  }
+  const marketApproach=s=>{
+    const foot=along(MARKET,s.d,-7.80),endZ=s.z-5.54;
+    return [[foot.x,WALK-.011,foot.z],[(s.x+foot.x)*.5,F,Math.min(endZ-.3,Math.max(foot.z+.60,1450.57))],
+      [s.x,F,endZ]];
+  };
+  function display(b,groups,s,i){
+    const base={x:s.x,y:F,z:s.z-.03,yaw:PI},id=s.id+"-window";
+    kit(b,groups,id,"market-shopfront",base,1.73,()=>{
+      const f=frame(b,id,base),w=s.w;
+      // The display is physically set back behind the two returns. The
+      // existing apartment wall remains the back of the shallow bay.
+      f.p("sill",0,.108,.38,w+.39,.216,.72,COBBLE,masonry);
+      for(const j of [-1,1])f.p("reveal-"+j,j*w*.474,1.565,.392,.308,3.13,.785,BRICK,masonry);
+      f.p("head",0,2.97,.39,w,.37,.783,WOOD);
+      f.p("integ-counter",0,.77,.29,w*.61,.68,.559,i===1?JADE:WOOD);
+      f.p("dark-back",0,1.73,.077,w*.89,2.7,.12,SOOT,trim);
+      f.p("shop-glass",-.66,1.68,.375,w*.56,2.26,.039,GLASS,glass);
+      for(const j of [-1,1])f.p("mullion-"+j,-.65+j*w*.138,1.73,.417,.044,2.27,.031,ZINC,trim);
+      f.p("grate",w*.349,1.49,.404,w*.218,2.52,.067,i===0?OCHRE:ZINC,{material:22,wx:.14,wy:.18});
+      f.p("rolling-box",w*.349,2.82,.419,w*.263,.28,.23,SOOT);
+      for(const [r,v] of [-.5,.37].entries()){
+        f.p("shelf-"+r,-.50,1.29+v,.24,w*.46,.071,.27,OCHRE,trim);
+        for(let k=0;k<5;k++){
+          const xx=(k-2)*.46-.51,c=[OCHRE,MINT,CREAM,CLOTH,GLASS][(i+r+k)%5];
+          f.c("jar-"+r+"-"+k,xx,1.42+v+(k%2)*.045,.227,.094,.26+(k%2)*.09,c,trim);
+          f.c("jar-lid-"+r+"-"+k,xx,1.563+v+(k%2)*.09,.227,.099,.042,ZINC,trim);
+        }
+      }
+      for(const side of [-1,1]){
+        f.beam("eave-bracket-"+side,[side*w*.454,2.71,.78],[side*w*.454,2.515,2.27],.062,ZINC,trim);
+        f.p("door-edge-"+side,side*w*.458,3.216,.28,.124,.303,.422,SOOT);
+      }
+      for(let n=0;n<11;n++){
+        f.p("stripe-"+n,w*(n-5)/11,2.70,1.555,w/11+.013,.067,1.60,n%2?CREAM:s.tint,
+          {...cloth,pitch:.245});
+      }
+      f.p("valance",0,2.47,2.305,w+.018,.184,.067,s.tint,trim);
+      f.p("transom",0,3.48,.472,w*.925,.643,.09,s.tint);
+      f.p("badge",0,3.482,.530,1.56,.552,.033,SOOT,trim);
+      glyph(f,"header-icon",0,3.48,.553,s.icon,.517,PAPER);
+      f.p("lamp",0,2.52,1.08,w*.41,.05,.159,WARM,{...lamp,parameter:18,emission:2.19});
+    });
+    blade(b,groups,s);
+    const padPoint={x:s.x,y:F+.002,z:s.z-6.25,yaw:PI},walk=marketApproach(s);
+    // Fill the last real seam before the older powder-blue courtyard slab.
+    ribbon(b,s.id+"-walk",walk,s.id==="scales"?3.68:2.47);
+    b.part(s.id+"-landing",padPoint.x,.239,padPoint.z,Math.max(s.w+.76,8.25),.242,3.97,COBBLE,tile);
+    const outdoor=(tag,u,v,y,kind,draw)=>{
+      const [x,h,z]=basis(base)(u,0,v),p={x,y:h,z,yaw:PI};
+      kit(b,groups,s.id+"-"+tag,kind,p,y,()=>draw(frame(b,s.id+"-"+tag,p)));
+    };
+    if(s.id==="scales"){
+      outdoor("balance",0,3.38,.71,"weighing-bench",f=>{
+        for(let k of [-.94,.94])f.p("bench-wood-"+k,k,.397,0,.16,.794,.66,WOOD);
+        f.p("board",0,.83,0,2.46,.146,.71,WOOD);
+        f.p("ruler",0,.917,.302,1.45,.048,.052,CREAM,trim);
+        f.p("fulcrum",0,1.12,0,.167,.366,.139,ZINC);
+        f.p("fulcrum-plate",0,.932,0,.45,.085,.461,SOOT);
+        f.p("brass-arrow",0,1.415,.332,.078,.214,.048,OCHRE,trim);
+      });
+    }else if(s.id==="tea"){
+      outdoor("thermos",.52,3.55,.75,"tea-tray",f=>{
+        for(let k of [-1,1])f.p("crate-"+k,k*.55,.425,0,.82,.85,.743,WOOD,cloth);
+        f.p("table",0,.901,0,2.41,.10,.951,BRICK,masonry);
+        for(let j=-1;j<=1;j++){
+          const a=j*.65;
+          f.c("jug-"+j,a,1.12,0,.146,.337,j%2?OILBLUE:JADE);
+          f.c("cap-"+j,a,1.305,0,.149,.047,CREAM,trim);
+          f.beam("handle-"+j,[a-.19,1.26,0],[a-.19,1.02,0],.041,ZINC,trim);
+        }
+      });
+    }else if(s.id==="sew"){
+      outdoor("seat",1.1,3.15,.45,"market-perch",f=>bench(f,0,0,JADE));
+      outdoor("chest",-1.1,3.29,.52,"needle-chest",f=>{
+        f.p("stack",0,.354,0,1.30,.706,.638,JADE);
+        f.p("lid",0,.746,0,1.32,.097,.70,ZINC);
+        f.p("handle",0,.629,.356,.36,.073,.065,WOOD);
+        for(let k=-1;k<=1;k++)f.p("cloth-"+k,k*.36,.837,0,.31,.089,.46,[CLOTH,CREAM,OILBLUE][k+1],{...cloth,solid:false});
+      });
+    }else{
+      for(let k of [-1,1])outdoor("baskets-"+k,k*1.67,3.38,.59,"fruit-display",f=>{
+        f.p("box",0,.423,0,1.43,.843,.709,[.53,.39,.24],cloth);
+        f.p("top",0,.89,0,1.50,.094,.825,SOOT);
+        f.p("fruit-board",0,.956,0,1.37,.103,.714,k<0?OCHRE:JADE,{material:4,solid:false});
+        for(let n=-2;n<=2;n++)f.c("fruit-"+n,n*.25,1.026,.052,.103,.136,k<0?WARM:MINT,{material:4,solid:false});
+      });
+    }
+  }
+  const MARKET_PEOPLE=[],MARKET_ANCHORS=[];
+  const MARKET_ROUTE="market-west-errands";
+  const MARKET_WALKS=Object.freeze([Object.freeze({
+    id:MARKET_ROUTE,people:3,profiles:[20,8,14],phase:.32,speed:1.14,corridor:.54,laneOffset:.18,
+    wardrobe:{role:"market",kit:1},appendRoster:true,
+    points:Array.from({length:180},(_,i)=>xyz(along(MARKET,458+i,-7.07)))
+  })]);
+  for(const s of SHOPS){
+    const id=MARKET_ID+"-"+s.id;
+    const [entry,step,step2]=marketApproach(s);
+    const p={x:s.x+1.64,y:F,z:s.z-(s.id==="sew"||s.id==="flower"?2.36:2.9),yaw:PI},work={x:s.x-.69,y:F,z:s.z-4.85,yaw:0};
+    const gate=xyz(along(MARKET,s.d,-7.07));
+    const inlet=[entry,step,step2,[work.x,F,step2[2]+.51]];
+    const vendor={id:id+"/work",fixed:id+"-keeper",mode:"work",pose:xyz(p),yaw:p.yaw};
+    const client={id:id+"/customer",mode:"buy",pose:xyz(work),yaw:work.yaw,seconds:8.6,
+      inbound:inlet,outbound:inlet.slice().reverse()};
+    const trade={tea:"thermos-table",scales:"balance-board",sew:"chest-lid",flower:"baskets-1-top"}[s.id];
+    MARKET_PEOPLE.push(Object.freeze({id:vendor.fixed,anchor:id,profile:[13,17,2,20][MARKET_PEOPLE.length],mode:vendor.mode,...p,
+      appearance:{worn:true,bag:false,apron:s.id!=="sew",top:s.tint}}));
+    MARKET_ANCHORS.push(Object.freeze({id,facilityId:PREFIX+"/"+MARKET.id+"/"+s.id+"-"+trade,group:id,groupCapacity:1,capacity:2,
+      gate:{route:MARKET_ROUTE,pose:gate,radius:.75},hours:({tea:[333,1150],scales:[354,1134],sew:[455,1092],flower:[363,1175]})[s.id],slots:[vendor,client]}));
+  }
+  function authorMarket(b){
+    b.site(MARKET.id,MARKET.name,0,0,"按旧市场四扇窗的原实墙和路缘铺开的茶、旧秤、缝补、花叶四个门面",()=>{
+      const groups=[];
+      sidewalk(b,groups,MARKET);
+      SHOPS.forEach((s,i)=>display(b,groups,s,i));
+      b.current.streetObjects=Object.freeze(groups);
+    },{kind:"street-frontage"});
   }
   function localDraw(session,eye,now,weather,reduced){
     if(!eye)return null;
@@ -457,5 +631,5 @@
       }
     };
   }
-  return Object.freeze({PREFIX,BEND,SPAWN,COURTS,BACKS,ID,MISSION,WALKS,PEOPLE:Object.freeze(PEOPLE),ANCHORS:Object.freeze(ANCHORS),along,author,localDraw});
+  return Object.freeze({PREFIX,BEND,SPAWN,COURTS,BACKS,ID,MISSION,MARKET,SHOPS,MARKET_ID,MARKET_SPAWN,marketFeet,marketApproach,WALKS,MARKET_WALKS,MARKET_PEOPLE:Object.freeze(MARKET_PEOPLE),MARKET_ANCHORS:Object.freeze(MARKET_ANCHORS),PEOPLE:Object.freeze(PEOPLE),ANCHORS:Object.freeze(ANCHORS),along,author,localDraw});
 });

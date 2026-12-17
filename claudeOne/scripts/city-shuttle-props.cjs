@@ -111,7 +111,23 @@ function sign(scene,r,parts){
     }
   }
   requireThat(wallIndex>=0,'no-facing-wall:'+r.id);
-  return {wall:scene.objects[wallIndex].id,wallIndex,normal:[nx,nz],extension:d+v[3],glyphs:glyphs.length};
+  const evidence={wall:scene.objects[wallIndex].id,wallIndex,normal:[nx,nz],extension:d+v[3],glyphs:glyphs.length};
+  if(r.fixture==='market-blade'){
+    // Both sides must actually display the same projected pictogram.
+    // These are drawn strokes, not a 56-material character stack.
+    const panels=[-1,1].map(side=>{
+      const face=parts.find(o=>o.id===r.id+'-face-'+side)?.v;
+      const prefix=r.id+'-market-icon-'+side+'-';
+      const strokes=parts.filter(o=>o.id.startsWith(prefix));
+      requireThat(face?.[16]===0&&near(side*(face[0]-v[0]),.089)&&near(face[1],v[1])&&near(face[2],v[2])&&
+        strokes.length>=3&&strokes.every(({v:g})=>g[16]===2&&g[12]>0&&near(side*(g[0]-v[0]),.106)&&
+          Math.abs(g[1]-v[1])<face[4]&&Math.abs(g[2]-v[2])<face[5]),'missing-market-icon:'+r.id);
+      return strokes.map(o=>[o.id.slice(prefix.length),...o.v.subarray(1,7),o.v[24],o.v[25]]);
+    });
+    requireThat(isDeepStrictEqual(panels[0],panels[1]),'changed-market-icon:'+r.id);
+    evidence.iconStrokesPerFace=panels[0].length;
+  }
+  return evidence;
 }
 function parked(scene,r,parts){
   const tyres=parts.filter(o=>o.id.endsWith('rubber')),body=parts.find(o=>o.id.endsWith('chassis'));
@@ -203,7 +219,10 @@ function survey(scene=Scene.build({render:true}),packet=Scene.buildPacket(),plan
       limits:['Unregistered districts and older street furniture remain uncounted.',
         'Fixture counts and per-component heights differ. Ground uses a separate replay without registered bodies.',
         'No counts for player stops, moving vehicles, complete junctions or rendered frame rate.']}};
-  result.cadence=[Cadence.section(scene,records,proofs,'daily-street/banyan-north','oldtown-west-local')];
+  result.cadence=[
+    Cadence.section(scene,records,proofs,'daily-street/banyan-north','oldtown-west-local'),
+    Cadence.section(scene,records,proofs,'daily-street/market-west','oldtown-market-local')
+  ];
   result.scope.curbRuns=result.cadence.flatMap(q=>q.sides.map(s=>({owner:q.owner,side:s.side,span:s.span,
     groups:s.centres.length,min:Math.min(...s.gaps),max:Math.max(...s.gaps),scope:q.scope})));
   result.audit=Audit.report(result).props;

@@ -87,7 +87,7 @@
     {id:"airport-training-apron",name:"西湾空港 · 教练机坪",x:-2205,y:.234,z:1503,yaw:0,pitch:-.10}
   ],Traversal.SPAWNS,FerrySites.PASSENGER_PORTS.flatMap(function(port){return [port.spawn,port.crew];}),
     Transit.WATER_BUS.SPAWNS,IceyExhibit.SPAWNS,IceyExhibit.STORE_SPAWN,Cycle.SPAWNS,City.GOLF_SPAWNS,City.GOOSE_SPAWN,City.IRRIGATION_SPAWN,City.RAIN_SPAWN,City.ROUTINE_SPAWNS,City.SNOW_SPAWN,City.HEAT_SPAWN,City.AURORA_SPAWNS,City.METEOR_SPAWNS,City.TSUNAMI_SPAWNS,City.VOLCANO_SPAWNS,City.HAIL_SPAWNS,City.TORNADO_SPAWNS,City.LIGHTNING_SPAWNS,City.VISITOR_SPAWNS,City.SWARM_SPAWNS,City.PLANT_SPAWNS,City.VILLA_SPAWNS,
-    City.ROADS.find(function(road){return road.id==="ring-express";}).bay.start,EastCourt.SPAWN,City.RIVER_START,NightLot.SPAWN,FishingLot.SPAWN,DailyStreet.SPAWN,City.MART_START));
+    City.ROADS.find(function(road){return road.id==="ring-express";}).bay.start,EastCourt.SPAWN,City.RIVER_START,NightLot.SPAWN,FishingLot.SPAWN,DailyStreet.SPAWN,City.MART_START,DailyStreet.MARKET_SPAWN));
   function assemble(stream,options) {
     var objects = [], sites = [], current = null;
     function site(id, name, description, x, z, draw) {

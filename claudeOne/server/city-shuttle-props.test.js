@@ -145,12 +145,35 @@ test('curb cadence follows the two physical arcs, independent of station labels 
       const pair=s.points.slice(4,6);
       assert.throws(()=>replay(records.filter(r=>!pair.some(t=>t.id===r.id))),/unverified-curb:spacing/);
       assert.throws(()=>replay(records.map(r=>r.id===pair[0].id?{...r,side:-s.side}:r)),/unverified-curb:side/);
-      for(const index of [pair[0].face,pair[1].feet[0]]){
-        const v=value(index),old=v[17];
-        try{v[17]=0;assert.throws(()=>replay(records),/unverified-curb/);}
-        finally{v[17]=old;}
+      for(const selected of [[pair[0].face],pair[1].feet]){
+        const parts=selected.map(value);
+        try{for(const v of parts)v[17]=0;assert.throws(()=>replay(records),/unverified-curb/);}
+        finally{for(const v of parts)v[17]=1;}
       }
     }
   }
   assert.equal(hash(),initial);
+});
+
+test('four actual market blade signs each have two matching faces above the old arcade',()=>{
+  const local=records.filter(r=>r.id.startsWith('daily-street/market-west/'));
+  const street=local.filter(r=>r.kind==='street-prop'),blades=local.filter(r=>r.kind==='sign');
+  assert.equal(street.length,50);assert.equal(blades.length,4);
+  assert.equal(street.filter(r=>r.roadId==='oldtown-market-local').length,40);
+  assert.ok(report.cadence.some(r=>r.owner==='daily-street/market-west'));
+  const sizes=new Set();
+  for(const r of blades){
+    const q=report.proofs.find(q=>q.id===r.id),o=parts(q);
+    assert.equal(r.fixture,'market-blade');
+    assert.equal(scene.objects[q.evidence.wallIndex].owner,'metro/block-fabric-oldtown-midwest');
+    assert.ok(Math.abs(q.evidence.extension-2.265)<.001);
+    const n=q.evidence.iconStrokesPerFace;
+    assert.ok(n>=3);sizes.add(n);
+    for(const side of [-1,1]){
+      const icon=o.find(t=>t.id.includes('-market-icon-'+side+'-'));
+      assert.throws(()=>P.sign(scene,r,o.filter(t=>t!==icon)),/market-icon/);
+      assert.throws(()=>P.sign(scene,r,o.filter(t=>!t.id.endsWith('-face-'+side))),/market-icon/);
+    }
+  }
+  assert.ok(sizes.size>1);
 });

@@ -177,7 +177,7 @@
     {id:"dock-river-walk",points:[[2134,.37,277],[2134,.37,475],[2117,.37,549],[2117,.37,640]],speed:1.25,people:20},
     {id:"culture-quay-walk",points:[[730,.37,548],[730,.37,617],[829,.37,617]],speed:1.19,people:18},
     {id:"rain-riverfront-walk",points:[[32,.37,534],[32,.37,639],[145,.37,639]],speed:1.17,people:15}
-  ].concat(Fabric.WALK_PATHS,Zoo.WALKS,Club.WALKS,WetlandWalks.WALKS,StreetCareSites.WALKS,Fabric.STEPS_WALKS,Fabric.WELLBACK_WALKS,BoardroomSites.WALKS,RainSites.WALKS,WoodlandSites.WALKS,LinenSites.WALKS,Fabric.EAVES_WALKS,Capybaras.WALKS,Fabric.SUPPER.walks,FerrySites.WALKS,Fabric.MILL.walks,RiverTerrace.WALKS,StreetVisits.WALKS,DailyStreet.WALKS,BalloonSites.WALKS,Fabric.STOOL_LANE.walks,Fabric.LITCHI_COURT_WALK,SouthShore.WALKS,Sky.helipads.ROUTES,Geese.WALKS,IceyResidentSites.WALKS,IceyServiceLanes.WALKS,IceyArrowMarket.WALKS)
+  ].concat(Fabric.WALK_PATHS,Zoo.WALKS,Club.WALKS,WetlandWalks.WALKS,StreetCareSites.WALKS,Fabric.STEPS_WALKS,Fabric.WELLBACK_WALKS,BoardroomSites.WALKS,RainSites.WALKS,WoodlandSites.WALKS,LinenSites.WALKS,Fabric.EAVES_WALKS,Capybaras.WALKS,Fabric.SUPPER.walks,FerrySites.WALKS,Fabric.MILL.walks,RiverTerrace.WALKS,StreetVisits.WALKS,DailyStreet.WALKS,DailyStreet.MARKET_WALKS,BalloonSites.WALKS,Fabric.STOOL_LANE.walks,Fabric.LITCHI_COURT_WALK,SouthShore.WALKS,Sky.helipads.ROUTES,Geese.WALKS,IceyResidentSites.WALKS,IceyServiceLanes.WALKS,IceyArrowMarket.WALKS)
     .sort(function(a,b){return Number(Boolean(a.appendRoster))-Number(Boolean(b.appendRoster));}));
   var RIVER_VISITS=StreetVisits.riverVisits(S.RIVER_COVES);
   var SOCIAL=Object.freeze([
@@ -237,7 +237,7 @@
     {id:"airport-coffee-customer",x:-1935,y:.36,z:1960.8,yaw:0,profile:10,mode:"buy"},
     {id:"lake-watch-a",x:-2231,y:.51,z:-716,yaw:0,profile:4,mode:"sit"},
     {id:"lake-watch-b",x:-2229.8,y:.51,z:-716,yaw:0,profile:16,mode:"sit"}
-  ].concat(Fabric.VENDORS,Club.SOCIAL,SouthShore.SOCIAL,IceyResidentSites.REPAIRER,IceyServiceLanes.STAFF,IceyArrowMarket.STAFF,Fabric.FRONTAGE_ACTIVITIES,RIVER_VISITS.people,DailyStreet.PEOPLE));
+  ].concat(Fabric.VENDORS,Club.SOCIAL,SouthShore.SOCIAL,IceyResidentSites.REPAIRER,IceyServiceLanes.STAFF,IceyArrowMarket.STAFF,Fabric.FRONTAGE_ACTIVITIES,RIVER_VISITS.people,DailyStreet.PEOPLE,DailyStreet.MARKET_PEOPLE));
   var AMBIENT=Object.freeze([
     {id:"main-river",kind:"water",x:1000,y:0,z:850,radius:340,gain:.65},
     {id:"west-river",kind:"water",x:-1350,y:0,z:850,radius:350,gain:.55},
@@ -336,7 +336,7 @@
       }
     },this);
     this.elmMenu=new StreetVisits.WindMenu(Fabric.ELM_MENU);
-    this.activityAnchors=new StreetVisits.ActivityAnchors(Fabric.ACTIVITY_ANCHORS.concat(this.elmMenu.anchor,RIVER_VISITS.sites,DailyStreet.ANCHORS));
+    this.activityAnchors=new StreetVisits.ActivityAnchors(Fabric.ACTIVITY_ANCHORS.concat(this.elmMenu.anchor,RIVER_VISITS.sites,DailyStreet.ANCHORS,DailyStreet.MARKET_ANCHORS));
     this.riverStaff=[];
     this.dailyStaff=[];
     this.marketVendors=[];
@@ -345,7 +345,7 @@
       var person={id:s.id,pose:pose,profile:s.appearance?Object.assign({},A.PROFILES[s.profile],s.appearance):A.PROFILES[s.profile],mode:s.mode,speed:0,direction:0};
       if(s.anchor)person.activityAnchor=s.anchor;
       if(RIVER_VISITS.people.includes(s))this.riverStaff.push(person);
-      if(DailyStreet.PEOPLE.includes(s))this.dailyStaff.push(person);
+      if(DailyStreet.PEOPLE.includes(s)||DailyStreet.MARKET_PEOPLE.includes(s))this.dailyStaff.push(person);
       this.people.push(person);
       if(s.hallPitch){
         person.marketDuty=MarketRoutine.vendorRoute(s.hallPitch,pose);
