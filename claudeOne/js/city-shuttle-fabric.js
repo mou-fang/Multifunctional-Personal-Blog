@@ -589,6 +589,7 @@
       var face=side>0?row.north:row.south,x=(left+right)/2;
       var court=roads.find(r=>r.kind==="court"&&r.start<x&&r.end>x&&Math.abs(r.cross+r.width*.5*side-face)<.001);
       if(!court)return;
+      if(district.id==="oldtown-courts")court.arcadeWallSide=side;
       if(!court.serviceMouths)court.serviceMouths=[];
       court.serviceMouths.push({side,left,right});
     }
@@ -598,7 +599,11 @@
         var road=roads.find(r=>r.id===id);
         if(!road)return; // separate strips, not a shared inland boundary
         var southBank=district.id==="financial-south-blocks",river=district.id==="west-river-blocks";
-        var elm=district.id==="oldtown-east-courts";
+        // South Arcade has four surveyed inner strips. Its two outer rows
+        // instead have one original four-point walk per shop passage; they
+        // can reuse the compact old-town shop cut without moving the mouths.
+        var south=district.id==="oldtown-courts",elm=district.id==="oldtown-east-courts"||south;
+        if(south&&(road.sections||index!==0&&index!==5))return;
         // At the appliance workshops keep the 7 m gallery spine and all
         // original water, mail, laundry and repair rooms on their own axes.
         if(village&&(index!==5||road.width>=5.5))return;
@@ -615,7 +620,7 @@
         var left=west.right+lip,right=east.left-lip;
         var fits=village?Math.abs(half-1.70)<.001&&span>=23&&
           ![west,east].some(l=>l.sideRoom||l.court||l.utility||l.lowerHallHeight):
-          half>=(elm?3.99:4.4)&&half<=(southBank?7.51:5.1)&&span>=(river?29.79:elm?25:31);
+          half>=(south?3.74:elm?3.99:4.4)&&half<=(southBank?7.51:5.1)&&span>=(river?29.79:elm?25:31);
         if(!walker||!fits)throw new Error("Unsupported court: "+id);
         var sign=east.h>west.h||east.h===west.h&&i%2===0?1:-1;
         var load=sign>0?east:west;
@@ -650,6 +655,10 @@
           }
           west.bankWindows=east.bankWindows=true;
         }else if(elm){
+          // A 15 mm socket to the nearest pair of Float32 steps at
+          // x=-512..-197. Half shifts the centre and half widens the arm,
+          // so its street end is bit-for-bit fixed after the GPU pack.
+          if(south)west.arcadeSocket=east.arcadeSocket=Math.round(.015*16384)/16384;
           // Quieter shop bays behind the school. The workshop sits
           // toward the inner turn; pavement opens at the service door.
           a=.111+.007*fold;b=.403+.003*fold;c=.486+.002*fold;d=.596-.001*fold;
@@ -769,7 +778,7 @@
     if(block.id==="west-river-blocks")rows[2].lots.forEach(function(lot){lot.riverTerrace=Object.hasOwn(RiverTerrace.RIVER_FORMS,lot.id);});
     var plan=layout(block,rows);
     if(["north-courts","east-river-blocks","port-mixed","oldtown-midrise","financial-south-blocks","west-river-blocks"].includes(block.id))return pocketBlocks(plan);
-    if(block.id==="oldtown-courts")return arcadePartition(plan);
+    if(block.id==="oldtown-courts")return pocketBlocks(arcadePartition(plan));
     return block.id==="oldtown-east-courts"?pocketBlocks(eastElmPartition(plan)):plan;
   });
   // Offset along the actual east wall of parcel 1, clear of the numbered

@@ -287,8 +287,13 @@
           // The west quay elbow follows this facade at 1.99 m. Mount the
           // existing meter flush to the plinth below the flight corridor.
           var low=road.id==="west-river-blocks-court-2-1-1"&&side<0&&i===2;
-          onRoad(b,road,"service-box-"+side+"-"+i,at,low?wall+side*.04:wall,low?.86:1.53,.32,.43,.19,PIPE,STEEL);
-          onRoad(b,road,"wall-light-arm-"+side+"-"+i,at,wall-side*.23,3.11,.074,.068,.51,PIPE,STEEL);
+          // The original end-row piers stand 25 mm behind each meter
+          // and 95 mm behind the bracket. Seat the back inside masonry,
+          // keeping the street face and the lamp's actual position fixed.
+          var socket=road.arcadeWallSide===side;
+          var boxBack=socket?.032:0,armBack=socket?.053:0;
+          onRoad(b,road,"service-box-"+side+"-"+i,at,low?wall+side*.04:wall+side*boxBack,low?.86:1.53,.32,.43,.19+2*boxBack,PIPE,STEEL);
+          onRoad(b,road,"wall-light-arm-"+side+"-"+i,at,wall-side*(.23-armBack),3.11,.074,.068,.51+2*armBack,PIPE,STEEL);
           onRoad(b,road,"wall-light-"+side+"-"+i,at,wall-side*.46,3.10,.32,.062,.19,[.88,.80,.63],
             {material:6,emission:1.83,parameter:4.6,glyph:"-",solid:false});
         }
@@ -684,8 +689,11 @@
             var arm=1.19+(lot.address%4)*.13;
             var hook=step.to-.29;
             var trade=[3,6,16,18,27,32,43,29,51][(lot.address+lot.h)%9];
-            b.part(room+"-iron-arm",step.face+step.side*arm*.5,FLOOR+3.32,hook,
-              arm,.083,.08,PIPE,STEEL);
+            // Socket the visible bracket into the return. Never lengthen
+            // the street-facing end or move either face of the signboard.
+            var bite=lot.arcadeSocket||0;
+            b.part(room+"-iron-arm",step.face+step.side*(arm-bite)*.5,FLOOR+3.32,hook,
+              arm+bite,.083,.08,PIPE,STEEL);
             chineseSign(b,room+"-projecting",step.face+step.side*arm*.54,FLOOR+2.98,hook,
               arm-.20,.54,0,trade,[.96,.64,.40],true);
           }

@@ -482,10 +482,10 @@
     {id:"south-riverwalk",name:"南岸滨江绿道",type:"walk",width:12,lanes:0,points:[[-2300,.25,1050],[500,.25,1050],[1600,.25,1050],[2550,.25,1050]],description:"连接老城、广州塔片区、来福士与公共码头的步行骑行绿道"},
     // The regular 332 m light would stand inside the returning coach's
     // swept roof. Anchor it just beyond the signal on the east sidewalk.
-    {id:"science-west",sidewalkGaps:[[-810,-1380,22,-1]],name:"科创街西路",type:"street",width:22,lanes:2,lampSetouts:{332:{at:350,base:.41}},points:[[-810,.08,-1380],[-810,.08,-630]],description:"金融区、鸟巢南侧社区与旧城之间的实际连接"},
+    {id:"science-west",sidewalkGaps:[[-810,-1380,22,-1],[-810,-1340,18,1]],name:"科创街西路",type:"street",width:22,lanes:2,lampSetouts:{332:{at:350,base:.41}},points:[[-810,.08,-1380],[-810,.08,-630]],description:"金融区、鸟巢南侧社区与旧城之间的实际连接"},
     {id:"science-east",name:"科创街东路",type:"street",width:18,lanes:2,points:[[-270,.08,-1390],[-270,.08,-630]],description:"媒体住区与科创街南北生活路"},
     {id:"science-cross",sidewalkGaps:[[-890,-1050,26]],name:"科创生活横街",type:"street",width:18,lanes:2,points:[[-890,.08,-1050],[-215,.08,-1050]],description:"商店、书院和城市院落组成紧凑街道"},
-    {id:"science-north",name:"体育场南街",type:"street",width:18,lanes:2,points:[[-810,.08,-1340],[-215,.08,-1340]],description:"体育场活动区与日常住区的街边联系"},
+    {id:"science-north",sidewalkGaps:[[-810,-1340,22]],name:"体育场南街",type:"street",width:18,lanes:2,points:[[-810,.08,-1340],[-215,.08,-1340]],description:"体育场活动区与日常住区的街边联系"},
     {id:"canal-city-cross",gradeSkin:true,name:"运河社区桥",type:"bridge",width:20,lanes:2,points:[[-215,.08,-1120],[248,.08,-1120],[298,11,-1120],[446,11,-1120],[506,.08,-1120],[900,.08,-1120]],description:"两岸生活街跨过真实运河，桥下保留船行与飞行空间"},
     {id:"canal-east-local",name:"运河东岸生活路",type:"street",width:18,lanes:2,points:[[810,.08,-1390],[810,.08,-410]],description:"北城、科技办公和旧港区之间的生活街"},
     {id:"west-bridge-approach",smoothLane:true,
@@ -1266,6 +1266,30 @@
     var curb=half*tangent-.035,walk=(half+3.95)*tangent-.035;
     return [{end:true,curb:curb,walk:walk},{end:false,curb:curb,walk:walk}];
   }
+  // The Stadium South corner is still a complete, flat 41cm walk.
+  // A monolithic box inflates all three axes at once for vehicle
+  // clearance. Finish just the last drain-width square as two 45°
+  // paving triangles, with a solid bed and both exposed faces closed.
+  // Their actual edges are tested by the existing native terrain path.
+  function scienceArris(b,key,left,end){
+    var w=.05,step=left+w,z=Math.fround(end-w/2),depth=2*(end-z);
+    var edge=step-.0005,right=left+3.9,centre=Math.fround((edge+right)/2);
+    var stone={material:2,wx:2.7,wy:3};
+    // Only the inner seam laps (0.5mm), not the road-facing edge.
+    b.part(key+"-rim",centre,.27,z,2*(right-centre),.28,depth,"stone",stone);
+    b.part(key+"-bed",left+w/2,.20,z,w,.14,depth,"stone",stone);
+    // At this coordinate the nearest f32 is 12 microns into the
+    // gutter. Start on the first representable point *inside* the kerb.
+    left=Math.fround(left+0.00003);
+    var a=[left,.41,end-w],c=[step,.41,end],d=[left,.41,end];
+    var footA=[left,.27,end-w],footC=[step,.27,end],footD=[left,.27,end];
+    b.triangle(key+"-top-a",[a,d,c],"stone",stone);
+    b.triangle(key+"-top-b",[a,c,[step,.41,end-w]],"stone",stone);
+    b.triangle(key+"-west-a",[a,footA,footD],"stone",stone);
+    b.triangle(key+"-west-b",[a,footD,d],"stone",stone);
+    b.triangle(key+"-south-a",[d,footD,footC],"stone",stone);
+    b.triangle(key+"-south-b",[d,footC,c],"stone",stone);
+  }
   function authorRoad(b,road){b.site("road-"+road.id,road.name,0,0,road.description,function(b){
     var path=authoredPaths.get(road),survey={_path:path},isRaised=["express","ramp","bridge"].includes(road.type),walk=road.type==="walk",gaps=isRaised?raisedGaps(road,path):[];
     // Share the angle-bisecting cross-section at a bend as well as a
@@ -1373,6 +1397,10 @@
             if(corner){
               if(corner.end)to=Math.min(to,seg.length-corner.walk);
               else from=Math.max(from,corner.walk);
+            }
+            if(road.id==="science-west"&&side===1&&i===0&&a[2]+to===-1349){
+              scienceArris(b,"sidewalk-0-1-turn",a[0]+road.width/2+.05,a[2]+to);
+              to-=.05;
             }
             if(to-from<.001)return;
             var t=(from+to)/2/seg.length;

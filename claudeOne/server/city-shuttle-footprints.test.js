@@ -28,7 +28,7 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.equal(checked.worldKey,worldKey);
   const {audit,byKind,pending,disputed,intersections}=checked;
   assert.deepEqual([audit.status,audit.share,checked.evidence.buildings.coverage],['incomplete',null,'partial']);
-  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2067,475]);
+  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2067,491]);
   assert.deepEqual(new Set(audit.missing),new Set(pending.map(p=>p.id)));
   assert.equal(pending.length,94);
   assert.equal(intersections.length,3);
@@ -36,7 +36,7 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.ok(disputed.every(r=>audit.missing.includes(r.id)));
   assert.equal(disputed.filter(r=>Audit.outline(r.firstFloor).nonRectangular).length,3);
   assert.deepEqual(byKind.elm,{expected:42,verified:42,nonRectangular:42});
-  assert.deepEqual(byKind.stepped,{expected:411,verified:411,nonRectangular:411});
+  assert.deepEqual(byKind.stepped,{expected:427,verified:427,nonRectangular:427});
   assert.deepEqual(byKind.workshop,{expected:20,verified:20,nonRectangular:20});
   assert.equal(byKind.prism.nonRectangular,2);
   assert.equal(byKind.litchi.verified,172);
@@ -72,9 +72,13 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.deepEqual(elmNecks.map(r=>r.id).sort(),elmExpected.sort());
   for(const r of elmNecks)assert.ok(classify(r.firstFloor).ratio>.06,r.id+' has no deep Elm bay');
   const arcade=records.filter(r=>r.id.startsWith('metro/oldtown-courts/')&&Audit.outline(r.firstFloor).nonRectangular);
-  assert.deepEqual(arcade.map(r=>r.id).sort(),[1,2,3,4].flatMap(row=>
+  assert.deepEqual(arcade.map(r=>r.id).sort(),[0,1,2,3,4,5].flatMap(row=>
     Array.from({length:row===2?7:8},(_,i)=>'metro/oldtown-courts/parcel-'+row+'-0-'+i)));
-  for(const r of arcade)assert.equal(plans.get(r.id).kind,'elm');
+  for(const r of arcade){
+    const outer=/parcel-[05]-/.test(r.id);
+    assert.equal(plans.get(r.id).kind,outer?'stepped':'elm');
+    if(outer)assert.ok(classify(r.firstFloor).ratio>.085,r.id+' lost its shop court');
+  }
   assert.ok(records.some(r=>r.floorY>1),'stepped villages must use the real elevation');
   for(const r of records){
     assert.ok(plans.has(r.id));

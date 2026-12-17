@@ -67,11 +67,29 @@ function contains(points,x,z){
 }
 
 const district='oldtown-courts';
-test('South Arcade connects the original shop to four inhabited strips and 27 irregular cuts',t=>{
+test('South Arcade connects the grocery window to the 14 outer passages and the original 27 inner cuts',t=>{
   const scene=Scene.build(),e=ground(scene);
   const owner='metro/'+district,site=scene.sites.find(s=>s.id===owner);
   const parts=new Map(scene.objects.slice(site.start,site.start+site.count).map(o=>[o.id.slice(owner.length+1),o.values]));
   const {graph,roads}=walkingGraph();
+  const shop=Visits.SPAWNS.find(s=>s.id===district+'-window');
+  const start=[shop.x,e.floor_height(shop.x,shop.z,shop.y,2),shop.z];
+  for(const row of [0,5]){
+    const lanes=Fabric.LANES.filter(l=>l.id.startsWith(district+'-side-alley-'+row+'-')&&l.bays);
+    assert.equal(lanes.length,7);
+    const route=[start];
+    for(const [i,lane] of lanes.entries()){
+      const points=lane.points.slice();
+      if(i%2===(row===0?0:1))points.reverse();
+      const link=graph.route(xyz(route.at(-1)),xyz(points[0]));
+      assert.ok(link&&link.last<1,'missing signed link '+lane.id);
+      route.push(...link.points.map(p=>[p.x,e.floor_height(p.x,p.z,1,2),p.z]),...points);
+    }
+    const trips=[walk(e,route),walk(e,route.slice().reverse())];
+    const planned=route.slice(1).reduce((m,p,i)=>m+distance(p,route[i]),0);
+    assert.ok(trips.every(r=>r.meters>planned-route.length*.45&&r.meters>(row?730:540)&&r.maxStep<.05));
+    t.diagnostic(JSON.stringify({row,planned,trips}));
+  }
   for(const row of [1,2,3,4]){
     const lanes=Fabric.LANES.filter(l=>l.id.startsWith(district+'-side-alley-'+row+'-')&&l.sections);
     assert.equal(lanes.length,row===2?6:7);

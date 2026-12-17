@@ -14,6 +14,8 @@ const blocks=[
   ['oldtown-east-courts',54,300,'a3a4b2c6a0a606904802c608',122,302,'ebf48217e2dbc38d9c097599'],
   // Both floor recesses, both side doors and every route at 4d3fcc3.
   ['tangxi',18,636,'56cbba65a15c3f3f83a389a8',159,368,'8b820d6690c3498345b5a172'],
+  // Both edges of South Arcade, keeping its old four inhabited rows.
+  ['oldtown-courts',14,188,'f1af287aa73c859ab3aadca6',77,209,'3acc2a410219af3165045bc2'],
   // Silver bay: preserve every old threshold and the protected dogleg at 4a44855.
   ['west-river-blocks',42,200,'6ae2da67f558c13a86097721',75,233,'63f779da8f4694aaf1c095ea'],
   // All 224 thresholds and 99 route descriptors frozen at d720b5f.
@@ -133,6 +135,75 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
       const retained=keepRoutes(e,walks);
       assert.ok(retained.distance>1100&&retained.checks===50&&retained.worst<.13);
       t.diagnostic(JSON.stringify({tangxi:retained}));
+    }
+    if(id==='oldtown-courts'){
+      // Compare the old middle four rows with 930f93d. Only residents of
+      // the 14 end passages change, and then only between the two mouths.
+      const old=/oldtown-courts-side-alley-[1-4]-/,ends=/oldtown-courts-side-alley-[05]-/;
+      const prior=Fabric.LANES.filter(l=>old.test(l.id));
+      assert.equal(prior.length,27);
+      assert.equal(digest(prior),'0e02c2d804de427958913549');
+      assert.equal(digest(walks.filter(w=>!ends.test(w.id))),'3cd4bd947fbf95a1fde42ae0');
+      const original=walks.filter(w=>ends.test(w.id)).map(w=>{
+        const x=lanes.find(l=>l.id===w.id).cross,p=w.points;
+        return [w.id,p.slice(0,p[0][0]===x?1:3).concat(p.slice(p.at(-1)[0]===x?-1:-3))];
+      });
+      assert.equal(digest(original),'96bb01654c0e0ce83d3d455f');
+      const objects=scene.objects.filter(o=>o.owner==='metro/oldtown-courts');
+      const freeze=a=>[a.length,digest(a.map(o=>[o.id,...o.values]))];
+      const middle=objects.filter(o=>o.values[17]&&(old.test(o.id)||/parcel-[1-4]-/.test(o.id)));
+      assert.deepEqual(freeze(middle),[7124,'7d4bf7b3a4e002936372f377']);
+      // Keep all old shop displays, including the playable grocery window.
+      const fronts=objects.filter(o=>o.id.includes('parcel-')&&o.id.includes('-frontage-')&&
+        !/parcel-[05]-\d+-\d+-frontage--?1-landing$/.test(o.id));
+      assert.deepEqual(freeze(fronts),[1626,'e0facb8e77a2e5eb2e5498de']);
+      const records=new Map(objects.map(o=>[o.id,o.values]));
+      // The approach survey moves four electrical sets out of the new
+      // mouths. Only their backs reach further towards the masonry. Do
+      // not claim a wall attachment by overlapping glass or a door panel.
+      const oldX=[-497.0632,-427.7832,-358.5032,-289.2232,-219.9432,-489.7976,-419.8509333,-349.9042667,-279.9576,-210.0109333];
+      const nextX=[-497.0632,-427.7832,-361.4989873,-290.0012658,-219.9432,-489.7976,-420.2184202,-345.7132773,-279.9576,-210.0109333];
+      const masonry=objects.filter(o=>o.values[17]&&!o.values[6]&&!o.values[16]&&/-pier-(east|west)(-(east|west))?$/.test(o.id));
+      for(const [j,x] of nextX.entries()){
+        const front=j<5,side=front?-1:1,z=front?2221:2386;
+        const base='metro/oldtown-courts/oldtown-courts-court-'+(front?1:5)+'-0-0-';
+        const read=kind=>records.get(base+kind+'-'+side+'-'+2*(j%5));
+        const box=read('service-box'),arm=read('wall-light-arm'),lamp=read('wall-light');
+        const same=(a,b)=>Math.abs(a-b)<.00001;
+        assert.ok([box,arm,lamp].every(v=>same(v[0],x)));
+        assert.ok(same(box[2]-side*box[5],z-side*.275));
+        assert.ok(same(arm[2]-side*arm[5],z-side*.665));
+        assert.ok(same(lamp[2],z-side*.64)&&same(lamp[1],3.1)&&lamp[12]>=1.8);
+        for(const v of [box,arm])assert.ok(masonry.some(({values:u})=>
+          Math.abs(v[0]-u[0])<=u[3]&&Math.abs(v[1]-u[1])<=u[4]&&Math.abs(v[2]-u[2])<=u[5]+v[5]-.004));
+        for(const a of new Set([oldX[j],x])){
+          assert.equal(e.static_space_clear(a,1.53,z-side*.18,.025),Number(a!==x));
+          const path=[[a,z-side*.71],[a,z-side*1.92]];
+          through(e,player,path);through(e,player,path.reverse());
+        }
+      }
+      const projecting=objects.filter(o=>o.id.endsWith('-workshop-1-projecting')||o.id.endsWith('-workshop--1-projecting'));
+      assert.equal(projecting.length,14);
+      assert.equal(new Set(projecting.map(o=>o.values[18])).size,7);
+      for(const {id,values:face} of projecting){
+        const back=records.get(id+'-reverse'),casework=records.get(id+'-box'),arm=records.get(id.replace(/projecting$/,'iron-arm'));
+        assert.equal(face[18],back[18]);
+        assert.ok(face[12]>0&&back[12]>0&&face[2]>casework[2]&&back[2]<casework[2]);
+        assert.ok(arm[17]&&casework[17]&&casework[1]-casework[4]>2.99);
+        const side=id.includes('-workshop--1-')?-1:1,reach=casework[3]*2+.12;
+        const wall=casework[0]-side*reach*.54;
+        assert.ok(Math.abs(arm[0]+side*arm[3]-wall-side*reach)<.00001);
+        const tip=Math.fround(wall+side*reach*.5)+side*Math.fround(reach*.5);
+        assert.equal(Math.fround(arm[0])+side*Math.fround(arm[3]),tip);
+        const anchor=id.split('-workshop-')[0]+'-podium-core-';
+        assert.ok(objects.some(o=>{
+          if(!o.values[17]||!o.id.startsWith(anchor))return false;
+          const u=o.values.map(Math.fround),v=arm.map(Math.fround);
+          const bite=(u[0]-v[0])*side+u[3]+v[3];
+          return Math.abs(bite-.015)<.0001&&Math.abs(v[2]-u[2])+v[5]<u[5]&&Math.abs(v[1]-u[1])+v[4]<u[4];
+        }),id+' must be held by masonry, not by its display faces');
+        for(let i=0;i<3;i++)assert.ok(Math.abs(casework[i]-arm[i])<casework[i+3]+arm[i+3]);
+      }
     }
     if(id==='oldtown-east-courts'){
       // Freeze the first 22 shop passages, their 22 walkers, and the
@@ -297,7 +368,7 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
         assert.equal(e.static_space_clear(cross,h,z,.18),0,id+' missing room');
       const path={points,smoothLane:true},segments=Streets.segments(path);path._path=segments;
       const offsets=[-.85,0,.85];
-      if(id.startsWith('financial-south-blocks-')||id.startsWith('west-river-blocks-')||id.startsWith('oldtown-east-courts-'))offsets.push(-1.34,1.34);
+      if(id.startsWith('oldtown-courts-')||id.startsWith('financial-south-blocks-')||id.startsWith('west-river-blocks-')||id.startsWith('oldtown-east-courts-'))offsets.push(-1.34,1.34);
       for(const offset of offsets){
         const trace=segments.segments.map(s=>{const p=Streets.sample(path,s.start,offset);return [p.x,p.z];});
         trace.push([cross+offset,end]);
@@ -317,10 +388,12 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
     // The old nine irregular Wind Bowl lanes have slanted door frames
     // and a separate continuous walk in the East Elm test.
     const entries=village?sills.filter(o=>o.id.includes('/parcel-5-')):
+      id==='oldtown-courts'?sills.filter(o=>/parcel-[05]-/.test(o.id)):
       id==='oldtown-east-courts'?sills.filter(o=>/parcel-[01345]-/.test(o.id)):sills;
     const front=village&&new Map(scene.objects.filter(o=>/^metro\/tangxi\/parcel-5-[01]-\d+-wall$/.test(o.id))
       .map(o=>[o.id.slice(0,-5),o.values[2]]));
     if(village){assert.equal(entries.length,80);assert.equal(front.size,20);}
+    if(id==='oldtown-courts')assert.equal(entries.length,64);
     if(id==='oldtown-east-courts')assert.equal(entries.length,256);
     for(const sill of entries){
       const face=village&&!sill.id.includes('-side-');
