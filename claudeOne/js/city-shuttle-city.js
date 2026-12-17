@@ -302,6 +302,10 @@
   }
   var GOLF_SPAWNS=Object.freeze([Club.PAVILION,...Club.PLAY_STATIONS.map(function(site){return site.spawn;})]);
   var ROUTINE_SPAWNS=Object.freeze([MarketRoutine.SPAWN,RiverTerrace.CAFE_WALK_START,TrafficRoutine.SPAWN,...ShiftSites.SPAWNS]);
+  var RIVER_MARKS=Streets.RIVER_COVES.map(function(c){
+    return Object.freeze({id:"river-chime-"+c.key,name:c.key==="chess"?"滨江 · 六声棋摊":"六声过江 · "+c.name,
+      x:c.x+1.94,y:.43,z:c.z+1.40,yaw:Math.atan2(-1.94,1.40),pitch:-.19});
+  });
   function mapFeatures(){
     var landmarks=[],surfaces=[];
     // Record the same coordinates the city builder receives, without expanding any landmark mesh.
@@ -312,9 +316,11 @@
     landmarks.push(SouthShore.MARK,...Sky.helipads.MARKS,...Cycle.MARKS,...FlowerBusSites.MARKS,
       ...GOLF_SPAWNS,...FerrySites.PASSENGER_PORTS.map(function(port){return port.crew;}),...Transit.WATER_BUS.SPAWNS,
       IceyExhibit.STORE_SPAWN,...IceyExhibit.RESIDENT_MARKS,IceyExhibit.PHOTO_MARK,GooseSites.SPAWN,RainSites.WEATHER_SPAWN,SnowSites.SPAWN,HeatSites.SPAWN,...AuroraSites.SPAWNS,...MeteorSites.SPAWNS,...TsunamiSites.SPAWNS,...VolcanoSites.SPAWNS,HailMarket.SPAWNS[0],...TornadoSites.MARKS,...LightningSites.MARKS,...ROUTINE_SPAWNS,SwarmSites.SPAWNS[0],PlantSites.SPAWNS[0],VillaSites.SPAWNS[0],...Irrigation.MARKS);
+    landmarks.push(...RIVER_MARKS);
     return Object.freeze({landmarks:Object.freeze(landmarks),surfaces:Object.freeze(surfaces),
       coast:SouthShore.MAP_SURFACES.concat(VolcanoSites.MAP_SURFACES),coastalWalk:SouthShore.ROUTE,evacuationWalks:TsunamiSites.PASSAGES,volcanoWalks:VolcanoSites.PASSAGES,windShelterWalks:TornadoSites.PASSAGES,lightningShelterWalks:LightningSites.PASSAGES,helipadWalks:Sky.helipads.ROUTES,golfWalks:Club.TEE_WALKS,
       gooseWalks:GooseSites.MAP_WALKS,irrigationCanals:Irrigation.MAP_ROUTES,waterBusWalks:Transit.WATER_BUS.WALKS,waterBusRoute:Transit.WATER_BUS.ROUTE});
   }
-  return Object.freeze({build:build,compose:compose,SPAWNS:SPAWNS,GOLF_SPAWNS:GOLF_SPAWNS,GOOSE_SPAWN:GooseSites.SPAWN,IRRIGATION_SPAWN:Irrigation.SPAWN,RAIN_SPAWN:RainSites.WEATHER_SPAWN,ROUTINE_SPAWNS:ROUTINE_SPAWNS,SNOW_SPAWN:SnowSites.SPAWN,HEAT_SPAWN:HeatSites.SPAWN,AURORA_SPAWNS:AuroraSites.SPAWNS,METEOR_SPAWNS:MeteorSites.SPAWNS,TSUNAMI_SPAWNS:TsunamiSites.SPAWNS,VOLCANO_SPAWNS:VolcanoSites.SPAWNS,HAIL_SPAWNS:HailMarket.SPAWNS,TORNADO_SPAWNS:TornadoSites.SPAWNS,LIGHTNING_SPAWNS:LightningSites.SPAWNS,VISITOR_SPAWNS:VisitorSites.SPAWNS,SWARM_SPAWNS:SwarmSites.SPAWNS,PLANT_SPAWNS:PlantSites.SPAWNS,VILLA_SPAWNS:VillaSites.SPAWNS,DISTRICTS:DISTRICTS,PASSAGES:Fabric.PASSAGES.concat(Zoo.PASSAGES,Club.PASSAGES,PetSites.PASSAGES,WetlandWalkSites.PASSAGES,BoardroomSites.PASSAGES,RainSites.PASSAGES,WoodlandSites.PASSAGES,LinenSites.PASSAGES,OpeningSites.PASSAGES,FerrySites.PASSAGES,RiverTerrace.PASSAGES,TsunamiSites.PASSAGES,VolcanoSites.PASSAGES,TornadoSites.PASSAGES,LightningSites.PASSAGES,ShiftSites.PASSAGES,SwarmSites.PASSAGES,PlantSites.PASSAGES,VillaSites.PASSAGES),SOURCES:SOURCES,district:district,ROADS:Streets.ROADS,JUNCTIONS:Streets.JUNCTIONS,MAP:mapFeatures()});
+  return Object.freeze({RIVER_START:RIVER_MARKS.find(p=>p.id==="river-chime-chess"),
+    build:build,compose:compose,SPAWNS:SPAWNS,GOLF_SPAWNS:GOLF_SPAWNS,GOOSE_SPAWN:GooseSites.SPAWN,IRRIGATION_SPAWN:Irrigation.SPAWN,RAIN_SPAWN:RainSites.WEATHER_SPAWN,ROUTINE_SPAWNS:ROUTINE_SPAWNS,SNOW_SPAWN:SnowSites.SPAWN,HEAT_SPAWN:HeatSites.SPAWN,AURORA_SPAWNS:AuroraSites.SPAWNS,METEOR_SPAWNS:MeteorSites.SPAWNS,TSUNAMI_SPAWNS:TsunamiSites.SPAWNS,VOLCANO_SPAWNS:VolcanoSites.SPAWNS,HAIL_SPAWNS:HailMarket.SPAWNS,TORNADO_SPAWNS:TornadoSites.SPAWNS,LIGHTNING_SPAWNS:LightningSites.SPAWNS,VISITOR_SPAWNS:VisitorSites.SPAWNS,SWARM_SPAWNS:SwarmSites.SPAWNS,PLANT_SPAWNS:PlantSites.SPAWNS,VILLA_SPAWNS:VillaSites.SPAWNS,DISTRICTS:DISTRICTS,PASSAGES:Fabric.PASSAGES.concat(Zoo.PASSAGES,Club.PASSAGES,PetSites.PASSAGES,WetlandWalkSites.PASSAGES,BoardroomSites.PASSAGES,RainSites.PASSAGES,WoodlandSites.PASSAGES,LinenSites.PASSAGES,OpeningSites.PASSAGES,FerrySites.PASSAGES,RiverTerrace.PASSAGES,TsunamiSites.PASSAGES,VolcanoSites.PASSAGES,TornadoSites.PASSAGES,LightningSites.PASSAGES,ShiftSites.PASSAGES,SwarmSites.PASSAGES,PlantSites.PASSAGES,VillaSites.PASSAGES),SOURCES:SOURCES,district:district,ROADS:Streets.ROADS,JUNCTIONS:Streets.JUNCTIONS,MAP:mapFeatures()});
 });

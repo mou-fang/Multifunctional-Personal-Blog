@@ -112,7 +112,20 @@ async function simulate(minute,full,disabled=false){
     world.update(time,h,observer,environment);
     if(i>=40)audit.observe(live,time);
     if(i>40&&full)globalSeconds+=live.filter(p=>!p.hidden&&!p.eventOwned&&p.pose).length*.1;
-    assert.ok(held.holders.size<=1&&world.activityAnchors.reserved.size<=1,"no shared throat congestion");
+    // There can be other markets across town. Every group still has
+    // a hard capacity and every reserved slot must have its own holder.
+    let occupied=0;
+    for(const group of world.activityAnchors.index.groups.values()){
+      assert.ok(group.holders.size<=group.capacity,"no shared throat congestion");
+      occupied+=group.holders.size;
+    }
+    assert.ok(held.holders.size<=1);
+    assert.equal(world.activityAnchors.reserved.size,occupied);
+    for(const [slot,id] of world.activityAnchors.reserved){
+      const trip=world.activityAnchors.active.get(id)?.activityTrip;
+      assert.equal(trip?.slot.id,slot);
+      assert.ok(world.activityAnchors.index.groups.get(trip.anchor.group).holders.has(id));
+    }
     for(const p of routes){
       const old=last.get(p.id),trip=p.activityTrip;
       const position=[p.pose.x,p.pose.y,p.pose.z],next={position,trip,phase:trip?.phase,distance:p.distance,travel:p.travel};

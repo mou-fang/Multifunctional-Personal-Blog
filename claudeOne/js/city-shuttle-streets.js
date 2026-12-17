@@ -532,6 +532,13 @@
     }
     var a=section(seg.a,seg.incoming,half,.35),c=section(seg.b,seg.outgoing,half,.35);
     var d=edge(seg.b,seg.outgoing),f=edge(seg.a,seg.incoming);
+    // The side street's 3.9 m slab reaches only 13.95 m from its axis.
+    // Land both ends inside it: the miter initially opened a 5–40 cm drop
+    // into the river mud on the way from the fish shop to the chess table.
+    if(side<0){
+      if(seg.b[0]===-544)c[0]=d[0]=-530-13.8;
+      if(seg.a[0]===-516)a[0]=f[0]=-530+13.8;
+    }
     var id="river-walk-"+index+"-"+side,stone={material:24,wx:1.74,wy:.98};
     b.triangle(id+"-a",[a,c,d],"stone",stone);
     b.triangle(id+"-b",[a,d,f],"stone",stone);
@@ -747,6 +754,14 @@
   }
   function riverArcades(b){
     var bank=ROADS.find(function(r){return r.id==="oldtown-riverlane";}).points;
+    b.site("river-cove-crossing","骑楼中街 · 集市横道",-530,1099.05,
+      "串起六处江湾小铺的沿街横道",function(b){
+        // Close the narrow channel below each curb cut, beneath the paint.
+        for(var side of [-1,1])b.part("gutter-"+side,side*10.075,.20,0,.152,.14,4.04,
+          "asphalt",{material:11});
+        for(var i=-9;i<=9;i++)b.part("zebra-"+i,i,.281,0,.45,.012,3.44,
+          "ivory",{material:6,solid:false,emission:.04});
+      },{kind:"crossing"});
     // Place a varying sequence of seating, shade and supplies only where
     // the actual apron widens. The two original shop walks stay at z=1100.
     RIVER_COVES.forEach(function(c,index){

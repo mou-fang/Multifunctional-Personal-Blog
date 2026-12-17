@@ -65,7 +65,8 @@
     this.index=anchorIndex(sites);
     this.reserved=new Map();
     this.active=new Map();
-    this.cursor=0;
+    // A market on another street must not reorder a shared local queue.
+    this.cursor=new Map();
   }
   ActivityAnchors.prototype.drop=function(p,trip,external){
     if(this.reserved.get(trip.slot.id)===p.id)this.reserved.delete(trip.slot.id);
@@ -79,8 +80,9 @@
     var list=this.index.gateByRoute.get(p.path?.id);
     if(!list||!context.enabled||!p.pose||p.mode!=="walk"||p.eventOwned||p.hidden||
         p.shelter||p.photoTime>0||p.waiting>0||p.meteorEscape||p.activityCooldown>0)return null;
+    var cursor=this.cursor.get(p.path.id)||0;
     for(var i=0;i<list.length;i++){
-      var option=list[(this.cursor+i)%list.length],a=option.anchor,s=option.slot;
+      var option=list[(cursor+i)%list.length],a=option.anchor,s=option.slot;
       var clock=context.minute;
       if(a.hours&&(!Number.isFinite(clock)||clock<a.hours[0]||clock>=a.hours[1]))continue;
       var g=this.index.groups.get(a.group);
@@ -89,7 +91,7 @@
           xyDistance(p.pose,a.gate.pose)>a.gate.radius||
           Math.abs(p.pose.y-a.gate.pose[1])>.17||
           (a.gate.northOnly&&p.pose.z>a.gate.pose[2]))continue;
-      this.cursor=(this.cursor+i+1)%list.length;
+      this.cursor.set(p.path.id,(cursor+i+1)%list.length);
       this.reserved.set(s.id,p.id);g.holders.add(p.id);
       var trip={anchor:a,slot:s,entry:[p.pose.x,p.pose.y,p.pose.z],route:p.path.id,
         phase:"approach",points:s.inbound.concat([s.pose]),index:0,blocked:0,seconds:0};
@@ -167,6 +169,165 @@
       return {anchor:trip.anchor,slot:trip.slot,mobile:true};
     var fixed=this.index.fixed.get(p.id);
     return fixed&&p.activityAnchor===fixed.anchor.id&&p.mode===fixed.slot.mode?fixed:null;
+  };
+  // Each inlet branches from one of the two *existing* shop walks. One
+  // customer uses its swept aisle at a time. The two people sitting at the
+  // board are opponents, never applicants for an artificial guest score.
+  function riverVisits(coves){
+    var people=[],sites=[];
+    var shifts={buns:[315,1035],ticket:[350,1240],fish:[300,950],
+      chess:[360,1320],coffee:[360,1245],fruit:[330,1255]};
+    coves.forEach(function(c,index){
+      var slots=[],x=c.x,z=c.z,id=c.id,chess=c.key==="chess";
+      function duty(role,dx,dz,yaw,mode,profile){
+        var fixed=id+"-"+role,pose=[x+dx,.43,z+dz];
+        slots.push({id:id+"/"+role,fixed,pose,mode,yaw});
+        people.push({id:fixed,anchor:id,x:pose[0],y:pose[1],z:pose[2],yaw,mode,profile});
+      }
+      if(chess){
+        duty("west",-1.22,0,Math.PI/2,"sit",7);
+        duty("east",1.22,0,-Math.PI/2,"sit",17);
+      }else duty("keeper",.83,-1.13,-.43,"talk",[19,12,4,0,15,10][index]);
+      slots.push({id:id+"/guest",pose:[x-(chess?0:.30),.43,z+1.34],
+        yaw:chess?Math.PI:Math.PI-.43,mode:chess?"talk":"buy",
+        seconds:[8.3,6.4,8.7,14.2,10.2,7.1][index],
+        inbound:[[x+.96,.43,1098.38],[x+.96,.43,z+2.54]],
+        outbound:[[x-.96,.43,z+2.54],[x-.96,.43,1098.38]]});
+      var route=x< -530?"oldtown-river-shops":"oldtown-river-east";
+      sites.push({id,facilityId:"metro/"+id+"/counter",group:id,groupCapacity:1,
+        gate:{route,pose:[x,.43,1100],radius:1.24,northOnly:true},
+        hours:shifts[c.key],capacity:slots.length,slots});
+    });
+    return {sites,people};
+  }
+  // Six storefront notes, one hand bell. Each storefront lights one note
+  // of the phrase; the final shop plays it back in the order you walked.
+  // Everything runs on the simulation clock (pause freezes the sweep).
+  var RIVER_TONES={
+    buns:["掀笼",1.40,.75,"笼盖一开，白汽里有人抢着加单。"],
+    ticket:["剪票",1.16,.84,"咔嚓！船票多了个小月牙。"],
+    fish:["拨秤",1.32,.94,"这条鱼自己跳上了秤。"],
+    chess:["落子",1.50,1.12,"「点得好！这步可不能悔。」"],
+    coffee:["接杯",1.24,1.26,"接住了，奶泡刚到杯口。"],
+    fruit:["颠橙",1.06,1.50,"三个橙子跳了个满分。"]
+  };
+  function RiverChime(coves){
+    var self=this;
+    this.notes=new Map();this.order=[];this.time=0;this.turn=null;this.serial=0;
+    this.mission={targets:[],nodes:{}};
+    for(const c of coves){
+      // Aim at the instrument, above the coffee nozzle rather than
+      // through it. The chessboard has no counter-height machine.
+      const id="river-chime-"+c.key;
+      const zone=c.key==="chess"?{x:c.x,y:2.07,z:c.z+.48}:{x:c.x,y:2.32,z:c.z+.68};
+      const [verb,beat,pitch,reply]=RIVER_TONES[c.key];
+      this.notes.set(id,{c,id,zone,verb,beat,pitch,reply});
+      this.mission.targets.push({id,kind:"object",objectId:"metro/"+c.id+"/counter",
+        speaker:c.name,zone,requiresSight:true,reach:2.44,entry:id,
+        get label(){return self.status(id).prompt;}});
+      this.mission.nodes[id]={text:"指针进青灯时再敲一下。",choices:[{id:"close",label:"松手"}]};
+    }
+  }
+  RiverChime.prototype.tick=function(time,observer){
+    this.time=time;
+    var t=this.turn;if(!t)return;
+    var q=this.notes.get(t.id).zone;
+    if(time<t.time||time-t.time>(t.outcome?3.8:6.8)||
+        (observer&&Math.hypot(observer[0]-q.x,observer[1]-q.y,observer[2]-q.z)>5))
+      this.turn=null;
+  };
+  RiverChime.prototype.status=function(id){
+    var note=this.notes.get(id),t=this.turn?.id===id?this.turn:null;
+    var elapsed=t?this.time-t.time:0;
+    // Triangle sweep: linear across the strike zone. A low frame-rate
+    // device gets the same 0.66 s-wide window as a high frame-rate one.
+    var offset=1-Math.abs((elapsed/note.beat)%4-2);
+    var window=.33/note.beat,inside=Math.abs(offset)<=window;
+    var phase=!t?"idle":t.outcome||(inside?"strike":"sweep");
+    var count=this.order.length+"/"+this.notes.size,stamped=this.order.includes(id);
+    var prompt=phase==="sweep"?"等青灯再敲":phase==="strike"?"现在！"+note.verb:
+      phase==="miss"?"错拍 · 再试":phase==="chorus"?"六声齐了 · 听合奏":
+      phase==="hit"?"正中 · "+count:(stamped?"重奏":"试拍")+" · "+note.verb;
+    var label=phase==="sweep"?"指针进青灯时再敲一下。":phase==="strike"?note.verb+"！":
+      phase==="chorus"?"六声过江 · 这串旋律照你走过的顺序演奏。":
+      phase==="hit"?note.reply:phase==="miss"?"差半拍，听铃再试。":
+      "六声过江 · "+note.c.name+" "+count;
+    return {phase,prompt,label,stamped,elapsed,offset,window};
+  };
+  RiverChime.prototype.play=function(id,time){
+    if(!this.notes.has(id))return false;
+    this.tick(time);
+    var t=this.turn;
+    if(t?.id===id&&time-t.time<(t.outcome==="chorus"?1.65:t.outcome ? .55 : .18))return true;
+    if(!t||t.id!==id||t.outcome){
+      this.turn={id,time,event:++this.serial};return true;
+    }
+    var outcome="miss";
+    if(this.status(id).phase==="strike"){
+      if(!this.order.includes(id))this.order.push(id);
+      outcome=this.order.length===this.notes.size?"chorus":"hit";
+    }
+    this.turn={id,time,outcome,event:++this.serial};
+    return true;
+  };
+  function chimeProps(b,c,win,elapsed,still){
+    var bounce=win&&!still?Math.sin(Math.PI*Math.min(1,elapsed/.78)):0;
+    var art={solid:false,material:22};
+    if(c.key==="chess"){
+      if(win)b.cylinder("last-move",0,1.22+.34*bounce,0,.059,.05,.059,"gold",art);
+    }else if(c.key==="buns"||c.key==="coffee"){
+      var steam=c.key==="buns",x=steam?.72:-.51,top=steam?2.03:1.65;
+      if(steam)b.cylinder("lid",x,top+.34*bounce,0,.316,.042,.316,"warm",art);
+      else if(win)b.cylinder("foam",x,top+.012,.2,.076,.02,.076,"white",art);
+      if(!still)for(var i=0;i<(win?8:3);i++){
+        var f=(elapsed*1.12+i*.373)%1,r=.027+f*.022;
+        b.ball("steam-"+i,x+Math.sin(f*4+i)*.09,top+.05+f*.53,steam?.14:.23,r,r*1.64,r,"ivory",art);
+      }
+    }else if(win&&c.key==="ticket"){
+      b.part("ticket",-.68,1.75+.26*bounce,.28,.32,.14,.018,"ivory",art);
+      b.part("punch",-.56,1.75+.26*bounce,.29,.038,.076,.01,"red",art);
+    }else if(win&&c.key==="fish"){
+      b.ball("catch",0,1.87+.41*bounce,.04,.25,.08,.068,"teal",art);
+      b.part("fin",-.23,1.88+.41*bounce,.04,.09,.16,.024,"blue",art);
+    }else if(win&&c.key==="fruit"){
+      for(var k=-1;k<=1;k++)b.ball("orange-"+k,k*.4,1.894+(.35+k*.11)*bounce,.13,.117,.12,.119,"gold",art);
+    }
+  }
+  RiverChime.prototype.draw=function(b,audio,events,eye,still){
+    var self=this;
+    for(const note of this.notes.values()){
+      const {id,c,zone}=note,d=Math.hypot(eye[0]-zone.x,eye[1]-zone.y,eye[2]-zone.z);
+      if(d>29)continue;
+      const s=this.status(id),lit=s.phase==="strike",playing=lit||s.phase==="sweep";
+      const win=s.phase==="hit"||s.phase==="chorus";
+      // The travel rail is mounted under the awning or on the umbrella
+      // mast. It lives in the scene, never under a web modal or HUD mask.
+      b.site(id,c.name,c.x,c.z,"六声过江",function(){
+        var chess=c.key==="chess",z=chess?-.764:.50,y=chess?1.72:2.35;
+        var off={solid:false,material:21},bulb={solid:false,material:6,emission:2.42};
+        if(!chess)for(var side of [-1,1])b.part("chain-"+side,side*.65,2.655,z,.031,.58,.032,"roof",off);
+        b.part("track",0,y,z,1.68,.208,.08,"roof",off);
+        var i=0;
+        for(var key of self.notes.keys()){
+          var held=self.order.includes(key);
+          b.part("key-"+i,(i-2.5)*.256,y-.053,z+.046,.197,.032,.023,held?"gold":"stone",held?bulb:off);i++;
+        }
+        b.part("strike-zone",0,y+.037,z+.046,1.48*s.window,.093,.024,
+          lit||win?[.07,1,.87]:s.phase==="miss"?"red":"teal",lit||win?bulb:off);
+        if(playing&&!still)b.part("pointer",s.offset*.74,y+.036,z+.07,.044,.158,.03,"white",bulb);
+        chimeProps(b,c,win,win?s.elapsed:self.time,still);
+      });
+      if(d>13)continue;
+      events.push({id,kind:"street-life",...zone,range:13,phase:s.phase,label:s.label,
+        collected:this.order.length,stamped:s.stamped});
+      if(s.phase==="idle")continue;
+      var t=this.turn,chorus=s.phase==="chorus",beat=Math.floor(s.elapsed/.24);
+      if(chorus?beat>=this.order.length:!lit&&s.elapsed>.24)continue;
+      var ring=chorus?this.notes.get(this.order[beat]):note;
+      var event=8*t.event+(chorus?beat:lit?1+Math.floor(s.elapsed/(note.beat*2)):0);
+      audio.unshift({id,kind:lit||win?"browse-bell":"trail-stamp",...zone,radius:13,
+        oneShot:true,event,pitch:ring.pitch,gain:lit||win ? .42 : .29});
+    }
   };
   // A two-sided wind sign: only somebody approaching its painted face
   // turns in. Own the sign per world, never mutate the shared parcel plan.
@@ -289,5 +450,5 @@
       scopedShare:this.total?purposeful/this.total:null,byAnchor:Object.fromEntries(this.byAnchor)};
   };
 
-  return Object.freeze({WindMenu:WindMenu,ActivityAnchors:ActivityAnchors,ActivitySample:ActivitySample,WINDOWS:Object.freeze(WINDOWS),WALKS:Object.freeze(WALKS),SPAWNS:Object.freeze(SPAWNS)});
+  return Object.freeze({RiverChime:RiverChime,riverVisits:riverVisits,WindMenu:WindMenu,ActivityAnchors:ActivityAnchors,ActivitySample:ActivitySample,WINDOWS:Object.freeze(WINDOWS),WALKS:Object.freeze(WALKS),SPAWNS:Object.freeze(SPAWNS)});
 });

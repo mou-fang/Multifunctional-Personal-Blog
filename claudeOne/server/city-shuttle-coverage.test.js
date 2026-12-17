@@ -100,6 +100,9 @@ test('every retained existence example is supported, non-overlapping, and replay
       const water=scene.packed.subarray(26*q.waterIndex,26*q.waterIndex+26);
       assert.ok(support[17]===1&&water[17]===0&&water[10]===3);
       assert.ok(C.flatContains(support,C.expand(rect,.30))&&C.flatContains(water,C.expand(rect,.30)));
+    }else if(q.proof==='welded-terrain-witness'){
+      assert.equal(row.layer,'coast');assert.equal(q.material,7);assert.ok(q.margin>.3);
+      assert.ok(q.replay.footing.length>0);
     }else assert.ok(plate&&!plate.water);
     assert.equal(q.replay.proof,'clear-prism');assert.deepEqual(q.replay.candidateMeshes,[]);
     assert.deepEqual(q.replay.reservations,[]);
@@ -304,4 +307,44 @@ test('mixed water positives need a vetted physical quay and cannot be made from 
     assert.ok(idx.query(C.expand(q.emptyRects[0],.30)).every(t=>t===o||t.a[5]+C.PAD<q.floorY));
   }
   assert.ok(p.scope.pending.includes('index/metro/city-ground/main-river/0'));
+});
+
+const Terrain=require('../scripts/city-shuttle-terrain-coverage.cjs');
+test('terrain support welds exact edges only; inward holes and nearly coincident seams remain visible',()=>{
+  const a=[[0,0],[0,40],[40,40]],b=[[0,0],[40,40],[40,0]],rect=[4,4,36,36];
+  const plain=Terrain.weld([a,b]);
+  assert.equal(plain.length,4);assert.ok(Terrain.contains(plain,rect));
+  assert.equal(Terrain.weld([a,b,b]),null);
+  assert.equal(Terrain.weld([a,b.slice().reverse()]),null);
+  assert.ok(!Terrain.contains(Terrain.weld([a]),rect));
+  assert.ok(!Terrain.contains(Terrain.weld([a,[[0,0],[40,39.99999],[40,0]]]),rect));
+  const hole=Terrain.edges(C.corners([12,13,12.0001,14]));
+  assert.ok(!Terrain.contains([...plain,...hole],rect));
+  assert.ok(!Terrain.contains([...plain,...hole],[12.00001,13.2,12.00008,13.8]));
+  assert.ok(!Terrain.contains(plain,[1,1,40,39]));
+  assert.ok(!Terrain.contains(plain,[45,45,66,66]));
+});
+
+test('south coast witness requires actual horizontal solid terrain, verified by independent area clipping',()=>{
+  const {clip}=require('../scripts/city-shuttle-bridge-faces.cjs');
+  const q=Object.values(p.proofs).find(q=>q.domain.id==='coastal/south-coast-waterline');
+  assert.equal(q.proof,'welded-terrain-witness');
+  const b=C.expand(q.emptyRects[0],.30),rect=C.corners(b);
+  const local=V.indexScene(scene,[{bounds:b}]);
+  const seen=local.query(b).filter(o=>o.a[5]+C.PAD>=q.floorY);
+  let area=0;
+  for(const o of seen){
+    assert.ok(Terrain.physical(o)&&q.replay.footing.includes(o.index));
+    const {v}=o;
+    const part=clip(rect,[0,3,6].map(i=>[v[i],v[i+2]]));
+    for(const [[x,z],[u,w]] of Terrain.edges(part))area+=(z*u-x*w)/2;
+    for(const k of [1,4,7,12,16,17]){
+      const bad=v.slice();bad[k]+=1;
+      assert.equal(Terrain.physical({...o,v:bad}),false);
+    }
+    assert.equal(Terrain.physical({...o,site:{id:'fake',kind:'terrain'}}),false);
+  }
+  assert.ok(Math.abs(area-(b[2]-b[0])*(b[3]-b[1]))<1e-6);
+  assert.equal(V.reservations({bounds:b},q.floorY,local).length,0);
+  assert.ok(p.scope.pending.includes('coastal/south-coast-high-ground'));
 });

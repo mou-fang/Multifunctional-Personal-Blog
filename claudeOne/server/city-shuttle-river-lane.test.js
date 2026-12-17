@@ -181,11 +181,11 @@ test('no rotated 15 m square fits the new south-side quay aprons without a groun
   t.diagnostic(JSON.stringify({columns,grounded:fixtures.length,worst,localOnly:true}));
 });
 
-test('six waterfront crossings take a walker off the cycleway and back past both sides of the counter',t=>{
-  const e=physics(),pose=new Float32Array(e.memory.buffer,e.state_ptr(),8);
+function pedestrian(e){
+  const pose=new Float32Array(e.memory.buffer,e.state_ptr(),8);
   let distance=0,worstStep=0,frames=0;
   function walk(x,z){
-    for(let i=0;i<1500;i++){
+    for(let i=0;i<12000;i++){
       const [px,py,pz,yaw]=pose,delta=Math.hypot(x-px,z-pz);
       if(delta<.035)return;
       const turn=Math.atan2(x-px,pz-z)-yaw,dt=Math.min(1/60,delta/2.12);
@@ -196,6 +196,11 @@ test('six waterfront crossings take a walker off the cycleway and back past both
     }
     assert.fail('blocked crossing to '+[x,z]+' at '+pose.slice(0,3));
   }
+  return {pose,walk,report:()=>({distance,frames,worstStep})};
+}
+
+test('six waterfront crossings take a walker off the cycleway and back past both sides of the counter',t=>{
+  const e=physics(),{walk,pose,report}=pedestrian(e);
   for(const {x,z,bank} of Streets.RIVER_COVES){
     for(const side of [-1.7,0,1.7])for(let d=1055.5;d<bank-9.9;d+=.02){
       const h=e.floor_height(x+side,d,1,1.5);
@@ -206,6 +211,108 @@ test('six waterfront crossings take a walker off the cycleway and back past both
     walk(x,z-1.9);walk(x-2,z-1.9);walk(x-2,z+1.26);walk(x,z+1.26);walk(x,1100);
     walk(x,z+1.26);walk(x+2,z+1.26);walk(x+2,z-1.9);walk(x,z-1.9);walk(x,1050);
   }
+  const {distance,worstStep,frames}=report();
   assert.ok(distance>620&&worstStep<.17);
   t.diagnostic(JSON.stringify({distance,frames,worstStep}));
+});
+
+test('original river shoppers branch off, meet seven real hosts, and rejoin without losing a route metre',t=>{
+  const e=physics(),h=hooks(e),world=new Life.World(),slots=world.activityAnchors;
+  const ids=Streets.RIVER_COVES.map(c=>c.id);
+  world.people=world.people.filter(p=>['oldtown-river-shops','oldtown-river-east'].includes(p.path?.id)||ids.includes(p.activityAnchor));
+  world.vehicles=[];world.routes=[];
+  const walkers=world.people.filter(p=>p.path);
+  assert.equal(walkers.length,67);assert.equal(world.riverStaff.length,7);
+  for(const host of world.riverStaff){
+    const {x,y,z}=host.pose,site=slots.match(host);
+    assert.equal(site.anchor.facilityId,'metro/'+host.activityAnchor+'/counter');
+    assert.equal(site.slot.fixed,host.id);
+    assert.ok(Math.abs(e.floor_height(x,z,y+.06,.5)-y)<.01);
+    if(host.mode==='sit'){
+      for(const dx of [-.15,0,.15])assert.ok(Math.abs(e.floor_height(x+dx,z,y+.65,1)-y-.41)<.01);
+    }else assert.equal(e.static_space_clear(x,y+.62,z,.38),1);
+    assert.equal(e.static_space_clear(x,y+1.34,z,.25),1);
+  }
+  const live=new Map(),arrivals=new Map(),rendered=new Set(),closing=125;
+  let longest=0,completed=0,peak=0,afterClosing=0,guestSeconds=0;
+  for(let i=0;i<=1700;i++){
+    const now=i/10,env={clock:{minutes:now<closing?720:1380,quiet:0}};
+    world.update(now,h,null,env);
+    peak=Math.max(peak,slots.active.size);
+    const observed=new Set();
+    for(const p of walkers){
+      const trip=p.activityTrip;
+      let prior=live.get(p.id);
+      if(!trip&&!prior)continue;
+      if(prior){
+        assert.equal(p.distance,prior.meter);
+        assert.equal(p.path.id,prior.path);
+        const step=Math.hypot(p.pose.x-prior.x,p.pose.z-prior.z);
+        assert.ok(step<.144,'walked through a stall: '+p.id);longest=Math.max(longest,step);
+      }
+      if(!trip){
+        assert.deepEqual(prior.phases,['approach','dwell','return']);
+        assert.ok(Math.hypot(p.pose.x-prior.entry[0],p.pose.z-prior.entry[2])<.035);
+        live.delete(p.id);completed++;if(now>=closing)afterClosing++;
+        continue;
+      }
+      const id=trip.anchor.id;
+      assert.ok(!observed.has(id),'two guests in one counter aisle');observed.add(id);
+      assert.equal(slots.reserved.get(trip.slot.id),p.id);
+      assert.ok(Math.abs(e.floor_height(p.pose.x,p.pose.z,.91,1.5)-p.pose.y)<.024);
+      assert.equal(e.static_space_clear(p.pose.x,p.pose.y+1.30,p.pose.z,.22),1);
+      if(!prior){
+        assert.ok(now<closing);
+        prior={entry:trip.entry.slice(),meter:p.distance,path:p.path.id,phases:[]};
+        live.set(p.id,prior);
+      }
+      if(prior.phases.at(-1)!==trip.phase)prior.phases.push(trip.phase);
+      prior.x=p.pose.x;prior.z=p.pose.z;
+      if(trip.phase!=='dwell')continue;
+      assert.ok(slots.match(p).mobile);
+      const hosts=world.riverStaff.filter(q=>q.activityAnchor===id&&!q.hidden);
+      assert.equal(hosts.length,id.endsWith('chess')?2:1);
+      if(!arrivals.has(id))arrivals.set(id,new Set());
+      arrivals.get(id).add(p.id);guestSeconds+=.1;
+      if(rendered.has(id))continue;
+      const {x,z}=Streets.RIVER_COVES.find(c=>c.id===id),actors=new Map();
+      world.frame([x,1.9,z+6,0,0],h.ground,16/9,true,null,env,(id,at,profile,mode)=>actors.set(id,mode));
+      for(const host of hosts)assert.equal(actors.get(host.id),host.mode);
+      assert.equal(actors.get(p.id),trip.slot.mode);rendered.add(id);
+    }
+    assert.equal(slots.active.size,live.size);
+    assert.equal(slots.reserved.size,live.size);
+  }
+  assert.deepEqual(new Set(ids),rendered);
+  assert.ok(peak>=3&&afterClosing>0&&completed>=12);
+  for(const q of arrivals.values())assert.ok(q.size>=2);
+  assert.equal(live.size,0);assert.ok(world.riverStaff.every(p=>p.hidden));
+  assert.ok(walkers.every(p=>p.routeTravel>10));
+  t.diagnostic(JSON.stringify({completed,peak,longest,afterClosing,guestSeconds,localOnly:true}));
+});
+
+test('walking the full six-shop music route works in both directions across Qilou Middle Street',t=>{
+  const e=physics(),{pose,walk,report}=pedestrian(e);
+  const {RiverChime}=require('../js/city-shuttle-street-visits');
+  const Sessions=require('../js/city-shuttle-interactions');
+  const session=Sessions.createSession([new RiverChime(Streets.RIVER_COVES).mission]);
+  const stops=require('../js/city-shuttle-city').MAP.landmarks.filter(p=>p.id.startsWith('river-chime-'));
+  assert.equal(stops.length,6);
+  let probes=0;
+  for(let z=1097.20;z<=1100.91;z+=.1)for(let x=-545;x<=-515;x+=.02){
+    const floor=e.floor_height(x,z,1.2,1.7);
+    assert.ok(floor>.258&&floor<.446,'fall at '+[x,z,floor]);probes++;
+  }
+  for(const series of [stops,stops.slice().reverse()]){
+    assert.equal(e.reset_player(series[0].x,.43,1100,0,0),1);
+    for(const q of series){
+      walk(q.x,1100);walk(q.x,q.z);
+      const eye={x:pose[0],y:pose[1]+e.player_eye_height(),z:pose[2]};
+      const canReach=(a,b)=>e.static_camera_distance(a.x,a.y,a.z,b.x,b.y,b.z)>.98;
+      assert.equal(session.nearby(eye,{canReach})?.id,q.id);
+      walk(q.x,1100);
+    }
+  }
+  assert.ok(report().distance>2880&&report().worstStep<.17);
+  t.diagnostic(JSON.stringify({...report(),probes}));
 });

@@ -60,7 +60,7 @@ function relief(bridge,scene){
   if(!Number.isFinite(least))throw Error('No support overlaps');
   return {id:bridge.id,triangles:tiles.length,overlaps,least,worst};
 }
-module.exports={relief};
+module.exports={clip,relief};
 if(require.main===module){
   const scene=require('../js/city-shuttle-scene').build({render:true});
   const roads=require('../js/city-shuttle-streets').ROADS.filter(r=>r.type==='bridge'&&r.gradeSkin);

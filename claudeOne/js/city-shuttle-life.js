@@ -179,6 +179,7 @@
     {id:"rain-riverfront-walk",points:[[32,.37,534],[32,.37,639],[145,.37,639]],speed:1.17,people:15}
   ].concat(Fabric.WALK_PATHS,Zoo.WALKS,Club.WALKS,WetlandWalks.WALKS,StreetCareSites.WALKS,Fabric.STEPS_WALKS,Fabric.WELLBACK_WALKS,BoardroomSites.WALKS,RainSites.WALKS,WoodlandSites.WALKS,LinenSites.WALKS,Fabric.EAVES_WALKS,Capybaras.WALKS,Fabric.SUPPER.walks,FerrySites.WALKS,Fabric.MILL.walks,RiverTerrace.WALKS,StreetVisits.WALKS,BalloonSites.WALKS,Fabric.STOOL_LANE.walks,Fabric.LITCHI_COURT_WALK,SouthShore.WALKS,Sky.helipads.ROUTES,Geese.WALKS,IceyResidentSites.WALKS,IceyServiceLanes.WALKS,IceyArrowMarket.WALKS)
     .sort(function(a,b){return Number(Boolean(a.appendRoster))-Number(Boolean(b.appendRoster));}));
+  var RIVER_VISITS=StreetVisits.riverVisits(S.RIVER_COVES);
   var SOCIAL=Object.freeze([
     {id:"rongqiao-produce-customer",x:-1404.15,y:.3775,z:2302.73,yaw:Math.PI,profile:16,mode:"buy"},
     {id:"rongqiao-fruit-customer",x:-1391.15,y:.3775,z:2305.43,yaw:0,profile:21,mode:"buy"},
@@ -236,7 +237,7 @@
     {id:"airport-coffee-customer",x:-1935,y:.36,z:1960.8,yaw:0,profile:10,mode:"buy"},
     {id:"lake-watch-a",x:-2231,y:.51,z:-716,yaw:0,profile:4,mode:"sit"},
     {id:"lake-watch-b",x:-2229.8,y:.51,z:-716,yaw:0,profile:16,mode:"sit"}
-  ].concat(Fabric.VENDORS,Club.SOCIAL,SouthShore.SOCIAL,IceyResidentSites.REPAIRER,IceyServiceLanes.STAFF,IceyArrowMarket.STAFF,Fabric.FRONTAGE_ACTIVITIES));
+  ].concat(Fabric.VENDORS,Club.SOCIAL,SouthShore.SOCIAL,IceyResidentSites.REPAIRER,IceyServiceLanes.STAFF,IceyArrowMarket.STAFF,Fabric.FRONTAGE_ACTIVITIES,RIVER_VISITS.people));
   var AMBIENT=Object.freeze([
     {id:"main-river",kind:"water",x:1000,y:0,z:850,radius:340,gain:.65},
     {id:"west-river",kind:"water",x:-1350,y:0,z:850,radius:350,gain:.55},
@@ -335,12 +336,14 @@
       }
     },this);
     this.elmMenu=new StreetVisits.WindMenu(Fabric.ELM_MENU);
-    this.activityAnchors=new StreetVisits.ActivityAnchors(Fabric.ACTIVITY_ANCHORS.concat(this.elmMenu.anchor));
+    this.activityAnchors=new StreetVisits.ActivityAnchors(Fabric.ACTIVITY_ANCHORS.concat(this.elmMenu.anchor,RIVER_VISITS.sites));
+    this.riverStaff=[];
     this.marketVendors=[];
     SOCIAL.forEach(function(s){
       var pose={x:s.x,y:s.y,z:s.z,yaw:s.yaw};
       var person={id:s.id,pose:pose,profile:s.appearance?Object.assign({},A.PROFILES[s.profile],s.appearance):A.PROFILES[s.profile],mode:s.mode,speed:0,direction:0};
       if(s.anchor)person.activityAnchor=s.anchor;
+      if(RIVER_VISITS.people.includes(s))this.riverStaff.push(person);
       this.people.push(person);
       if(s.hallPitch){
         person.marketDuty=MarketRoutine.vendorRoute(s.hallPitch,pose);
@@ -641,8 +644,15 @@
     return target;
   }
   World.prototype.update=function(time,hooks,observer,controls){this.preparePeople(hooks);var dt=Math.max(0,Math.min(.12,time-this.time));this.time=time;
+    this.riverChime?.tick(time,observer);
     this.ferry.update(time);
     if(controls?.clock){
+      for(var host of this.riverStaff){
+        // Finish serving any guest who arrived before closing.
+        var stall=this.activityAnchors.index.anchors.get(host.activityAnchor),m=controls.clock.minutes;
+        host.hidden=(m<stall.hours[0]||m>=stall.hours[1])&&
+          !this.activityAnchors.index.groups.get(stall.group).holders.size;
+      }
       for(var vendor of this.marketVendors){
         var shift=MarketRoutine.vendorAt(vendor.marketDuty,controls.clock.minutes);
         vendor.hidden=!shift;
@@ -1123,6 +1133,7 @@
       audio.push(attenuation&&quiet?{...s,gain:s.gain*(1-attenuation*quiet)}:s);
     });
     if(original)this.elmMenu.draw(b,audio,windowVisits,camera,this.time,controls?.reducedMotion);
+    if(original)this.riverChime?.draw(b,audio,windowVisits,camera,controls?.reducedMotion);
     if(waterRoom)waterRoom.draw(b,camera,this.time,waterRoom,audio,windowVisits);
     var iceyErrand=controls?.iceyErrand;
     if(iceyErrand)iceyErrand.draw(b,camera,iceyErrand.step,iceyErrand.seconds,audio);
