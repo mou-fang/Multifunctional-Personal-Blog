@@ -601,7 +601,7 @@
         var elm=district.id==="oldtown-east-courts";
         // At the appliance workshops keep the 7 m gallery spine and all
         // original water, mail, laundry and repair rooms on their own axes.
-        if(village&&(index!==5||i<9))return;
+        if(village&&(index!==5||road.width>=5.5))return;
         // Keep the central north-south arcade, all nine Wind Bowl lanes
         // and their court entries. The adjoining strips bend separately.
         if(elm&&(index===2||road.width>9))return;
@@ -684,6 +684,9 @@
         var inner=left+(sign>0?advance:-retreat),outer=right+(sign>0?retreat:-advance);
         flank(west,1,left,inner,cuts[sign>0?2:1],cuts[sign>0?3:4]);
         flank(east,-1,right,outer,cuts[sign>0?1:2],cuts[sign>0?4:3]);
+        // The repair stalls west of the gallery take parts back on a
+        // low enamel shelf. Its depth must leave both passing shoulders.
+        if(village&&index===5&&i<8)(sign>0?west:east).enamelBench=true;
         road.bays=cuts.slice(1).map(function(to,k){
           var bay=k===2,pocket=k>0&&k<4;
           return {from:cuts[k],to,left:(sign>0?bay:pocket)?inner:left,right:(sign>0?pocket:bay)?outer:right};

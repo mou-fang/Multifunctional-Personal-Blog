@@ -756,8 +756,14 @@
           bayBox[1]-bayBox[0]+.135,.085,span+.15,style.trim,STEEL);
         b.part(stem+"-case",step.face+step.side*.018,FLOOR+1.485,mid,
           .048,1.61,span-.21,[.21,.34,.31],{material:16,emission:.14,trim:style.trim,glyph:"["});
-        b.part(stem+"-blind",step.face+step.side*.032,FLOOR+2.39,mid,
-          .076,.61,span-.19,style.trim,{material:22,wx:.17,wy:.13,glyph:"="});
+        var draw=lot.enamelBench?.10*((lot.address+lot.h+step.side)%5):0;
+        b.part(stem+"-blind",step.face+step.side*.032,FLOOR+2.39-draw*.5,mid,
+          .076,.61+draw,span-.19,style.trim,{material:22,wx:.17,wy:.13,glyph:"="});
+        if(lot.enamelBench){
+          var enamel=draw>.2?[.16,.45,.43]:[.81,.77,.56];
+          b.part(stem+"-enamel-ledge",step.face+step.side*.056,FLOOR+.815,mid,
+            .14,.074,span-.282,enamel,STEEL);
+        }
       }
     }
     for(var cut of [frontOpening,west,east])volume=volume.flatMap(function(plan){

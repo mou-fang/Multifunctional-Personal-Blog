@@ -13,7 +13,7 @@ const blocks=[
   // Old Elm at 4a44855, including the service spine and the Wind Bowl.
   ['oldtown-east-courts',54,300,'a3a4b2c6a0a606904802c608',122,302,'ebf48217e2dbc38d9c097599'],
   // Both floor recesses, both side doors and every route at 4d3fcc3.
-  ['tangxi',10,636,'56cbba65a15c3f3f83a389a8',159,368,'8b820d6690c3498345b5a172'],
+  ['tangxi',18,636,'56cbba65a15c3f3f83a389a8',159,368,'8b820d6690c3498345b5a172'],
   // Silver bay: preserve every old threshold and the protected dogleg at 4a44855.
   ['west-river-blocks',42,200,'6ae2da67f558c13a86097721',75,233,'63f779da8f4694aaf1c095ea'],
   // All 224 thresholds and 99 route descriptors frozen at d720b5f.
@@ -74,16 +74,27 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
       (village?o.id.includes('/parcel-')&&/(recess-floor|threshold)$/.test(o.id):o.id.endsWith('-threshold')));
     assert.equal(lanes.length,n);
     if(village){
-      const routeId=/tangxi-side-alley-5-(9|1[0-8])$/;
+      // Join the west bank without moving the elevated gallery spine or
+      // changing the ten earlier east alleys, paths and service hardware.
+      const spine=Fabric.LANES.filter(r=>r.id==='tangxi-side-alley-5-8');
+      assert.equal(digest(spine),'085a8502b58ee330b8ccd4e8');
+      assert.ok(Math.abs(spine[0].width-7)<.001&&!spine[0].bays);
+      const early=walks.filter(w=>/^tangxi-side-alley-5-(9|1[0-8])$/.test(w.id));
+      assert.equal(early.length,10);
+      assert.equal(digest(early.map(w=>[w.id,w.points.slice(0,3),w.points.slice(-3)])),'77be2bfde843b18e43b3f212');
+      assert.equal(digest(early),'7137c36138aab5873891af43');
+      const routeId=/tangxi-side-alley-5-([0-7]|9|1[0-8])$/;
       const initial=walks.filter(r=>routeId.test(r.id)).map(w=>[w.id,w.points.slice(0,3),w.points.slice(-3)]);
-      assert.equal(initial.length,10);
-      assert.equal(digest(initial),'77be2bfde843b18e43b3f212');
-      assert.equal(digest(walks.filter(w=>!routeId.test(w.id))),'ae337aa71be6151695685d60');
+      assert.equal(initial.length,18);
+      assert.equal(digest(initial),'c152637c3d42d056f94ed22b');
+      assert.equal(digest(walks.filter(w=>!routeId.test(w.id))),'9141f036c0dba114c5483612');
       assert.equal(digest(Fabric.SPAWNS.filter(s=>s.id.startsWith('tangxi-'))),'affef91e87845af83181ef85');
       const objects=scene.objects.filter(o=>o.owner==='metro/tangxi');
       const freeze=a=>[a.length,digest(a.map(o=>[o.id,...o.values]))];
-      const locked=objects.filter(o=>o.values[17]&&!/parcel-5-1-\d+-ground-wall-|parcel-5-1-\d+-winding-|side-alley-5-(9|1[0-8])-/.test(o.id));
-      assert.deepEqual(freeze(locked),[17479,'bc583874d8747533018f8207']);
+      const earlier=objects.filter(o=>o.values[17]&&/parcel-5-1-|side-alley-5-(9|1[0-8])-/.test(o.id));
+      assert.deepEqual(freeze(earlier),[1236,'3bd2a803e6c0efbd5af4fed3']);
+      const locked=objects.filter(o=>o.values[17]&&!/parcel-5-[01]-\d+-(ground-wall|winding)-|side-alley-5-([0-7]|9|1[0-8])-/.test(o.id));
+      assert.deepEqual(freeze(locked),[17382,'7dccace0aa9593e378b09b15']);
       assert.deepEqual(freeze(objects.filter(o=>o.values[16]!==3&&o.values[12]>=1.8)),[496,'2aa5ee42e00442149c568938']);
       assert.deepEqual(freeze(objects.filter(o=>o.id.includes('-side-')&&/-meter$|-storm-pipe$/.test(o.id))),[632,'0cc769e75f00ac6f0e0d8bdb']);
       // The opposite door outlines were 2.694 mm apart in x; losing the
@@ -103,7 +114,22 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
         if(atDoor)assert.ok(z>2328.4&&z<2328.5&&Math.abs(h-.398)<.002);
         else assert.ok(z>2327.7&&z<2327.79&&Math.abs(h-.3775)<.002);
       }
-      assert.equal(objects.filter(o=>o.id.endsWith('-case')&&o.id.includes('-winding-')).length,10);
+      assert.equal(objects.filter(o=>o.id.endsWith('-case')&&o.id.includes('-winding-')).length,18);
+      const ledges=objects.filter(o=>o.id.endsWith('-enamel-ledge'));
+      assert.equal(ledges.length,8);
+      const fronts=new Set();
+      for(const {id,values:v} of ledges){
+        const glass=objects.find(o=>o.id===id.replace(/enamel-ledge$/,'case')).values;
+        const blind=objects.find(o=>o.id===id.replace(/enamel-ledge$/,'blind')).values;
+        assert.ok(id.includes('/parcel-5-0-')&&v[17]&&Math.abs(v[2]-glass[2])<.001);
+        const side=id.includes('-winding--1-')?-1:1;
+        assert.ok(side*(v[0]-glass[0])+v[3]>glass[3]);
+        assert.ok(side*(v[0]-glass[0])-v[3]<-glass[3]);
+        assert.ok(v[5]<glass[5]);
+        assert.ok(v[1]-v[4]>glass[1]-glass[4]&&v[1]+v[4]<glass[1]+glass[4]);
+        fronts.add(blind[4]);
+      }
+      assert.ok(fronts.size>=3);
       const retained=keepRoutes(e,walks);
       assert.ok(retained.distance>1100&&retained.checks===50&&retained.worst<.13);
       t.diagnostic(JSON.stringify({tangxi:retained}));
@@ -290,11 +316,11 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
     }
     // The old nine irregular Wind Bowl lanes have slanted door frames
     // and a separate continuous walk in the East Elm test.
-    const entries=village?sills.filter(o=>o.id.includes('/parcel-5-1-')):
+    const entries=village?sills.filter(o=>o.id.includes('/parcel-5-')):
       id==='oldtown-east-courts'?sills.filter(o=>/parcel-[01345]-/.test(o.id)):sills;
-    const front=village&&new Map(scene.objects.filter(o=>/^metro\/tangxi\/parcel-5-1-\d+-wall$/.test(o.id))
+    const front=village&&new Map(scene.objects.filter(o=>/^metro\/tangxi\/parcel-5-[01]-\d+-wall$/.test(o.id))
       .map(o=>[o.id.slice(0,-5),o.values[2]]));
-    if(village){assert.equal(entries.length,44);assert.equal(front.size,11);}
+    if(village){assert.equal(entries.length,80);assert.equal(front.size,20);}
     if(id==='oldtown-east-courts')assert.equal(entries.length,256);
     for(const sill of entries){
       const face=village&&!sill.id.includes('-side-');
