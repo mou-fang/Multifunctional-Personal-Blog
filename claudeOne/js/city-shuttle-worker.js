@@ -37,8 +37,8 @@ importScripts("city-shuttle-districts.js?v=20261216-pta-v3-91cea60","city-shuttl
 importScripts("city-shuttle-rail-world.js?v=20261217-pta-pack-deepring");
 importScripts("city-shuttle-street-actors.js?v=20261216-pta-v3-91cea60","city-shuttle-sandbox.js?v=20261216-pta-v3-91cea60");
 importScripts("city-shuttle-rail-cast.js?v=20261216-pta-v3-91cea60","city-shuttle-rail-events.js?v=20261216-pta-v3-91cea60");
-importScripts("city-shuttle-night-story.js?v=20261217-pta-neon-program","city-shuttle-night-cast.js?v=20261217-pta-neon-program",
-  "city-shuttle-night-street.js?v=20261217-pta-neon-program");
+importScripts("city-shuttle-night-story.js?v=20261217-pta-neon-finale","city-shuttle-night-cast.js?v=20261217-pta-neon-program",
+  "city-shuttle-night-procession.js?v=20261217-pta-neon-finale","city-shuttle-night-street.js?v=20261217-pta-neon-finale");
 importScripts("city-shuttle-port-repair-live.js?v=20261217-pta-crane-freight-yield","city-shuttle-sail-light-live.js?v=20261217-pta-sail-light","city-shuttle-drift-table-live.js?v=20261217-pta-drift-table-r2","city-shuttle-shift-photo-live.js?v=20261217-pta-shift-portrait-fill");
 importScripts("city-shuttle-shift-parking-live.js?v=20261217-pta-shift-parking");
 var shiftParking=null,parkingCast=null;
@@ -336,7 +336,7 @@ self.onmessage = async function(event) {
       if(!engine.scene_stride||engine.scene_stride()!==message.stride)throw new Error("城市与渲染核心的版本不一致，请刷新页面。");
       if(engine.engine_version()<5||!engine.dynamic_buffer||!engine.floor_height||!engine.static_space_clear)throw new Error("城市渲染核心未更新，请刷新页面。");
       walking=message.control==="walk";
-      nightStreet=walking?self.CityShuttleNightStreet.create({ledger:message.nightLedger,clear:clearSpace,reach:canReach}):null;
+      nightStreet=walking?self.CityShuttleNightStreet.create({ledger:message.nightLedger,clear:clearSpace,reach:canReach,ground:groundHeight}):null;
       fishing=walking?self.CityShuttleToxicFishing.create({ledger:message.fishLedger,
         reach:(p,q)=>canReach({...p,y:p.y+.81},{...q,y:q.y+.81})}):null;
       barber=walking?self.CityShuttleBarber.create({ledger:message.barberLedger,

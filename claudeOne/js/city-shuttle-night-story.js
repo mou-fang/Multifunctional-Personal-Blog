@@ -67,6 +67,7 @@
     const data=load(ledger,seed);
     let at="",near=false,busy=false,rain=0,night=false,dirty=false;
     let offer=null,game=null,receipt=null,spread=0,sync=false,daylight=0;
+    let wayfinding=null,flowRun=0;
     let closed=true,noteSeq=0,selected="",track=ledger?.v===1?pick(ledger.track,["show","cup"]):"";
     function random(){
       let n=data.rng;
@@ -374,9 +375,13 @@
             "小檀抬手就是掌声，压手就是跺脚。","接拍","","",
             ()=>start("band",{sequence:data.singer==="guest"?Array.from(data.tune):pattern()}));
         }
-        case 6:return card("小檀 · 别把路挤住","两队观众，一队坐竹椅，一队站雨棚。别堵末班车。","领路","","",()=>{
+        case 6:return card("小檀 · 别把路挤住","金灯去茶摊竹椅旁，青灯去雨棚角。两队分开走，别堵末班车。","领路","","",()=>{
           const dry=rain<.33;
-          start("flow",{tea:dry?8:4,canopy:dry?4:8,sizes:square?[4,8]:[8,4]});
+          const sizes=square?[4,8]:[8,4],tea=dry?8:4,canopy=dry?4:8;
+          // Transient choreography, not progress: a completed command can
+          // still be walking while the player heads to the curtain.
+          wayfinding={id:++flowRun,route:data.route,groups:sizes.map(count=>({count,to:""})),state:"live",time:0};
+          start("flow",{tea,canopy,sizes});
         });
         case 7:return card(square?"巨幕 · 最后半分钟":"茶摊 · 收队前一首",
           square?"锅底广告的热气里，冒出一行字：小檀，锅里有饭。":"绕回茶摊，正好望见巨幕：小檀，锅里有饭。","请她谢幕","","",
@@ -413,8 +418,12 @@
             if(count!==g[place]){
               spread=3;g.note="要整桌，换个去处。";return;
             }
+            wayfinding.groups[g.round].to=tea?"tea":"canopy";
             g[place]-=count;g.round++;g.note="";
-            if(g.round===2){spread=5;advance("路中间又能过车了。");}
+            if(g.round===2){
+              wayfinding.state="sent";wayfinding.time=0;
+              spread=5;advance("两队已经认准灯线，顺着边走。");
+            }
           });
         }
         case "curtain":{
@@ -476,6 +485,10 @@
         event:g?(STREET.has(g.kind)?g.site:""):offer?.site||"",cue:g?.sequence?(g.sequence[g.round]==="E"?"high":"low"):"",
         focus:g?.site||"",response:answer||(g?.kind==="flow"?(g.sizes[g.round]===g.tea?"tea":"balcony"):""),
         light:g?.kind==="light"?(g.sequence[g.round]==="E"?"gold":"cyan"):"",beat:b.phase,pulse:!!g?.sequence&&b.open};
+      if(wayfinding){
+        const {id,route,groups,state}=wayfinding;
+        world.flow={id,route,state,groups:groups.map(({count,to})=>({count,to}))};
+      }
       return {at,title,line,e,f,target,world};
     }
     function act(key,expectedAt=at){
@@ -511,8 +524,10 @@
       if(offer&&(!near||!night||busy||crowd<3||reserved(offer.site)||(offer.ttl-=dt)<=0))release();
       if(game&&(closed||game.site!==at||(!night&&!(data.stage===1&&SCORE.includes(game.kind))))){
         if(STREET.has(game.kind))release();
+        if(game.kind==="flow"){wayfinding.state="cancelled";wayfinding.time=0;}
         game=null;
       }
+      if(wayfinding&&wayfinding.state!=="live"&&((wayfinding.time+=dt)>90||!night))wayfinding=null;
       if(game){
         const previous=game.elapsed;
         game.elapsed+=dt;
