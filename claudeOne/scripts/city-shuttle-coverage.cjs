@@ -15,6 +15,7 @@ const Flow=require('./city-shuttle-traffic-coverage.cjs');
 const Station=require('./city-shuttle-station-coverage.cjs');
 const Court=require('./city-shuttle-court-coverage.cjs');
 const Express=require('./city-shuttle-express-coverage.cjs');
+const Link=require('./city-shuttle-link-coverage.cjs');
 const R=C.SIDE/2,SPAN=128;
 const digest=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const plates=new Map(City.MAP.surfaces.map(s=>['metro/city-ground/'+s.id,s]));
@@ -128,15 +129,15 @@ function expandSurvey(scene=Scene.build({render:true})){
     const axis=Roads.inspectAxis(physical,r,confirm,getEngine);
     const through=traffic(catalogue,Width.proveWidth(catalogue,axis));
     const local=court(catalogue,station(catalogue,through));
-    recordProof(packet,Express.proof(catalogue,local,getEngine));
+    recordProof(packet,Link.proof(catalogue,Express.proof(catalogue,local,getEngine),getEngine));
   }
   for(const [r,windows] of lower)
     recordProof(packet,Under.lowerProof(index,r,windows,packet.evidence.voids.records.flatMap(o=>o.emptyRects)));
   for(const r of shores)
     recordProof(packet,Terrain.scan(index,r,packet.evidence.voids.records.flatMap(o=>o.emptyRects),tileSweep));
-  packet.version=15;
+  packet.version=16;
   packet.audit=Audit.report(packet).voids;
-  scope.method='halo-centre-sweep-v15';
+  scope.method='halo-centre-sweep-v16';
   scope.observedWitnesses=packet.audit.observedEmpty.length;
   scope.pending=packet.audit.missing.slice();
   scope.limits.push('Network proofs concern the road surface only. Ground, coast and lower layers are not excluded by the road envelope.',
@@ -144,6 +145,7 @@ function expandSurvey(scene=Scene.build({render:true})){
     'A traffic witness uses a sampled active route position or a measured driver tick, never the interpolated space between positions.',
     'The express proof includes the full test bay and both live streams. It makes no claim on the northern connector or lower layers.',
     'A raised court witness requires the real traffic table and same-lane asphalt directly below it. Sloping table entries are not used as guards.',
+    'The north link uses two separate 60Hz drives from and back to ring pavement with the initial traffic snapshot; no assumption about congestion or underpass clearance.',
     'Station proofs include all asphalt aprons; diagnostic drivers are not additional cars and do not certify adjacent pavements.',
     'Over-water positives concern only proven static concrete paving above the waterline. Dock operations still need separate review.',
     'A horizontal triangle-sheet witness is local. It neither covers all coastal land nor certifies neighboring grades.',

@@ -394,6 +394,19 @@
     cutCourtStrip(plan,2,1,ELM_EAST_PROFILES,["海味斜巷","风碗里","檐雨弄","缆车背街","竹篮弯"]);
     return plan;
   }
+  // Shared parcel survey: each entry is the local lane name, two
+  // (fraction along the lot, transverse offset, clear width) stations and
+  // short straight returns in metres. Court mouths stay on their old
+  // property lines; the two side walls and the walker use one survey.
+  function courtSurvey(plan,rowIndex,band,surveys){
+    var row=plan.rows[rowIndex],depth=row.south-row.north,width=plan.district.gap;
+    var profiles=surveys.map(function(s){
+      var [,a,x,w,c,u,d,front,back]=s;
+      return [[0,0,width],[front/depth,0,width],[a,x,w],[c,u,d],
+        [1-back/depth,0,width],[1,0,width]];
+    });
+    cutCourtStrip(plan,rowIndex,band,profiles,surveys.map(s=>s[0]));
+  }
   // South Arcade: keep both original court mouths. The indigo tailor's
   // double bend opens into a broad loading pocket; the lamp passage narrows
   // towards its southern end. Fractions are along this row's 35 m depth.
@@ -406,6 +419,35 @@
       [[0,0,7.5],[.13,0,7.5],[.54,-5.4,5.90],[.84,-2.2,4.65],[.93,0,7.5],[1,0,7.5]],
       [[0,0,7.5],[.06,0,7.5],[.47,5.9,4.90],[.80,2.6,5.70],[.90,0,7.5],[1,0,7.5]]
     ],["灰瓦斜街","三井弄","蓝布剪巷","回声里","灯绳巷","糖水弯"]);
+    // The shallow first courtyard is pinched at the north, with a
+    // wider dogleg for handcarts behind the bakery on the east.
+    courtSurvey(plan,1,0,[
+      ["檐瓷巷",.46,-4.85,4.90,.78,-2.4,6.20,2.40,1.95],
+      ["旧票号里",.52,5.25,5.10,.80,1.75,5.85,2.45,2.27],
+      ["药香弯",.45,4.95,5.80,.79,-.95,4.8,2.02,2.46],
+      ["白墙背",.50,-5.3,5.35,.78,-1.85,6.9,2.58,1.80],
+      ["鹭瓦坊",.54,4.7,4.75,.82,1.7,5.2,2.35,2.10],
+      ["面包柜里",.48,-5.6,6.2,.81,-2.1,7.1,2.94,1.89],
+      ["雨巷尾",.45,-4.6,4.75,.76,-1.2,5.65,1.97,2.65]
+    ]);
+    courtSurvey(plan,3,0,[
+      ["花阶弄",.47,5.7,5.50,.80,2.2,6.90,3.12,2.15],
+      ["纸伞巷",.52,-5.3,5.05,.77,-1.9,6.10,2.61,2.48],
+      ["石榴路",.44,-5.65,5.10,.79,.9,4.95,2.72,2.02],
+      ["旧校里",.53,5.2,5.35,.81,1.15,5.15,2.16,2.43],
+      ["杏仁饼弄",.49,-5.45,5.85,.76,-2.5,6.45,3.29,2.31],
+      ["橙皮坊",.54,5.6,5.75,.82,2.4,5.25,2.94,1.75],
+      ["雨水背",.46,5.35,5.25,.77,-.85,5.45,2.37,2.63]
+    ]);
+    courtSurvey(plan,4,0,[
+      ["天线里",.50,-5.35,5.40,.82,-1.6,5.15,2.22,2.18],
+      ["红棉弯",.44,5.05,4.80,.78,2.1,5.25,2.01,2.32],
+      ["坭炉巷",.55,-4.95,5.05,.79,-1.25,6.15,2.83,2.48],
+      ["鸽哨巷",.49,-4.8,4.70,.80,.8,5.55,2.34,2.11],
+      ["搪瓷弄",.46,5.35,5.65,.77,1.9,6.80,2.70,1.99],
+      ["燕子窄巷",.52,4.7,4.55,.81,1.25,5.10,2.94,2.36],
+      ["贡糖街",.45,-5.15,5.70,.79,-2.35,6.25,1.95,2.05]
+    ]);
     return plan;
   }
   function cutCourtStrip(plan,rowIndex,band,profiles,names){
@@ -453,6 +495,17 @@
     }
     lots.forEach(function(lot,i){
       lot.elmGround=elmGround(lot,face(lot,-1,rails[i-1]),face(lot,1,rails[i]));
+      // The two end doors open onto the original perimeter walk, not
+      // the shared valley. Bridge its drainage strip at the doorway.
+      for(var side of [-1,1]){
+        if(side<0?i!==0:i!==lots.length-1)continue;
+        var key=district.id+"-frontage-"+rowIndex+"-"+band+"-"+(side<0?"west":"east");
+        var path=plan.frontage.roads.find(function(r){return r.id===key;});
+        if(path){
+          var door=side<0?lot.elmGround.west:lot.elmGround.east;
+          door.apron=(path.cross-door.world(0,0)[0])*side-path.width*.5;
+        }
+      }
     });
   }
   var MARKET_VERANDAHS={
@@ -807,6 +860,11 @@
     Alley.frontages(b,lot,podium,finish,true);
     for(var door of [west,east]){
       elmSideFixtures(b,Object.assign({},lot,{recessedSideHoods:true}),door);
+      if(door.apron>0){
+        var step=door.world(door.side*door.apron*.5,0);
+        b.part(id+"-side-step-"+door.side,step[0],.346,step[1],door.apron+.08,.066,door.w-.02,
+          finish.walk,{material:24,wx:.57,wy:.38});
+      }
       var p=door.world(-door.side*.47,0);
       b.part(id+"-side-lintel-"+door.side,p[0],base+(podium+2.82)/2,p[1],.94,podium-2.82,door.w,plinth,
         Object.assign({yaw:door.yaw},brick));
@@ -1218,23 +1276,25 @@
   }
   function elmPaving(b,lane,finish){
     var sections=lane.sections,stone={material:24,wx:finish.joints[0],wy:finish.joints[1],detail:70+finish.age,phase:finish.upkeep,glyph:"."};
+    // Doors come out to cut + 6 cm. Tuck the paving 5 mm beneath them,
+    // keeping both drains 19.5 cm inside the cut; a 15 mm slit traps a foot.
     // The real pavement grades back into both existing courts. The old
     // service-road plates remain intact beneath the short public landings.
     for(var i of [0,sections.length-1]){
-      var s=sections[i],p=lane.points[i===0?0:lane.points.length-1],w=(s.right-s.left)/2-.075;
-      var a=[p[0]-w,p[1],p[2]],c=[p[0]+w,p[1],p[2]],d=[s.left+.075,.3775,s.z],f=[s.right-.075,.3775,s.z];
+      var s=sections[i],p=lane.points[i===0?0:lane.points.length-1],w=(s.right-s.left)/2-.055;
+      var a=[p[0]-w,p[1],p[2]],c=[p[0]+w,p[1],p[2]],d=[s.left+.055,.3775,s.z],f=[s.right-.055,.3775,s.z];
       if(i!==0)[a,c,d,f]=[d,f,a,c];
       b.triangle(lane.id+"-entry-"+i+"-a",[a,d,f],finish.walk,stone);
       b.triangle(lane.id+"-entry-"+i+"-b",[a,f,c],finish.walk,stone);
     }
     for(var i=1;i<sections.length;i++){
       var u=sections[i-1],v=sections[i];
-      var a=[u.left+.075,.3775,u.z],c=[u.right-.075,.3775,u.z];
-      var d=[v.left+.075,.3775,v.z],f=[v.right-.075,.3775,v.z];
+      var a=[u.left+.055,.3775,u.z],c=[u.right-.055,.3775,u.z];
+      var d=[v.left+.055,.3775,v.z],f=[v.right-.055,.3775,v.z];
       b.triangle(lane.id+"-relaid-"+i+"-a",[a,d,f],finish.lane,stone);
       b.triangle(lane.id+"-relaid-"+i+"-b",[a,f,c],finish.lane,stone);
       for(var [side,p,q] of [[-1,a,d],[1,c,f]]){
-        var inset=side*.12;
+        var inset=side*.14;
         b.beam(lane.id+"-gutter-"+side+"-"+i,[p[0]-inset,.381,p[2]],[q[0]-inset,.381,q[2]],.087,
           [.228,.241,.229],{material:21,solid:false,glyph:"-"});
       }

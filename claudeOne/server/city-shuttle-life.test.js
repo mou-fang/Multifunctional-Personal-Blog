@@ -562,19 +562,23 @@ test("parallel infill rows have continuous frontage walks on both sides and resi
   }
   const corners=Fabric.WALK_PATHS.filter(w=>w.id.includes("-side-alley-")&&w.points.length>2);
   assert.ok(corners.length>=700);
-  const selected=corners.find(w=>w.id.startsWith("oldtown-courts")&&w.points.length===6);
-  assert.ok(selected);
+  const selected=corners.find(w=>w.id==="oldtown-courts-side-alley-1-0");
+  const road=Fabric.LANES.find(l=>l.id===selected.id);
+  assert.ok(selected.miterOffset);
+  assert.equal(selected.points.length,6+road.sections.length);
+  assert.deepEqual(selected.points.slice(3,-3),road.points.slice(1,-1));
   const w=new Life.World(),walker=w.people.find(p=>p.id===selected.id+"-0");
   assert.ok(walker);
   w.people=[walker];
   const hooks={ground:(x,z,y)=>e.floor_height(x,z,y,2),clear:(x,y,z,r)=>e.static_space_clear(x,y,z,r)===1};
-  const x0=selected.points[2][0],midZ=selected.points[2][2];
+  const x0=selected.points[2][0],midZ=selected.points[2][2],bend=road.sections[2];
+  assert.ok(Math.abs(bend.x-x0)>4);
   let street=false,alley=false;
   for(let i=0;i<700;i++){
     w.update(i*.12,hooks);
     const p=walker.pose;
-    street||=Math.abs(p.x-x0)>2.3;
-    alley||=Math.abs(p.x-x0)<1.1&&Math.abs(p.z-midZ)>4.2;
+    street||=Math.abs(p.x-x0)>2.3&&Math.abs(p.z-midZ)<1.5;
+    alley||=Math.hypot(p.x-bend.x,p.z-bend.z)<1.1;
   }
   assert.ok(street&&alley,"a single resident should use the turn between street and side alley");
 });
