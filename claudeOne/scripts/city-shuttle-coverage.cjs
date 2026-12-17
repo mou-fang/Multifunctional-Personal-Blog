@@ -7,6 +7,7 @@ const Scene=require('../js/city-shuttle-scene'),City=require('../js/city-shuttle
 const Audit=require('../js/city-shuttle-city-audit');
 const V=require('./city-shuttle-vacancy.cjs'),C=require('./city-shuttle-clearance.cjs');
 const Roads=require('./city-shuttle-road-coverage.cjs');
+const Under=require('./city-shuttle-under-coverage.cjs');
 const R=C.SIDE/2,SPAN=128;
 const digest=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const plates=new Map(City.MAP.surfaces.map(s=>['metro/city-ground/'+s.id,s]));
@@ -110,16 +111,21 @@ function expandSurvey(scene=Scene.build({render:true})){
   const packet=V.survey(scene),{scope,manifests}=packet;
   const regions=manifests.voids.regions.filter(r=>r.note);
   const plateRegions=regions.filter(r=>['surface','cross-boundary-centres'].includes(r.note.kind));
-  const index=V.indexScene(scene,plateRegions.map(r=>({bounds:r.note.includeHalo||C.expand(r.bounds,R),surface:r.note.ref})));
+  const lower=regions.filter(r=>r.layer==='underpass').map(r=>[r,Under.deckWindows(r)]);
+  const views=plateRegions.map(r=>({bounds:r.note.includeHalo||C.expand(r.bounds,R),surface:r.note.ref}));
+  const index=V.indexScene(scene,views.concat(lower.flatMap(([,windows])=>windows)));
   for(const r of plateRegions)recordProof(packet,scanPlate(index,r));
   const physical=Roads.roadIndex(scene);
   for(const r of regions.filter(r=>r.layer==='network'))recordProof(packet,Roads.inspectAxis(physical,r));
-  packet.version=3;
+  for(const [r,windows] of lower)
+    recordProof(packet,Under.lowerProof(index,r,windows,packet.evidence.voids.records.flatMap(o=>o.emptyRects)));
+  packet.version=4;
   packet.audit=Audit.report(packet).voids;
-  scope.method='halo-centre-sweep-v3';
+  scope.method='halo-centre-sweep-v4';
   scope.observedWitnesses=packet.audit.observedEmpty.length;
   scope.pending=packet.audit.missing.slice();
   scope.limits.push('Network proofs concern the road surface only. Ground, coast and lower layers are not excluded by the road envelope.',
+    'Underpass templates only propose windows for a continuous positive proof; ramps and water crossings may have no candidates.',
     'Pending includes attempted but inconclusive sweeps. Opening tiles can overlap; never sum them as lots.',
     'Positive records certify one rectangle, not the rest of its parent plate. High road projections are reserved for separate lower-layer checks.');
   if(packet.audit.errors.some(e=>e!=='missing-or-incomplete-evidence'&&e!=='unverified-count:'+scope.pending.length))throw Error('Invalid coverage packet: '+packet.audit.errors.join(','));

@@ -92,7 +92,7 @@ test('every retained existence example is supported, non-overlapping, and replay
   let probes=0;
   for(const {id,rect} of list){
     const row=p.evidence.voids.records.find(r=>r.id===id),q=p.proofs[row.scanRef];
-    const plate=City.MAP.surfaces.find(s=>'metro/city-ground/'+s.id===q.domain.note.ref);
+    const plate=City.MAP.surfaces.find(s=>'metro/city-ground/'+s.id===q.replay.domain.surface);
     assert.ok(plate&&!plate.water&&C.inside(row.bounds,rect));
     assert.equal(q.replay.proof,'clear-prism');assert.deepEqual(q.replay.candidateMeshes,[]);
     assert.deepEqual(q.replay.reservations,[]);
@@ -101,6 +101,19 @@ test('every retained existence example is supported, non-overlapping, and replay
     assert.ok(x1-x0>15&&z1-z0>15);
     assert.ok(!seen.some(b=>C.overlap(b,rect)),'do not count a single physical example twice');
     seen.push(rect);
+    if(row.layer==='underpass'){
+      const {overhead}=q;
+      assert.ok(overhead.soffit-q.floorY>=4);
+      assert.equal('under/'+overhead.route.roadId,row.id);
+      for(const k of [overhead.surfaceIndex,overhead.girderIndex]){
+        const v=scene.packed.subarray(26*k,26*k+26);
+        assert.ok(C.flatContains(v,rect)&&v[17]===1);
+        assert.equal(scene.objects[k].owner,'metro/road-'+overhead.route.roadId);
+      }
+      // The native probe above and below must not resolve to the same plane.
+      const x=(x0+x1)/2,z=(z0+z1)/2;
+      assert.ok(Math.abs(e.floor_height(x,z,overhead.route.top+.05,.45)-overhead.route.top)<.01);
+    }
     const nx=Math.ceil(x1-x0),nz=Math.ceil(z1-z0);
     for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){
       const x=x0+.27+(x1-x0-.54)*i/nx,z=z0+.27+(z1-z0-.54)*j/nz;
@@ -147,8 +160,10 @@ test('real lane decks or exact narrow dimensions only, no blanket exclusion of e
     }
   }
   assert.ok(through&&narrow);
-  for(const road of City.ROADS.filter(a=>a.points.some(p=>p[1]>4)))
-    assert.ok(p.scope.pending.includes('under/'+road.id));
+  for(const road of City.ROADS.filter(a=>a.points.some(p=>p[1]>4))){
+    const id='under/'+road.id;
+    assert.ok(p.scope.pending.includes(id)||p.audit.observedEmpty.some(o=>o.id===id));
+  }
 });
 
 test('known names, passenger routes and metadata are not substitutes for physics',()=>{
@@ -170,4 +185,24 @@ test('known names, passenger routes and metadata are not substitutes for physics
   assert.equal(Roads.inspectAxis(index,{...r,bounds:C.expand(r.bounds,1)}).state,'unknown');
   const ramp=m.regions.find(r=>r.id==='network/ring-express');
   assert.equal(Roads.inspectAxis(index,ramp).state,'unknown');
+});
+
+test('lower-layer witnesses require a real soffit, a deck and a separate supported floor',()=>{
+  const U=require('../scripts/city-shuttle-under-coverage.cjs');
+  const list=p.evidence.voids.records.filter(r=>r.layer==='underpass'&&r.emptyRects.length);
+  assert.ok(list.length>=2);
+  for(const row of list){
+    const proof=p.proofs[row.scanRef],domain=proof.domain,w=proof.replay.domain;
+    const index=V.indexScene(scene,[w]);
+    assert.equal(U.lowerProof(index,domain,[w],[]).proof,'continuous-lower-witness');
+    assert.equal(U.lowerProof(index,domain,[w],[w.bounds]).state,'unknown');
+    for(const id of [w.paired,w.overhead,w.surface]){
+      const original=index.lookup.get(id);index.lookup.delete(id);
+      assert.equal(U.lowerProof(index,domain,[w],[]).state,'unknown');
+      index.lookup.set(id,original);
+    }
+    const girder=index.lookup.get(w.paired),bad=girder.v.slice();bad[17]=0;
+    index.lookup.set(girder.id,{...girder,v:bad});
+    assert.equal(U.lowerProof(index,domain,[w],[]).state,'unknown');
+  }
 });
