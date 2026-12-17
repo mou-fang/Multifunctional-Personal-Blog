@@ -4,10 +4,10 @@
  */
 (function (host, factory) {
   "use strict";
-  const phone = factory();
+  const phone = factory(typeof module==="object"&&module.exports?require("./city-shuttle-longlight-mart"):host.CityShuttleLonglightMart);
   if (typeof module === "object" && module.exports) module.exports = phone;
   else host.CityShuttlePhone = phone;
-})(typeof globalThis === "object" ? globalThis : this, function () {
+})(typeof globalThis === "object" ? globalThis : this, function (Mart) {
   "use strict";
   const SAVE_KEY = "city-shuttle:sideband-wallet:v1";
   const RECORD_TIME = 4;
@@ -207,6 +207,24 @@
       book(a.name + (side === "short" ? " · 反向押金 " : " · 买入 ") + count + " 份", -cost);
       a.qty += count; a.basis += cost; a.side = side; persist();
       return success((isShort(a) ? "押金已留存" : "买入成功") + " · " + count + " 份，共 " + money(cost));
+    }
+    const martReceipts=new Map();let latestMartId=0;
+    function buyMart(request){
+      const id=request?.id, sku=request?.sku;
+      const yes=out=>({id,sku,...out});
+      if(!Number.isSafeInteger(id)||id<1||typeof sku!=="string"||!Mart?.SHOP||!Object.hasOwn(Mart.SHOP,sku))return yes({ok:false,reason:"sku"});
+      const previous=martReceipts.get(id);
+      if(previous)return previous.sku===sku?{...previous}:yes({ok:false,reason:"stale"});
+      if(id<=latestMartId)return yes({ok:false,reason:"stale"});
+      latestMartId=id;
+      const item=Mart.SHOP[sku], result=yes(cash>=item.price?{ok:true}:{ok:false,reason:"funds"});
+      if(result.ok){
+        book("长明便利 · 买了"+item.label,-item.price);
+        persist();
+      }
+      martReceipts.set(id,result);
+      if(martReceipts.size>256)martReceipts.delete(martReceipts.keys().next().value);
+      return {...result};
     }
     function report(event) {
       if (!event || !text(event.title, 52)) return null;
@@ -521,7 +539,7 @@
         ledger: ledger.slice(), news: bulletin.slice(), tasks: latest.tasks || [], tracked: latest.tracked || null,
         posts: posts.map(p => ({...p, age: elapsed(p.at)})), next: Math.ceil(nextTick - now)};
     }
-    return {frame, report, view, save, markers, locate, trade, accept, track, startRecording, stopRecording, publish, discard, resetTrip,
+    return {frame, report, view, save, markers, locate, trade, buyMart, accept, track, startRecording, stopRecording, publish, discard, resetTrip,
       cancel: () => finish("已退单，不扣钱。"), switchStation, radio, jobLabel,
       cash: () => cash, famous: () => fans > 100000, time: () => now,
       recording: () => recording && {id: recording.id, elapsed: now - recording.start},
@@ -1154,7 +1172,7 @@
     listen(doc,"visibilitychange",() => syncAudio());
     listen(win,"pagehide",() => remember(game.save()));
     return {
-      frame, open, close, isOpen:() => dialog.open, syncAudio, reset:() => {game.resetTrip();writing=null;}, markers:game.markers, famous:game.famous, cash:game.cash, report:game.report,
+      frame, open, close, isOpen:() => dialog.open, syncAudio, reset:() => {game.resetTrip();writing=null;}, markers:game.markers, famous:game.famous, cash:game.cash, report:game.report, buyMart:game.buyMart,
       dispose() {
         if (closed) return;
         closed = true; remember(game.save()); controller.abort(); stopMovie(); antenna.dispose();

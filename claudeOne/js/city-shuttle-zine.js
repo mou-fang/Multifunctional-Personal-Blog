@@ -79,7 +79,13 @@
         weather: active
       };
     }
-    return {reset, read};
+    function supply(healthGain,energyGain){
+      if(!Number.isFinite(healthGain)||!Number.isFinite(energyGain))return false;
+      health=bound(health+Math.max(0,Math.min(25,healthGain)));
+      energy=bound(energy+Math.max(0,Math.min(35,energyGain)));
+      return true;
+    }
+    return {reset, read, supply};
   }
 
   // Original vector pictograms. No downloaded UI sprites or item textures.
@@ -544,7 +550,7 @@
       notices.remove();streetCommands.remove();frame.remove();wheelPanel.remove();shade.remove();
       for (const prop of ["zine","zineMode","zRunning","zTask","zRailEvent","zPlatform","zRide"]) delete root.dataset[prop];
     }
-    return {running,show,closed,modalKey,wheel,tuner,update,reset,rest:stats.reset,dispose};
+    return {running,show,closed,modalKey,wheel,tuner,update,reset,rest:stats.reset,supply:stats.supply,dispose};
   }
   return Object.freeze({mount, railControls, railText, modeFor, streetVitals});
 });

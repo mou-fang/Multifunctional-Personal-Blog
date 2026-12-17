@@ -1,7 +1,8 @@
 /* Individually composed blocks. Helpers describe components, never choose or clone a building. */
 (function(root,factory){var node=typeof module==="object"&&module.exports,api=factory(node?require("./city-shuttle-geometry.js"):root.CityShuttleGeometry,
   node?require("./city-shuttle-airport.js"):root.CityShuttleAirport,
-  node?require("./city-shuttle-streets.js"):root.CityShuttleStreets);if(node)module.exports=api;if(root)root.CityShuttleNeighborhoods=api;})(typeof window!=="undefined"?window:globalThis,function(G,Airport,Streets){
+  node?require("./city-shuttle-streets.js"):root.CityShuttleStreets,
+  node?require("./city-shuttle-longlight-mart-lot.js"):root.CityShuttleLonglightMartLot);if(node)module.exports=api;if(root)root.CityShuttleNeighborhoods=api;})(typeof window!=="undefined"?window:globalThis,function(G,Airport,Streets,MART){
   "use strict";
   function site(b,id,name,x,z,description,draw,kind,source){return b.site("block-"+id,name,x,z,description,draw,{kind:kind||"neighborhood",source:source});}
   function paving(b,id,x,z,w,d,tint){b.part(id,x,.18,z,w,.36,d,tint||"stone",{material:2,wx:2.8,wy:3.1});}
@@ -79,7 +80,7 @@
       b.part("drying-rack",31,34.1,36,14,.14,.14,"silver");b.part("white-linen",27,32.8,36,3.1,2.4,.06,"white",{solid:false});b.part("blue-linen",33,33.3,36,2.5,1.5,.06,"blue",{solid:false});
       [[-27,17],[2,17],[-27,39],[2,39]].forEach(function(p,i){b.cylinder("shade-support-"+i,p[0],2.47,p[1],.14,4.22,.14,"silver");});plant(b,"courtyard-plane",-10,-3,9.3,4.6,4.1,-.3);bench(b,"garden-seat",-10,8,0);bin(b,"south-bin",-19,81);
     });
-    site(b,"flower-west-gateway","花城西路 · 双翼公寓",719,1494,"两翼公寓在不同楼层退台，高处设设备层和种植露台。入口通向有雨棚的便利店。",function(b){
+    site(b,"flower-west-gateway","花城西路 · 双翼公寓",719,1494,"两翼公寓在不同楼层退台，高处设设备层和种植露台。原雨棚下有真实开门的便利店，一层保留冷柜和收银台的通路。",function(b){
       var west=residentialFace([.64,.67,.64],28,3.73,3.30),east=residentialFace([.75,.74,.65],50,3.48,3.35);
       paving(b,"base",0,0,154,202);
       volume(b,"west-apartment",-38,-31,43,95,.36,38,"stone",west);
@@ -107,7 +108,7 @@
       for(var z of [-4,10.5,25.0,39.5]){
         b.part("east-stair-fin-"+z,51.62,70.55,z,.50,39.5,.41,[.69,.71,.64],{material:27});
       }
-      volume(b,"grocery-podium",11,-67,119,26,.36,7,"glass",{wx:7,wy:5});storefront(b,"convenience",16,-53,42,"MART","teal");b.part("arrival-canopy",21,5.3,-20,47,.45,22,"gold");
+      MART.author(b,719,1494);b.part("arrival-canopy",21,5.3,-20,47,.45,22,"gold");
       roofService(b,"west-services",-40,-52,73.9,[8,10]);plant(b,"street-tree",69,-60,11.1,5.1,4.4,.6,"green");plant(b,"entry-tree",-5,19,8.2,4.4,3.9,-.2);bin(b,"arrival-bin",39,-16);
     });
     site(b,"flower-south-market","南岸邻里菜市场",910,1980,"开放门洞连通的菜市场、分散摊位、沿街药房和屋顶花园，靠近公交与住宅",function(b){
@@ -1114,5 +1115,5 @@
     });
   }
   function author(b){flower(b);financial(b);oldtown(b);civic(b);culture(b);parks(b);harbor(b);airport(b);infill(b);fabric(b);connectedDistricts(b);}
-  return Object.freeze({author:author,PORT_QUAY:PORT_QUAY});
+  return Object.freeze({author:author,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET});
 });

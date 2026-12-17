@@ -1,0 +1,18 @@
+.cs-root[data-cs-root] .cs-stage .cs-mart{
+  border-left:4px solid var(--z-cyan);pointer-events:none;
+}
+.cs-root[data-cs-root] .cs-stage .cs-mart .cs-streetpulse__rank{color:var(--z-cyan)}
+.cs-root[data-cs-root] .cs-stage .cs-mart .cs-mart__info{
+  color:var(--z-yellow);font:600 11px/1.35 var(--z-display);
+}
+.cs-root[data-cs-root] .cs-stage .cs-mart button{pointer-events:auto}
+.cs-root[data-cs-root] .cs-stage .cs-mart [hidden]{display:none}
+.cs-root[data-cs-root] .cs-stage .cs-mart button[data-mart-key=F]{background:var(--z-cyan)}
+.cs-root[data-cs-root] .cs-stage .cs-mart:is([data-mart-pulse=ready],[data-mart-pulse=right]) button[data-mart-key=E]{
+  color:var(--z-ink);background:#baf274;box-shadow:3px 3px 0 var(--z-pink);
+}
+.cs-root[data-cs-root] .cs-stage .cs-mart:is([data-mart-pulse=wrong],[data-mart-pulse=too-hot]){border-left-color:var(--z-pink)}
+.cs-root[data-cs-root] .cs-stage:has(.cs-mart:not([hidden]) [data-mart-key=E]:not([hidden])) .cs-interact{display:none}
+.cs-root[data-cs-root][data-touch=true] .cs-stage .cs-mart button{
+  min-height:44px;min-width:44px;white-space:normal;
+}

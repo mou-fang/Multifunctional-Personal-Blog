@@ -97,6 +97,8 @@
     for(var walk of City.MAP.waterBusWalks)line(walk.points,walk.type,walk.width);
     var waterBus=City.MAP.waterBusRoute;
     line(waterBus.points,waterBus.type,waterBus.width);
+    var martWalk=City.MAP.martWalk;
+    if(martWalk)line(martWalk.points,martWalk.type,martWalk.width,false,martWalk);
     for(var branch of IceyExhibit.MAP_ROUTES)line(branch.points,branch.type,branch.width);
     for(var trail of Zoo.PATHS)line(trail.points,"walk",trail.width);
     for(var lane of Fabric.LANES){
