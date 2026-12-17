@@ -333,3 +333,42 @@ test('the crew portrait ledger keeps shoes, snapshots, workers and the original 
   assert.ok(!report.scope.unindexedSites.includes(owner));
   t.diagnostic(JSON.stringify({owner,fixtures:local.length,slots:slots.size,supports}));
 });
+
+test('three real bank courts: verify 24 separate feet and distinguish high crowns from eye-level centres',t=>{
+  const C=require('../scripts/city-shuttle-clearance.cjs'),slots=new Set(),feet=new Set(),canopies=new Set();
+  const courts={
+    'metro/west-book-step':[.356,{'camphor-bed':2,'reading-bench':3,'book-return':1,'water-urn':1}],
+    'metro/bay-tea':[.386,{'camphor-bed':2,'tea-window':1,'tea-bench':1,'water-urn':1}],
+    'metro/bay-ice':[.386,{'camphor-bed':2,'sorbet-window':1,'ice-bench':2,'water-urn':1}]
+  };
+  let items=0;
+  for(const [owner,[y,fixtures]] of Object.entries(courts)){
+    assert.equal(plans.sites.get(owner),'bank-court');
+    assert.ok(!report.scope.unindexedSites.includes(owner));
+    const found={};
+    for(const r of records.filter(r=>r.id.startsWith(owner+'/'))){
+      const q=report.proofs.find(o=>o.id===r.id);
+      assert.equal(r.kind,'street-prop');assert.equal(q.evidence.level,'eye');
+      assert.equal(q.evidence.centres,q.indices.length);
+      found[r.fixture]=(found[r.fixture]||0)+1;items++;
+      let count=0;
+      for(const [n,i] of q.indices.entries()){
+        const v=value(i),a=C.envelope(v),[m,h]=q.ground.samples[n];
+        assert.equal(scene.objects[i].owner,owner);
+        assert.ok(Math.abs(h-y)<.002&&a[4]>=h-.002&&[2,24].includes(m),[r.id,m,h,a[4]].join());
+        assert.ok(!slots.has(q.slots[n]));slots.add(q.slots[n]);
+        if(a[5]>h+4){
+          assert.equal(r.fixture,'camphor-bed');assert.ok(a[5]<h+4.552);
+          canopies.add(r.id);
+        }
+        if(v[17]===1&&Math.abs(a[4]-h)<.002){
+          assert.ok(!feet.has(i));feet.add(i);count++;
+        }
+      }
+      assert.equal(count,r.fixture.endsWith('-bench')?2:1);
+    }
+    assert.deepEqual(found,fixtures);
+  }
+  assert.deepEqual([items,slots.size,feet.size,canopies.size],[18,178,24,6]);
+  t.diagnostic(JSON.stringify({bank:items,slots:slots.size,feet:feet.size,crownsAboveFour:canopies.size}));
+});

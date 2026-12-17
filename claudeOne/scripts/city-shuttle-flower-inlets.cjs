@@ -26,7 +26,7 @@ const runs={
 };
 const GATE_RUNS=Object.keys(runs);
 function route(name,sign,d){
-  const [x,z,a,b,r,start,end]=runs[name];
+  const [x,z,a,b,r,start,end]=Array.isArray(name)?name:runs[name];
   return tangent({x,z,a,b,r,start,end},sign,d);
 }
 function drive(e,name,sign,offset){
@@ -75,7 +75,11 @@ function candidates(scene){
 function source(objects,p){
   if(!p)return [];
   const [x,y,z,r]=p;
-  return objects.filter(o=>C.overlap(o.a,[x-r,z-r,x+r,z+r])&&y+r>=o.a[4]&&y-r<=o.a[5]&&
+  // The engine receives Float32. A rounded centre at a box edge can
+  // overlap even when the caller's double looks a few microns outside.
+  // Pad the broad phase only; the native hit itself must still occur.
+  const b=r+.001;
+  return objects.filter(o=>C.overlap(o.a,[x-b,z-b,x+b,z+b])&&y+b>=o.a[4]&&y-b<=o.a[5]&&
     !loadPhysics({packed:o.v}).static_space_clear(...p)).map(o=>o.id.replace('metro/road-',''));
 }
 
@@ -158,14 +162,15 @@ function isolated(){
 }
 // Use the actual smoothed timetable paths, not the guiding curves used by
 // the player probes above. Test only windows local to this intervention.
-function fleet(e,windows=[[1740,1180],[1740,1890]],names=/^(flower-neighbours|waterfront)-/){
+function fleet(e,windows=[[1740,1180],[1740,1890]],names=/^(flower-neighbours|waterfront)-/,anchor){
   const routes=new(require('../js/city-shuttle-life').World)().routes;
   const bus=require('../js/city-shuttle-actors').BOARDABLE,rows=[];
   for(const route of routes.filter(r=>names.test(r.id))){
-    const length=S.segments(route).length;
+    const path=S.segments(route),length=path.length;
+    const start=anchor?anchor(route,path.segments):0,phase=start-Math.floor(4*start)/4;
     let count=0,nonRoad=0,blocked=0,low=Infinity,high=-Infinity;
-    for(let i=0;i<length*4;i++){
-      const {x,z,yaw}=S.sample(route,i/4,route.lane),s=Math.sin(yaw),c=Math.cos(yaw);
+    for(let i=0;i/4+phase<length;i++){
+      const {x,z,yaw}=S.sample(route,i/4+phase,route.lane),s=Math.sin(yaw),c=Math.cos(yaw);
       if(!windows.some(([u,v])=>Math.abs(x-u)<=35&&Math.abs(z-v)<=35))continue;
       for(const [track,rear,front] of [[bus.track,bus.rearAxle,bus.frontAxle],[.43*1.94,-1.46,1.46]]){
         for(const dx of [-track,track])for(const dz of [rear,front]){

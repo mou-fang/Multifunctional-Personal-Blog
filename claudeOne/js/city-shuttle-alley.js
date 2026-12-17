@@ -610,8 +610,15 @@
           if(streetFinish.window===1){
             b.part(room+"-display",step.face+step.side*.036,FLOOR+1.51,zMid,
               .072,2.08,span-.39,[.19,.31,.36],{material:16,trim:streetFinish.frame,glyph:"["});
-            b.part(room+"-marquee",step.face+step.side*.42,FLOOR+2.95,zMid,
-              .96,.13,span+.07,streetFinish.frame,STEEL);
+            var lip=lot.bankWindows?1.68+.075*(lot.address%4):.96;
+            b.part(room+"-marquee",step.face+step.side*(lip*.5-.06),FLOOR+2.95,zMid,
+              lip,.13,span+.07,streetFinish.frame,STEEL);
+            if(lot.bankWindows){
+              b.part(room+"-canvas",step.face+step.side*(lip*.5-.06),FLOOR+3.034,zMid,
+                lip,.05,span+.085,lot.h>70?[.16,.51,.50]:[.93,.53,.20],{material:22,wx:.16,wy:.21});
+              b.part(room+"-endcap",step.face+step.side*(lip-.098),FLOOR+2.81,zMid,
+                .076,.17,span+.07,lot.h>70?[.06,.41,.47]:[.81,.28,.10],STEEL);
+            }
             var directory=[44,16,40,38,47,27,49];
             var tenant=directory[(lot.address*3+lot.h+step.side)%directory.length];
             chineseSign(b,room+"-glass-label",step.face+step.side*.085,1.85,zMid,span*.61,.47,

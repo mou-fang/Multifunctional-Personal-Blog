@@ -28,7 +28,7 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.equal(checked.worldKey,worldKey);
   const {audit,byKind,pending,disputed,intersections}=checked;
   assert.deepEqual([audit.status,audit.share,checked.evidence.buildings.coverage],['incomplete',null,'partial']);
-  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2066,286]);
+  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2066,306]);
   assert.deepEqual(new Set(audit.missing),new Set(pending.map(p=>p.id)));
   assert.equal(pending.length,95);
   assert.equal(intersections.length,3);
@@ -36,11 +36,17 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.ok(disputed.every(r=>audit.missing.includes(r.id)));
   assert.equal(disputed.filter(r=>Audit.outline(r.firstFloor).nonRectangular).length,3);
   assert.deepEqual(byKind.elm,{expected:42,verified:42,nonRectangular:42});
-  assert.deepEqual(byKind.stepped,{expected:242,verified:242,nonRectangular:242});
+  assert.deepEqual(byKind.stepped,{expected:262,verified:262,nonRectangular:262});
   assert.equal(byKind.prism.nonRectangular,2);
   assert.equal(byKind.litchi.verified,172);
   for(const kind of ['village','podium','box','litchi'])assert.equal(byKind[kind].nonRectangular,0);
   const records=checked.evidence.buildings.records;
+  const bank=records.filter(r=>r.id.startsWith('metro/financial-south-blocks/')&&Audit.outline(r.firstFloor).nonRectangular);
+  const expected=[[0,0,8],[0,1,8],[1,0,4]].flatMap(([row,strip,n])=>
+    Array.from({length:n},(_,i)=>'metro/financial-south-blocks/parcel-'+row+'-'+strip+'-'+i));
+  assert.deepEqual(bank.map(r=>r.id).sort(),expected.sort());
+  const {classify}=require('../scripts/city-shuttle-footprint-review.cjs');
+  for(const r of bank)assert.ok(classify(r.firstFloor).ratio>.07,r.id+' has no substantial ground recess');
   const arcade=records.filter(r=>r.id.startsWith('metro/oldtown-courts/')&&Audit.outline(r.firstFloor).nonRectangular);
   assert.deepEqual(arcade.map(r=>r.id).sort(),[1,2,3,4].flatMap(row=>
     Array.from({length:row===2?7:8},(_,i)=>'metro/oldtown-courts/parcel-'+row+'-0-'+i)));

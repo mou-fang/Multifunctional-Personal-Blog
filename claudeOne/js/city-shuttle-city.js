@@ -73,15 +73,33 @@
     {id:"cloud-top",name:"云层边缘 · 蓝天与积云",x:670,y:1140,z:290,yaw:-.40,pitch:-.08}
   ]));
   function landmark(b,id,name,x,z,description,draw,source){b.site("landmark-"+id,name,x,z,description,draw,{kind:"landmark",source:source});}
-  function publicBase(b,label,w,d,tint){
-    b.part(label+"-paving",0,.18,0,w,.36,d,tint||"stone",{material:2,wx:3.6,wy:3.1});
+  // Local to the Canton plaza. The last level tangent of the bridge
+  // ends at (+145,-90) in this site. Retain the original footprint
+  // everywhere except the triangle that sat over its south road edge.
+  function towerPaving(b,label,w,d,tint){
+    var edgeX=w/2,north=-d/2,slope=40/145;
+    var end=-90+(edgeX-145)*slope+15.5*Math.hypot(1,slope);
+    var start=edgeX+(north-end)/slope,stone={material:2,wx:3.6,wy:3.1};
+    // The two rectangles overlap the splayed infill by 8 mm. Set its
+    // top 1 mm below the rectangles, avoiding flicker and open seams.
+    var west=start+.008,south=end-.008;
+    b.part(label,(west-edgeX)/2,.18,0,west+edgeX,.36,d,tint,stone);
+    b.part(label+"-east",(west+edgeX)/2,.18,(south-north)/2,edgeX-west,.36,-north-south,tint,stone);
+    var a=[start,.359,north],c=[edgeX,.359,end],u=[start,0,north],v=[edgeX,0,end];
+    b.triangle(label+"-splay",[a,[start,.359,end],c],tint,stone);
+    b.triangle(label+"-rim-a",[a,c,u],tint,stone);
+    b.triangle(label+"-rim-b",[u,c,v],tint,stone);
+  }
+  function publicBase(b,label,w,d,tint,paving){
+    if(paving)paving(b,label+"-paving",w,d,tint);
+    else b.part(label+"-paving",0,.18,0,w,.36,d,tint||"stone",{material:2,wx:3.6,wy:3.1});
     b.part(label+"-west-lawn",-w*.40,.3,0,w*.10,.3,d*.7,"green",{material:7});
     b.part(label+"-east-seat",w*.40,.7,d*.26,w*.08,1.2,2.1,"ivory");
     b.light(label+"-west-lamp",-w*.38,5,d*.32,"warm",38);b.light(label+"-east-lamp",w*.38,5,-d*.31,"warm",35);
   }
   function authorLandmarks(b){
     landmark(b,"canton","广州塔 · 小蛮腰",1000,1270,"双端错转椭圆形成真正收腰的钢网格，塔冠与天线形成600米轮廓，塔下是滨江商业广场",function(b){
-      publicBase(b,"tower-square",238,210,"ivory");
+      publicBase(b,"tower-square",238,210,"ivory",towerPaving);
       var columns=24,twist=2.12,ringLevels=[0,12,25,39,55,73,91,111,132,154,177,201,225,250,275,301,327,351,375,396,415,430,440,448];
       function outline(f,i){var a=i*Math.PI*2/columns;return [Math.cos(a)*68*(1-f)+Math.cos(a+twist)*45*f,448*f,Math.sin(a)*48*(1-f)+Math.sin(a+twist)*52*f];}
       var coreLevels=[0,52,117,181,246,310,374,425,448].map(function(y){

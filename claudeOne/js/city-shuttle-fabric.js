@@ -596,10 +596,14 @@
         var west=row.lots[i],id=district.id+"-side-alley-"+index+"-"+i;
         var road=roads.find(r=>r.id===id);
         if(!road)return; // separate strips, not a shared inland boundary
+        // At the south bank, the broad north row and the four shops
+        // facing its west service court share a wider glazier's lane.
+        var southBank=district.id==="financial-south-blocks";
+        if(southBank&&index!==0&&!(index===1&&east.right<=-1284+.001))return;
         var walker=walks.find(w=>w.id===id);
         var span=row.south-row.north,x=road.cross,half=road.width/2;
         var left=west.right+.06,right=east.left-.06;
-        if(!walker||half<4.4||half>5.1||span<31)throw new Error("Unsupported court: "+id);
+        if(!walker||half<4.4||half>(southBank?5.6:5.1)||span<31)throw new Error("Unsupported court: "+id);
         var sign=east.h>west.h||east.h===west.h&&i%2===0?1:-1;
         var load=sign>0?east:west;
         var fold=(load.address+Math.abs(east.h-west.h))%5;
@@ -610,7 +614,14 @@
         var a=.105+.011*fold,b=.410+.004*fold,c=.490+.005*fold,d=.574+.004*fold;
         // On the financial quay a longer glass shop faces a deeper
         // square-cut court. Older neighbourhoods keep shallower shutters.
-        if(district.id==="east-river-blocks"){
+        if(southBank){
+          // Leave room for the projecting canopy and two people abreast
+          // below the bank displays. The wider recessed court is opposite.
+          a=.097+.009*fold;b=.407+.003*fold;c=.525-.003*fold;d=.587-.0025*fold;
+          advance+=.18+.085*(load.address%3);
+          retreat=Math.max(load.w*.166,half+1.38+.20*(4-fold));
+          west.bankWindows=east.bankWindows=true;
+        }else if(district.id==="east-river-blocks"){
           a=.082+.008*fold;b=.401+.004*fold;c=.495+.004*fold;
           advance+=.14;retreat=Math.max(retreat,6.30+.17*fold);
         }else if(district.id==="port-mixed"){
@@ -673,7 +684,7 @@
     var rows=Alley.parcels(block,STYLES);
     if(block.id==="west-river-blocks")rows[2].lots.forEach(function(lot){lot.riverTerrace=Object.hasOwn(RiverTerrace.RIVER_FORMS,lot.id);});
     var plan=layout(block,rows);
-    if(["north-courts","east-river-blocks","port-mixed","oldtown-midrise"].includes(block.id))return pocketBlocks(plan);
+    if(["north-courts","east-river-blocks","port-mixed","oldtown-midrise","financial-south-blocks"].includes(block.id))return pocketBlocks(plan);
     if(block.id==="oldtown-courts")return arcadePartition(plan);
     return block.id==="oldtown-east-courts"?eastElmPartition(plan):plan;
   });

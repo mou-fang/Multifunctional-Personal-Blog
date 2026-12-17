@@ -412,7 +412,7 @@
     {id:"south-ramp-east",name:"花城东匝道",type:"ramp",width:12,lanes:2,points:[[1520,24,2450],[1460,24,2400],[1390,20,2340],[1300,14,2290],[1200,7,2280],[1145,.08,2220]],description:"双向接驳匝道，把高速长途公交接到花城商业街"},
     {id:"north-ramp-west",name:"金融区西匝道",type:"ramp",width:12,lanes:2,points:[[-1940,24,-2400],[-1880,24,-2360],[-1792,24,-2317],[-1800,24,-2240],[-1800,24,-2190],[-1805,20,-2110],[-1810,14,-2030],[-1810,7,-1940],[-1810,.08,-1845],[-1810,.08,-1735],[-1750,.08,-1735]],description:"从高速联络线跨过轨道后缓慢下降，沿绿顶隧道西侧进入金融大道"},
     {id:"port-ramp",name:"东港货运匝道",type:"ramp",width:12,lanes:2,points:[[2700,24,-1560],[2654,24,-1527],[2600,18.5,-1500],[2530,12,-1465],[2470,6.1,-1432],[2410,.08,-1408],[2380,.08,-1400]],description:"货运车辆独立进出港区的高架连接，末段平接主干道"},
-    {id:"flower-east",name:"花城东路",type:"arterial",width:30,lanes:4,points:[[1145,.08,1120],[1145,.08,2220]],description:"塔东商业街与公交站组成连续活力街道"},
+    {id:"flower-east",name:"花城东路",type:"arterial",width:30,lanes:4,sidewalkGaps:[[1145,1180,20,1,0]],points:[[1145,.08,1120],[1145,.08,2220]],description:"塔东商业街与公交站组成连续活力街道"},
     {id:"flower-west",name:"花城西路",type:"street",width:20,lanes:2,points:[[825,.08,1110],[825,.08,2300]],
       sidewalkGaps:[[825,1630,26.1],[825,1353.4,4.88],GOOSE_CUT],pedestrianCuts:[[825,1353.4,4.88],GOOSE_CUT],
       description:"塔西住宅、咖啡馆与骑行街相连"},
@@ -498,7 +498,7 @@
     westTerminal,
     eastAccess,
     {id:"science-south",name:"科创南侧街",type:"street",width:18,lanes:2,points:[[-810,.08,-630],[-215,.08,-630]],description:"金融区联络横街与科创生活街的完整连接"},
-    {id:"flower-local-north",name:"东岸邻里北街",type:"street",width:20,lanes:2,sidewalkGaps:[[1740,1180,28]],points:[[1145,.08,1180],[1740,.08,1180]],description:"广州塔东路、邻里商业与朝天门水岸相接"},
+    {id:"flower-local-north",name:"东岸邻里北街",type:"street",width:20,lanes:2,sidewalkGaps:[[1740,1180,28],[1145,1180,30]],points:[[1145,.08,1180],[1740,.08,1180]],description:"广州塔东路、邻里商业与朝天门水岸相接"},
     eastTerminal,
   ]);
   ROADS.forEach(function(r){if(["ramp","bridge"].includes(r.type))r.points=gradeCorners(r.points,r.type==="bridge"?38:28);if(r.type==="ramp")r.smoothLane=true;});
@@ -1214,6 +1214,29 @@
     a.curb[1]-=.08;d.curb[1]-=.08;
     b.beam("station-rim-"+i+"-"+side,a.curb,d.curb,.16,"ivory",{material:23});
   }
+  // At the west foot of Flower East the final bridge tangent meets
+  // the walk obliquely. Preserve both triangular stone ends; a square
+  // opening of the nominal bridge width misses one side of the deck.
+  function towerMouth(b,road){
+    var bridge=ROADS.find(function(r){return r.id==="cultural-bridge";});
+    var span=authoredPaths.get(bridge).segments.at(-1),p=span.b,dx=span.delta[0],dz=span.delta[2];
+    var half=bridge.width*.5*Math.hypot(dx,dz)/dx;
+    var inner=p[0]-road.width*.5-.05,outer=inner-3.9;
+    function at(x,side){return [x,p[1]+.329,p[2]+(x-p[0])*dz/dx+side*(half-.004)];}
+    var a=at(outer,-1),c=at(inner,-1),d=at(inner,1),e=at(outer,1);
+    var stone={material:2,wx:2.7,wy:3};
+    function tip(id,u,v){
+      var end=[v[0],u[1],u[2]],bottom=[u[0],p[1]+.05,u[2]],foot=[v[0],p[1]+.05,v[2]];
+      b.triangle(id,[u,v,end],"stone",stone);
+      b.triangle(id+"-face-a",[u,bottom,v],"stone",stone);
+      b.triangle(id+"-face-b",[bottom,foot,v],"stone",stone);
+      b.triangle(id+"-side",[end,v,foot],"stone",stone);
+      b.triangle(id+"-side-base",[end,foot,[end[0],foot[1],end[2]]],"stone",stone);
+    }
+    tip("tower-walk-north",a,c);
+    tip("tower-walk-south",d,e);
+    return {x:p[0],z:(a[2]+d[2])*.5,width:d[2]-a[2]-.016,open:true};
+  }
   // The inside of the airport turn used two untrimmed 3.9 m walks.
   // Both crossed the opposite carriageway. Intersect their offset lines:
   // setback from the vertex at radius r is r * tan(turn / 2).
@@ -1324,6 +1347,7 @@
           var sidewalkGaps=(road.sidewalkGaps||[]).filter(function(g){
             return (g[3]==null||g[3]===side)&&(g[4]==null||g[4]===i);
           }).map(function(g){return {x:g[0],z:g[1],width:g[2],open:true};});
+          if(road.id==="flower-east"&&i===0&&side===-1)sidewalkGaps.push(towerMouth(b,road));
           if(road.stationMouths&&side===1&&seg.delta[2]===0){
             for(var mouth of road.stationMouths)sidewalkGaps.push({x:mouth.x,z:a[2],width:mouth.half*2,open:true});
           }
