@@ -314,22 +314,44 @@
         // Cut a real stairwell through the lower south wing rather than
         // leaving walkable stairs hidden inside the building's visual shell.
         const facade={material:19,wx:2.8,wy:3.14},plaster=[.32,.32,.28];
-        if(sign>0)box("riser-"+sign,0,-1,side,56,47,4.52,plaster,facade);
-        else{
-          box("riser-"+sign,-10.5,-1,side,35,47,4.52,plaster,facade);
+        // Leave both pavements clear at street level. The south side
+        // faces an occupied row: piers land on its masonry, never across
+        // the four side alleys, centre cut or rear doors. The north side
+        // steps back into the void below the upper flight of stairs.
+        const soffit=3.56;
+        function upper(id,u,w,v,d,top){
+          box(id,u,(top+soffit)/2-s.y,v,w,top-soffit,d,plaster,facade);
+        }
+        if(sign>0){
+          upper("riser-"+sign,0,56,side,4.52,47.5);
+          for(const u of [-25,-11,-2,13,26]){
+            box("arcade-pier-"+u,u,1.97-s.y,10.34,.68,3.24,.32,plaster,{material:23});
+            box("arcade-foot-"+u,u,.66-s.y,10.32,.74,.61,.38,SLATE,{material:21});
+          }
+        }else{
+          upper("riser-"+sign,-10.5,35,side,4.52,47.5);
           box("riser-bridge",17.5,9.92,side,21,25.16,4.52,plaster,facade);
-          box("riser-inner",17.5,-13.58,-7.68,21,21.84,.27,plaster,facade);
+          upper("riser-inner",17.5,21,-7.68,.27,22.34);
+          box("arcade-wall",-10.5,1.97-s.y,-10.82,35,3.24,2.48,plaster,facade);
+          box("arcade-return",17.5,1.97-s.y,-9.72,21,3.24,.27,plaster,facade);
+        }
+        box("arcade-brow-"+sign,0,3.39-s.y,sign*8.96,56.16,.38,3.22,SLATE,{material:23});
+        for(const u of [-21,-7,7,21]){
+          box("arcade-light-"+sign+"-"+u,u,3.19-s.y,sign*7.52,11.96,.056,.19,
+            sign>0?CYAN:SALMON,glow(.94));
         }
         for(let r=0;r<15;r++){
           const h=-24.4+3.14*r;
           const loft=sign===-1&&r<=6;
-          box("floor-"+sign+"-"+r,loft?-10.5:0,h,side,loft?35.2:56.2,.275,4.78,[.46,.45,.39],{material:23});
+          box("floor-"+sign+"-"+r,loft?-10.5:0,r===0?3.55-s.y:h,side,
+            loft?35.2:56.2,.275,4.78,[.46,.45,.39],{material:23});
           if(r===8||r===9)continue;
           for(let j=0;j<5;j++){
             const u=-20+j*10.4+(r%3)*.51;
-            box("shelf-"+sign+"-"+r+"-"+j,u,h+.49,sign*7.30,3.41,.78,.54,
+            // Rehang the bottom row beneath the soffit, above eye height.
+            box("shelf-"+sign+"-"+r+"-"+j,u,r===0?2.98-s.y:h+.49,sign*(r===0?8.81:7.30),3.41,.78,.54,
               (r+j)%4===0?[.5,.25,.23]:[.25,.34,.36],{material:22});
-            box("ac-"+sign+"-"+r+"-"+j,u-2.45,h+1.2,sign*7.4,1,.66,.42,[.6,.58,.51],{material:21});
+            box("ac-"+sign+"-"+r+"-"+j,u-2.45,r===0?2.94-s.y:h+1.2,sign*(r===0?8.81:7.4),1,.66,.42,[.6,.58,.51],{material:21});
           }
         }
         for(const u of [-25,-11,11,25]){

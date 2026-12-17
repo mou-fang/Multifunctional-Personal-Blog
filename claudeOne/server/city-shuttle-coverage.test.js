@@ -152,7 +152,7 @@ test('real lane decks or exact narrow dimensions only, no blanket exclusion of e
     }
     assert.equal(q.state,'scanned');
     assert.ok(!q.reason);
-    if(['thin-projective-union','active-route-or-exterior','station-drive-or-exterior','court-drive-or-exterior'].includes(q.proof)){
+    if(['thin-projective-union','active-route-or-exterior','station-drive-or-exterior','court-drive-or-exterior','express-drive-or-exterior'].includes(q.proof)){
       assert.equal(q.claim,'own-carriageway-layer-only');
       assert.equal(q.counts.slabs,r.note.segments);
       assert.ok(q.cert.upper<7.5);
@@ -399,7 +399,7 @@ function outside(v,x,z){
   return Math.min(...tangents)<-.004&&Math.max(...tangents)>.004;
 }
 test('replay every dyadic road cell against the full physical union, including opposing legs and closure',t=>{
-  const list=Object.values(p.proofs).filter(q=>['thin-projective-union','active-route-or-exterior','station-drive-or-exterior','court-drive-or-exterior'].includes(q.proof));
+  const list=Object.values(p.proofs).filter(q=>['thin-projective-union','active-route-or-exterior','station-drive-or-exterior','court-drive-or-exterior','express-drive-or-exterior'].includes(q.proof));
   const engine=require('../scripts/city-shuttle-civic-seams.cjs').loadPhysics(scene);
   const world=new (require('../js/city-shuttle-life').World)();
   const routes=new Map(world.routes.map(r=>[r.id,r])),Streets=require('../js/city-shuttle-streets');
@@ -410,6 +410,7 @@ test('replay every dyadic road cell against the full physical union, including o
   const stations=Streets.ROADS.filter(r=>r.station?.stop);
   assert.equal(stations.length,4);
   for(const r of stations)assert.ok(list.some(q=>q.road===r.id&&q.proof==='station-drive-or-exterior'));
+  assert.ok(list.some(q=>q.road==='ring-express'&&q.proof==='express-drive-or-exterior'));
   let total=0;
   for(const q of list){
     const {cert}=q,codes=Buffer.from(cert.tree,'base64');
@@ -425,6 +426,32 @@ test('replay every dyadic road cell against the full physical union, including o
     }
     assert.deepEqual(q.indices,all);
     const ticks=new Map();
+    if(q.proof==='express-drive-or-exterior'){
+      const X=require('../scripts/city-shuttle-express-coverage.cjs');
+      const item=Width.catalogue(scene,r=>r.id===q.road).get(q.road),deck=X.surfaces(item);
+      const flow=X.roll(item.road,world,engine,deck);
+      assert.deepEqual(flow.journeys,q.journeys);
+      assert.equal(q.journeys.length,2);
+      for(const trip of q.journeys){
+        assert.equal(trip.fleet.count,55);assert.equal(trip.tyres,trip.samples*10);
+        assert.ok(trip.worst<.04&&trip.length>20000&&trip.samples>41000);
+        assert.deepEqual(trip.fleet.vehicles.map(v=>v.tyres.length),[4,6]);
+      }
+      assert.equal(q.counts.pullout,2);
+      assert.ok(q.counts.faces>1000&&q.counts.slabs===q.counts.girders);
+      const red=X.cape(item.road,engine,deck,2),single=X.cape(item.road,engine,deck,1);
+      assert.deepEqual(red.summary,q.lap);assert.ok(q.lap.travel>41000&&q.lap.parkingError<.4);
+      for(const t of red.points)ticks.set(t.tick,t);
+      for(const t of flow.points)ticks.set(t.route+'/'+t.d,t);
+      assert.ok(q.cert.traffic.some(o=>o.tick));
+      for(const trip of q.journeys)assert.ok(q.cert.traffic.some(o=>o.route===trip.route));
+      // A first-lap return leaves a genuine gap in the witnessed centre
+      // set between motorway and parking. Interpolation must not hide it.
+      assert.equal(Width.certificate(deck.parts,flow.points.concat(single.points)),null);
+      const retained=red.points.filter(o=>Math.hypot(o.x-1339.21,o.z+2414.09)>7.5);
+      assert.ok(retained.length<red.points.length);
+      assert.equal(Width.certificate(deck.parts,flow.points.concat(retained)),null);
+    }
     if(q.proof==='station-drive-or-exterior'||q.proof==='court-drive-or-exterior'){
       const r=Streets.ROADS.find(r=>r.id===q.road);
       assert.ok(r&&q.cert.traffic?.length);
@@ -467,7 +494,15 @@ test('replay every dyadic road cell against the full physical union, including o
       if(code===34){
         const g=cert.traffic[active++];
         assert.ok(q.indices.includes(g.index));
-        if(q.proof==='station-drive-or-exterior'||q.proof==='court-drive-or-exterior'){
+        if(q.proof==='express-drive-or-exterior'){
+          assert.deepEqual(g,ticks.get(g.tick??g.route+'/'+g.d));
+          assert.equal(engine.floor_material(g.x,g.z,g.y+.6,2),11);
+          assert.ok(Math.abs(engine.floor_height(g.x,g.z,g.y+.6,2)-g.y)<.002);
+          if(g.route){
+            const r=routes.get(g.route),u=Streets.sample(r,g.d,r.lane);
+            assert.equal(u.x,g.x);assert.equal(u.z,g.z);
+          }
+        }else if(q.proof==='station-drive-or-exterior'||q.proof==='court-drive-or-exterior'){
           const o=ticks.get(g.direction+'/'+g.tick);
           assert.ok(o&&o.x===g.x&&o.z===g.z&&o.y===g.y);
           assert.equal(engine.floor_material(g.x,g.z,1,1.6),11);
@@ -485,7 +520,21 @@ test('replay every dyadic road cell against the full physical union, including o
         }
         function physical(i,y){
           const v=scene.packed.subarray(i*26,i*26+26),a=g.x-v[0],h=g.z-v[2];
-          assert.equal(v[17],1);assert.equal(v[10],11);
+          assert.equal(v[17],1);
+          if(v[16]===3){
+            assert.equal(v[12],11);
+            // Independent signed subtriangle areas at this recorded point.
+            const weights=[0,3,6].map(k=>{
+              const u=(k+3)%9,w=(k+6)%9;
+              return (v[u]-g.x)*(v[w+2]-g.z)-(v[w]-g.x)*(v[u+2]-g.z);
+            });
+            assert.ok(weights.every(t=>t>0)||weights.every(t=>t<0));
+            const sum=weights.reduce((a,b)=>a+b,0);
+            const height=weights.reduce((a,t,k)=>a+t*v[k*3+1],0)/sum;
+            assert.ok(Math.abs(height-y)<.002);
+            return;
+          }
+          assert.equal(v[10],11);
           if(v[16]===2){
             assert.ok(Math.hypot(a,h)<v[3]&&Math.abs(y-v[1]-v[4])<.002);
           }else{
@@ -636,4 +685,30 @@ test('court crossings include the lowered sidewalks and report a native blocked 
     assert.equal(Court.crossings({edges:[]},item,e),null);
     assert.equal(Court.crossings(graph,item,{...e,static_space_clear:()=>0}),null);
   }
+});
+
+test('the express proof refuses phantom traffic, reverse-route substitution and a different layer',()=>{
+  const X=require('../scripts/city-shuttle-express-coverage.cjs'),Life=require('../js/city-shuttle-life');
+  const item=Width.catalogue(scene,r=>r.id==='ring-express').get('ring-express');
+  const world=new Life.World(),route=world.routes.find(r=>r.id==='express--1');
+  assert.ok(X.routeMatches(item.road,route,-1));
+  assert.ok(!X.routeMatches(item.road,route,1));
+  assert.equal(X.fleet({vehicles:world.vehicles.filter(v=>v.spec.type!=='truck')},route),null);
+  assert.equal(X.roll(item.road,{routes:world.routes,vehicles:[]},{},{}),null);
+  const bay=item.objects.find(o=>o.kind==='pullout'),v=bay.v;
+  const [x,y,z]=[0,1,2].map(i=>(v[i]+v[i+3]+v[i+6])/3);
+  assert.ok(X.skin(v,{x,y,z}));
+  assert.ok(!X.skin(v,{x,y:y-.09,z}));
+  assert.ok(!X.surfaces(item).onRoad({x,y:.27,z}));
+});
+
+test('a connected horizontal tangent must cover the *whole* arcade pressure box',()=>{
+  const r=require('../js/city-shuttle-streets').ROADS.find(r=>r.id==='oldtown-centre-local');
+  const x=-530,z=1552,ok=pts=>Roads.tangent(pts,x,z);
+  assert.ok(ok(r.points)&&ok(r.points.slice().reverse()));
+  const p=d=>[x+d,.08,z];
+  assert.ok(ok([p(-21),p(-8),p(0),p(21)]));
+  assert.ok(!ok([p(-21),p(-8),p(0),p(20.99)]));
+  for(const middle of [[x,.08,z+.01],[x,3,z]])
+    assert.ok(!ok([p(-21),p(-1),middle,p(1),p(21)]));
 });

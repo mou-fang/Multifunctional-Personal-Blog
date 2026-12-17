@@ -44,12 +44,26 @@ function catalogue(scene){
       const hosts=slabs.filter(o=>Math.abs((along?Math.sin:Math.cos)(o.v[6]))>.99999&&
         Math.abs((Roads.topAt(o.v,x,z)??-10)-.27)<.001);
       if(hosts.length){
-        assert.equal(hosts.length,1,j.id+' ambiguous driving arm');
+        assert.equal(new Set(hosts.map(o=>o.road)).size,1,j.id+' ambiguous driving arm');
         const {v:deck,i,road}=hosts[0];
         a.road=road.id;a.slab=i;a.half=Math.min(half,deck[3]);a.limit=a.half-TRIM;
-        // Convexity checks the full width between the two actual landings.
-        for(const u of [a.inner-TRIM,a.outer+TRIM])for(const t of [-a.limit,a.limit])
-          assert.ok(Math.abs((Roads.topAt(deck,...point(a,u,t))??-10)-.27)<.001);
+        // The cross street may be split into several straight tangencies
+        // at the junction. Certify the entire interval with a union of
+        // actual full-width convex rectangles, not a single midpoint.
+        const first=a.inner-TRIM,last=a.outer+TRIM;
+        const spans=[];
+        for(const o of slabs.filter(o=>o.road===road)){
+          const mid=(o.v[along?0:2]-a[axis])*sign;
+          const lo=Math.max(first,mid-o.v[5]+.01),hi=Math.min(last,mid+o.v[5]-.01);
+          if(lo>=hi)continue;
+          if(![lo,hi].every(u=>[-a.limit,a.limit].every(t=>
+            Math.abs((Roads.topAt(o.v,...point(a,u,t))??-10)-.27)<.001)))continue;
+          spans.push({index:o.i,lo,hi});
+        }
+        a.slices=spans.sort((l,r)=>l.lo-r.lo);
+        let cursor=first;
+        for(const s of a.slices)if(s.lo<=cursor)cursor=Math.max(cursor,s.hi);
+        assert.ok(cursor>=last,j.id+' missing physical approach '+axis+sign);
       }
       rows.push(a);
     }
@@ -59,7 +73,7 @@ function catalogue(scene){
 function sweep(a,e){
   assert.ok(a.road);
   const stats={samples:0,drops:0,voids:0,above:0,covered:0,worst:0};
-  const evidence={};
+  const evidence={},exposed=new Set();
   for(const edge of ['inner','outer'])for(const offset of OFFSETS)for(let i=-a.limit*4;i<=a.limit*4;i++){
     const u=a[edge]+offset,t=i/4,[x,z]=point(a,u,t),goal=expected(a,u);
     for(const start of [.9,1.1]){
@@ -70,12 +84,16 @@ function sweep(a,e){
       const code=diff>EPS?'drops':diff< -EPS?'above':material!==11?'covered':null;
       if(code){
         stats[code]++;
-        if(code==='drops'&&y<.26)stats.voids++;
+        if(code==='drops'){
+          if(y<.26)stats.voids++;
+          if(edge==='inner'&&diff>.139)exposed.add(t);
+        }
         evidence[code]??={edge,offset,x,z,start,y,material,goal};
       }
       stats.worst=Math.max(stats.worst,diff);
     }
   }
+  stats.exposedLanes=exposed.size;
   return {stats,evidence};
 }
 function driver(a,e,direction,lip=false,short=false){

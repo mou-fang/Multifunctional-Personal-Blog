@@ -14,6 +14,7 @@ const Width=require('./city-shuttle-corridor-width.cjs');
 const Flow=require('./city-shuttle-traffic-coverage.cjs');
 const Station=require('./city-shuttle-station-coverage.cjs');
 const Court=require('./city-shuttle-court-coverage.cjs');
+const Express=require('./city-shuttle-express-coverage.cjs');
 const R=C.SIDE/2,SPAN=128;
 const digest=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const plates=new Map(City.MAP.surfaces.map(s=>['metro/city-ground/'+s.id,s]));
@@ -126,20 +127,22 @@ function expandSurvey(scene=Scene.build({render:true})){
   for(const r of regions.filter(r=>r.layer==='network')){
     const axis=Roads.inspectAxis(physical,r,confirm,getEngine);
     const through=traffic(catalogue,Width.proveWidth(catalogue,axis));
-    recordProof(packet,court(catalogue,station(catalogue,through)));
+    const local=court(catalogue,station(catalogue,through));
+    recordProof(packet,Express.proof(catalogue,local,getEngine));
   }
   for(const [r,windows] of lower)
     recordProof(packet,Under.lowerProof(index,r,windows,packet.evidence.voids.records.flatMap(o=>o.emptyRects)));
   for(const r of shores)
     recordProof(packet,Terrain.scan(index,r,packet.evidence.voids.records.flatMap(o=>o.emptyRects),tileSweep));
-  packet.version=13;
+  packet.version=14;
   packet.audit=Audit.report(packet).voids;
-  scope.method='halo-centre-sweep-v13';
+  scope.method='halo-centre-sweep-v14';
   scope.observedWitnesses=packet.audit.observedEmpty.length;
   scope.pending=packet.audit.missing.slice();
   scope.limits.push('Network proofs concern the road surface only. Ground, coast and lower layers are not excluded by the road envelope.',
     'A thin union is the carriageway of one route only. Crossings between routes and all footways must be reviewed separately.',
-    'A traffic witness uses a sampled bus position or a measured driver tick, never the interpolated space between positions.',
+    'A traffic witness uses a sampled active route position or a measured driver tick, never the interpolated space between positions.',
+    'The express proof includes the full test bay and both live streams. It makes no claim on the northern connector or lower layers.',
     'Station proofs include all asphalt aprons; diagnostic drivers are not additional cars and do not certify adjacent pavements.',
     'Over-water positives concern only proven static concrete paving above the waterline. Dock operations still need separate review.',
     'A horizontal triangle-sheet witness is local. It neither covers all coastal land nor certifies neighboring grades.',

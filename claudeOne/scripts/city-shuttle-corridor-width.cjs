@@ -109,6 +109,7 @@ function catalogue(scene,extra=()=>false){
       const kind=/^surface-\d+$/.test(id)?'slabs':/^deck-join-\d+$/.test(id)?'caps':
         /^wearing-course-\d+[ab]$/.test(id)?'faces':/^box-girder-\d+$/.test(id)?'girders':
         road.station&&/^sidewalk-\d+--?1-bay-[ab]$/.test(id)?'aprons':
+        road.bay&&/^bay-paving-(west|east)$/.test(id)?'pullout':
         /^arcade-sill-/.test(id)?'sills':
         road.aprons&&/^court-walk-\d+--?1-sill$/.test(id)?'courtSills':null;
       const pavement=v[17]===1&&v[v[16]===3?12:10]===11;

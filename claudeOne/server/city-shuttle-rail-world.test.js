@@ -5,6 +5,7 @@ const fs=require('node:fs');
 const World=require('../js/city-shuttle-rail-world');
 const Loops=require('../js/city-shuttle-rail-loops');
 const G=require('../js/city-shuttle-geometry');
+const Streets=require('../js/city-shuttle-streets');
 
 const stops=Loops.LINES.flatMap(l=>l.stations).filter(s=>!s.legacy);
 const caves=['crystal','jungle','lab','ghost404','magma'];
@@ -221,6 +222,43 @@ function shell(includeGuideways){
   assert.equal(probe.scene_commit(n),n);
   return probe;
 }
+test('Kowloon arcade leaves both street pavements, four alley mouths and the rear doors visible',t=>{
+  const probe=shell(true),r=Streets.ROADS.find(q=>q.id==='oldtown-centre-local');
+  let checks=0;
+  function clear(x,z){
+    for(const h of [.84,1.06,1.32,1.6,1.92,2.14]){
+      if(!probe.static_space_clear(x,h,z,.28))assert.fail('hidden pavement at '+[x,h,z]);
+      checks++;
+    }
+  }
+  for(const seg of Streets.segments(r).segments){
+    if(seg.b[0]<-682||seg.a[0]>-554)continue;
+    const steps=Math.ceil(seg.length/.05);
+    for(let i=0;i<=steps;i++)for(const side of [-1,1]){
+      for(const margin of [.25,1,1.65,2.02,2.45,2.98]){
+        const p=Streets.sample(r,seg.start+seg.length*i/steps,side*(r.width/2+margin));
+        if(p.x>=-676&&p.x<=-560)clear(p.x,p.z);
+      }
+    }
+  }
+  for(let x=-666;x<=-550;x+=.1)for(const dz of [-.42,0,.42])clear(x,1569.2+dz);
+  for(const x of [-642.55,-627.25,-613.55,-597.4,-637.3,-591.9]){
+    for(let z=1569.2;z<=1572.5;z+=.05)for(const dx of [-.4,0,.4])clear(x+dx,z);
+  }
+  assert.ok(checks>190000);
+  t.diagnostic(JSON.stringify({checks}));
+});
+if(walk)test('one uninterrupted outing from the arcade to the photo dais, line one platform and back',t=>{
+  const stationPath=World.access('kowloon').slice().reverse();
+  const promenade=[
+    [-650,.43,1554.4],[-661,.43,1554.85],[-668,.43,1555],[-668,.48,1553.4],
+    [-668,.43,1555],[-660.65,.43,1554.84],[-660.65,.36,1542.6],[-658,.36,1542.6]
+  ].map(([x,y,z])=>({x,y,z}));
+  const way=promenade.concat(stationPath,[{x:-634,y:25,z:1560},{x:-634,y:25,z:1562.3}]);
+  const result=follow('Kowloon arcade',way.concat(way.slice(0,-1).reverse()));
+  assert.ok(result.distance>237);
+  t.diagnostic(JSON.stringify(result));
+});
 test('render-only shell clears the two track envelopes at 65 cm spacing (not vehicle physics)',t=>{
   const probe=shell(false);
   let samples=0;

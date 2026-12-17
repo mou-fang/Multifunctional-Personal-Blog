@@ -1,6 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const G=require('../js/city-shuttle-geometry'),Neighborhoods=require('../js/city-shuttle-neighborhoods');
+const Streets=require('../js/city-shuttle-streets');
 const {physics}=require('../scripts/city-shuttle-corridor-probes.cjs');
 const yards=new Set(['west-middle','market-middle','east-middle','southwest','south-centre','southeast']
   .map(s=>'metro/block-oldtown-'+s));
@@ -12,18 +13,34 @@ test('six residential and school aprons no longer overwrite the two original thr
     if(m!==11||Math.abs(y-.27)>.002)assert.fail('covered road at '+[x,z,y,m]);
     tires++;
   }
-  // Check exactly the former yard footprints. The occupied stair, its
-  // photo platform have always needed a separate station landing.
-  for(const [z,ranges] of [[1552,[[-1440,-1130],[-981.5,-676.75],[-500,-176]]],
-    [1950,[[-1440,-1130],[-981.5,-642.5],[-500,-169]]]]){
-    for(const [a,c] of ranges)for(let x=a;x<=c;x+=.25)for(let dz=-4.5;dz<=4.5;dz+=.25){
-      check(x,z+dz);
+  // Follow both mitered edges through the former yard footprints. This
+  // includes the entire old station overlap and both western corners.
+  function boundary(points,x){
+    const i=points.findIndex(([end],k)=>k>0&&x<=end);
+    const [a,b]=points[i-1],[c,d]=points[i];
+    return b+(x-a)*(d-b)/(c-a);
+  }
+  for(const [a,c] of [[-1450,-1130],[-981.5,-646.5],[-500,-176]]){
+    const rim=side=>Streets.yardRim('oldtown-centre-local',side,a,c);
+    const north=rim(1),south=rim(-1);
+    for(let x=a;x<=c;x+=.25){
+      const u=boundary(north,x),v=boundary(south,x);
+      assert.ok(v-u>=9.999);
+      for(let i=2;i<=38;i++){
+        const z=u+i*(v-u)/40;
+        check(x,z);
+        for(const h of [.85,1.65,2.74,3.64])
+          if(!e.static_space_clear(x,h,z,.16))assert.fail('street obstruction '+[x,h,z]);
+      }
     }
+  }
+  for(const [a,c] of [[-1448,-1130],[-981.5,-642.5],[-500,-169]]){
+    for(let x=a;x<=c;x+=.25)for(let dz=-4.5;dz<=4.5;dz+=.25)check(x,1950+dz);
   }
   for(const [x,z] of [[-170,1552],[-162,1950]]){
     for(let dx=-21;dx<=21;dx+=.25)for(let dz=-4.5;dz<=4.5;dz+=.25)check(x+dx,z+dz);
   }
-  assert.ok(tires>290000);
+  assert.ok(tires>300000);
   t.diagnostic(JSON.stringify({tires}));
 });
 

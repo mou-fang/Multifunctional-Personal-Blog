@@ -5,6 +5,8 @@ const Audit=require('../js/city-shuttle-city-audit'),Atlas=require('../js/city-s
 const {physics,driveBothWays,pedestrian}=require('../scripts/city-shuttle-corridor-probes.cjs');
 const lanes=Streets.ROADS.filter(r=>r.aprons);
 const junctions={
+  'oldtown-centre-local':[[-1450,2170,'oldtown-south'],[-1464,1950,'oldtown-south-local'],
+    [-1060,1552,'oldtown-west-local'],[-530,1552,'oldtown-spine'],[-170,1552,'oldtown-east-local'],[350,1552,'oldtown-east']],
   'oldtown-west-local':[[-1060,1200,'oldtown-north'],[-1060,1444,'oldtown-market-local'],
     [-1060,1552,'oldtown-centre-local'],[-1060,1950,'oldtown-south-local'],[-1060,2170,'oldtown-south']],
   'oldtown-east-local':[[-170,1200,'oldtown-north'],[-170,1552,'oldtown-centre-local'],
@@ -43,7 +45,8 @@ test('continuous two-way 10.96m coach clearance and three foot lines per side th
       for(const u of [-1.35,1.35])for(const v of [-5.48,-2.5,0,2.5,5.48]){
         const x=p.x+c*u+s*v,z=p.z-s*u+c*v;
         const top=e.floor_height(x,z,1,1.6),material=e.floor_material(x,z,1,1.6);
-        if(Math.abs(top-.27)>.014||material!==11)assert.fail('bad wheel at '+[road.id,x,z,top,material]);
+        const ramp=road.id==='oldtown-centre-local'?Math.min(.14,Math.max(0,.028*(18.5-Math.abs(x+530)))):0;
+        if(Math.abs(top-.27-ramp)>.0015||material!==11)assert.fail('bad wheel at '+[road.id,x,z,top,material]);
         for(const h of [.85,1.65,2.74,3.64])if(!e.static_space_clear(x,h,z,.16))assert.fail('blocked coach at '+[road.id,x,h,z]);
         wheels++;
       }
@@ -75,7 +78,7 @@ test('lowered corners close the five-centimetre gutters and the crescent outside
 });
 
 test('physical steering, final stop, safe exit and re-entry in each direction',t=>{
-  t.diagnostic(JSON.stringify(driveBothWays(lanes,22000)));
+  t.diagnostic(JSON.stringify(driveBothWays(lanes,25000)));
 });
 
 test('original WASM walker follows both raised footways and crosses intersecting roads without jumping',t=>{

@@ -69,6 +69,19 @@ function extent(item,nominal){
   }
   return {envelope,indices};
 }
+// A street may bend outside the 42 m inspection box. Through it, demand
+// a continuous ordered tangent at the ground level in either direction.
+// Checking endpoints alone could miss a detour or an overpass between them.
+function tangent(points,x,z){
+  let first=null;
+  for(const [u,y,w] of points){
+    if(y!==.08||w!==z){first=null;continue;}
+    if(first===null){
+      if(Math.abs(u-x)>=21)first=u;
+    }else if((first<=x-21&&u>=x+21)||(first>=x+21&&u<=x-21))return true;
+  }
+  return false;
+}
 function junctions(item,e){
   const {road}=item,x=road.points[0][0],half=road.width/2,groups=new Map();
   if(!road.points.every(p=>p[0]===x&&p[1]===.08))return null;
@@ -76,8 +89,7 @@ function junctions(item,e){
     const a=/^arcade-sill-(\d+)-(-?1)-(-?1)$/.exec(o.id);
     if(!a)return null;
     const [,z,dx,dz]=a.map(Number),v=o.v;
-    const cross=Streets.ROADS.find(r=>r.lanes&&r!==road&&r.points.every(p=>p[2]===z&&p[1]===.08)&&
-      Math.min(...r.points.map(p=>p[0]))<x&&Math.max(...r.points.map(p=>p[0]))>x);
+    const cross=Streets.ROADS.find(r=>r.lanes&&r!==road&&tangent(r.points,x,z));
     if(!cross||v[16]!==0||v[17]!==1||v[10]!==11||v[24]||v[25]||
        ![x+dx*(half+1.98),.19,z+dz*(cross.width/2+1.98),2.02,.078,2.02,0].every((n,i)=>eq(v[i],n)))return null;
     if(!groups.has(z))groups.set(z,{x,z,across:cross.id,width:cross.width,indices:[]});
@@ -191,4 +203,4 @@ function inspectAxis(index,r,confirm,getEngine){
   // actual protected top. The ground and lower layer are separate records.
   return {...base,state:'scanned',emptyRects:[],proof:'every-centre-on-traffic-deck',centres:zone};
 }
-module.exports={roadIndex,inspectAxis,topAt,topPolygon,confirmGrades,extent,junctions};
+module.exports={tangent,roadIndex,inspectAxis,topAt,topPolygon,confirmGrades,extent,junctions};

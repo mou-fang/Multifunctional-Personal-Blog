@@ -26,18 +26,34 @@ test('actual drivable width and both lips, never the pedestrian crossing or the 
   assert.equal(failed.length,26);
   assert.deepEqual(after.arms.filter(selected).map(key),failed.map(key));
   assert.equal(before.total.samples,after.total.samples);
-  assert.ok(before.total.drops>21000&&before.total.voids>5000);
+  // The old 2.94 mm break exposes the entire width of every failed
+  // approach. The face chosen below it can vary with BVH order; require
+  // actual loss of support on every transverse line, not a fixed count
+  // of rays that happen to fall through both slabs.
+  for(const a of failed){
+    const lines=8*a.limit+1;
+    assert.equal(a.stats.exposedLanes,lines,key(a));
+    assert.ok(a.stats.drops>=6*lines&&a.stats.worst>.139,key(a));
+  }
+  assert.ok(before.total.voids>0&&before.total.worst>.50);
+  assert.equal(after.total.exposedLanes,0);
   assert.equal(after.total.drops,0);assert.equal(after.total.voids,0);
   for(const a of after.arms){
     const prev=prior.get(key(a));
     assert.equal(a.road,prev.road);
     if(a.road){
-      const v=scene.packed.subarray(a.slab*26,a.slab*26+26);
-      assert.ok(v[10]===11&&v[17]===1);
-      for(const t of [-a.limit,a.limit])for(const u of [a.inner-.25,a.outer+.25]){
-        const [x,z]=J.point(a,u,t);
-        assert.ok(C.flatContains(v,[x,z,x,z]));
+      let cursor=a.inner-.25;
+      for(const s of a.slices){
+        const v=scene.packed.subarray(s.index*26,s.index*26+26);
+        assert.equal(scene.objects[s.index].owner,'metro/road-'+a.road);
+        assert.ok(v[10]===11&&v[17]===1&&s.lo<s.hi&&s.lo<=cursor);
+        for(const t of [-a.limit,a.limit])for(const u of [s.lo,s.hi]){
+          const [x,z]=J.point(a,u,t);
+          assert.ok(C.flatContains(v,[x,z,x,z]));
+        }
+        cursor=Math.max(cursor,s.hi);
       }
+      assert.ok(cursor>=a.outer+.25);
     }
     if(!selected(a)){assert.equal(a.run,prev.run);continue;}
     assert.ok(prev.overlap<-.0029&&a.overlap>.036);
@@ -49,12 +65,18 @@ test('actual drivable width and both lips, never the pedestrian crossing or the 
 });
 
 test('physical first tick at each formerly exposed lip, both axles through, brake, reverse and reboard',t=>{
-  // Compare against the current city with only the legacy ramp length
-  // restored; reclaimed courtyards may expose one more old stall.
-  const blockedBefore=failed.filter(a=>a.lip.blocked);
-  assert.equal(blockedBefore.length,10);
-  assert.ok(blockedBefore.every(prev=>patched.some(a=>key(a)===key(prev)&&!a.lip.blocked)));
-  t.diagnostic(JSON.stringify({blockedBefore:blockedBefore.map(key),blockedAfter:patched.filter(a=>a.lip.blocked).map(key)}));
+  // A ray exactly on the legacy edge can hit either adjacent face
+  // first when the scene's BVH is rebuilt. Check the complete set of
+  // independently blocked approaches, not one build's tie count.
+  const blockedBefore=before.arms.filter(a=>a.road&&a.lip.blocked);
+  const blockedAfter=real.filter(a=>a.lip.blocked);
+  assert.ok(blockedBefore.length>0);
+  for(const a of blockedBefore){
+    assert.ok(a.stats.drops>0&&failed.some(f=>key(f)===key(a)),key(a)+' outside the 26 measured breaks');
+    assert.ok(patched.some(p=>key(p)===key(a)&&p.lip.atEdge&&!p.lip.blocked),key(a)+' not recovered');
+  }
+  assert.deepEqual(blockedAfter.map(key),[]);
+  t.diagnostic(JSON.stringify({blockedBefore:blockedBefore.map(key),blockedAfter:blockedAfter.map(key)}));
   let distance=0,frames=0;
   for(const a of patched){
     const {lip,roundTrip:q}=a;
@@ -104,4 +126,19 @@ test('retain full-length drive and pedestrian approaches; report separate overla
     assert.ok(!alternate.failure&&alternate.distance>21.8);
   }
   t.diagnostic(JSON.stringify({drives,wheels,walks,distance,failures,walkFailures}));
+});
+
+test('a surviving approach midpoint cannot hide a missing inner tangent at the old-town table',()=>{
+  const split=real.filter(a=>a.id==='oldtown-centre'&&a.axis==='x');
+  assert.equal(split.length,2);
+  for(const a of split){
+    assert.ok(a.slices.length>=2);
+    const index=a.slices[0].index;
+    assert.notEqual(index,a.slab);
+    const offset=26*index+17,v=base.packed[offset];
+    try{
+      base.packed[offset]=0;
+      assert.throws(()=>J.catalogue(base),/oldtown-centre missing physical approach x/);
+    }finally{base.packed[offset]=v;}
+  }
 });

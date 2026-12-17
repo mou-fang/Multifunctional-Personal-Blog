@@ -1,6 +1,7 @@
 /* Individually composed blocks. Helpers describe components, never choose or clone a building. */
 (function(root,factory){var node=typeof module==="object"&&module.exports,api=factory(node?require("./city-shuttle-geometry.js"):root.CityShuttleGeometry,
-  node?require("./city-shuttle-airport.js"):root.CityShuttleAirport);if(node)module.exports=api;if(root)root.CityShuttleNeighborhoods=api;})(typeof window!=="undefined"?window:globalThis,function(G,Airport){
+  node?require("./city-shuttle-airport.js"):root.CityShuttleAirport,
+  node?require("./city-shuttle-streets.js"):root.CityShuttleStreets);if(node)module.exports=api;if(root)root.CityShuttleNeighborhoods=api;})(typeof window!=="undefined"?window:globalThis,function(G,Airport,Streets){
   "use strict";
   function site(b,id,name,x,z,description,draw,kind,source){return b.site("block-"+id,name,x,z,description,draw,{kind:kind||"neighborhood",source:source});}
   function paving(b,id,x,z,w,d,tint){b.part(id,x,.18,z,w,.36,d,tint||"stone",{material:2,wx:2.8,wy:3.1});}
@@ -12,15 +13,25 @@
     // A one millimetre overlap keeps a vertical Float32 ray on the top,
     // rather than exactly on the outside wall of a neighbouring solid.
     function band(label,a,c){paving(b,label,0,(a+c)*.5-z,width+.002,c-a);}
+    function rim(road,side,suffix){
+      var x=b.current.x,edge=Streets.yardRim(road,side,x-width*.5,x+width*.5);
+      var flat=side>0?Math.min(...edge.map(q=>q[1]))-.035:Math.max(...edge.map(q=>q[1]))+.035;
+      var tile={material:2,wx:2.8,wy:3.1};
+      // The station stair has a real landing on the north side. Keep
+      // its material on top when the lane and station surfaces meet.
+      var y=id==="market-square"&&side>0?.3598:.36;
+      for(var i=1;i<edge.length;i++){
+        var a=edge[i-1],c=edge[i],u=[a[0]-x,y,a[1]-z],v=[c[0]-x,y,c[1]-z];
+        var label=id+"-edge-"+suffix+"-"+i;
+        b.triangle(label+"a",[u,v,[v[0],y,flat-z]],"stone",tile);
+        b.triangle(label+"b",[u,[v[0],y,flat-z],[u[0],y,flat-z]],"stone",tile);
+      }
+      return flat;
+    }
     if(north<1552){
-      band(id,1557,1945);
-      band(id+"-frontage",north,1547);
-      // The Kowloon stair and its 24-person photo terrace sit on the
-      // original market apron. Their flat landing is not a driving lane.
-      // Leave the authored station materials visible where their .36 m
-      // landing meets the paving rather than tying a second coplanar top.
-      if(id==="market-square")b.part(id+"-station",-661.5-b.current.x,.1799,1551.05-z,30,.3598,8.1,
-        "stone",{material:2,wx:2.8,wy:3.1});
+      var back=rim("oldtown-centre-local",-1,"south"),front=rim("oldtown-centre-local",1,"north");
+      band(id,back,1945);
+      band(id+"-frontage",north,front);
     }else{
       band(id,1955,south);
       // The southern yards begin north of the school street and are
@@ -29,16 +40,6 @@
       b.part(id+"-northern-lip",0,.1799,(north+1945)*.5-z,width,.3598,1945-north,
         "stone",{material:2,wx:2.8,wy:3.1});
     }
-    // West of the carriageways' first x the original yards continue
-    // around the two end caps. The deck projects 20 cm past its centre.
-    function endPad(tag,west,east,a,c){
-      paving(b,id+"-"+tag,(west+east)*.5-b.current.x,(a+c)*.5-z,east-west,c-a);
-    }
-    if(id==="laneway-ground"){
-      endPad("west-return",-1450,-1440.05,1547,1557);
-      endPad("school-tip",-1450,-1448,1945,1945.501);
-    }
-    if(id==="school-ground")endPad("west-return",-1448,-1440.05,1945,1955);
   }
   function volume(b,id,x,z,w,d,base,height,tint,options){b.glass(id,x,base+height/2,z,w,height,d,tint,Object.assign({wx:3.7,wy:3.3,trim:"ivory",emission:.12},options));}
   function cornice(b,id,x,z,w,d,y,tint){b.part(id,x,y,z,w,.55,d,tint||"ivory");}
