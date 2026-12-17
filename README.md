@@ -127,6 +127,8 @@ go install github.com/TheZoraiz/ascii-image-converter@latest
 
 [石渠坊榕桥理髮](docs/city-shuttle-shiqu-barber.md)：进原石阶门市试四种真实造型，镜边可冲印照片；也能替阿绫找回旧照片的发型。
 
+[青岬购物车下坡赛](docs/city-shuttle-qing-cart.md)：沿溪桥上山，从三个真的岔口选一条坡线，稳车、过牌、把购物车送回终点。
+
 在支持 WebGL2 与 WebAssembly 的桌面浏览器打开游戏入口，将焦点留在页面上，直接依次按键 `114514`。场景准备完毕会进入三维城市。可用方向键转向，点击画面后可用鼠标转向。点「返回预告片」退出开发测试。开发入口的键盘序列用于避免误入。
 
 本地启动站点后，也可打开 `http://localhost:3001/games/city-shuttle?playtest=1`（端口以启动日志为准），等首帧出现后点击「进入城市」。此参数仅在环回地址有效，不改变公开预告入口。窄屏和触屏可用方向按钮行走，拖动画面转向，走近后用对应按钮互动；WebGL2 不可用时显示错误，不再切到字符画面。

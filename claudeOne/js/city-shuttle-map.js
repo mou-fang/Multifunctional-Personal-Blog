@@ -99,6 +99,7 @@
     line(waterBus.points,waterBus.type,waterBus.width);
     var martWalk=City.MAP.martWalk;
     if(martWalk)line(martWalk.points,martWalk.type,martWalk.width,false,martWalk);
+    for(var cartWalk of City.MAP.cartWalks||[])line(cartWalk.points,cartWalk.type,cartWalk.width,false,cartWalk);
     for(var branch of IceyExhibit.MAP_ROUTES)line(branch.points,branch.type,branch.width);
     for(var trail of Zoo.PATHS)line(trail.points,"walk",trail.width);
     for(var lane of Fabric.LANES){

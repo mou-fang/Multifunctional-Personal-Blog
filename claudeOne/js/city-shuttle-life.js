@@ -818,7 +818,7 @@
     var miner=original&&player&&controls?.meteorTool&&!golfPlay?.action?controls.meteorTool:null;
     var meteorTools=miner?globalThis.CityShuttleMeteorTools:null;
     if(original&&player?.showBody){
-      var onTransport=["ferry","ferry-drive","water-bus-drive","bus-ride","bus-drive","train-ride","plane-ride"].includes(player.transport);
+      var onTransport=["ferry","ferry-drive","water-bus-drive","bus-ride","bus-drive","train-ride","plane-ride","trolley-race"].includes(player.transport);
       var pose={x:player.x,y:player.y,z:player.z,yaw:Math.PI-player.bodyYaw,pitch:player.pitch,footGround:onTransport?null:ground,
         crouch:player.crouch,gaitCycles:player.gaitCycles,seatBlend:player.seatBlend};
       if(player.traversal){
@@ -840,6 +840,7 @@
         if(controls.reducedMotion&&playerProfile.headStyle)playerProfile={...playerProfile,stillHead:true};
       }
       if(controls?.martApron&&!player.transport)playerProfile={...playerProfile,apron:true};
+      if(player.transport==="trolley-race")pose.handTargets=[[-.23,.45,.51],[.23,.45,.51]];
       if(controls?.martGrip&&!player.carry&&!player.traversal&&!player.transport)
         pose.handTargets=[null,controls.martGrip];
       if(golfPlay?.action)pose=golfPlay.action.pose;
@@ -1164,6 +1165,7 @@
     if(original&&controls?.fishing?.(b,audio)){
       metrics.people++;metrics.visiblePeople++;
     }
+    if(original&&controls?.cartRace)controls.cartRace(b,audio);
     if(original&&controls?.barber){
       const guests=controls.barber(b,audio)||0;
       metrics.people+=guests;metrics.visiblePeople+=guests;

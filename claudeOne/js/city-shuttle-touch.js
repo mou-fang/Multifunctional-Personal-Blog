@@ -6,7 +6,7 @@
     ["interact","互动","与附近物件互动"],["talk","交谈","与面前的居民交谈"],["map","地图","打开城市地图"]];
   const vehicleActions=[["Space","制动","制动、悬停或减速"],["KeyQ","操控","车门、进站或靠泊辅助"],["KeyR","增高","抬升或出站辅助"],
     ["KeyC","降低","下降或进近辅助"],["interact","下车","靠稳后退出载具"],["map","地图","打开城市地图"]];
-  function mount({root,stage,canvas,available,key,tap,look,canInteract,canTalk,interactionLabel,rail}){
+  function mount({root,stage,canvas,available,key,tap,look,canInteract,canTalk,interactionLabel,rail,groundCart}){
     const fine = host.matchMedia("(pointer: coarse)");
     const narrow = host.matchMedia("(max-width: 599px)");
     const off = new AbortController();
@@ -55,7 +55,9 @@
           next.dataset.touchKey=route?"skip":"KeyQ";next.dataset.legend=next.textContent=route?"快进":"操控";
           next.setAttribute("aria-label",route?"快进到下一站":"车门、进站或靠泊辅助");
         }
-        next.disabled=!!route&&!route.ready;
+        const trolley=!!groundCart?.();
+        for(const unused of travelActions.querySelectorAll('[data-touch-key="KeyR"],[data-touch-key="KeyC"]'))unused.hidden=trolley;
+        next.hidden=trolley;next.disabled=trolley||!!route&&!route.ready;
         const name=route?route.label:"下车";
         if(leave.textContent!==name)leave.dataset.legend=leave.textContent=name;
       }
@@ -66,7 +68,7 @@
         if(button.getAttribute("aria-label")!==label)button.setAttribute("aria-label",label);
       }
       if(!visible)clear();
-      for(const [id,[,button]] of pointers)if(button.parentElement.hidden)release(id);
+      for(const [id,[,button]] of pointers)if(button.hidden||button.parentElement.hidden)release(id);
     };
     listen(bar,"pointerdown",e=>{
       const button=e.target.closest?.("button[data-touch-key]");

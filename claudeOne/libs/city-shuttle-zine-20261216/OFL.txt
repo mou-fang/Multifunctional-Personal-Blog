@@ -105,3 +105,5 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ZineDisplayBarber.woff2 is a four-character, renamed subset of Noto Sans CJK SC Bold. The same Noto contributors and OFL-1.1 terms above apply.
+
+ZineDisplayCart.woff2 is a renamed, cart-course-only subset of Noto Sans CJK SC Bold. The same Noto contributors and OFL-1.1 terms above apply.

@@ -1,0 +1,10 @@
+@font-face{font-family:ZineDisplay;src:url("../libs/city-shuttle-zine-20261216/ZineDisplayCart.woff2") format("woff2");font-weight:700;font-display:swap;unicode-range:U+8D2D}
+.cs-root[data-cs-root] .cs-stage .cs-cart-race{border-left:4px solid #f6a84f;pointer-events:none}
+.cs-root[data-cs-root] .cs-stage .cs-cart-race .cs-streetpulse__rank{color:#f6a84f}
+.cs-root[data-cs-root] .cs-stage .cs-cart-race__timer{
+  color:var(--z-yellow);font:700 12px/1.3 var(--z-mono);font-variant-numeric:tabular-nums;
+}
+.cs-root[data-cs-root] .cs-stage .cs-cart-race button{pointer-events:auto;min-height:44px;min-width:44px;white-space:normal}
+.cs-root[data-cs-root] .cs-stage .cs-cart-race [hidden]{display:none}
+.cs-root[data-cs-root] .cs-stage .cs-cart-race button[data-cart-key=F]{background:var(--z-cyan)}
+.cs-root[data-cs-root] .cs-stage:has(.cs-cart-race:not([hidden]) [data-cart-key=E]:not([hidden])) .cs-interact{display:none}
