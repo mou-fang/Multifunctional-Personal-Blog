@@ -86,9 +86,9 @@
   function create({seed=Math.floor(Math.random()*0x100000000),ledger,reach}={}){
     const rng=random(seed),saved=clean(ledger);
     let t=0,phase="idle",at=null,serial=0,stamp="",view=null,dirty=null,due=null,endingAt=0,
-      onset=0,weather=false,run=0,chosenCans=[],deployed=[],held=[],firstSeen=false,
+      onset=0,weather=false,run=0,chosenCans=[],deployed=[],held=[],
       disposition=null,witnessStop=0,pulse=null,sounds=[],soundSeq=0,observation=null,hint="",hintEnd=0,
-      holdEnd=0,away=false,archived=[],recital=null;
+      holdEnd=0,revisitPending=!!saved.kind&&!saved.seen,archived=[],recital=null;
     function say(text){
       hint=text;hintEnd=t+2.4;
     }
@@ -110,7 +110,7 @@
     function end(kind){
       if(kind){
         saved.rev=Math.min(999999999,saved.rev+1);saved.kind=kind;saved.wet=weather;saved.seen=false;
-        dirty={...saved};disposition=kind;away=false;
+        dirty={...saved};disposition=kind;revisitPending=false;
         say(TALES[kind].saved);spendSound(kind,7);
       }else{
         say("余姨把空罐拨回蓝盘，说等白天再看。你可以继续走。");spendSound("close",8);
@@ -187,9 +187,9 @@
       t+=clamp(Number.isFinite(elapsed)?elapsed:0,0,.12);
       const enter=finite(p)&&Math.abs(p.y-Y)<.54&&len(p,MACHINE)<16;
       const visible=finite(p)&&Math.abs(p.y-Y)<.65&&len(p,MACHINE)<33;
-      if((!enter||busy)&&saved.kind&&!saved.seen)away=true;
-      if((!firstSeen||away)&&enter&&saved.kind&&!saved.seen&&phase==="idle"&&!busy){away=false;returns();}
-      firstSeen=enter;
+      // An obscured pose (menus/cameras/vehicles) is not a physical departure.
+      if(finite(p)&&!enter&&saved.kind&&!saved.seen)revisitPending=true;
+      if(revisitPending&&enter&&saved.kind&&!saved.seen&&phase==="idle"&&!busy){revisitPending=false;returns();}
       if(phase==="idle"&&visible&&!busy&&(!saved.kind||saved.seen)){
         phase="waiting";due=t+7.1+rng()*27.4;
       }
@@ -299,7 +299,7 @@
         })};
     }
     function reset(){
-      phase="idle";firstSeen=false;away=false;held=[];archived=[];deployed=[];stamp="";view=null;at=null;serial++;sounds=[];pulse=null;recital=null;
+      phase="idle";revisitPending=!!saved.kind&&!saved.seen;held=[];archived=[];deployed=[];stamp="";view=null;at=null;serial++;sounds=[];pulse=null;recital=null;
     }
     return Object.freeze({update,act,world,reset,view:()=>view,
       takeLedger:()=>{const r=dirty;dirty=null;return r;},takeSounds:()=>{const r=sounds;sounds=[];return r;},

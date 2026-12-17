@@ -111,6 +111,19 @@ test('a busy walk into playback radius cannot consume an unobserved saved result
   assert.equal(r.g.view().phase,'revisit');
   assert.equal(r.g.record().seen,false);
 });
+test('a menu, visitor feed or temporarily hidden feet does not count as leaving after a just-completed result',()=>{
+  const r=play();r.restore();r.go(N.callback);r.wait(8.5);
+  assert.equal(r.g.world().phase,'idle');
+  r.busy(true);r.wait(.4);r.busy(false);
+  assert.equal(r.g.world().phase,'idle');
+  r.busy(true);r.go(null);r.wait(.4);r.go(N.callback);r.busy(false);
+  assert.equal(r.g.world().phase,'idle');
+  assert.equal(r.g.takeLedger(),null);assert.equal(r.g.record().seen,false);
+  r.go(far);r.busy(true);r.go(N.callback);r.wait(.4);
+  assert.equal(r.g.world().phase,'idle');
+  r.busy(false);assert.equal(r.g.view().phase,'revisit');
+  r.press('E');assert.equal(r.g.takeLedger().seen,true);
+});
 test('the same witnesses physically walk back after ignoring and after deliberately winning, without location snaps',()=>{
   for(const method of ['miss','repair','tune']){
     const p=play();
