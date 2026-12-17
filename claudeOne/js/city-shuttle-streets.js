@@ -949,10 +949,17 @@
     // The rotated slab's high face falls 2.94 mm short of the table
     // when nominal lengths just touch. Lap both ends under the landing
     // and driving deck, leaving the centreline, grade and width unchanged.
-    var run=j.id.startsWith("oldtown-")?5.08:5;
+    // Only the measured open driving arms need the lap. Do not grow a
+    // ramp under a transverse walkway, a missing arm or a culture plaza.
+    var exposed=j.id.startsWith("oldtown-")?"xz":({
+      "flower-east-cross":"z","flower-west-cross":"xz","flower-pedestrian-cross":"x",
+      "flower-east-south":"z","financial-west-north":"z","financial-east-south":"z",
+      "civic-services":"x","port-cross":"z","science-west-cross":"z",
+      "science-east-cross":"xz","flower-local-cross":"x"
+    })[j.id]||"";
     [-1,1].forEach(function(s){
-      b.part("east-west-approach-"+s,s*(j.width/2+6),.27,0,run,.14,j.width,"asphalt",{material:11,roll:-s*.028});
-      b.part("north-south-approach-"+s,0,.27,s*(j.width/2+6),j.width,.14,run,"asphalt",{material:11,pitch:s*.028});
+      b.part("east-west-approach-"+s,s*(j.width/2+6),.27,0,exposed.includes("x")?5.08:5,.14,j.width,"asphalt",{material:11,roll:-s*.028});
+      b.part("north-south-approach-"+s,0,.27,s*(j.width/2+6),j.width,.14,exposed.includes("z")?5.08:5,"asphalt",{material:11,pitch:s*.028});
     });
     [-1,1].forEach(function(sign){for(var i=-4;i<=4;i++){
       b.part("east-west-crossing-"+sign+"-"+i,i*2.25,.43,sign*edge,1.0,.04,5.0,"ivory",{material:6,emission:.05,solid:false});

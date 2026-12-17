@@ -4,6 +4,42 @@
   "use strict";
   function site(b,id,name,x,z,description,draw,kind,source){return b.site("block-"+id,name,x,z,description,draw,{kind:kind||"neighborhood",source:source});}
   function paving(b,id,x,z,w,d,tint){b.part(id,x,.18,z,w,.36,d,tint||"stone",{material:2,wx:2.8,wy:3.1});}
+  // The six original yard slabs met under a 10 m through street, nine
+  // centimetres above its actual wearing course. Retain every frontage
+  // and door pad, trimming only the carriageway strips between the curbs.
+  function arcadeYard(b,id,width,depth){
+    var z=b.current.z,north=z-depth*.5,south=z+depth*.5;
+    // A one millimetre overlap keeps a vertical Float32 ray on the top,
+    // rather than exactly on the outside wall of a neighbouring solid.
+    function band(label,a,c){paving(b,label,0,(a+c)*.5-z,width+.002,c-a);}
+    if(north<1552){
+      band(id,1557,1945);
+      band(id+"-frontage",north,1547);
+      // The Kowloon stair and its 24-person photo terrace sit on the
+      // original market apron. Their flat landing is not a driving lane.
+      // Leave the authored station materials visible where their .36 m
+      // landing meets the paving rather than tying a second coplanar top.
+      if(id==="market-square")b.part(id+"-station",-661.5-b.current.x,.1799,1551.05-z,30,.3598,8.1,
+        "stone",{material:2,wx:2.8,wy:3.1});
+    }else{
+      band(id,1955,south);
+      // The southern yards begin north of the school street and are
+      // wider than their neighbours. Keep the entire original shoulder
+      // there, sitting two tenths of a millimetre under any shared pad.
+      b.part(id+"-northern-lip",0,.1799,(north+1945)*.5-z,width,.3598,1945-north,
+        "stone",{material:2,wx:2.8,wy:3.1});
+    }
+    // West of the carriageways' first x the original yards continue
+    // around the two end caps. The deck projects 20 cm past its centre.
+    function endPad(tag,west,east,a,c){
+      paving(b,id+"-"+tag,(west+east)*.5-b.current.x,(a+c)*.5-z,east-west,c-a);
+    }
+    if(id==="laneway-ground"){
+      endPad("west-return",-1450,-1440.05,1547,1557);
+      endPad("school-tip",-1450,-1448,1945,1945.501);
+    }
+    if(id==="school-ground")endPad("west-return",-1448,-1440.05,1945,1955);
+  }
   function volume(b,id,x,z,w,d,base,height,tint,options){b.glass(id,x,base+height/2,z,w,height,d,tint,Object.assign({wx:3.7,wy:3.3,trim:"ivory",emission:.12},options));}
   function cornice(b,id,x,z,w,d,y,tint){b.part(id,x,y,z,w,.55,d,tint||"ivory");}
   function plant(b,id,x,z,h,rx,rz,lean,tint,base){b.tree(id,x,z,[[0,0,0,lean,h*.68,.2,.30],[lean,h*.48,.2,-rx*.4,h*.85,rz*.2,.16],[lean,h*.53,.2,rx*.38,h*.88,-rz*.25,.15]],[[lean,h,0,rx,h*.23,rz],[-rx*.4,h*.9,rz*.2,rx*.7,h*.19,rz*.68],[rx*.38,h*.94,-rz*.25,rx*.62,h*.21,rz*.7]],tint||"leaf",base||.36);}
@@ -294,32 +330,32 @@
       plant(b,"river-court-willow",-27,-2,11.5,7.1,5.6,1.1);bench(b,"inn-court-seat",-28,22,0);roofPlant(b,"inn-roof-bed",48,-49,28.1,54,27);ac(b,"restaurant-ac",37,7.9,83,0);
     });
     site(b,"oldtown-west-middle","老城西街 · 里巷住居",-1290,1741,"两条高低不同的里巷住宅、坡屋顶与拱廊围住带晾晒、花盆和石凳的生活院落",function(b){
-      paving(b,"laneway-ground",0,0,320,409);volume(b,"north-long-home",-4,-155,223,41,.36,29,"ivory");volume(b,"west-home",-126,-14,34,177,.36,20,"brick");volume(b,"east-home",110,10,45,155,.36,33,"stone");volume(b,"south-home",8,150,209,47,.36,25,"ivory");
+      arcadeYard(b,"laneway-ground",320,409);volume(b,"north-long-home",-4,-155,223,41,.36,29,"ivory");volume(b,"west-home",-126,-14,34,177,.36,20,"brick");volume(b,"east-home",110,10,45,155,.36,33,"stone");volume(b,"south-home",8,150,209,47,.36,25,"ivory");
       pitchedRoof(b,"north-home-roof",-4,-155,229,47,30.1,5.8,"roof");pitchedRoof(b,"south-home-roof",8,150,216,53,26,4.9,"roof");balconies(b,"north-home-gallery",-4,-134.5,6.7,[-80,-54,-28,-2,24,50,76],[8,17,26],1);balconies(b,"south-home-gallery",8,173.5,6.7,[-70,-42,-14,14,42,70],[7,15,23],1);
       shell(b,"neighbourhood-hall",-15,19,98,62,7.3,10);b.text("community-title","COMMUNITY",-15,6.5,51,"warm",2);plant(b,"old-camphor",-46,94,13.5,8.1,6.8,1.4);bench(b,"community-seat",-25,110,0);roofService(b,"east-services",112,5,34,[7,10]);b.part("hall-noticeboard",37,1.7,57,4.5,2.5,.18,"teal",{material:5,glyph:"=",solid:false});
     });
     site(b,"oldtown-market-middle","老城菜市 · 榕树广场",-814,1744,"有顶菜市、低层转角餐馆与错台旧公寓围合榕树广场，沿中街保留连续骑楼通道",function(b){
-      paving(b,"market-square",0,0,335,408);volume(b,"east-terraced-home",119,-13,45,186,.36,38,"ivory");volume(b,"east-terraced-upper",112,-46,31,103,38.36,14,"stone");volume(b,"south-restaurant",-51,148,148,44,.36,14,"brick");
+      arcadeYard(b,"market-square",335,408);volume(b,"east-terraced-home",119,-13,45,186,.36,38,"ivory");volume(b,"east-terraced-upper",112,-46,31,103,38.36,14,"stone");volume(b,"south-restaurant",-51,148,148,44,.36,14,"brick");
       pitchedRoof(b,"south-eating-roof",-51,148,154,50,14.9,5,"roof");storefront(b,"restaurant",-51,172,82,"NIGHT KITCHEN","gold");balconies(b,"east-home-gallery",119,80,6.6,[-13,13],[8,18,28,37],1);roofPlant(b,"terraced-home-garden",126,29,39,13,58);
       plant(b,"square-banyan",-13,58,14.8,10.1,8.6,1.5);bench(b,"square-seat-east",-1.7,62,Math.PI/2);bench(b,"square-seat-south",-15,64.3,0);bin(b,"market-bin",23,48);
     },"market");
     site(b,"oldtown-east-middle","旧城东街 · 红砖混合住区",-338,1744,"T形公寓、底层幼儿活动空间和两栋坡顶老楼形成院落，屋顶晾衣与空调表现日常生活",function(b){
-      paving(b,"housing-court",0,0,324,410);volume(b,"T-main",-19,-75,192,43,.36,43,"stone");volume(b,"T-stem",-8,12,42,132,.36,43,"ivory");volume(b,"west-old-house",-128,97,38,132,.36,18,"brick");volume(b,"east-old-house",120,89,49,157,.36,25,"ivory");
+      arcadeYard(b,"housing-court",324,410);volume(b,"T-main",-19,-75,192,43,.36,43,"stone");volume(b,"T-stem",-8,12,42,132,.36,43,"ivory");volume(b,"west-old-house",-128,97,38,132,.36,18,"brick");volume(b,"east-old-house",120,89,49,157,.36,25,"ivory");
       balconies(b,"T-front-balconies",-19,-53.5,7.5,[-69,-41,-13,15,43,71],[8,19,30,41],1);pitchedRoof(b,"west-old-roof",-128,97,43,137,19,5.3,"roof");pitchedRoof(b,"east-old-roof",120,89,55,164,26.1,5.9,"roof");volume(b,"kids-club",28,158,103,31,.36,7,"gold");storefront(b,"kids-club-front",28,175,64,"KIDS CLUB","teal");
       roofService(b,"T-services",-33,-75,44.1,[8,7]);b.part("roof-drying-bar",19,46.1,-75,24,.13,.13,"silver");b.part("hanging-quilt",17,44.9,-75,3.4,2.1,.08,"pink",{solid:false});plant(b,"community-plane",-71,29,10.8,6.3,5.7,-.8);bench(b,"kids-parent-seat",27,129,0);
     });
     site(b,"oldtown-southwest","骑楼南街 · 小学与住宅",-1289,2034,"小学教学楼、开放操场与旧住宅并置，校园大门面向南街而不占用道路",function(b){
-      paving(b,"school-ground",0,0,318,189);volume(b,"teaching-north",-10,-59,203,35,.36,21,"ivory");volume(b,"teaching-east",99,-7,32,89,.36,21,"stone");b.part("school-awning",-7,5.2,-38,180,.4,5.2,"gold");
+      arcadeYard(b,"school-ground",318,189);volume(b,"teaching-north",-10,-59,203,35,.36,21,"ivory");volume(b,"teaching-east",99,-7,32,89,.36,21,"stone");b.part("school-awning",-7,5.2,-38,180,.4,5.2,"gold");
       b.part("play-court",-34,.45,16,132,.15,62,"teal",{material:7});b.part("court-central-line",-34,.55,16,.14,.03,59,"ivory",{solid:false});b.cylinder("flag-pole",72,6,59,.09,11,.09,"silver");b.part("school-flag",73.9,10.5,59,3.8,1.9,.08,"red",{solid:false});
       volume(b,"west-old-residence",-126,-1,30,110,.36,29,"brick");pitchedRoof(b,"west-house-roof",-126,-1,35,116,30,5,"roof");b.part("school-gate-west",-30,2.8,76,2,5,2,"stone");b.part("school-gate-east",24,2.8,76,2,5,2,"stone");b.text("school-title","RIVERSIDE SCHOOL",-3,5.5,77,"warm",1.7);plant(b,"school-elm",82,49,9.2,4.8,4.4,.3);bin(b,"school-bin",34,66);
     },"school");
     site(b,"oldtown-south-centre","骑楼南街 · 双院住居",-812,2037,"两座错台住居和中部开放小巷衔接菜市场与南街，前院有修补铺与共享花坛",function(b){
-      paving(b,"housing-court",0,0,339,192);volume(b,"west-long-home",-83,-4,71,137,.36,38,"ivory");volume(b,"east-long-home",94,-7,68,142,.36,49,"stone");volume(b,"west-upper-wing",-94,-16,45,86,38.36,14,"brick");volume(b,"east-upper-wing",102,-36,41,78,49.36,17,"silver");
+      arcadeYard(b,"housing-court",339,192);volume(b,"west-long-home",-83,-4,71,137,.36,38,"ivory");volume(b,"east-long-home",94,-7,68,142,.36,49,"stone");volume(b,"west-upper-wing",-94,-16,45,86,38.36,14,"brick");volume(b,"east-upper-wing",102,-36,41,78,49.36,17,"silver");
       balconies(b,"west-front",-83,64.5,7.3,[-23,0,23],[8,18,28,37],1);balconies(b,"east-front",94,64,7.1,[-22,0,22],[8,19,30,41],1);storefront(b,"repair",-83,65,51,"REPAIR","gold");storefront(b,"flowers",94,65,46,"FLOWERS","teal");roofPlant(b,"west-terrace",-57,18,39,12,50);roofService(b,"east-top-roof",101,-36,67.1,[7,8]);
       plant(b,"central-magnolia",-1,-27,11.4,5.9,5.5,-.4);bench(b,"yard-seat",-1,24,0);bin(b,"yard-bin",14,28);b.part("shared-flowerbed",-4,58/100,49,47,.5,14,"stone");b.part("flowers",-4,.9,49,44,.22,11,"pink",{material:4,solid:false});
     });
     site(b,"oldtown-southeast","老城南侧 · 斜角公寓与诊所",-327,2038,"折角公寓、老居民楼和底层社区诊所组合，街角雨棚与候诊庭院有清楚的入口",function(b){
-      paving(b,"clinic-block",0,0,316,196);volume(b,"north-apartment",-38,-54,169,39,.36,61,"ivory",{yaw:.025});volume(b,"west-apartment",-106,19,39,85,.36,45,"stone");volume(b,"east-old-home",106,-4,47,126,.36,32,"brick");shell(b,"clinic",4,42,100,50,7.6,8);
+      arcadeYard(b,"clinic-block",316,196);volume(b,"north-apartment",-38,-54,169,39,.36,61,"ivory",{yaw:.025});volume(b,"west-apartment",-106,19,39,85,.36,45,"stone");volume(b,"east-old-home",106,-4,47,126,.36,32,"brick");shell(b,"clinic",4,42,100,50,7.6,8);
       b.part("clinic-canopy",4,5.2,73,111,.4,18,"gold");b.text("clinic-title","CLINIC",4,6.4,76,"warm",2);balconies(b,"north-front",-38,-34.5,7.4,[-54,-27,0,27,54],[9,21,33,45,57],1);pitchedRoof(b,"old-home-roof",106,-4,52,132,33,5.4,"roof");roofService(b,"north-roof",-23,-54,62.1,[8,9]);b.light("clinic-light",4,5,39,"warm",26);plant(b,"clinic-oak",-65,48,10.1,5.2,4.8,.6);bench(b,"waiting-seat",-38,73,0);
     },"health");
     site(b,"oldtown-east-south","老城东街 · 院落公寓与小剧场",100,1900,"开放院落、转角小剧场和高低错开的住居连接老城与南岸生活街",function(b){
