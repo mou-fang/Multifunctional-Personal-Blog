@@ -337,7 +337,7 @@ return Object.freeze({
       "js/city-shuttle-longlight-mart-ui.js?v=20261217-pta-mart",
       "js/city-shuttle-barber-ui.js?v=20261217-pta-shiqu-cut",
       "js/city-shuttle-cart-ui.js?v=20261217-pta-qing-cart",
-      "js/city-shuttle.js?v=20261217-pta-huaiyin-east"
+      "js/city-shuttle.js?v=20261217-pta-crane-freight-yield"
     ]
   },
   "anomaly-bureau": {

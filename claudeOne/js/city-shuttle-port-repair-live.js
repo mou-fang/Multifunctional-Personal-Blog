@@ -56,6 +56,12 @@
     }};
   };
   const freight=stepPath(FREIGHT);
+  // Tire/body extents and rear handle match the rendered tug; yaw is the
+  // direction of travel here, not the box renderer's signed local angle.
+  function freightRoom(q,p,pad=.28){
+    const x=p.x-q.x,z=p.z-q.z,c=Math.cos(q.yaw),s=Math.sin(q.yaw);
+    return Math.abs(x*c+z*s)>.99+pad||Math.abs(x*s-z*c)>1.55+pad;
+  }
   const isOn=(q,sh)=>q==="tea"||q==="rice"||q==="shed"||q==="tally"||
     q==="ropes"&&!sh.night||q==="glass"&&!sh.night||q==="enamel"&&sh.night||q==="canvas";
   const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
@@ -64,7 +70,7 @@
     const visits=VISITS.map((q,i)=>({q,path:stepPath(q.path),pos:0,mode:0,wait:q.delay,travel:0,profile:A.PROFILES[q.profile],
       pace:.98+(i%3)*.09,pose:null,shown:false}));
     const hosts=HOSTS.map(q=>({q,profile:A.PROFILES[q.profile]}));
-    let cart=0,forward=true,pause=3.2,tugSpeed=0,turn=1,worldTick=0;
+    let cart=0,forward=true,pause=3.2,tugSpeed=0,turn=1,worldTick=0,observer=null;
     function update(dt,time,sh,p,hooks){
       dt=clamp(dt,0,.12);worldTick=time;
       const busy=Boolean(p&&p.x>BOUNDS[0]-14&&p.x<BOUNDS[2]+14&&p.z>BOUNDS[1]-8&&p.z<BOUNDS[3]+9);
@@ -94,13 +100,32 @@
           if(a.wait<=0){a.mode=3;a.wait=0;}
         }
       }
+      const crossing=near&&Math.abs(near.y-Y)<2?near:null;
+      const measured=crossing&&observer&&dt>.0001&&dist(crossing,observer)<1.7;
+      const vx=measured?(crossing.x-observer.x)/dt:0,vz=measured?(crossing.z-observer.z)/dt:0;
+      observer=crossing?{x:crossing.x,z:crossing.z}:null;
       if(pause>0){pause=Math.max(0,pause-dt);turn=Math.min(1,turn+dt*.45);}
       else{
-        const prior=freight.at(cart,!forward),ahead=freight.at(cart+(forward?2.4:-2.4),!forward);
-        const hold=near&&Math.abs(near.y-Y)<2&&(dist(ahead,near)<3.95||dist(prior,near)<2.15);
+        const sign=forward?1:-1,prior=freight.at(cart,!forward),ahead=freight.at(cart+sign*2.4,!forward);
+        const stopped=crossing&&!freightRoom(prior,crossing);
+        let predicted=false;
+        if(measured&&Math.hypot(vx,vz)>.35&&Math.hypot(vx,vz)<10.5&&dist(prior,crossing)<12){
+          const aheadSpeed=Math.max(1.35,tugSpeed);
+          for(const dtAhead of [.16,.31,.48,.67]){
+            const look=freight.at(cart+sign*aheadSpeed*dtAhead,!forward);
+            const runner={x:crossing.x+vx*dtAhead,z:crossing.z+vz*dtAhead};
+            if(!freightRoom(look,runner,.57)){predicted=true;break;}
+          }
+        }
+        const hold=crossing&&(stopped||predicted||dist(ahead,crossing)<3.95||dist(prior,crossing)<2.15);
         const top=sh.wet?2.8:sh.night?3.65:3.16;
-        tugSpeed=clamp(tugSpeed+(hold?-5.7:2.2)*dt,0,top);
-        const end=clamp(cart+(forward?tugSpeed:-tugSpeed)*dt,0,freight.length);
+        tugSpeed=stopped?0:clamp(tugSpeed+(hold?(predicted?-9.3:-5.7):2.2)*dt,0,top);
+        let end=clamp(cart+sign*tugSpeed*dt,0,freight.length);
+        if(crossing&&!freightRoom(freight.at(end,!forward),crossing)){
+          // The player has already moved this tick. A new cart pose can
+          // never enter their current footprint, even between two sensors.
+          tugSpeed=0;end=cart;
+        }
         if(!hold&&(end===freight.length&&forward||end===0&&!forward)){
           pause=sh.night?6.3:5.4;forward=!forward;tugSpeed=0;turn=0;
         }
@@ -250,5 +275,5 @@
     }
     return {people:scene.length,visible:drawn};
   }
-  return Object.freeze({create,draw,actorPose,VISITS,HOSTS,FREIGHT});
+  return Object.freeze({create,draw,actorPose,freightRoom,VISITS,HOSTS,FREIGHT});
 });
