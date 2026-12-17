@@ -112,3 +112,5 @@ ZineDisplayBarber.woff2 is a four-character, renamed subset of Noto Sans CJK SC 
 ZineDisplayCart.woff2 is a renamed, cart-course-only subset of Noto Sans CJK SC Bold. The same Noto contributors and OFL-1.1 terms above apply.
 
 ZineDisplayMoon.woff2 is a renamed, two-character subset of Noto Sans CJK SC Bold, Version 2.004. The same Noto contributors and SIL OFL-1.1 terms above apply.
+
+ZineDisplayPaper.woff2 is a renamed, three-character subset of Noto Sans CJK SC Bold, Version 2.004. The same Noto contributors and SIL OFL-1.1 terms above apply.

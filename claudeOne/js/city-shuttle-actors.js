@@ -52,6 +52,14 @@
     }
     if(profile.longHair)e.ball(id+"hair-back",[centre[0],centre[1]-.073*scale,centre[2]-rz*.88],[rx*.94,.170*scale,.055*scale],profile.hair,HAIR);
     if(profile.hat){e.ball(id+"cap",[centre[0],centre[1]+ry*.87,centre[2]],[rx*1.14,.055*scale,rz*1.22],profile.hat);e.part(id+"cap-brim",[centre[0],centre[1]+ry*.73,centre[2]+rz*.81],[rx*2.2,.024*scale,.12*scale],profile.hat);}
+    if(profile.hat&&profile.paperTail){
+      var anchor=[centre[0]+rx*.97,centre[1]+ry*.75,centre[2]+rz*.81];
+      var stitch=function(dx,dy,dz){return e.point([anchor[0]+dx*scale,anchor[1]+dy*scale,anchor[2]+dz*scale]);};
+      var flutter=Math.sin(time*3.9)*.010,tip=stitch(.168,-.063+flutter,.048),seam=stitch(.075,-.014,.034);
+      e.ball(id+"paper-hat-knot",anchor,[.022*scale,.014*scale,.024*scale],[.86,.29,.19],{material:23});
+      e.b.triangle(e.prefix+id+"paper-kept-hat-tip",[stitch(.002,.009,-.011),tip,seam],[.84,.27,.21],{solid:false,material:23});
+      e.b.triangle(e.prefix+id+"paper-kept-hat-fold",[stitch(.004,-.009,.001),seam,tip],[.96,.62,.22],{solid:false,material:23});
+    }
     if(profile.firefighter){
       e.ball(id+"ppe-helmet-shell",[centre[0],centre[1]+ry*.70,centre[2]-rz*.09],[rx*1.42,ry*.77,rz*1.42],profile.helmet||[.78,.62,.22],{material:21});
       e.part(id+"ppe-helmet-brim",[centre[0],centre[1]+ry*.35,centre[2]+rz*.22],[rx*3.04,.025*scale,rz*3.19],profile.helmet||[.78,.62,.22],{material:21});

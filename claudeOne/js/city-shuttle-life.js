@@ -1203,6 +1203,11 @@
       const team=controls.moonCaddie(b,audio)||0;
       metrics.people+=team;metrics.visiblePeople+=team;
     }
+    if(original&&controls?.paperDragon){
+      const figures=controls.paperDragon(b,audio);
+      metrics.people+=figures.people;metrics.visiblePeople+=figures.people;
+      metrics.animals=(metrics.animals||0)+figures.animals;metrics.visibleAnimals=(metrics.visibleAnimals||0)+figures.animals;
+    }
     if(original&&controls?.nightStreet){
       const neon=controls.nightStreet(b,audio);
       metrics.neon=neon;
