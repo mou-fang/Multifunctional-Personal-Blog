@@ -156,7 +156,7 @@ return Object.freeze({
       "js/city-shuttle-lighting.js?v=20261202-market-hall-shift",
       "js/city-shuttle-weather.js?v=20261203-city-thunder",
       "js/city-shuttle-weather-visual.js?v=20261203-city-tornado",
-      "js/city-shuttle-streets.js?v=20261216-pta-v3-db33359",
+      "js/city-shuttle-streets.js?v=20261217-pta-paint2",
       "js/city-shuttle-goose-sites.js?v=20261201-flower-geese",
       "js/city-shuttle-airport.js?v=20261128-airport-scenic-fit",
       "js/city-shuttle-neighborhoods.js?v=20261216-pta-v3-91cea60",
@@ -272,7 +272,7 @@ return Object.freeze({
       "js/city-shuttle-villa-sites.js?v=20261210-cape-crossing",
       "js/city-shuttle-villa-house.js?v=20261210-cape-crossing",
       "js/city-shuttle-villa-lower.js?v=20261210-cape-crossing",
-      "js/city-shuttle-city.js?v=20261217-pta-pack1",
+      "js/city-shuttle-city.js?v=20261217-pta-paint2",
       "js/city-shuttle-districts.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-delivery.js?v=20261127-banyan-carry-r2",
       "js/city-shuttle-water-fixtures.js?v=20261120-city-mending-hall",
@@ -283,10 +283,10 @@ return Object.freeze({
       "js/city-shuttle-bridge-radio.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-east-port-row.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-east-court.js?v=20261216-pta-v3-east-pair",
-      "js/city-shuttle-scene.js?v=20261217-pta-pack1",
+      "js/city-shuttle-scene.js?v=20261217-pta-paint2",
       "js/city-shuttle-people.js?v=20261202-icey-cut-lanes",
       "js/city-shuttle-skyline.js?v=20261118-village-frontage",
-      "js/city-shuttle-original.js?v=20261216-pta-v3-91cea60",
+      "js/city-shuttle-original.js?v=20261217-pta-paint2",
       "js/city-shuttle-litchi-hoist.js?v=20261117-market-hoist"
     ],
     trailerSceneJs: [
@@ -319,7 +319,7 @@ return Object.freeze({
       "js/city-shuttle-arena-ui.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-rail-event-ui.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-zine.js?v=20261216-pta-v3-east-pair",
-      "js/city-shuttle.js?v=20261217-pta-pack1"
+      "js/city-shuttle.js?v=20261217-pta-paint2"
     ]
   },
   "anomaly-bureau": {

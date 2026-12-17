@@ -8,7 +8,7 @@ const I=require('../js/city-shuttle-interactions'),C=require('../scripts/city-sh
 const {survey,defaultPlan}=require('../scripts/city-shuttle-vacancy.cjs');
 const Life=require('../js/city-shuttle-life'),F=require('../js/city-shuttle-fabric');
 const sha=x=>crypto.createHash('sha256').update(x).digest('hex');
-const S=Scene.build(),own=S.sites.find(v=>v.id==='east-port/shift-row'),ownPrefix=own.id+'/';
+const S=Scene.build({render:true}),own=S.sites.find(v=>v.id==='east-port/shift-row'),ownPrefix=own.id+'/';
 const assets=fs.readFileSync(path.join(root,'js/city-shuttle-engine-url.js'),'utf8').match(/"([^"]+\.wasm)"/)[1];
 const wasm=fs.readFileSync(path.join(root,assets));
 const solids=S.objects.filter(o=>o.values[17]>.5).length;

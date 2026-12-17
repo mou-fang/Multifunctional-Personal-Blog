@@ -111,3 +111,63 @@ test('every retained existence example is supported, non-overlapping, and replay
   }
   t.diagnostic('native static clearance probes: '+probes+' in '+list.length+' examples (not a citywide count)');
 });
+
+const Roads=require('../scripts/city-shuttle-road-coverage.cjs');
+test('real lane decks or exact narrow dimensions only, no blanket exclusion of envelope, coast or underpass',()=>{
+  const matches=Object.values(p.proofs).filter(q=>q.domain.layer==='network');
+  assert.equal(matches.length,City.ROADS.length);
+  let through=0,narrow=0;
+  for(const q of matches){
+    const r=q.domain;
+    if(q.state==='unknown'){
+      assert.ok(p.scope.pending.includes(r.id));
+      continue;
+    }
+    assert.equal(q.state,'scanned');
+    assert.ok(!q.reason);
+    assert.equal(q.route.slabs.length,r.note.segments);
+    assert.equal(q.route.caps.length,2);
+    if(q.proof==='strict-threshold-not-reached'){
+      narrow++;assert.ok(Math.min(r.bounds[2]-r.bounds[0],r.bounds[3]-r.bounds[1])<=15);
+      continue;
+    }
+    through++;
+    assert.equal(q.proof,'every-centre-on-traffic-deck');assert.ok(q.route.lanes>0);
+    const bounds=C.expand(r.bounds,-7.5);
+    assert.deepEqual(bounds,q.centres);
+    // Compare the union with the whole centre domain, not a count of
+    // successful endpoint inspections. Any open strip must fail.
+    const pieces=[...q.route.slabs,...q.route.caps];
+    assert.equal(C.gap(bounds,pieces.map(a=>a.centres),0,0),null);
+    for(const {index,centres} of pieces){
+      const v=scene.packed.subarray(index*26,index*26+26);
+      assert.equal(v[17],1);assert.equal(v[10],11);
+      assert.ok(C.flatContains(v,centres));
+      assert.ok(C.inside(bounds,centres));
+    }
+  }
+  assert.ok(through&&narrow);
+  for(const road of City.ROADS.filter(a=>a.points.some(p=>p[1]>4)))
+    assert.ok(p.scope.pending.includes('under/'+road.id));
+});
+
+test('known names, passenger routes and metadata are not substitutes for physics',()=>{
+  const index=Roads.roadIndex(scene),id='metro/road-port-cross/';
+  const r=m.regions.find(r=>r.id==='network/port-cross');
+  assert.equal(Roads.inspectAxis(index,r).state,'scanned');
+  for(const piece of ['surface-0','deck-join-0','deck-join-1']){
+    const original=index.get(id+piece);
+    index.delete(original.id);assert.equal(Roads.inspectAxis(index,r).state,'unknown');
+    for(const k of [0,1,3,4,5,6,10,16,17,24,25]){
+      const v=original.v.slice();v[k]+=.05;
+      index.set(original.id,{...original,v});
+      assert.equal(Roads.inspectAxis(index,r).state,'unknown',piece+' value '+k);
+    }
+    index.set(original.id,{...original,roadId:'unrelated'});
+    assert.equal(Roads.inspectAxis(index,r).state,'unknown');
+    index.set(original.id,original);
+  }
+  assert.equal(Roads.inspectAxis(index,{...r,bounds:C.expand(r.bounds,1)}).state,'unknown');
+  const ramp=m.regions.find(r=>r.id==='network/ring-express');
+  assert.equal(Roads.inspectAxis(index,ramp).state,'unknown');
+});

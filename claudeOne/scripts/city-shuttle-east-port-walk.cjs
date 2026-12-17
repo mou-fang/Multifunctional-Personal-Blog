@@ -29,7 +29,8 @@ async function boot(spawn){
   if(fail)throw Error(fail.message);
   return messages;
  }
- const scene=Scene.build().packed;
+ // Legacy recordings store one static array, not the runtime paint sidecar.
+ const scene=Scene.buildPacked({render:true});
  evidence.worldKey=sha(scene);
  if(output)fs.writeFileSync(output+'-scene.dat',Buffer.from(scene.buffer,scene.byteOffset,scene.byteLength));
  const [ready]=await send({type:'init',control:'walk',spawn,stride:Scene.STRIDE,scene,wasmUrl:asset});

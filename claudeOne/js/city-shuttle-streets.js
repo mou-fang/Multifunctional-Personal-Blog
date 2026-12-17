@@ -439,6 +439,52 @@
     b.beam("bay-outline-tail",mark(-1.58,-3),mark(1.58,-3),.09,"ivory",paint);
     for(var k=42;k<=101;k+=6)b.part("bay-dash-"+k,x+k,y+.024,z-.02,2.85,.036,.19,"ivory",paint);
   }
+  // Paint has no collision, light source or skyline contribution. A run
+  // stores its original insertion point, not a second copy of the road.
+  // Audit and WebGL both execute this exact lane-spacing/crossing routine.
+  function paintRoad(b,road){
+    var path=authoredPaths.get(road),survey={_path:path};
+    var gaps=road.type==="express"?raisedGaps(road,path):[];
+    for(var lane=1;lane<road.lanes;lane++){
+      var offset=(lane/road.lanes-.5)*road.width;
+      var spacing=road.type==="express"?19:14;
+      for(var distance=4;distance<path.length-4;distance+=spacing){
+        // The median already separates traffic. Only paint its merge openings.
+        if(road.type==="express"&&offset===0&&!gaps.some(function(g){return distance>=g[0]&&distance<=g[1];}))continue;
+        var a=sample(survey,distance,offset),c=sample(survey,Math.min(distance+spacing*3/7,path.length-.1),offset);
+        if(road.id==="west-connector"&&a.x<WOODLAND_CROSSING.x+4.6&&c.x>WOODLAND_CROSSING.x-4.6)continue;
+        if(road.id==="flower-west"&&a.z<GOOSE_CROSSING.z+8&&c.z>GOOSE_CROSSING.z-8)continue;
+        b.beam("lane-line-"+lane+"-"+Math.round(distance),[a.x,a.y+.25,a.z],[c.x,c.y+.25,c.z],.14,lane===road.lanes/2?"gold":"ivory",{material:6,emission:.06,solid:false});
+      }
+    }
+  }
+  function paintLayers(packed,runs){
+    var b=new G.Builder("metro"),spans=[],previous=0,paintAt=0;
+    for(var run of runs){
+      var road=ROADS.find(function(r){return r.id===run.road;});
+      var at=run.at*G.STRIDE;
+      if(!road||road.type==="walk"||!(road.lanes>1)||!Number.isInteger(run.at)||at<previous||at>packed.length)
+        throw new Error("Invalid road paint run: "+run.road);
+      spans.push({paint:false,start:previous,end:at});
+      b.site("road-"+road.id,road.name,0,0,road.description,function(builder){paintRoad(builder,road);});
+      var end=b.objects.length*G.STRIDE;
+      spans.push({paint:true,start:paintAt,end:end});
+      previous=at;paintAt=end;
+    }
+    spans.push({paint:false,start:previous,end:packed.length});
+    return {packed:b.finish().packed,spans:spans};
+  }
+  // Diagnostics may request the contiguous original for hashing. Production
+  // uses the spans directly, never allocating a second copy of the city.
+  function expandPaint(packed,runs){
+    if(!runs||!runs.length)return packed;
+    var layers=paintLayers(packed,runs),full=new Float32Array(packed.length+layers.packed.length),offset=0;
+    for(var span of layers.spans){
+      full.set((span.paint?layers.packed:packed).subarray(span.start,span.end),offset);
+      offset+=span.end-span.start;
+    }
+    return full;
+  }
   function authorRoad(b,road){b.site("road-"+road.id,road.name,0,0,road.description,function(b){
     var path=authoredPaths.get(road),survey={_path:path},isRaised=["express","ramp","bridge"].includes(road.type),walk=road.type==="walk",gaps=isRaised?raisedGaps(road,path):[];
     var outerGaps=road.bay?[[road.bay.from,road.bay.to]]:[];
@@ -497,18 +543,10 @@
         }
       });
     });
-    if(!walk){for(var lane=1;lane<road.lanes;lane++){
-      var offset=(lane/road.lanes-.5)*road.width;
-      var spacing=road.type==="express"?19:14;
-      for(var distance=4;distance<path.length-4;distance+=spacing){
-        // The median already separates traffic. Only paint its merge openings.
-        if(road.type==="express"&&offset===0&&!gaps.some(function(g){return distance>=g[0]&&distance<=g[1];}))continue;
-        var a=sample(survey,distance,offset),c=sample(survey,Math.min(distance+spacing*3/7,path.length-.1),offset);
-        if(road.id==="west-connector"&&a.x<WOODLAND_CROSSING.x+4.6&&c.x>WOODLAND_CROSSING.x-4.6)continue;
-        if(road.id==="flower-west"&&a.z<GOOSE_CROSSING.z+8&&c.z>GOOSE_CROSSING.z-8)continue;
-        b.beam("lane-line-"+lane+"-"+Math.round(distance),[a.x,a.y+.25,a.z],[c.x,c.y+.25,c.z],.14,lane===road.lanes/2?"gold":"ivory",{material:6,emission:.06,solid:false});
-      }
-    }}
+    if(!walk&&road.lanes>1){
+      if(b.paintRuns)b.paintRuns.push({road:road.id,at:b.objects.length});
+      else paintRoad(b,road);
+    }
     var lastBearing=null;
     for(var d=28;d<path.length-24;d+=isRaised?91:76){var p=sample(survey,d,road.width/2+1.1);
       if(!isRaised||!gaps.some(function(g){return d>=g[0]&&d<=g[1];})){
@@ -614,5 +652,5 @@
   };
   YieldCrossing.prototype.release=function(){this.waiting=false;this.age=0;this.pass.clear();this.stopped=0;};
   return Object.freeze({ROADS:ROADS,JUNCTIONS:JUNCTIONS,WOODLAND_CROSSING:WOODLAND_CROSSING,WOODLAND_ROUTE:WOODLAND_ROUTE,GOOSE_CROSSING:GOOSE_CROSSING,
-    author:author,segments:segments,sample:sample,YieldCrossing:YieldCrossing});
+    author:author,paintLayers:paintLayers,expandPaint:expandPaint,segments:segments,sample:sample,YieldCrossing:YieldCrossing});
 });

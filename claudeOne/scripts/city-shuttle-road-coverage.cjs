@@ -1,0 +1,94 @@
+/* MOD-11A: verify the physical road layer, never erase its ground or an
+ * entire bounding box on the strength of a route name. Offline only. */
+'use strict';
+const C=require('./city-shuttle-clearance.cjs'),City=require('../js/city-shuttle-city');
+const R=C.SIDE/2,roads=new Map(City.ROADS.map(r=>[r.id,r]));
+function roadIndex(scene){
+  const owners=new Map(scene.sites.filter(s=>s.kind==='road').map(s=>[s.id,s]));
+  const pieces=new Map();
+  for(let i=0;i<scene.objects.length;i++){
+    const {id,owner}=scene.objects[i],s=owners.get(owner);
+    if(!s||!id.startsWith(s.id+'/')||!/^metro\/road-[^/]+\/(surface-|deck-join-|wearing-course-|box-girder-)/.test(id))continue;
+    if(pieces.has(id))throw Error('Duplicate physical deck: '+id);
+    pieces.set(id,{id,index:i,roadId:s.roadId,v:scene.packed.subarray(i*26,i*26+26)});
+  }
+  return pieces;
+}
+function topAt(v,x,z){
+  // Invert the XZ projection at the actual top of the pitched OBB. This
+  // affine map and convexity let the four corners certify an entire slice.
+  if(v[16]!==0||v[25]!==0||Math.abs(v[24])>=Math.PI/2)return null;
+  const cy=Math.cos(v[6]),sy=Math.sin(v[6]),cp=Math.cos(v[24]),sp=Math.sin(v[24]);
+  const dx=x-v[0],dz=z-v[2],cross=cy*dx-sy*dz,along=(sy*dx+cy*dz-sp*v[4])/cp;
+  if(Math.abs(cross)+C.PAD>=v[3]||Math.abs(along)+C.PAD>=v[5])return null;
+  return v[1]+cp*v[4]-sp*along;
+}
+function topPolygon(v){
+  const c=Math.cos(v[6]),s=Math.sin(v[6]),cp=Math.cos(v[24]),sp=Math.sin(v[24]);
+  return C.corners([-v[3],-v[5],v[3],v[5]]).map(([x,z])=>{
+    const d=sp*v[4]+cp*z;
+    return [v[0]+c*x+s*d,v[1]+cp*v[4]-sp*z,v[2]-s*x+c*d];
+  });
+}
+const eq=(a,b)=>a===Math.fround(b);
+function inspectAxis(index,r){
+  const base={domain:r};
+  const unknown=proof=>({...base,state:'unknown',proof});
+  const road=roads.get(r.note.ref);
+  if(!road||r.layer!=='network'||r.id!=='network/'+road.id||r.note.segments!==road.points.length-1)
+    return unknown('missing-route');
+  const pts=road.points,a=pts[0],b=pts.at(-1);
+  const across=[0,2].find(i=>pts.every(p=>p[i]===a[i]));
+  if(across===undefined||road.closed||road.smoothLane)return unknown('non-axial-corridor');
+  const run=2-across,j=run/2,sign=Math.sign(b[run]-a[run]),w=road.width/2;
+  if(!sign||pts.slice(1).some((p,i)=>(p[run]-pts[i][run])*sign<=0))return unknown('reversed-segment');
+  const envelope=C.expand([Math.min(a[0],b[0]),Math.min(a[2],b[2]),Math.max(a[0],b[0]),Math.max(a[2],b[2])],w);
+  if(!envelope.every((x,i)=>x===r.bounds[i]))return unknown('changed-route-envelope');
+  const zone=C.expand(r.bounds,-R),narrow=!C.bounds(zone),walk=road.type==='walk';
+  if((walk&&road.lanes!==0)||(!walk&&(!Number.isInteger(road.lanes)||road.lanes<=0)))return unknown('invalid-route-lanes');
+  const prefix='metro/road-'+road.id+'/',height=walk?.12:.19;
+  const physical=(o,shape)=>o&&o.roadId===road.id&&o.v[16]===shape&&o.v[17]===1&&o.v[10]===(walk?2:11)&&
+    o.v[25]===0&&eq(o.v[3],w)&&eq(o.v[4],height);
+  const slice=(x,y)=>{
+    const rect=zone.slice();rect[j]=Math.min(x,y);rect[j+2]=Math.max(x,y);return rect;
+  };
+  const slabs=[],caps=[];
+  for(let i=0;i<pts.length-1;i++){
+    const p=pts[i],q=pts[i+1],o=index.get(prefix+'surface-'+i);
+    if(!physical(o,0))return unknown('missing-or-altered-slab:'+i);
+    const v=o.v,dx=q[0]-p[0],dy=q[1]-p[1],dz=q[2]-p[2],length=Math.hypot(dx,dy,dz);
+    if(!p.every((n,k)=>eq(v[k],(n+q[k])/2))||!eq(v[6],Math.atan2(dx,dz))||
+      !eq(v[24],-Math.asin(dy/length))||!eq(v[5],(length+.4)/2))return unknown('wrong-deck-transform:'+i);
+    const rect=narrow?null:slice(p[run],q[run]);
+    if(rect&&C.corners(rect).some(point=>topAt(v,...point)===null))return unknown('uncovered-centres:'+i);
+    // Both neighbouring tops must contain the full centre-domain width
+    // at their shared cross-section, not just the nominal centreline.
+    for(const point of [p,q]){
+      const y=topAt(v,point[0],point[2]);
+      if(y===null||Math.abs(y-point[1]-height/Math.cos(v[24]))>C.PAD)return unknown('mismatched-top:'+i);
+    }
+    slabs.push({index:o.index,face:topPolygon(v),centres:rect});
+  }
+  for(const k of [0,pts.length-1]){
+    const p=pts[k],o=index.get(prefix+'deck-join-'+k);
+    if(!physical(o,2)||!p.every((x,i)=>eq(o.v[i],x))||!eq(o.v[5],w)||
+       o.v[23]!==1||o.v[6]!==0||o.v[24]!==0)return unknown('missing-or-altered-end-cap:'+k);
+    const bound=(k===0)===(sign>0)?zone[j]:zone[j+2];
+    const rect=narrow?null:slice(bound,p[run]);
+    if(rect&&(!C.flatContains(o.v,rect)||C.corners(rect).some(([x,z])=>Math.hypot(x-o.v[0],z-o.v[2])+C.PAD>.8*w)))
+      return unknown('uncovered-end-cap:'+k);
+    caps.push({index:o.index,centre:[o.v[0],o.v[1]+o.v[4],o.v[2]],radius:o.v[3],centres:rect});
+  }
+  base.route={id:road.id,lanes:road.lanes,width:road.width,axis:run?'z':'x',slabs,caps};
+  // A nominally touching pair of top faces is insufficient when the
+  // physics ray can hit the end of a tilted slab first. Require separate
+  // physical seam evidence before promoting a graded route.
+  if(pts.some(p=>p[1]!==a[1]))return unknown('native-grade-seam-unverified');
+  if(narrow)return {...base,state:'scanned',emptyRects:[],proof:'strict-threshold-not-reached'};
+  if(walk)return unknown('wide-footway-not-exempt');
+  // Not a blanket "excluded" of the envelope. Every possible >15m
+  // window (even rotated) has its centre in zone. Its centre lies on an
+  // actual protected top. The ground and lower layer are separate records.
+  return {...base,state:'scanned',emptyRects:[],proof:'every-centre-on-traffic-deck',centres:zone};
+}
+module.exports={roadIndex,inspectAxis,topAt,topPolygon};

@@ -6,7 +6,7 @@ const {survey,defaultPlan,planIndex}=require('../scripts/city-shuttle-vacancy.cj
 const Audit=require('../js/city-shuttle-city-audit'),Scene=require('../js/city-shuttle-scene');
 const Westland=require('../js/city-shuttle-westland');
 const sum=data=>crypto.createHash('sha256').update(data).digest('hex');
-const current=Scene.build(),plan=defaultPlan(),post=survey(current,plan);
+const current=Scene.build({render:true}),plan=defaultPlan(),post=survey(current,plan);
 // Retain both known positives as counterfactual regression fixtures. Drop
 // only the named bridge and east-port extensions, never the original piers,
 // decks, station, street or anything built by another district.

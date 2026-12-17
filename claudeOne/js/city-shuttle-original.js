@@ -1660,38 +1660,47 @@
     }
     return "";
   }
-  function batches(source,spatial,skip,collectMicro){
+  function batches(source,spatial,skip,collectMicro,paintRuns){
     var extra=collectMicro&&Afterhours?[]:null;
-    var buckets=new Map(),records=0;
-    for(var i=0;i<source.length;i+=26){
-      if(skip&&skip[i/26])continue;
-      records++;
-      var shape=source[i+16],triangle=shape===3,mat=source[i+(triangle?12:10)];
-      if(extra&&mat===21&&shape!==3&&source[i+18]>=61&&source[i+18]<=64)
-        Afterhours.emit(extra,source,i);
-      var effect=(mat>=32&&mat<=35)||mat===47;
-      var pass=mat===17?1:mat===16||mat===25||effect?2:mat===30?3:0;
-      var x=source[i],y=source[i+1],z=source[i+2];
-      var chunk=mat===47?32:CHUNK;
-      var cx=spatial?Math.floor(x/chunk):0,cz=spatial?Math.floor(z/chunk):0;
-      var radius=triangle?Math.max(Math.hypot(source[i+3]-x,source[i+4]-y,source[i+5]-z),Math.hypot(source[i+6]-x,source[i+7]-y,source[i+8]-z)):
-        Math.hypot(source[i+3],source[i+4],source[i+5])*(shape===2?Math.max(1,source[i+23]):1);
-      var form=meshForm(shape,mat,source[i+18]);
-      // Separate deep geometry at upload: otherwise underground and ordinary
-      // mesh instances in the same X/Z block defeat the frustum cull.
-      var level=triangle?Math.max(y,source[i+4],source[i+7]):y;
-      var layer=level<-9?-1:level<-2?0:1;
-      var key=layer+"/"+pass+"/"+shape+"/"+cx+"/"+cz+"/"+form+(radius>CHUNK||mat===32||mat===33?"/"+i:effect?"/fx-"+mat:"");
-      var bucket=buckets.get(key);
-      if(!bucket){bucket={layer:layer,shape:shape,pass:pass,form:form,indices:[],min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};buckets.set(key,bucket);}
-      bucket.indices.push(i);
-      for(var j=0;j<3;j++){bucket.min[j]=Math.min(bucket.min[j],source[i+j]-radius);bucket.max[j]=Math.max(bucket.max[j],source[i+j]+radius);}
+    var buckets=new Map(),records=0,base=source;
+    // Preserve source order and cull bounds. Negative references index the
+    // small paint buffer; the base packet stays compact and unmodified.
+    var layers=paintRuns&&paintRuns.length?window.CityShuttleStreets.paintLayers(base,paintRuns):null;
+    var spans=layers?layers.spans:[{start:0,end:base.length}];
+    for(var span of spans){
+      source=span.paint?layers.packed:base;
+      for(var i=span.start;i<span.end;i+=26){
+        if(skip&&!span.paint&&skip[i/26])continue;
+        records++;
+        var shape=source[i+16],triangle=shape===3,mat=source[i+(triangle?12:10)];
+        if(extra&&mat===21&&shape!==3&&source[i+18]>=61&&source[i+18]<=64)
+          Afterhours.emit(extra,source,i);
+        var effect=(mat>=32&&mat<=35)||mat===47;
+        var pass=mat===17?1:mat===16||mat===25||effect?2:mat===30?3:0;
+        var x=source[i],y=source[i+1],z=source[i+2];
+        var chunk=mat===47?32:CHUNK;
+        var cx=spatial?Math.floor(x/chunk):0,cz=spatial?Math.floor(z/chunk):0;
+        var radius=triangle?Math.max(Math.hypot(source[i+3]-x,source[i+4]-y,source[i+5]-z),Math.hypot(source[i+6]-x,source[i+7]-y,source[i+8]-z)):
+          Math.hypot(source[i+3],source[i+4],source[i+5])*(shape===2?Math.max(1,source[i+23]):1);
+        var form=meshForm(shape,mat,source[i+18]);
+        // Separate deep geometry at upload: otherwise underground and ordinary
+        // mesh instances in the same X/Z block defeat the frustum cull.
+        var level=triangle?Math.max(y,source[i+4],source[i+7]):y;
+        var layer=level<-9?-1:level<-2?0:1;
+        var key=layer+"/"+pass+"/"+shape+"/"+cx+"/"+cz+"/"+form+(radius>CHUNK||mat===32||mat===33?"/"+i:effect?"/fx-"+mat:"");
+        var bucket=buckets.get(key);
+        if(!bucket){bucket={layer:layer,shape:shape,pass:pass,form:form,indices:[],min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};buckets.set(key,bucket);}
+        bucket.indices.push(span.paint?~i:i);
+        for(var j=0;j<3;j++){bucket.min[j]=Math.min(bucket.min[j],source[i+j]-radius);bucket.max[j]=Math.max(bucket.max[j],source[i+j]+radius);}
+      }
     }
     var data=new Float32Array((records+(extra?extra.length/26:0))*STRIDE),out=[],at=0;
     var score;
     for(var item of buckets.values()){
       var start=at;
-      for(var i of item.indices){
+      for(var ref of item.indices){
+        source=ref<0?layers.packed:base;
+        var i=ref<0?~ref:ref;
         var triangle=item.shape===3;
         for(var j=0;j<6;j++)data[at++]=source[i+j];
         data[at++]=source[i+6];data[at++]=source[i+(triangle?7:24)];data[at++]=source[i+(triangle?8:25)];
@@ -2019,8 +2028,8 @@
         gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,frameBuffer);
         gl.blitFramebuffer(0,0,width,height,0,0,width,height,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);
       }
-      function load(buffer,data,spatial,skip){
-        var compiled=batches(data,spatial,skip,buffer===staticBuffer);
+      function load(buffer,data,spatial,skip,paintRuns){
+        var compiled=batches(data,spatial,skip,buffer===staticBuffer,paintRuns);
         gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,compiled.data,spatial?gl.STATIC_DRAW:gl.DYNAMIC_DRAW);
         return compiled.batches;
       }
@@ -2212,7 +2221,7 @@
           return surfacesReady&&skyReady;
         }
         if(frame.scene&&staticScene===null){
-          staticScene=load(staticBuffer,frame.scene,true);lamps=localLamps(frame.scene);
+          staticScene=load(staticBuffer,frame.scene,true,null,frame.paintRuns);lamps=localLamps(frame.scene);
           var roofs=Skyline.heightField(frame.scene);
           if(roofs){
             skylineBounds=roofs.bounds;

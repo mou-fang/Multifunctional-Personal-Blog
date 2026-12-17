@@ -28,7 +28,8 @@ async function boot(spawn){
   if(fail)throw Error(fail.message);
   return messages;
  }
- const scene=Scene.build().packed;
+ // Legacy recordings store one static array, not the runtime paint sidecar.
+ const scene=Scene.buildPacked({render:true});
  evidence.worldKey=sha(scene);
  const [ready]=await send({type:'init',control:'walk',spawn,stride:Scene.STRIDE,scene,wasmUrl:asset});
  assert.equal(ready.type,'ready');

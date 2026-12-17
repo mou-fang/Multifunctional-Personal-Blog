@@ -118,7 +118,7 @@ function waypointTest(e,route){
 }
 
 test('four original science-street lots have one real non-rectangular ground perimeter and keep the walks usable',async(t)=>{
-  const scene=Scene.build();
+  const scene=Scene.build({render:true});
   const records=ids.map(id=>auditBoundary(scene,id));
   assert.deepEqual(records.map(r=>r.firstFloor.length),[6,8,6,12]);
   assert.deepEqual(records.map(r=>r.floorY),[.36,.36,.36,.36]);

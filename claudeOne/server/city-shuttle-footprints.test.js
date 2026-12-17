@@ -22,7 +22,7 @@ test('positive-area overlaps exclude both addresses, not shared edges or open co
 test('source roster is independent; real packed collision walls, not doors or decoration, determine the result',()=>{
   const plans=Census.inventory();
   assert.equal(plans.size,2161);
-  const scene=Scene.build(),worldKey=createHash('sha256').update(scene.packed).digest('hex');
+  const scene=Scene.build({render:true}),worldKey=createHash('sha256').update(scene.packed).digest('hex');
   const groups=Census.collect(scene,plans);
   const checked=Census.survey(scene);
   assert.equal(checked.worldKey,worldKey);

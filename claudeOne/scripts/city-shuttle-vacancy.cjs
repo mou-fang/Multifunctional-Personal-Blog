@@ -258,7 +258,7 @@ function inspect(index,r){
   return {...base,...verdict,volume:[y,limit],candidateMeshes:meshRefs,occupiedCentres:solidRefs,
     reservations:avoid,referenceCount:all.length};
 }
-function survey(scene=Scene.build(),plan=defaultPlan()){
+function survey(scene=Scene.build({render:true}),plan=defaultPlan()){
   const worldKey=sha(scene.packed);
   const {planned,pending}=planIndex(scene,plan),regions=[...planned,...pending];
   const index=indexScene(scene,plan);

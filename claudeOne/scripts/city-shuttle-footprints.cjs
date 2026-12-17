@@ -226,7 +226,7 @@ function conflicts(records){
   }
   return hits;
 }
-function survey(scene=Scene.build()){
+function survey(scene=Scene.build({render:true})){
   const worldKey=crypto.createHash('sha256').update(scene.packed).digest('hex');
   const plans=inventory(),groups=collect(scene,plans);
   const manifests={buildings:{source:manifest,scene:worldKey,ids:[...plans.keys()]}};

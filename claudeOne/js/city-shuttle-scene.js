@@ -85,7 +85,7 @@
   ],Traversal.SPAWNS,FerrySites.PASSENGER_PORTS.flatMap(function(port){return [port.spawn,port.crew];}),
     Transit.WATER_BUS.SPAWNS,IceyExhibit.SPAWNS,IceyExhibit.STORE_SPAWN,Cycle.SPAWNS,City.GOLF_SPAWNS,City.GOOSE_SPAWN,City.IRRIGATION_SPAWN,City.RAIN_SPAWN,City.ROUTINE_SPAWNS,City.SNOW_SPAWN,City.HEAT_SPAWN,City.AURORA_SPAWNS,City.METEOR_SPAWNS,City.TSUNAMI_SPAWNS,City.VOLCANO_SPAWNS,City.HAIL_SPAWNS,City.TORNADO_SPAWNS,City.LIGHTNING_SPAWNS,City.VISITOR_SPAWNS,City.SWARM_SPAWNS,City.PLANT_SPAWNS,City.VILLA_SPAWNS,
     City.ROADS.find(function(road){return road.id==="ring-express";}).bay.start,EastCourt.SPAWN));
-  function assemble(stream) {
+  function assemble(stream,options) {
     var objects = [], sites = [], current = null;
     function site(id, name, description, x, z, draw) {
       current = { id: id, name: name, description: description, x: x, z: z, start: objects.length, count: 0 };
@@ -659,7 +659,10 @@
     var eastPort=new G.Builder("east-port");
     EastPort.author(eastPort);
     EastCourt.author(eastPort);
-    var metro=City.compose(stream);
+    // The diagnostic render view retains every original id and owner; the
+    // game and physics use one compact packet plus explicit render runs.
+    var metro=City.compose(stream,!(options&&options.render));
+    var paintRuns=(metro.paintRuns||[]).map(function(run){return {road:run.road,at:objects.length+run.at};});
     var groups=[{objects:objects,sites:sites},metro,delivery,waters,passage,traversal,arena,exhibit,radio,eastPort];
     var total=groups.reduce(function(n,g){return n+g.objects.length;},0);
     var packed=new Float32Array(total*STRIDE),offset=0,allSites=[],allObjects=[];
@@ -682,10 +685,11 @@
       if(!stream)group.sites.forEach(function(site){allSites.push(Object.assign({},site,{start:site.start+offset}));});
       offset+=group.objects.length;
     }
-    if(stream)return packed;
-    return {objects:allObjects,sites:allSites,packed:packed,spawns:SPAWNS,passages:PASSAGES,stride:STRIDE};
+    if(stream)return {packed:packed,paintRuns:paintRuns};
+    return {objects:allObjects,sites:allSites,packed:packed,paintRuns:paintRuns,spawns:SPAWNS,passages:PASSAGES,stride:STRIDE};
   }
-  function build(){return assemble(false);}
-  function buildPacked(){return assemble(true);}
-  return Object.freeze({ build: build, buildPacked: buildPacked, SPAWNS: SPAWNS, PLAYER_SPAWNS:PLAYER_SPAWNS, PASSAGES:PASSAGES, STRIDE: STRIDE });
+  function build(options){return assemble(false,options);}
+  function buildPacket(options){return assemble(true,options);}
+  function buildPacked(options){return buildPacket(options).packed;}
+  return Object.freeze({ build: build, buildPacked: buildPacked, buildPacket:buildPacket, SPAWNS: SPAWNS, PLAYER_SPAWNS:PLAYER_SPAWNS, PASSAGES:PASSAGES, STRIDE: STRIDE });
 });

@@ -286,10 +286,11 @@
     });
   }
   // Keep native doubles until both late surface passes have finished their edits.
-  function compose(stream){
+  function compose(stream,compact){
     var b=stream?new G.PacketBuilder("metro",function(id){
       return StreetCareSites.revisits(id)||FinanceShow.revisits(id);
     }):new G.Builder("metro");
+    if(compact)b.paintRuns=[];
     authorGround(b);SouthShore.author(b);Streets.author(b);authorLandmarks(b);Neighborhoods.author(b);Fabric.author(b);Zoo.author(b);Club.author(b);PetSites.author(b);WetlandWalkSites.author(b);Events.author(b);Transit.author(b);Sky.author(b);StreetCareSites.author(b);BoardroomSites.author(b);RainSites.author(b);WoodlandSites.author(b);LinenSites.author(b);FlowerBusSites.author(b);OpeningSites.author(b);FerrySites.author(b);BoatDrive.author(b);RiverTerrace.author(b);BalloonSites.author(b);FinanceShow.author(b);Cycle.author(b);GooseSites.author(b);Irrigation.author(b);MarketRoutine.author(b);SnowSites.author(b);HeatSites.author(b);AuroraSites.author(b);AuroraTraffic.author(b);MeteorSites.author(b);TsunamiSites.author(b);VolcanoSites.author(b);HailMarket.author(b);TornadoSites.author(b);LightningSites.author(b);VisitorSites.author(b);VisitorShip.author(b,VisitorSites.SITE);ShiftSites.author(b);ShiftOld.author(b,ShiftSites.SITE);ShiftFront.author(b,ShiftSites.SITE);SwarmSites.author(b);SwarmGallery.author(b,SwarmSites.SITE);PlantSites.author(b);PlantPen.author(b,PlantSites.SITE);PlantMachine.author(b,PlantSites.SITE);VillaSites.author(b);VillaHouse.author(b,VillaSites.SITE);VillaLower.author(b,VillaSites.SITE);
     return b;
   }

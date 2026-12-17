@@ -37,3 +37,26 @@ test("streaming still rejects duplicate ids and invalid numbers after delayed ed
   late.objects[0].values[1]=NaN;
   assert.throws(()=>late.writeTo(new Float32Array(G.STRIDE),0),/Invalid/);
 });
+
+test("road recipes restore the renderer packet in place order with no impact on physical, map or skyline records",()=>{
+  const Streets=require("../js/city-shuttle-streets.js");
+  const Survey=require("../js/city-shuttle-survey.js");
+  const Skyline=require("../js/city-shuttle-skyline.js");
+  const {packed,paintRuns}=Scene.buildPacket();
+  const full=Scene.buildPacked({render:true}),expanded=Streets.expandPaint(packed,paintRuns);
+  assert.ok(Buffer.from(expanded.buffer).equals(Buffer.from(full.buffer)));
+  assert.ok(packed.length/Scene.STRIDE<=460000);
+  assert.ok(full.length-packed.length>=14000*Scene.STRIDE);
+  assert.ok(JSON.stringify(paintRuns).length<4096);
+  const recipe=Streets.paintLayers(packed,paintRuns);
+  for(let i=0;i<recipe.packed.length;i+=Scene.STRIDE){
+    assert.equal(recipe.packed[i+17],0);
+    assert.equal(recipe.packed[i+10],6);
+    assert.ok(recipe.packed[i+12]<1.8);
+  }
+  assert.deepEqual(Survey.footprints(packed,Scene.STRIDE),Survey.footprints(full,Scene.STRIDE));
+  assert.deepEqual(Skyline.heightField(packed),Skyline.heightField(full));
+  assert.equal(Streets.expandPaint(full,[]),full);
+  assert.throws(()=>Streets.expandPaint(packed,[{road:paintRuns[0].road,at:-1}]),/Invalid road paint/);
+  assert.throws(()=>Streets.expandPaint(packed,[{road:"unknown-road",at:0}]),/Invalid road paint/);
+});
