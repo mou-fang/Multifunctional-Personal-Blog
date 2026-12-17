@@ -1,0 +1,10 @@
+@font-face{font-family:ZineDisplay;src:url("../libs/city-shuttle-zine-20261216/ZineDisplayNoodle.woff2") format("woff2");font-style:normal;font-weight:700;font-display:swap;unicode-range:U+54E6,U+62CC,U+69AB,U+789F,U+8212}
+.cs-root[data-cs-root] .cs-stage .cs-sign-mixup{border-left:4px solid #dd713d;pointer-events:none}
+.cs-root[data-cs-root] .cs-stage .cs-sign-mixup[data-sign-mixup-dish=dry]{border-left-color:#66d5bc}
+.cs-root[data-cs-root] .cs-stage .cs-sign-mixup .cs-streetpulse__rank{color:#ffa86c}
+.cs-root[data-cs-root] .cs-stage .cs-sign-mixup[data-sign-mixup-dish=dry] .cs-streetpulse__rank{color:#9dead5}
+.cs-root[data-cs-root] .cs-stage .cs-sign-mixup__plate{color:var(--z-yellow);font:700 11px/1.25 var(--z-display)}
+.cs-root[data-cs-root] .cs-stage .cs-sign-mixup button{pointer-events:auto;white-space:normal;min-width:44px;min-height:44px}
+.cs-root[data-cs-root] .cs-stage .cs-sign-mixup [hidden]{display:none}
+.cs-root[data-cs-root] .cs-stage .cs-sign-mixup [data-sign-mixup-key=F]{background:var(--z-cyan)}
+.cs-root[data-cs-root] .cs-stage:has(.cs-sign-mixup:not([hidden]) [data-sign-mixup-key=E]:not([hidden])) .cs-interact{display:none}

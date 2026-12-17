@@ -339,8 +339,10 @@
           pose:pose,movingSpeed:0,travel:0,rainGear:w.rainGear?.[i]});
       }
     },this);
+    this.signMixup=options?.signMixup||null;
+    this.signAnchors=this.signMixup?.entryAnchors()||[];
     this.elmMenu=new StreetVisits.WindMenu(Fabric.ELM_MENU);
-    this.activityAnchors=new StreetVisits.ActivityAnchors(Fabric.ACTIVITY_ANCHORS.concat(this.elmMenu.anchor,RIVER_VISITS.sites,DailyStreet.ANCHORS,DailyStreet.MARKET_ANCHORS));
+    this.activityAnchors=new StreetVisits.ActivityAnchors(Fabric.ACTIVITY_ANCHORS.concat(this.elmMenu.anchor,RIVER_VISITS.sites,DailyStreet.ANCHORS,DailyStreet.MARKET_ANCHORS,this.signAnchors));
     this.riverStaff=[];
     this.dailyStaff=[];
     this.marketVendors=[];
@@ -511,9 +513,33 @@
       if(startled?.kind==="shock"&&startled.holding){p.movingSpeed=0;return;}
       p.movingSpeed=0;if(p.waiting>0){p.waiting=Math.max(0,p.waiting-dt);if(!p.waiting)p.activity=null;return;}
       if(p.photoTime>0){p.photoTime=Math.max(0,p.photoTime-dt);return;}
-      var leavingWeather=Boolean(danger||p.meteorEscape||weather?.hailWarning||weather?.rain>.64||weather?.streetAsh>.39);
-      activityContext.enabled=!leavingWeather;activityContext.interrupt=leavingWeather;
-      if(p.activityTrip&&anchors.step(p,dt,activityContext))return;
+      const localWeather=Boolean(p.meteorEscape||weather?.hailWarning||weather?.rain>.64||weather?.streetAsh>.39);
+      const leavingWeather=Boolean(danger||localWeather);
+      activityContext.enabled=!leavingWeather;activityContext.interrupt=leavingWeather;activityContext.returnAnchor=null;
+      activityContext.allowDistantEvent=null;
+      // A distant disaster still has its own game event, but this covered
+      // shop should not expel someone when neither its feet nor its approach
+      // is in the effect radius. Old anchor policies outside this shop stay put.
+      if(this.signMixup&&danger&&!localWeather&&this.signAnchors.some(a=>p.path?.id===a.gate.route)){
+        const radius=Number.isFinite(danger.radius)?danger.radius:Infinity;
+        if(Math.hypot(danger.x-p.pose.x,danger.z-p.pose.z)>radius+2.4&&
+           this.signAnchors.every(a=>{
+             const seat=a.slots[0].pose;
+             return Math.hypot(danger.x-seat[0],danger.z-seat[2])>radius+34;
+           }))activityContext.allowDistantEvent=a=>this.signAnchors.includes(a);
+      }
+      const trial=p.activityTrip;
+      if(trial&&this.signAnchors.includes(trial.anchor)){
+        if(this.signMixup?.releaseGuest(p.id))activityContext.returnAnchor=trial.anchor;
+        // Free the literal counter space once clear. The departing original actor
+        // retains the returning trip and must still walk all the way back.
+        if(trial.phase==="return"&&Math.hypot(p.pose.x-trial.slot.pose[0],p.pose.z-trial.slot.pose[2])>1.48&&
+          anchors.reserved.get(trial.slot.id)===p.id){
+          anchors.reserved.delete(trial.slot.id);
+          anchors.index.groups.get(trial.anchor.group).holders.delete(p.id);
+        }
+      }
+      if(trial&&anchors.step(p,dt,activityContext))return;
       if(walkToShelter(p,weather,dt,hooks,near,free,occupy))return;
       var snapshot=wetland.photo(p)??deer.photo(p)??care.photo(p)??this.woodland.photo(p)??balloons.photo(p)??geese.photo(p);
       if(snapshot&&snapshot.stamp!==p.photoStamp){p.photoStamp=snapshot.stamp;p.photoYaw=snapshot.yaw;p.photoTime=2.65;return;}
@@ -571,6 +597,13 @@
     },this);
     this.elmMenu.update(anchors,this.time);
     this.pedestrianBuckets=buckets;
+  };
+  World.prototype.signGuest=function(){
+    for(const a of this.signAnchors){
+      const id=this.activityAnchors.reserved.get(a.slots[0].id),p=this.activityAnchors.active.get(id),trip=p?.activityTrip;
+      if(trip?.anchor===a)return {id,phase:trip.phase,seconds:trip.seconds};
+    }
+    return null;
   };
   World.prototype.peopleNear=function(x,z,y,r){
     function intersects(person){
@@ -1207,6 +1240,11 @@
     if(original&&controls?.moonCaddie){
       const team=controls.moonCaddie(b,audio)||0;
       metrics.people+=team;metrics.visiblePeople+=team;
+    }
+    if(original&&controls?.signMixup){
+      const kitchen=controls.signMixup(b);
+      audio.push(...kitchen.audio);
+      metrics.people+=kitchen.people;metrics.visiblePeople+=kitchen.people;
     }
     if(original&&controls?.paperDragon){
       const figures=controls.paperDragon(b,audio);

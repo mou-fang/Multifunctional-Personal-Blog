@@ -78,12 +78,13 @@
   };
   ActivityAnchors.prototype.begin=function(p,context){
     var list=this.index.gateByRoute.get(p.path?.id);
-    if(!list||!context.enabled||!p.pose||p.mode!=="walk"||p.eventOwned||p.hidden||
+    if(!list||!context.enabled&&!context.allowDistantEvent||!p.pose||p.mode!=="walk"||p.eventOwned||p.hidden||
         p.shelter||p.photoTime>0||p.waiting>0||p.meteorEscape||p.activityCooldown>0)return null;
     var cursor=this.cursor.get(p.path.id)||0;
     for(var i=0;i<list.length;i++){
       var option=list[(cursor+i)%list.length],a=option.anchor,s=option.slot;
       var clock=context.minute;
+      if(!context.enabled&&!context.allowDistantEvent?.(a))continue;
       if(a.hours&&(!Number.isFinite(clock)||clock<a.hours[0]||clock>=a.hours[1]))continue;
       var g=this.index.groups.get(a.group);
       if(g.holders.size>=g.capacity||this.reserved.has(s.id)||
@@ -122,25 +123,26 @@
       trip=this.begin(p,context);
       if(!trip)return false;
     }
+    const interrupted=context.returnAnchor===trip.anchor||context.interrupt&&!context.allowDistantEvent?.(trip.anchor);
     if(trip.phase==="dwell"){
       var yaw=trip.slot.yaw;
       p.yaw+=wrapAngle(yaw-p.yaw)*Math.min(1,dt*8);
       p.activity=trip.slot.mode;
       p.movingSpeed=0;p.blocked=false;
-      if(!context.interrupt){
+      if(!interrupted){
         trip.seconds+=dt;
         if(trip.seconds+1e-8<trip.slot.seconds)return true;
       }
       trip.phase="return";p.activity=null;
       trip.points=trip.slot.outbound.concat([trip.entry]);trip.index=0;trip.blocked=0;
     }
-    if(trip.phase==="approach"&&(context.interrupt||trip.blocked>3.2)){
+    if(trip.phase==="approach"&&(interrupted||trip.blocked>3.2)){
       // Back out along the branch already walked, not a chord through the shop.
       trip.phase="return";p.activity=null;
       trip.points=trip.points.slice(0,trip.index).reverse().concat([trip.entry]);trip.index=0;trip.blocked=0;
     }
     var target=trip.points[trip.index],pose=p.pose;
-    var dx=target[0]-pose.x,dz=target[2]-pose.z,dist=Math.hypot(dx,dz),speed=Math.max(.78,Math.min(1.42,p.speed));
+    var dx=target[0]-pose.x,dz=target[2]-pose.z,dist=Math.hypot(dx,dz),speed=Math.max(.78,Math.min(1.42,Number.isFinite(trip.slot.speed)?trip.slot.speed:p.speed));
     var move=Math.min(dist,speed*dt),t=dist?move/dist:1;
     var next=context.placement(p,{x:pose.x+dx*t,y:pose.y+(target[1]-pose.y)*t,z:pose.z+dz*t});
     if(!next||!context.free(p,next)){
