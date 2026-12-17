@@ -1414,6 +1414,44 @@
     var yaw=Math.atan2(v.left-u.left,v.z-u.z);
     b.part(lane.id+"-wall-junction-box",x,1.54,z,.16,.48,.37,[.31,.34,.31],{yaw:yaw,material:21,glyph:"-"});
   }
+  // A paving run mixes real slabs, cabinets and light sources with
+  // non-colliding grates and shallow surface courses. A single compact
+  // marker describes a district; no list of per-instance data is sent.
+  // The original draw order is the recipe on both sides of the Worker.
+  function streetRelief(b,plan,visit){
+    var district=plan.district,finish=BlockBuildings.FINISHES[district.id],out=b;
+    // The market gets a late StreetCare colour pass. Keep its complete
+    // district in the base rather than re-authoring pre-paint colours.
+    if(plan!==MARKET_QUARTER_LAYOUT&&(visit||b.paintRuns)){
+      var run={alley:district.id,at:b.objects.length,kept:0,relief:0};
+      out=Object.create(b);
+      out.record=function(label,v){
+        var detail=!v[17]&&v[16]!==3&&v[12]===0&&(v[10]===21||v[10]===22||v[10]===24);
+        if(visit){
+          visit(run.kept,detail,v);
+          if(detail)b.record(label,v);
+        }else{
+          // Keep the normal finite-value and duplicate-ID guards. Detach
+          // only the new visual row; never remove an earlier object.
+          b.record(label,v);
+          if(detail)b.objects.pop();
+        }
+        if(detail)run.relief++;else run.kept++;
+      };
+    }
+    Alley.pavement(out,plan.network.roads.filter(function(road){return !road.sections;}),finish);
+    plan.network.roads.filter(function(road){return road.sections;}).forEach(function(road){elmPaving(out,road,finish);});
+    Alley.pavement(out,plan.frontage.roads,finish);
+    if(district.id==="oldtown-east-courts")elmCrossings(out,plan,finish);
+    if(run&&!visit&&run.relief)b.paintRuns.push(run);
+    return run;
+  }
+  function replayStreetRelief(b,key,visit){
+    var plan=PARCELS.find(p=>p.district.id===key),run;
+    if(!plan||plan===MARKET_QUARTER_LAYOUT)throw new Error("Unknown street relief: "+key);
+    b.site(key,plan.district.name,0,0,"",function(){run=streetRelief(b,plan,visit);});
+    return run;
+  }
   function authorDistrict(b,plan,village){
     var district=plan.district,rows=plan.rows,detailed=village||district.detailed;
     var finish=BlockBuildings.FINISHES[district.id];
@@ -1438,10 +1476,7 @@
             strip[1]-strip[0],.488,vergeSouth-vergeNorth,[.25,.34,.26],{material:7});
         });
       }
-      Alley.pavement(b,plan.network.roads.filter(function(road){return !road.sections;}),finish);
-      plan.network.roads.filter(function(road){return road.sections;}).forEach(function(road){elmPaving(b,road,finish);});
-      Alley.pavement(b,plan.frontage.roads,finish);
-      if(district.id==="oldtown-east-courts")elmCrossings(b,plan,finish);
+      streetRelief(b,plan);
       rows.forEach(function(row){row.lots.forEach(function(lot){
         var shutterPaint=district.id==="dock-village"?Frontages.paintFor(lot.id):undefined;
         if(shutterPaint!=null)lot=Object.assign({},lot,{shutterPaint:shutterPaint});
@@ -1543,7 +1578,7 @@
     });
   }
   var DISTRICTS=Object.freeze(VILLAGES.map(function(d){return {id:d.id,name:d.name,bounds:d.bounds,regions:d.regions};}).concat(Litchi.DISTRICT,SHIJING.district,MARKET_VILLAGES.districts,STEPS_QUARTER.district,WELLBACK.district,EAVES.district));
-  return Object.freeze({author:author,BARBER_MARK:STEPS_QUARTER.barberMark,SPAWNS:Object.freeze(EAVES.spawns.concat(WELLBACK.spawns,MARKET_VILLAGES.spawns,SHIJING.spawns,Litchi.SPAWNS,STEPS_QUARTER.spawns,SPAWNS,AQUARIUM.spawns,MARKET_VILLAGES.mill.spawns,BlockBuildings.SPAWNS,Frontages.SPAWNS)),DISTRICTS:DISTRICTS,
+  return Object.freeze({author:author,replayStreetRelief:replayStreetRelief,BARBER_MARK:STEPS_QUARTER.barberMark,SPAWNS:Object.freeze(EAVES.spawns.concat(WELLBACK.spawns,MARKET_VILLAGES.spawns,SHIJING.spawns,Litchi.SPAWNS,STEPS_QUARTER.spawns,SPAWNS,AQUARIUM.spawns,MARKET_VILLAGES.mill.spawns,BlockBuildings.SPAWNS,Frontages.SPAWNS)),DISTRICTS:DISTRICTS,
     ELM_MENU:ELM_MENU,GROUND_OUTLINES:GROUND_OUTLINES,FRONTAGE_ACTIVITIES:Frontages.YARD_ANCHORS,ACTIVITY_ANCHORS:Frontages.YARD_ACTIVITY_SITES,WALK_PATHS:Object.freeze(WALK_PATHS.concat(Litchi.WALK_PATHS,SHIJING.walks,MARKET_VILLAGES.walks)),STEPS_WALKS:STEPS_QUARTER.walks,WELLBACK_WALKS:WELLBACK.walks,EAVES_WALKS:EAVES.walks,
     SUPPER:EAVES.supper,FAN_REPAIR:EAVES.fanRepair,AQUARIUM:AQUARIUM,MILL:MARKET_VILLAGES.mill,MENDING_HALL:MARKET_VILLAGES.mendingHall,
     MARKET_COUNTERS:MARKET_COUNTERS,VENDORS:Object.freeze(VENDORS.concat(Litchi.VENDORS,SHIJING.vendors,MARKET_VILLAGES.vendors,STEPS_QUARTER.vendors,WELLBACK.vendors,EAVES.vendors)),

@@ -3,12 +3,39 @@ const test=require("node:test"),assert=require("node:assert/strict");
 const L=require("../js/city-shuttle-sail-light-lot"),Old=require("../js/city-shuttle-port-repair-lot");
 const G=require("../js/city-shuttle-geometry"),S=require("../js/city-shuttle-scene"),C=require("../scripts/city-shuttle-clearance.cjs");
 const {loadPhysics}=require("../scripts/city-shuttle-civic-seams.cjs");
-const b=new G.Builder(L.PREFIX),site=L.author(b),{packed,paintRuns}=S.buildPacket(),start=packed.length/26-b.objects.length;
+const b=new G.Builder(L.PREFIX),site=L.author(b),{packed,paintRuns}=S.buildPacket();
+const authored=new Map(b.objects.map(row=>[row.id,row.values.map(Math.fround)]));
+const reported=S.build();
+function readOwner(scene,packet){
+  const {objects,sites,packed:identified,stride}=scene;
+  assert.equal(stride,S.STRIDE);assert.equal(stride,26);
+  assert.equal(identified.length,packet.length);
+  const owners=sites.filter(q=>q.id===site.id);
+  assert.equal(owners.length,1,"sail owner must have one registered span");
+  const {start,count}=owners[0],end=start+count;
+  assert.equal(count,authored.size);
+  assert.ok(start>0&&end<=objects.length,"invalid sail owner span");
+  let own=0;
+  for(const q of objects)if(q.owner===site.id)own++;
+  assert.equal(own,count,"sail records outside owner span");
+  const result=new Map(),indices=[];
+  for(let i=start;i<end;i++){
+    const row=objects[i],offset=i*stride;
+    assert.equal(row.owner,site.id);
+    assert.ok(authored.has(row.id)&&!result.has(row.id),row.id);
+    const v=packet.subarray(offset,offset+stride);
+    assert.deepEqual([...v],[...identified.subarray(offset,offset+stride)],row.id+" differs from the registered render record");
+    assert.deepEqual([...v],authored.get(row.id),row.id+" differs from the authored sail record");
+    result.set(row.id,v);indices.push(i);
+  }
+  assert.equal(result.size,authored.size);
+  return {result,indices,stride,end};
+}
+const {result:geom,indices}=readOwner(reported,packed);
 const e=loadPhysics({packed});
 const pos=(x,z,y=.36)=>({x,z,y});
 const PORT=Object.freeze([Old.SPAWN,pos(2754,-1226),pos(2807,-1226),pos(2807,-1340),
   pos(2798,-1340),pos(2798,-1358),pos(2765,-1358),pos(2765,-1367),L.SPAWN]);
-const geom=new Map(b.objects.map((q,i)=>[q.id,packed.subarray(26*(start+i),26*(start+i+1))]));
 const overlaps=(a,b)=>Math.max(a[0],b[0])<Math.min(a[2],b[2])-.002&&Math.max(a[1],b[1])<Math.min(a[3],b[3])-.002;
 function floor(x,z){return e.floor_height(x,z,.76,1.8);}
 function clear(x,z,y=floor(x,z),r=.26){return Math.abs(y-.36)<.05&&[.33,.68,1.13,1.57].every(h=>e.static_space_clear(x,y+h,z,r));}
@@ -30,11 +57,13 @@ function march(route){
 }
 const way=q=>q.map(([x,z])=>pos(x,z)),back=q=>q.concat(q.slice(0,-1).reverse());
 test("every packed sail shed, hanging edge and pole respects the actual trapezoid, low silhouette and protected work routes",t=>{
-  assert.equal(S.PLAYER_SPAWNS.at(-2),Old.SPAWN);assert.equal(S.PLAYER_SPAWNS.at(-1),L.SPAWN);
+  const entry=S.PLAYER_SPAWNS.findIndex(p=>p.id===L.SPAWN.id);
+  assert.ok(entry>0&&S.PLAYER_SPAWNS.filter(p=>p.id===L.SPAWN.id).length===1);
+  assert.equal(S.PLAYER_SPAWNS[entry-1],Old.SPAWN);assert.equal(S.PLAYER_SPAWNS[entry],L.SPAWN);
   assert.ok(b.objects.length>250&&b.objects.length<1020&&packed.length/26<460000&&paintRuns.length>0);
   const positions=new Set();
   let hi=0;
-  for(const [i,o] of b.objects.entries()){
+  for(const o of b.objects){
     const v=geom.get(o.id),w=C.envelope(v);
     assert.deepEqual([...v],o.values.map(Math.fround));
     assert.ok(w[5]<=L.LIMIT,[o.id,w[5]]);
@@ -42,9 +71,10 @@ test("every packed sail shed, hanging edge and pole respects the actual trapezoi
     for(const [x,z] of ps)assert.ok(L.allowed(x,z),[o.id,x,z,w[5]]);
     if(L.KEEP.some(q=>overlaps(w,q)))assert.ok(v[17]!==1&&w[5]<.405&&o.id.includes("-print-"),[o.id,w[5]]);
     hi=Math.max(hi,w[5]);positions.add(o.id);
-    assert.ok(i+start>0);
   }
-  const base=loadPhysics({packed:packed.subarray(0,start*26)});
+  const groundOnly=packed.slice();
+  for(const i of indices)groundOnly[i*S.STRIDE+17]=0;
+  const base=loadPhysics({packed:groundOnly});
   let seen=0,eye=0;
   for(const a of site.streetObjects){
     const floor=base.floor_height(a.x,a.z,.60,1.21);
@@ -65,10 +95,36 @@ test("original quay between the repairs and the north-three bays is walkable in 
     const y=floor(x,z);
     assert.ok(clear(x,z,y),[r,x,y,z]);lanePoints++;
   }
-  assert.equal(S.PLAYER_SPAWNS.at(-1).name,"东港 · 北岸晒帆灯棚");
+  assert.equal(S.PLAYER_SPAWNS.find(p=>p.id===L.SPAWN.id)?.name,"东港 · 北岸晒帆灯棚");
   const walks=[PORT,...L.LANES.map(way)].map(q=>march(back(q)));
   for(const q of L.publicSpots)assert.ok(clear(q.x,q.z),[q.id,q.x,q.z]);
   t.diagnostic(JSON.stringify({lanePoints,walks}));
+});
+
+test("a later independent site keeps every sail ID and geometry slot; changing the actual sail slot or owner is rejected",()=>{
+  const tail=new G.Builder("afterwards-qa");
+  const next=tail.site("next-yard","独立后置小场地",0,0,"Unrelated valid later template.",()=>{
+    tail.part("fixture",2799,.47,-1433,.8,.22,.7,"silver");
+    tail.part("rim",2799,.63,-1433,.83,.08,.74,"gold");
+  });
+  const extra=tail.finish().packed,joined=new Float32Array(packed.length+extra.length);
+  joined.set(packed);joined.set(extra,packed.length);
+  const extraScene={...reported,packed:joined,objects:reported.objects.concat(tail.objects),
+    sites:reported.sites.concat({...next,start:reported.objects.length+next.start})};
+  const {indices:actual,result,end}=readOwner(extraScene,joined);
+  assert.deepEqual(actual,indices);assert.ok(end<joined.length/S.STRIDE);
+  assert.deepEqual(Array.from(result.keys()),Array.from(geom.keys()));
+  const i=indices[Math.floor(indices.length*.61)],k=i*S.STRIDE;
+  for(let j=0;j<S.STRIDE;j++){
+    const was=joined[k+j];joined[k+j]=was+.125;
+    assert.throws(()=>readOwner(extraScene,joined),/authored sail record/);
+    joined[k+j]=was;
+  }
+  const row=extraScene.objects[i];
+  extraScene.objects[i]={...row,owner:next.id};
+  assert.throws(()=>readOwner(extraScene,joined),/outside owner span/);
+  extraScene.objects[i]={...row,id:tail.objects[0].id};
+  assert.throws(()=>readOwner(extraScene,joined),/afterwards-qa/);
 });
 
 const M=require("../js/city-shuttle-sail-light"),Live=require("../js/city-shuttle-sail-light-live");

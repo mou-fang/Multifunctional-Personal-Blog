@@ -49,16 +49,23 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
   assert.ok(full.length-packed.length>=14000*Scene.STRIDE);
   assert.ok(JSON.stringify(paintRuns).length<4096);
   const recipe=Streets.paintLayers(packed,paintRuns);
-  let paint=0,guideway=0,sea=0,vault=0;
+  let paint=0,guideway=0,sea=0,vault=0,relief=0;
   const spans=recipe.spans.filter(span=>span.paint);
-  assert.equal(spans.length,paintRuns.length);
-  for(const [n,span] of spans.entries()){
-    const run=paintRuns[n];
+  // A district run alternates solid and non-solid rows; legacy recipes
+  // still contribute one uninterrupted paint interval apiece.
+  assert.deepEqual([...new Set(spans.map(span=>span.run))],paintRuns);
+  assert.equal(spans.filter(s=>!s.run.alley).length,paintRuns.filter(r=>!r.alley).length);
+  for(const span of spans){
+    const run=span.run;
     for(let i=span.start;i<span.end;i+=Scene.STRIDE){
       assert.equal(recipe.packed[i+17],0);
       const triangle=recipe.packed[i+16]===3;
       assert.ok(recipe.packed[i+(triangle?14:12)]<1.8);
-      if(run.surface==="tideline"){
+      if(run.alley){
+        assert.ok(!triangle&&[21,22,24].includes(recipe.packed[i+10]));
+        assert.equal(recipe.packed[i+12],0);
+        relief++;
+      }else if(run.surface==="tideline"){
         assert.ok(triangle&&recipe.packed[i+12]===3);
         sea++;
       }else if(run.surface==="vault"){
@@ -77,6 +84,9 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
   }
   assert.ok(paint>=14000);assert.equal(guideway,10664);
   assert.deepEqual([sea,vault],[3412,3266]);
+  assert.equal(relief,paintRuns.reduce((n,r)=>n+(r.relief||0),0));
+  assert.ok(relief>=8900&&paintRuns.filter(r=>r.alley).length>=14);
+  assert.equal(full.length-packed.length,(paint+guideway+sea+vault+relief)*Scene.STRIDE);
   assert.deepEqual(Survey.footprints(packed,Scene.STRIDE),Survey.footprints(full,Scene.STRIDE));
   assert.deepEqual(Skyline.heightField(packed),Skyline.heightField(full));
   assert.equal(Streets.expandPaint(full,[]),full);
@@ -156,4 +166,50 @@ test("sea and vault replay original owner IDs, complete triangles and pre-cull v
     hash(Streets.expandPaint(packet.packed,[line,rail,...packet.paintRuns])));
   for(const invalid of [{at:0,surface:"unknown"},{...line,surface:"vault"},{...rail,surface:"tideline"}])
     assert.throws(()=>Streets.expandPaint(packet.packed,[invalid]),/Invalid surface/);
+});
+
+test("district drainage interleaves the original owners, IDs and floats; lamps stay on the base and old packets stay valid",()=>{
+  const Streets=require("../js/city-shuttle-streets"),Fabric=require("../js/city-shuttle-fabric");
+  const Upload=require("../scripts/city-shuttle-street-upload.cjs");
+  const sha=value=>require("node:crypto").createHash("sha256").update(value).digest("hex");
+  const districts=["north-courts","oldtown-courts","rongqiao","banyan-lanes"];
+  const source=new G.Builder("metro"),compact=new G.Builder("metro");
+  compact.paintRuns=[];
+  for(const b of [source,compact]){
+    const site=b.site.bind(b);
+    b.site=(id,...rest)=>districts.includes(id)?site(id,...rest):{};
+    Fabric.author(b);
+  }
+  const runs=compact.paintRuns,full=source.finish(),short=compact.finish();
+  assert.deepEqual(runs.map(r=>r.alley).sort(),districts.filter(d=>d!=="banyan-lanes").sort());
+  const originalIds=source.objects.map(o=>o.owner+"|"+o.id);
+  const merged=[];
+  let at=0;
+  for(const r of runs){
+    merged.push(...compact.objects.slice(at,r.at));
+    const details=new G.Builder("metro"),order=[];
+    const actual=Fabric.replayStreetRelief(details,r.alley,(kept,visual)=>{
+      order.push(visual?~details.objects.length:r.at+kept);
+    });
+    assert.deepEqual([actual.kept,actual.relief],[r.kept,r.relief]);
+    assert.ok(details.objects.every(o=>!o.values[17]&&!o.values[12]));
+    for(const n of order)merged.push(n<0?details.objects[~n]:compact.objects[n]);
+    at=r.at+r.kept;
+  }
+  merged.push(...compact.objects.slice(at));
+  assert.equal(sha(merged.map(o=>o.owner+"|"+o.id).join("\n")),sha(originalIds.join("\n")));
+  assert.equal(sha(Streets.expandPaint(short.packed,runs)),sha(full.packed));
+  const before=Upload.compile(full),after=Upload.compile({...short,paintRuns:runs});
+  assert.equal(sha(before.data),sha(after.data));
+  assert.equal(sha(JSON.stringify(before.batches)),sha(JSON.stringify(after.batches)));
+  // Older snapshots already have all their drainage surfaces.
+  const road={at:0,road:"oldtown-north"};
+  assert.equal(sha(Streets.expandPaint(full.packed,[road])),sha(Streets.expandPaint(short.packed,[road,...runs])));
+  const first=runs[0];
+  for(const bad of [{alley:"banyan-lanes"},{road:road.road},{at:first.at+1},{kept:first.kept-1},
+    {relief:first.relief+1},{kept:0},{relief:-1},{alley:"missing"}])
+    assert.throws(()=>Streets.expandPaint(short.packed,[{...first,...bad}]),/street relief/i);
+  const corrupted=short.packed.slice();
+  corrupted[first.at*G.STRIDE+17]=0;
+  assert.throws(()=>Streets.expandPaint(corrupted,runs),/Street relief mismatch/);
 });

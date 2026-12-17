@@ -6,9 +6,10 @@
     // The page loads the guideway module after this file, unlike the Worker.
     function(){return node?require("./city-shuttle-rail-loops.js"):root.CityShuttleRailLoops;},
     function(){return node?require("./city-shuttle-rail-world.js"):root.CityShuttleRailWorld;},
-    function(){return node?require("./city-shuttle-south-shore.js"):root.CityShuttleSouthShore;});
+    function(){return node?require("./city-shuttle-south-shore.js"):root.CityShuttleSouthShore;},
+    function(){return node?require("./city-shuttle-fabric.js"):root.CityShuttleFabric;});
   if(node)module.exports=api;if(root)root.CityShuttleStreets=api;
-})(typeof window!=="undefined"?window:globalThis,function(G,Lighting,railLoops,railWorld,southShore){
+})(typeof window!=="undefined"?window:globalThis,function(G,Lighting,railLoops,railWorld,southShore,fabric){
   "use strict";
   function quadratic(a,b,c,count){var out=[];for(var i=1;i<=count;i++){var t=i/count,s=1-t;out.push(a.map(function(v,j){return s*s*v+2*s*t*b[j]+t*t*c[j];}));}return out;}
   function gradeCorners(points,radius){var out=[points[0]];for(var i=1;i<points.length-1;i++){var p=points[i-1],q=points[i],r=points[i+1],a=p.map(function(v,j){return v-q[j];}),c=r.map(function(v,j){return v-q[j];}),la=Math.hypot.apply(Math,a),lc=Math.hypot.apply(Math,c),cut=Math.min(radius,la*.25,lc*.25),start=q.map(function(v,j){return v+a[j]/la*cut;}),end=q.map(function(v,j){return v+c[j]/lc*cut;});out.push(start);out=out.concat(quadratic(start,q,end,8));}out.push(points[points.length-1]);return out;}
@@ -390,7 +391,9 @@
     {id:"north-riverwalk",name:"北岸滨江西步道",type:"walk",width:12,lanes:0,points:[[-2250,.25,652],[267,.25,652]],description:"公园和旧城经运河口步桥接往文化轴"},
     {id:"north-riverwalk-east",name:"北岸滨江东步道",type:"walk",width:12,lanes:0,points:[[496,.25,652],[2650,.25,652]],description:"运河口步桥、剧院广场与东港滨水相连"},
     {id:"south-riverwalk",name:"南岸滨江绿道",type:"walk",width:12,lanes:0,points:[[-2300,.25,1050],[500,.25,1050],[1600,.25,1050],[2550,.25,1050]],description:"连接老城、广州塔片区、来福士与公共码头的步行骑行绿道"},
-    {id:"science-west",name:"科创街西路",type:"street",width:22,lanes:2,points:[[-810,.08,-1380],[-810,.08,-630]],description:"金融区、鸟巢南侧社区与旧城之间的实际连接"},
+    // The regular 332 m light would stand inside the returning coach's
+    // swept roof. Anchor it just beyond the signal on the east sidewalk.
+    {id:"science-west",name:"科创街西路",type:"street",width:22,lanes:2,lampSetouts:{332:{at:350,base:.41}},points:[[-810,.08,-1380],[-810,.08,-630]],description:"金融区、鸟巢南侧社区与旧城之间的实际连接"},
     {id:"science-east",name:"科创街东路",type:"street",width:18,lanes:2,points:[[-270,.08,-1390],[-270,.08,-630]],description:"媒体住区与科创街南北生活路"},
     {id:"science-cross",name:"科创生活横街",type:"street",width:18,lanes:2,points:[[-890,.08,-1050],[-215,.08,-1050]],description:"商店、书院和城市院落组成紧凑街道"},
     {id:"science-north",name:"体育场南街",type:"street",width:18,lanes:2,points:[[-810,.08,-1340],[-215,.08,-1340]],description:"体育场活动区与日常住区的街边联系"},
@@ -684,11 +687,40 @@
   }
   function paintLayers(packed,runs){
     var b=new G.Builder("metro"),spans=[],previous=0,paintAt=0;
+    function solidUntil(end){
+      if(end>previous)spans.push({paint:false,start:previous,end:end});
+      previous=end;
+    }
+    function paintUntilNow(run){
+      var end=b.objects.length*G.STRIDE;
+      if(end>paintAt)spans.push({paint:true,start:paintAt,end:end,run:run});
+      paintAt=end;
+    }
     for(var run of runs){
       var at=run.at*G.STRIDE;
       if(!Number.isInteger(run.at)||at<previous||at>packed.length)
         throw new Error("Invalid road paint / guideway offset: "+run.at);
-      spans.push({paint:false,start:previous,end:at});
+      solidUntil(at);
+      if(run.alley!=null){
+        if(run.road!=null||run.surface!=null||run.rail!=null||
+           !Number.isInteger(run.kept)||run.kept<=0||!Number.isInteger(run.relief)||run.relief<=0||
+           at+run.kept*G.STRIDE>packed.length)throw new Error("Invalid street relief run: "+run.alley);
+        var rebuilt=fabric().replayStreetRelief(b,run.alley,function(kept,detail,v){
+          var start=at+kept*G.STRIDE;
+          if(detail){
+            if(start>previous){paintUntilNow(run);solidUntil(start);}
+          }else{
+            // Reject shifted or stale recipes before a single GPU upload.
+            // Actual slabs, bright lamps and collision use the base packet.
+            for(var k=0;k<G.STRIDE;k++)if(Math.fround(v[k])!==packed[start+k])
+              throw new Error("Street relief mismatch: "+run.alley+" at "+kept+"/"+k);
+          }
+        });
+        if(rebuilt.kept!==run.kept||rebuilt.relief!==run.relief)
+          throw new Error("Street relief count mismatch: "+run.alley);
+        paintUntilNow(run);solidUntil(at+run.kept*G.STRIDE);
+        continue;
+      }
       if(run.surface!=null){
         var draw=run.surface==="tideline"?southShore()?.tideline:
           run.surface==="vault"?railWorld()?.vaultInterior:null;
@@ -712,11 +744,9 @@
         if(!road||road.type==="walk"||!(road.lanes>1))throw new Error("Invalid road paint run: "+run.road);
         b.site("road-"+road.id,road.name,0,0,road.description,function(builder){paintRoad(builder,road);});
       }
-      var end=b.objects.length*G.STRIDE;
-      spans.push({paint:true,start:paintAt,end:end});
-      previous=at;paintAt=end;
+      paintUntilNow(run);
     }
-    spans.push({paint:false,start:previous,end:packed.length});
+    solidUntil(packed.length);
     return {packed:b.finish().packed,spans:spans};
   }
   // Diagnostics may request the contiguous original for hashing. Production
@@ -1079,7 +1109,10 @@
           p=sample(survey,d+entry.half+6,road.width/2+1.1);
       }
       if(!isRaised||!gaps.some(function(g){return d>=g[0]&&d<=g[1];})){
-      b.cylinder("lamp-post-"+Math.round(d),p.x,p.y+4.8,p.z,.17,9.6,.17,"silver");
+      var setout=road.lampSetouts&&road.lampSetouts[d];
+      if(setout)p=sample(survey,setout.at,road.width/2+1.1);
+      var lift=setout?setout.base-p.y:0;
+      b.cylinder("lamp-post-"+Math.round(d),p.x,p.y+4.8+lift*.5,p.z,.17,9.6-lift,.17,"silver");
       b.part("lamp-head-"+Math.round(d),p.x-1.3*Math.cos(p.yaw),p.y+9.6,p.z+1.3*Math.sin(p.yaw),.73,.125,.28,lampTint,
         {yaw:p.yaw,material:6,detail:Lighting.ROAD_LENS,emission:isRaised?49:amber?37:43,parameter:isRaised?46:36,solid:false,glyph:"*"});
       b.beam("lamp-arm-"+Math.round(d),[p.x,p.y+9.6,p.z],[p.x-1.3*Math.cos(p.yaw),p.y+9.6,p.z+1.3*Math.sin(p.yaw)],.16,"silver");

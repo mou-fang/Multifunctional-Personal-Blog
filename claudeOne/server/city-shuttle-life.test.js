@@ -388,7 +388,9 @@ test("residents turn from their alleys into all the side rooms, use the facility
   assert.ok(waterStarted&&waterStopped);
 });
 test("the passages between adjacent blocks have physical paving, drainage, services and walkers",async()=>{
-  const scene=Scene.build(),e=await engine(),objects=new Map(scene.objects.map(o=>[o.id,o]));
+  // Visual drains retain their original names in the expanded view.
+  // Use the independently loaded compact packet for native footing.
+  const scene=Scene.build({render:true}),e=await engine(),objects=new Map(scene.objects.map(o=>[o.id,o]));
   const owners=new Map();
   for(const o of scene.objects){
     const name=o.id.split("/").at(-1),lane=name.replace(/-(walkable-slab|relaid-1-a)$/,"");
