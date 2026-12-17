@@ -25,9 +25,10 @@
     }
     out.push(points[points.length-1]);return {points:out};
   }
-  var OUT=smooth([[1584,.36,-1778],[1584,.36,-1730],[1740,.27,-1730],[1740,.27,-1190],[1965,.27,-1190],[1965,.36,-1033]],11);
+  var dockResponse=Road.dockSpan(-1730,-1190).map(function(p){return [p[0],.27,p[2]];});
+  var OUT=smooth([[1584,.36,-1778],[1584,.36,-1730],[1740,.27,-1730],...dockResponse,[1740,.27,-1190],[1965,.27,-1190],[1965,.36,-1033]],11);
   var HOME=smooth([[1965,.36,-1033],[1965,.36,-1018],[1974,.36,-1018],[1974,.36,-1050],[1965,.36,-1050],
-    [1965,.27,-1190],[1740,.27,-1190],[1740,.27,-1730],[1584,.36,-1730],[1584,.36,-1778]],11);
+    [1965,.27,-1190],[1740,.27,-1190],...dockResponse.slice().reverse(),[1740,.27,-1730],[1584,.36,-1730],[1584,.36,-1778]],11);
   OUT._path=Road.segments(OUT);HOME._path=Road.segments(HOME);
   function person(id,profile,x,y,z,yaw,mode,hidden){return {id:id,profile:profile,pose:{x:x,y:y,z:z,yaw:yaw},mode:mode||"wait",hidden:!!hidden,
     speed:0,direction:0,movingSpeed:0,travel:0,eventOwned:true};}
@@ -87,10 +88,27 @@
     at.pitch=clamp(-Math.atan2(front-back,5.4),-.11,.11);at.roll=0;this.truck=at;
     return this.distance>=length-.01&&this.speed<.12;
   };
+  // Only the original 9 m half-corridor is reserved. Its centre is the
+  // nearest point on the built road, not a widened box around the old axis.
+  var westSpans=Road.segments(Road.ROADS.find(function(r){return r.id==="port-west";})).segments;
+  function inWestClearway(p){
+    if(p.z<=-1900||p.z>=-1100)return false;
+    var lo=0,hi=westSpans.length;
+    while(lo<hi){
+      var mid=(lo+hi)>>>1;
+      if(westSpans[mid].b[2]<p.z-9)lo=mid+1;else hi=mid;
+    }
+    for(var i=lo;i<westSpans.length&&westSpans[i].a[2]<p.z+9;i++){
+      var s=westSpans[i],x=p.x-s.a[0],z=p.z-s.a[2],dx=s.delta[0],dz=s.delta[2];
+      var t=clamp((x*dx+z*dz)/(dx*dx+dz*dz),0,1);
+      if((x-t*dx)**2+(z-t*dz)**2<81)return true;
+    }
+    return false;
+  }
   Controller.prototype.traffic=function(v,dt){
     var onCall=this.phase==="dispatch"||this.phase==="return",p=Road.sample(v.route,v.distance,v.route.lane),d=Math.hypot(p.x-this.truck.x,p.z-this.truck.z);
-    var broad=(Math.abs(p.x-1740)<9&&p.z>-1900&&p.z<-1100)||(Math.abs(p.z+1190)<9&&p.x>1730&&p.x<2040);
-    var desired=onCall&&broad&&d<100?3.2:0;
+    var broad=onCall&&d<100&&(inWestClearway(p)||(Math.abs(p.z+1190)<9&&p.x>1730&&p.x<2040));
+    var desired=broad?3.2:0;
     v.pullOver=(v.pullOver||0)+clamp(desired-(v.pullOver||0),-dt*1.5,dt*1.5);
     return desired?Math.max(2,v.maxSpeed*.43):v.maxSpeed;
   };

@@ -23,7 +23,12 @@ test('actual drivable width and both lips, never the pedestrian crossing or the 
   assert.deepEqual(after.arms.filter(a=>!a.road).map(key),[
     'flower-pedestrian-cross/z/-1','flower-pedestrian-cross/z/1','civic-services/z/-1']);
   assert.equal(new Set(failed.map(a=>a.id)).size,11);
-  assert.equal(failed.length,26);
+  // The former gate pavement covered the x lips of the port table.
+  // Retain every older arm and require both newly visible seams as well.
+  const portArm=a=>a.id==='port-cross'&&a.axis==='x';
+  assert.equal(failed.filter(a=>!portArm(a)).length,26);
+  assert.deepEqual(failed.filter(portArm).map(key),['port-cross/x/-1','port-cross/x/1']);
+  assert.equal(failed.length,28);
   assert.deepEqual(after.arms.filter(selected).map(key),failed.map(key));
   assert.equal(before.total.samples,after.total.samples);
   // The old 2.94 mm break exposes the entire width of every failed
@@ -72,7 +77,7 @@ test('physical first tick at each formerly exposed lip, both axles through, brak
   const blockedAfter=real.filter(a=>a.lip.blocked);
   assert.ok(blockedBefore.length>0);
   for(const a of blockedBefore){
-    assert.ok(a.stats.drops>0&&failed.some(f=>key(f)===key(a)),key(a)+' outside the 26 measured breaks');
+    assert.ok(a.stats.drops>0&&failed.some(f=>key(f)===key(a)),key(a)+' outside the 28 measured breaks');
     assert.ok(patched.some(p=>key(p)===key(a)&&p.lip.atEdge&&!p.lip.blocked),key(a)+' not recovered');
   }
   assert.deepEqual(blockedAfter.map(key),[]);
