@@ -1,5 +1,5 @@
-/* Two working bays on the original south river apron. They use the two
- * original resident walks and leave the promenade and Six Notes intact. */
+/* Two covered work bays and two recurring errands at original river cabinets.
+ * All four use original resident walks, not added people or waypoint rings. */
 (function(root,factory){
   const node=typeof module==="object"&&module.exports;
   const api=factory(node?require("./city-shuttle-streets"):root.CityShuttleStreets);
@@ -22,7 +22,28 @@
       outbound:Object.freeze([point(-.91,1.77),Object.freeze([x-.91,Y,1098.45])]),
       localStand:point(1.04,.69),bounds:Object.freeze([x-1.97,z-1.79,x+1.97,z+1.82])});
   }));
+  // These are the two original assembled arcade cabinets, not added scenes.
+  // The native proof reads their existing shelf records and rejects drift.
+  const WINDOWS=Object.freeze([
+    Object.freeze({id:"river-window-bun-order",cove:"river-cove-buns",kind:"order",x:-1237,z:1088.649702363752,
+      facilityId:"metro/river-cove-buns/arcade-1-2",
+      route:"oldtown-river-shops",hours:Object.freeze([315,1035]),seconds:9.2}),
+    Object.freeze({id:"river-window-cup-return",cove:"river-cove-coffee",kind:"return",x:-122,z:1089.0479036131997,
+      facilityId:"metro/river-cove-coffee/arcade-1-4",
+      route:"oldtown-river-east",hours:Object.freeze([365,1415]),seconds:8.4})
+  ]);
   const short=p=>(p?.profile?.height??1.77)<1.5;
+  function windowAnchors(){
+    return WINDOWS.map(t=>{
+      const point=(x,z)=>[t.x+x,Y,z],slot={yaw:Math.PI,mode:"buy",seconds:t.seconds,covered:false,
+        inbound:[point(.91,1098.45),point(.91,t.z+1.48)],
+        outbound:[point(-.91,t.z+1.48),point(-.91,1098.45)]};
+      return {id:t.id,facilityId:t.facilityId,group:t.cove,groupCapacity:1,capacity:2,hours:t.hours,retainHost:false,
+        gate:{route:t.route,pose:point(0,ROAD),radius:1.24,northOnly:true},
+        slots:[{...slot,id:t.id+"/stand",pose:point(.12,t.z+.833),accepts:p=>!short(p)},
+          {...slot,id:t.id+"/low",pose:point(.12,t.z+.77),accepts:short}]};
+    });
+  }
   function anchors(){
     return TYPES.map(t=>{
       const slot={yaw:Math.PI,mode:t.mode,seconds:t.id==="ferry-board"?18:21.5,
@@ -31,10 +52,40 @@
         groupCapacity:1,capacity:2,hours:t.hours,gate:{route:t.route,pose:t.gate,radius:1.24,northOnly:true},
         slots:[{...slot,id:"river-duty/"+t.id+"/worker",pose:t.pose,accepts:p=>!short(p)},
           {...slot,id:"river-duty/"+t.id+"/low",pose:t.lowPose,accepts:short}]};
-    });
+    }).concat(windowAnchors());
+  }
+  const rackForHeight=h=>h<1.45?0:h<1.86?1:2;
+  const wave=(clock,centre,width)=>{
+    const p=Math.max(0,1-Math.abs(clock-centre)/width);
+    return p*p*(3-2*p);
+  };
+  function decorateWindow(trip,pose,profile){
+    const t=WINDOWS.find(t=>t.id===trip.anchor.id);
+    if(!t)return false;
+    const elapsed=trip.seconds,h=profile.height||1.77,s=h/1.77,
+      gathering=t.kind==="order",tap=gathering?Math.max(wave(elapsed,2.84,.88),wave(elapsed,6.07,.78)):wave(elapsed,3.3,1.61);
+    // The two signals are deliberately outside the existing glass and
+    // rails: point once to request pickup, or raise both hands to register
+    // a return before stepping back. Neither reaches inside the cabinet.
+    const tier=rackForHeight(h),datum=[t.x-.031,1.17+tier*.24,t.z+.401],
+      home=gathering?[.26*s,1.015*s,.23*s]:[.184*s,1.021*s,.325*s],
+      touch=[pose.x-datum[0],datum[1]-pose.y,pose.z-datum[2]-.158*s],
+      base=gathering?[-.25*s,1.04*s,.249*s]:[-.18*s,1.021*s,.341*s];
+    const release=!gathering&&elapsed>3.3?Math.min(1,(elapsed-3.3)/1.61):0;
+    // Both hands need room for the rendered fingers, at rest as well
+    // as at the point. The supporting palm lifts without entering the rail.
+    const front=Math.max(.03,pose.z-(t.z+.392)-.207*s),
+      backHand=gathering?base:[base[0]+tap*.039,base[1]+tap*(touch[1]-base[1])*.46,base[2]+tap*.154],
+      workHand=home.map((v,i)=>v+(touch[i]-v)*tap-(i===1?.354*release:0)*(1-tap));
+    pose.handTargets=[backHand,workHand].map(hand=>[hand[0],hand[1],Math.min(hand[2],front)]);
+    pose.lookYaw=gathering?-.11+.083*Math.sin(elapsed*2.35):.04;
+    pose.lookPitch=.045+tap*.19;
+    return true;
   }
   function decorate(trip,pose,profile){
-    if(trip?.phase!=="dwell"||!trip.slot.id.startsWith("river-duty/"))return false;
+    if(trip?.phase!=="dwell")return false;
+    if(trip.anchor.id.startsWith("river-window-"))return decorateWindow(trip,pose,profile);
+    if(!trip.slot.id.startsWith("river-duty/"))return false;
     const ferry=trip.anchor.id==="river-duty-ferry-board",scale=(profile.height||1.77)/1.77,
       cycle=(trip.seconds%(ferry?3.2:4.5))/(ferry?3.2:4.5),
       press=Math.max(0,1-Math.abs(cycle-.43)/.17),
@@ -142,5 +193,5 @@
       },{kind:"micro-lot",bounds:t.bounds,streetObjects:items});
     }
   }
-  return Object.freeze({PREFIX,Y,ROAD,TYPES,anchors,decorate,author});
+  return Object.freeze({PREFIX,Y,ROAD,TYPES,WINDOWS,anchors,decorate,rackForHeight,author});
 });

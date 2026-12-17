@@ -5,13 +5,14 @@
 const assert=require("node:assert/strict"),path=require("node:path");
 const app=path.resolve(process.env.PTA_APP||path.join(__dirname,".."));
 const src=p=>require(path.join(app,p));
-const Scene=src("js/city-shuttle-scene"),Life=src("js/city-shuttle-life"),
-  E=src("scripts/city-shuttle-civic-seams.cjs").loadPhysics(Scene.buildPacket());
+const Scene=src("js/city-shuttle-scene"),Life=src("js/city-shuttle-life"),packet=Scene.buildPacket(),
+  E=src("scripts/city-shuttle-civic-seams.cjs").loadPhysics(packet);
 const hooks={ground:(x,z,y)=>E.floor_height(x,z,y,2),clear:(x,y,z,r)=>E.static_space_clear(x,y,z,r)===1,
   roofed:(x,y,z)=>E.static_camera_distance(x,y,z,x,y+24,z)<.985};
 const inRiver=({x,y,z})=>x>=-1293&&x<=117&&z>=1071&&z<=1115&&y>=.1&&y<.85;
 const oldId=id=>/^oldtown-river-(shops|east)-\d+$/.test(id);
-const covered=id=>id?.startsWith("river-duty-");
+const covered=id=>id?.startsWith("river-duty-"),windowWork=id=>id?.startsWith("river-window-");
+const measured=id=>covered(id)||windowWork(id);
 const compact=s=>+s.toFixed(3);
 function valid(p,sit){
   const {x,y,z,yaw}=p.pose,k=(p.profile?.height??1.77)/1.77;
@@ -26,7 +27,7 @@ function valid(p,sit){
 }
 function replay(mode){
   const rain=mode==="rain"?.82:0,c=mode==="closing",w=new Life.World({streetShift:true}),roster=new Set(),
-    held=new Map(),stages=new Map(),returning=[],ledger={fixed:0,mobile:0,populationSeconds:0,blocked:0,eventOwned:0,stops:0},
+    held=new Map(),stages=new Map(),returning=[],ledger={fixed:0,mobile:0,populationSeconds:0,blocked:0,eventOwned:0,stops:0,windowWork:0},
     actualMembers=w.people.filter(p=>oldId(p.id));
   assert.equal(actualMembers.filter(p=>p.path?.id==="oldtown-river-shops").length,35);
   assert.equal(actualMembers.filter(p=>p.path?.id==="oldtown-river-east").length,32);
@@ -38,7 +39,7 @@ function replay(mode){
     const now=new Set();
     for(const p of actualMembers){
       const trip=p.activityTrip,old=stages.get(p.id);
-      if(trip&&covered(trip.anchor.id)){
+      if(trip&&measured(trip.anchor.id)){
         assert.ok(oldId(p.id)&&!p.eventOwned);
         if(!old){
           stages.set(p.id,{id:p.id,anchor:trip.anchor.id,entry:trip.entry.slice(),distance:p.distance,stages:new Set(),
@@ -49,7 +50,7 @@ function replay(mode){
         assert.ok(gap<.17,JSON.stringify({gap,p:p.pose,before:step.previous}));
         step.max=Math.max(step.max,gap);step.walked+=gap;step.previous=p.pose;step.stages.add(trip.phase);step.to=t;
         if(trip.phase==="dwell"){
-          assert.ok(hooks.roofed(p.pose.x,p.pose.y+1.53,p.pose.z));step.stand++;
+          assert.equal(hooks.roofed(p.pose.x,p.pose.y+1.53,p.pose.z),covered(trip.anchor.id));step.stand++;
         }
       }else if(old){
         goingBack(p,old);stages.delete(p.id);
@@ -75,6 +76,7 @@ function replay(mode){
       ledger[m.mobile?"mobile":"fixed"]+=credited;
       by[m.anchor.id]=(by[m.anchor.id]||0)+credited;
       if(covered(m.anchor.id))ledger.stops+=credited;
+      if(windowWork(m.anchor.id))ledger.windowWork+=credited;
     }
     for(const p of held.keys())if(!now.has(p))held.delete(p);
   }
@@ -84,7 +86,8 @@ function replay(mode){
     // departure. Native Float32 floor variation is not a horizontal jump.
     assert.ok(d<.012&&Math.abs(p.distance-old.distance)<.012,JSON.stringify({d,old,p:p.pose,path:p.distance}));
   }
-  return {mode,people:roster.size,wholeRoster:w.people.length,metrics:Object.fromEntries(Object.entries(ledger).map(([k,n])=>[k,compact(n)])),
+  return {mode,rain,windowSeconds:126,warmupSeconds:2.5,area:[-1293,1071,117,1115],staticRows:packet.packed.length/Scene.STRIDE,
+    people:roster.size,wholeRoster:w.people.length,metrics:Object.fromEntries(Object.entries(ledger).map(([k,n])=>[k,compact(n)])),
     share:compact(100*(ledger.fixed+ledger.mobile)/ledger.populationSeconds),
     by:Object.fromEntries(Object.entries(by).map(([k,n])=>[k,compact(n)])),layout,
     returned:returning.map(({id,anchor,stages,from,to,max,walked,stand,short})=>({id,anchor,stages:[...stages],from,to,max:compact(max),metres:compact(walked),seconds:compact(stand/10),short})),

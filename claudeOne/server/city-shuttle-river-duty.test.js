@@ -144,7 +144,7 @@ test("both rendered duty figures really stand on their shoes and reach different
 
 test("all real shorter residents can make contact with the lower workpiece without opening another queue slot",t=>{
   const A=require("../js/city-shuttle-actors"),w=new Life.World({streetShift:true});
-  const families=R.anchors(),shorter=w.people.filter(p=>/^oldtown-river-(shops|east)-\d+$/.test(p.id)&&p.profile.height<1.5);
+  const families=R.anchors().filter(a=>a.id.startsWith("river-duty-")),shorter=w.people.filter(p=>/^oldtown-river-(shops|east)-\d+$/.test(p.id)&&p.profile.height<1.5);
   assert.ok(shorter.length>=4);
   const results=[];
   for(const [i,site] of families.entries()){

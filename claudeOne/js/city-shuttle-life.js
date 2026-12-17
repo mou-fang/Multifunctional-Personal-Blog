@@ -691,8 +691,14 @@
       for(var host of this.riverStaff.concat(this.dailyStaff)){
         // Finish serving any guest who arrived before closing.
         var stall=this.activityAnchors.index.anchors.get(host.activityAnchor),m=controls.clock.minutes;
-        host.hidden=(m<stall.hours[0]||m>=stall.hours[1])&&
-          !this.activityAnchors.index.groups.get(stall.group).holders.size;
+        host.hidden=m<stall.hours[0]||m>=stall.hours[1];
+        // Sharing approach capacity with a self-service cabinet does not
+        // reopen a closed shop. Only a guest who still needs a host does.
+        if(host.hidden)for(var guest of this.activityAnchors.index.groups.get(stall.group).holders){
+          if(this.activityAnchors.active.get(guest)?.activityTrip?.anchor.retainHost!==false){
+            host.hidden=false;break;
+          }
+        }
       }
       for(var vendor of this.marketVendors){
         var shift=MarketRoutine.vendorAt(vendor.marketDuty,controls.clock.minutes);
