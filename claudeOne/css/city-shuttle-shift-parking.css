@@ -1,0 +1,11 @@
+.cs-shift-parking{box-sizing:border-box;position:absolute;pointer-events:none;z-index:5;left:50%;top:7%;transform:translateX(-50%);width:min(288px,calc(100% - 25px));border:2px solid #131913;border-left:5px solid #f7c350;background:#18261ef4;color:#ffedac;padding:6px 8px;box-shadow:3px 3px 0 #101510;font-family:inherit;line-height:1.2;}
+.cs-shift-parking[hidden],.cs-shift-parking button[hidden]{display:none!important;}
+.cs-shift-parking strong,.cs-shift-parking span{display:block;overflow-wrap:anywhere;}
+.cs-shift-parking strong{color:#ffde84;font-size:14px;letter-spacing:.03em;}
+.cs-shift-parking span{color:#fff4d2;font-size:12px;line-height:1.4;}
+.cs-shift-parking[data-weather$="rain"]{border-left-color:#78d5ca;}
+.cs-shift-parking[data-phase=done]{border-left-color:#a9e88c;}
+.cs-shift-parking__actions{display:flex;gap:5px;}
+.cs-shift-parking button{margin:3px 0 0;pointer-events:auto;touch-action:manipulation;cursor:pointer;min-width:44px;min-height:44px;flex:1;background:#efc660;border:2px solid #181d17;color:#17221a;font-family:inherit;font-weight:700;font-size:13px;}
+.cs-shift-parking button:focus-visible{outline:2px solid #baf7df;}
+@media(max-width:355px){.cs-shift-parking{top:6%;width:min(270px,calc(100% - 24px));}}

@@ -49,6 +49,7 @@ function inventory(){
   author('port-repair-north',b=>require('../js/city-shuttle-sail-light-lot').author(b));
   author('port-shift-table',b=>require('../js/city-shuttle-drift-table-lot').author(b));
   author('port-shift-photo',b=>require('../js/city-shuttle-shift-photo-lot').author(b));
+  author('port-park-wait',b=>require('../js/city-shuttle-shift-parking-lot').author(b));
   return {sites,objects,records,used};
 }
 function bind(scene,plans){
@@ -155,6 +156,41 @@ function parked(scene,r,parts){
   requireThat(Math.min(...offsets)>.01&&offsets.filter(x=>x<.5).length===2,'not-at-curb:'+r.id);
   return {floorIndex,curbIndex,wheelGaps:offsets};
 }
+// Off-street parking is not a second source of roadside cars. Its
+// substrate belongs to the old market, while each curb and all four
+// physical tyres have independent, addressable render records.
+function lotParked(scene,r,parts){
+  const side=r.side,row=side===1?'west':'east',prefix='port-park-wait/';
+  const floorRef='metro/block-port-shift-market/shift-square';
+  const tyres=parts.filter(o=>o.id.endsWith('rubber')),body=parts.find(o=>o.id.endsWith('chassis'));
+  requireThat(r.kind==='lot-parked-car'&&r.placement==='lot'&&r.stationary===true&&
+    (side===1||side===-1)&&r.slot?.startsWith(row[0])&&r.id===prefix+'parked-'+r.slot+'/parked'&&
+    body?.v[17]===1&&body.v[16]===0&&near(body.v[0],r.x)&&near(body.v[2],r.z)&&
+    near(2*body.v[3],r.width)&&near(2*body.v[5],r.length)&&near(body.v[6],r.yaw)&&
+    tyres.length===4&&!parts.some(o=>o.id.replace(/driver-wiper$/,'').includes('driver')),
+    'not-a-lot-car:'+r.id);
+  requireThat(r.floorRef===floorRef&&r.curbRef===prefix+'square/curb-'+row&&
+    !r.instanceRefs.includes(r.floorRef)&&!r.instanceRefs.includes(r.curbRef),'wrong-lot-neighbour:'+r.id);
+  const floorIndex=scene.objects.findIndex(o=>o.id===r.floorRef&&o.owner==='metro/block-port-shift-market');
+  const curbIndex=scene.objects.findIndex(o=>o.id===r.curbRef&&o.owner===prefix+'square');
+  const floor=packed(scene,floorIndex),curb=packed(scene,curbIndex);
+  requireThat(floorIndex>=0&&curbIndex>=0&&[floor,curb].every(v=>v[16]===0&&v[17]===1&&!v[6]&&!v[24]&&!v[25])&&
+    floor[10]===2&&curb[10]===41&&near(floor[1]+floor[4],r.groundY)&&
+    near(curb[1]-curb[4],r.groundY)&&near(curb[4]*2,.17)&&C.flatContains(floor,C.envelope(body.v)),
+    'missing-lot-support:'+r.id);
+  const wheelGaps=[],corners=new Set();
+  for(const {v} of tyres){
+    const b=C.envelope(v);
+    requireThat(v[17]===1&&C.flatContains(floor,b)&&near(b[4],r.groundY)&&
+      b[1]>curb[2]-curb[5]&&b[3]<curb[2]+curb[5]&&Math.abs(v[0]-r.x)>.5&&
+      Math.abs(v[2]-r.z)>1,'unsupported-lot-wheel:'+r.id);
+    corners.add(Math.sign(v[0]-r.x)+','+Math.sign(v[2]-r.z));
+    wheelGaps.push(side===1?b[0]-curb[0]-curb[3]:curb[0]-curb[3]-b[2]);
+  }
+  requireThat(corners.size===4&&Math.min(...wheelGaps)>.01&&wheelGaps.filter(d=>d<.5).length===2,
+    'not-at-lot-curb:'+r.id);
+  return {floorIndex,curbIndex,wheelGaps,slot:r.slot,placement:'lot'};
+}
 function substrate(scene,indices){
   // Casting through a stool or a parked tyre can hit that object instead
   // of the paving. Keep the original immutable; remove only registered
@@ -196,6 +232,7 @@ function inspect(scene,plans,bound,upload){
     let evidence;
     if(r.kind==='sign')evidence=sign(scene,r,parts);
     else if(r.kind==='vehicle')evidence=parked(scene,r,parts);
+    else if(r.kind==='lot-parked-car')evidence=lotParked(scene,r,parts);
     else{
       requireThat(r.kind==='street-prop','unknown-registration:'+id);
       const centres=parts.filter((o,i)=>band(mid(o.v),{groundY:ground.samples[i][1]})).length;
@@ -206,7 +243,10 @@ function inspect(scene,plans,bound,upload){
       evidence={level:band(r.y,r)?'eye':'other',centres};
     }
     proofs.push({id,indices,slots,low,high,ground,evidence});
-    records.push({...r,groundY:ground.median});
+    // The shared city report understands a vehicle/lot record but must
+    // never classify it as a roadside vehicle. Keep the original type.
+    const row=r.kind==='lot-parked-car'?{...r,sourceKind:r.kind,kind:'vehicle'}:r;
+    records.push({...row,groundY:ground.median});
   }
   return {records,proofs,eyeCentreInstances};
 }
@@ -218,6 +258,7 @@ function survey(scene=Scene.build({render:true}),packet=Scene.buildPacket(),plan
     evidence:{props:{source:sources.evidence,scene:worldKey,coverage:'partial',records}},proofs,
     scope:{sites:[...plans.sites.keys()],unindexedSites:bound.unindexedSites,
       components:bound.indices.size,eyeCentreInstances,
+      verifiedLotCars:proofs.filter(q=>q.evidence.placement==='lot').length,
       otherSceneSites:scene.sites.length-plans.sites.size,
       registrationOnly:true,preCullOnly:true,citywideCount:null,
       limits:['Unregistered districts and older street furniture remain uncounted.',
@@ -233,7 +274,7 @@ function survey(scene=Scene.build({render:true}),packet=Scene.buildPacket(),plan
   requireThat(isDeepStrictEqual(result.audit.errors,['missing-or-incomplete-evidence']),'invalid-props:'+result.audit.errors.join(','));
   return result;
 }
-module.exports={inventory,bind,sign,parked,substrate,floors,inspect,survey};
+module.exports={inventory,bind,sign,parked,lotParked,substrate,floors,inspect,survey};
 if(require.main===module){
   const args=process.argv.slice(2);
   if(args.length&&(args.length!==2||args[0]!=='--out'))throw Error('Usage: node scripts/city-shuttle-props.cjs [--out evidence.json]');

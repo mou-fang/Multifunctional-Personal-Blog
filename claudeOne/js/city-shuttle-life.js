@@ -1168,6 +1168,10 @@
     if(original&&controls?.bridgeRadio)controls.bridgeRadio(b,audio);
     if(original&&controls?.dailyStreet)controls.dailyStreet(b,audio);
     if(original&&controls?.eastPort)controls.eastPort(b,audio);
+    if(original&&controls?.shiftParking){
+      const parking=controls.shiftParking(b,audio);metrics.shiftParking=parking;
+      metrics.people+=parking.people;metrics.visiblePeople+=parking.visible;
+    }
     if(original&&controls?.shiftPhoto){
       const portrait=controls.shiftPhoto(b,audio);metrics.shiftPhoto=portrait;
       metrics.people+=portrait.people;metrics.visiblePeople+=portrait.visible;

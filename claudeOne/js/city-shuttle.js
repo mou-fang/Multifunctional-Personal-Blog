@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var Core=window.CityShuttleCore,Scene=window.CityShuttleScene,Lighting=window.CityShuttleLighting,Weather=window.CityShuttleWeather;
-  var workerUrl=new URL("city-shuttle-worker.js?v=20261217-pta-neighbour-throat",document.currentScript.src).href;
+  var workerUrl=new URL("city-shuttle-worker.js?v=20261217-pta-shift-parking",document.currentScript.src).href;
   var root=null,canvas=null,stage=null,worker=null,renderer=null,audio=null,controller=null,observer=null,touch=null;
   var ready=false,active=false,paused=false,busy=false,raf=0,lastTime=0,serial=0,ticket=0;
   var keys=Object.create(null),pressedFlags=0,look={x:0,y:0},detailed=false,hudVisible=true,sensitivity=1;
@@ -237,6 +237,14 @@
     worker.postMessage({type:"paper-dragon",key,at:q.at,serial:q.serial});
     canvas.focus({preventScroll:true});requestFrame(0);
   }
+  function shiftParkingAction(key){
+    const q=lastFrame?.shiftParking;
+    if(!q||!ready||!active||paused||modal||photoView||duelActive||tsunamiFeedOpen||vehicle||golf?.near||golf?.locked||
+      lastFrame.interaction?.dialogue||lastFrame.paperDragon?.at||lastFrame.eastCourt?.command||
+      !(key==="E"?q.e:key==="F"?q.f:false))return;
+    worker.postMessage({type:"shift-parking",id:q.id,at:q.at,serial:q.serial,key});
+    canvas.focus({preventScroll:true});requestFrame(0);
+  }
   function setupStreetPulse(){
     var card=document.createElement("aside");card.className="cs-streetpulse";card.hidden=true;card.setAttribute("aria-label","城市动静");
     var badge=document.createElement("header");badge.className="cs-streetpulse__badge";
@@ -299,11 +307,16 @@
     const paperVisible=ui.paperDragon?.update(paper,enabled&&!vehicle&&!nightVisible&&!fishVisible&&!martVisible&&!scaleVisible&&
       !barberVisible&&!portVisible&&!cartVisible&&!sailVisible&&!vendingVisible&&!driftVisible&&!moonVisible&&
       !shiftVisible&&!lastFrame?.interaction?.dialogue&&!lastFrame?.eastCourt?.command&&!golf?.near&&!golf?.locked,touch?.enabled());
+    const parking=lastFrame?.shiftParking;
+    if(parking&&!ui.shiftParking)ui.shiftParking=window.CityShuttleShiftParkingCard?.mount({stage,listen,act:shiftParkingAction});
+    const parkingVisible=ui.shiftParking?.update(parking,enabled&&!vehicle&&!nightVisible&&!fishVisible&&!martVisible&&!scaleVisible&&
+      !barberVisible&&!portVisible&&!cartVisible&&!sailVisible&&!vendingVisible&&!driftVisible&&!moonVisible&&!shiftVisible&&!paperVisible&&
+      !lastFrame?.interaction?.dialogue&&!lastFrame?.eastCourt?.command&&!golf?.near&&!golf?.locked,touch?.enabled());
     var view=ui.streetPulse;if(!view)return;
     // The court and street activity share the one top-centre notice slot.
     // Keep the street event alive; lend the slot only while a shot is active.
     const round=lastFrame?.eastCourt;
-    var hidden=nightVisible||fishVisible||martVisible||scaleVisible||barberVisible||portVisible||cartVisible||sailVisible||vendingVisible||driftVisible||moonVisible||shiftVisible||paperVisible||!now||!active||paused||duelActive||photoView||tsunamiFeedOpen||!!modal||
+    var hidden=nightVisible||fishVisible||martVisible||scaleVisible||barberVisible||portVisible||cartVisible||sailVisible||vendingVisible||driftVisible||moonVisible||shiftVisible||paperVisible||parkingVisible||!now||!active||paused||duelActive||photoView||tsunamiFeedOpen||!!modal||
       round?.kind==="throw"||round?.kind==="flight";
     view.card.hidden=hidden;if(hidden)return;
     var quiet=!now.active&&!now.wanted;
@@ -473,7 +486,7 @@
   function mapMarker(){
     var task=interaction?.task;
     const tracked=task?.status==="active"||task?.id===interaction?.trackedTaskId?task?.target:null;
-    return waypoint||golf?.marker||tracked||lastFrame?.nightStreet?.marker||lastFrame?.fishing?.marker||(lastFrame?.mart?.active?lastFrame.mart.marker:null)||lastFrame?.barber?.marker||lastFrame?.portRepair?.marker||lastFrame?.cartRace?.next||lastFrame?.sailLight?.marker||lastFrame?.vending?.marker||lastFrame?.driftTable?.marker||lastFrame?.moonCaddie?.marker||lastFrame?.shiftPhoto?.marker||lastFrame?.paperDragon?.marker;
+    return waypoint||golf?.marker||tracked||lastFrame?.nightStreet?.marker||lastFrame?.fishing?.marker||(lastFrame?.mart?.active?lastFrame.mart.marker:null)||lastFrame?.barber?.marker||lastFrame?.portRepair?.marker||lastFrame?.cartRace?.next||lastFrame?.sailLight?.marker||lastFrame?.vending?.marker||lastFrame?.driftTable?.marker||lastFrame?.moonCaddie?.marker||lastFrame?.shiftPhoto?.marker||lastFrame?.paperDragon?.marker||lastFrame?.shiftParking?.target;
   }
   function showPanel(panel){
     if(modal||photoView||!panel||!ready)return false;
@@ -977,6 +990,7 @@
     if(lastFrame?.moonCaddie?.e&&!interaction?.dialogue)return {action:"shallow-moon",label:lastFrame.moonCaddie.e};
     if(lastFrame?.shiftPhoto?.at)return lastFrame.shiftPhoto.e?{action:"shift-photo",label:lastFrame.shiftPhoto.e}:null;
     if(lastFrame?.paperDragon?.e&&!interaction?.dialogue)return {action:"paper-dragon",label:lastFrame.paperDragon.e};
+    if(lastFrame?.shiftParking?.e&&!interaction?.dialogue)return {action:"shift-parking",label:lastFrame.shiftParking.e};
     if(vehicleNearby&&(!interaction?.nearby||vehicleNearby.distance<interaction.nearby.distance)){
       var label=vehicleNearby.label;
       var passenger=vehicleNearby.kind==="ferry"||TOUR_RIDES[vehicleNearby.kind];
@@ -1009,6 +1023,7 @@
     if(target.action==="drift-table")return driftTableAction("E");
     if(target.action==="shallow-moon")return moonAction("E");
     if(target.action==="shift-photo")return shiftPhotoAction("E");
+    if(target.action==="shift-parking")return shiftParkingAction("E");
     if(target.action==="paper-dragon")return paperAction("E");
     if(target.action==="bank-shot"){
       worker.postMessage({type:"east-court",id:target.id,kind:target.kind,nonce:target.nonce});
@@ -1120,6 +1135,7 @@
   function fail(message) {
     ui.sailLight?.dispose();ui.sailLight=null;
     ui.driftTable?.dispose();ui.driftTable=null;
+    ui.shiftParking?.dispose();ui.shiftParking=null;
     ui.shiftPhoto?.dispose();ui.shiftPhoto=null;shiftPrint=null;shiftCaptureToken=0;shiftLens=false;
     ++ticket;ready=false;active=false;paused=true;busy=false;pendingDt=0;pendingSpawn=null;pendingRefresh=false;lastFrame=null;cancelAnimationFrame(raf);raf=0;
     resumeAfterModal=false;if(modal?.open)modal.close();modal=null;
@@ -1380,7 +1396,7 @@
     try{worker=new Worker(workerUrl);worker.postMessage({type:"init",cartLedger:onFoot?window.CityShuttleCartCard?.load():null,barberLedger:onFoot?window.CityShuttleBarberCard?.load():null,martLedger:onFoot?window.CityShuttleLonglightMartCard?.load():null,fishLedger:onFoot?window.CityShuttleToxicFishingCard?.load():null,nightLedger:onFoot?window.CityShuttleNightCard?.load():null,railLedger:ui.carriage?.ledger?.(),arenaState:ui.arena?.state(),wasmUrl:new URL(window.CityShuttleEngineUrl,document.baseURI).href,stride:Scene.STRIDE,spawn:starts[0],
       control:onFoot?"walk":"flight",vendingLedger:onFoot?window.CityShuttleVendingCard?.load():null,
       moonLedger:onFoot?window.CityShuttleMoonCard?.load():null,shiftPhotoLedger:onFoot?window.CityShuttleShiftPhotoCard?.load():null,
-      paperLedger:onFoot?window.CityShuttlePaperCard?.load():null});}
+      paperLedger:onFoot?window.CityShuttlePaperCard?.load():null,shiftParkingLedger:onFoot?window.CityShuttleShiftParkingCard?.load():null});}
     catch(error){fail(error.message);return;}
     var cityAuditLogged=false;
     listen(worker,"message",function(event){
@@ -1416,6 +1432,7 @@
       else if(message.type==="moon-ledger"){window.CityShuttleMoonCard?.save(message.ledger);}
       else if(message.type==="vending-ledger"){window.CityShuttleVendingCard?.save(message.ledger);}
       else if(message.type==="shift-photo-ledger"){window.CityShuttleShiftPhotoCard?.save(message.ledger);}
+      else if(message.type==="shift-parking-ledger"){window.CityShuttleShiftParkingCard?.save(message.ledger);}
       else if(message.type==="shift-photo-preview"){
         if(shiftPrint?.shot?.ticket===message.ticket&&!modal&&!photoView)showPhotoResult(shiftPrint.shot,shiftPrint.blob);
       }
@@ -1687,6 +1704,10 @@
         !lastFrame?.moonCaddie&&!lastFrame?.shiftPhoto?.at&&!golf?.near&&!golf?.locked){
         event.preventDefault();if(!event.repeat)paperAction("F");return;
       }
+      if(onFoot&&active&&!paused&&!modal&&!photoView&&!tsunamiFeedOpen&&!vehicle&&!duelActive&&
+         event.code==="KeyF"&&!event.shiftKey&&lastFrame?.shiftParking?.at&&!lastFrame?.interaction?.dialogue){
+        event.preventDefault();if(!event.repeat)shiftParkingAction("F");return;
+      }
       if(event.code==="KeyE"&&onFoot){
         event.preventDefault();
         if(!event.repeat){
@@ -1752,6 +1773,7 @@
   function unmount() {
     ui.sailLight?.dispose();ui.sailLight=null;
     ui.driftTable?.dispose();ui.driftTable=null;
+    ui.shiftParking?.dispose();ui.shiftParking=null;
     ui.shiftPhoto?.dispose();ui.shiftPhoto=null;shiftPrint=null;shiftCaptureToken=0;shiftLens=false;
     ui.portRepair?.dispose();ui.portRepair=null;
     ui.vending?.dispose();ui.vending=null;

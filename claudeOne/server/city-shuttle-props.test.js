@@ -48,7 +48,7 @@ test('all parked tyres sit on the parking strip and all projecting signs have in
   let cars=0,signs=0;
   for(const [j,r] of records.entries()){
     const q=report.proofs[j],proof=q.evidence;
-    if(r.kind==='vehicle'){
+    if(r.kind==='vehicle'&&r.placement!=='lot'){
       assert.ok(r.stationary&&r.placement==='curb');cars++;
       assert.equal(value(proof.floorIndex)[10],24);assert.equal(value(proof.curbIndex)[10],41);
       assert.equal(proof.wheelGaps.filter(x=>x>.01&&x<.5).length,2);
@@ -371,4 +371,52 @@ test('three real bank courts: verify 24 separate feet and distinguish high crown
   }
   assert.deepEqual([items,slots.size,feet.size,canopies.size],[18,178,24,6]);
   t.diagnostic(JSON.stringify({bank:items,slots:slots.size,feet:feet.size,crownsAboveFour:canopies.size}));
+});
+
+test('six off-street arrivals use the existing market floor, not six copies of a roadside vehicle',t=>{
+  const C=require('../scripts/city-shuttle-clearance.cjs');
+  const cars=records.filter(r=>r.sourceKind==='lot-parked-car');
+  const road=records.filter(r=>r.kind==='vehicle'&&r.placement==='curb');
+  assert.deepEqual(cars.map(r=>r.slot),['w1','w2','w3','e1','e2','e3']);
+  assert.equal(report.scope.verifiedLotCars,6);
+  assert.equal(report.audit.observedCounts.roadsideParked,road.length);assert.ok(road.length>=3);
+  const footprints=[],slots=new Set(),wheels=new Set(),curbs=new Set();
+  for(const r of cars){
+    const q=report.proofs.find(o=>o.id===r.id),proof=q.evidence,raw=plans.records.get(r.id).item;
+    const mesh=parts(q),chassis=mesh.find(o=>o.id.endsWith('chassis'));
+    assert.ok(r.stationary&&r.placement==='lot'&&r.kind==='vehicle'&&raw.kind===r.sourceKind);
+    assert.equal(q.indices.length,78);assert.equal(proof.placement,'lot');
+    assert.equal(scene.objects[proof.floorIndex].id,'metro/block-port-shift-market/shift-square');
+    assert.equal(scene.objects[proof.curbIndex].id,'port-park-wait/square/curb-'+(r.side===1?'west':'east'));
+    curbs.add(proof.curbIndex);
+    assert.ok(q.ground.samples.every(([m,h])=>m===2&&Math.abs(h-.36)<.002));
+    const gaps=proof.wheelGaps.filter(x=>x>.01&&x<.5);
+    assert.equal(gaps.length,2);
+    assert.ok(gaps.every(x=>Math.abs(x-(r.width>2?.2162:.3044))<.002));
+    const bounds=C.envelope(chassis.v);
+    assert.ok(footprints.every(other=>!C.overlap(bounds,other)));footprints.push(bounds);
+    for(const o of mesh)if(o.id.endsWith('rubber'))wheels.add(o.index);
+    for(const i of q.slots){assert.ok(!slots.has(i));slots.add(i);}
+    assert.throws(()=>P.lotParked(scene,{...raw,placement:'curb'},mesh),/not-a-lot-car/);
+    assert.throws(()=>P.lotParked(scene,{...raw,side:-raw.side},mesh),/not-a-lot-car/);
+    assert.throws(()=>P.lotParked(scene,{...raw,curbRef:r.floorRef},mesh),/wrong-lot-neighbour/);
+    assert.throws(()=>P.lotParked(scene,{...raw,floorRef:r.curbRef},mesh),/wrong-lot-neighbour/);
+    assert.throws(()=>P.lotParked(scene,raw,mesh.filter(o=>!o.id.endsWith('rubber'))),/not-a-lot-car/);
+    const tyre=mesh.find(o=>o.id.endsWith('rubber'));
+    const dislodged=mesh.map(o=>o===tyre?{...o,v:o.v.slice()}:o);
+    dislodged[mesh.indexOf(tyre)].v[1]+=.031;
+    assert.throws(()=>P.lotParked(scene,raw,dislodged),/unsupported-lot-wheel/);
+  }
+  assert.deepEqual([slots.size,wheels.size,curbs.size],[468,24,2]);
+  const local=records.filter(r=>r.id.startsWith('port-park-wait/square/')),tally={};
+  for(const r of local){
+    const q=report.proofs.find(o=>o.id===r.id);
+    assert.equal(q.evidence.level,'eye');
+    const row=tally[r.fixture]||=[0,0];row[0]++;row[1]+=q.slots.length;
+    for(const i of q.slots){assert.ok(!slots.has(i));slots.add(i);}
+  }
+  assert.deepEqual(tally,{'bay-reading-post':[6,80],'parking-handoff-board':[1,19],
+    'parking-wait-seat':[2,24],'parking-wait-lamp':[2,12]});
+  assert.equal(slots.size,603);
+  t.diagnostic(JSON.stringify({offStreet:cars.length,roadside:road.length,tyres:wheels.size,parkingFixtures:local.length}));
 });
