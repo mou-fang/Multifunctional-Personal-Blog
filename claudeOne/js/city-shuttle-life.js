@@ -1015,6 +1015,9 @@
         if(mode==="photograph"){pose.yaw=p.photoYaw;pose.lookYaw=0;}
         else pose.lookYaw=this.pets.glance(pose)??this.wetland.glance(pose)??this.deerEscape.glance(pose)??this.linen.glance(pose)??this.opening.glance(pose);
         if(original)RiverDuty.decorate(p.activityTrip,pose,p.profile);
+        if(original&&this.riverMorning&&((p.id==="river-cove-fish-keeper"&&mode==="talk")||
+          (mode==="buy"&&p.activityTrip?.anchor.id==="river-cove-fish")))
+          this.riverMorning.decorate(p.id,pose,this.time,controls?.clock?.minutes,weather?.rain||0,p.activityTrip);
         if(mode==="browse"){
           var visit=p.path.visit,display=visit.window,progress=1-p.waiting/visit.seconds;
           pose.browse={item:display.item,progress:progress};
@@ -1198,7 +1201,10 @@
       audio.push(attenuation&&quiet?{...s,gain:s.gain*(1-attenuation*quiet)}:s);
     });
     if(original)this.elmMenu.draw(b,audio,windowVisits,camera,this.time,controls?.reducedMotion);
-    if(original)this.riverChime?.draw(b,audio,windowVisits,camera,controls?.reducedMotion);
+    if(original){
+      this.riverChime?.draw(b,audio,windowVisits,camera,controls?.reducedMotion);
+      this.riverMorning?.draw(b,audio,camera,{time:this.time,minutes:clock?.minutes,rain:weather?.rain||0,reducedMotion:controls?.reducedMotion});
+    }
     if(waterRoom)waterRoom.draw(b,camera,this.time,waterRoom,audio,windowVisits);
     var iceyErrand=controls?.iceyErrand;
     if(iceyErrand)iceyErrand.draw(b,camera,iceyErrand.step,iceyErrand.seconds,audio);
