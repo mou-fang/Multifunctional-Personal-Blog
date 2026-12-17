@@ -76,22 +76,30 @@
     if(p.activity===trip.slot.mode)p.activity=null;
     if(!external)p.blocked=false;
   };
+  function shelterAllows(slot,context){
+    if(!context.heavyRain)return true;
+    return !!(slot.covered&&context.covered?.(slot.pose[0],slot.pose[1]+1.53,slot.pose[2]));
+  }
+  function riverDuringRain(anchor,slot,context){
+    return context.riverRain&&anchor.id.startsWith("river-duty-")&&slot.covered;
+  }
   ActivityAnchors.prototype.begin=function(p,context){
     var list=this.index.gateByRoute.get(p.path?.id);
-    if(!list||!context.enabled&&!context.allowDistantEvent||!p.pose||p.mode!=="walk"||p.eventOwned||p.hidden||
+    if(!list||!context.enabled&&!context.allowDistantEvent&&!context.riverRain||!p.pose||p.mode!=="walk"||p.eventOwned||p.hidden||
         p.shelter||p.photoTime>0||p.waiting>0||p.meteorEscape||p.activityCooldown>0)return null;
     var cursor=this.cursor.get(p.path.id)||0;
     for(var i=0;i<list.length;i++){
       var option=list[(cursor+i)%list.length],a=option.anchor,s=option.slot;
       var clock=context.minute;
-      if(!context.enabled&&!context.allowDistantEvent?.(a))continue;
       if(a.hours&&(!Number.isFinite(clock)||clock<a.hours[0]||clock>=a.hours[1]))continue;
       var g=this.index.groups.get(a.group);
       if(g.holders.size>=g.capacity||this.reserved.has(s.id)||
-          (a.gate.accepts&&!a.gate.accepts(p))||
+          (a.gate.accepts&&!a.gate.accepts(p))||(s.accepts&&!s.accepts(p))||
           xyDistance(p.pose,a.gate.pose)>a.gate.radius||
           Math.abs(p.pose.y-a.gate.pose[1])>.17||
           (a.gate.northOnly&&p.pose.z>a.gate.pose[2]))continue;
+      if(!shelterAllows(s,context)||
+        (!context.enabled&&!context.allowDistantEvent?.(a)&&!riverDuringRain(a,s,context)))continue;
       this.cursor.set(p.path.id,(cursor+i+1)%list.length);
       this.reserved.set(s.id,p.id);g.holders.add(p.id);
       var trip={anchor:a,slot:s,entry:[p.pose.x,p.pose.y,p.pose.z],route:p.path.id,
@@ -123,7 +131,8 @@
       trip=this.begin(p,context);
       if(!trip)return false;
     }
-    const interrupted=context.returnAnchor===trip.anchor||context.interrupt&&!context.allowDistantEvent?.(trip.anchor);
+    const interrupted=context.returnAnchor===trip.anchor||!shelterAllows(trip.slot,context)||
+      (context.interrupt&&!context.allowDistantEvent?.(trip.anchor)&&!riverDuringRain(trip.anchor,trip.slot,context));
     if(trip.phase==="dwell"){
       var yaw=trip.slot.yaw;
       p.yaw+=wrapAngle(yaw-p.yaw)*Math.min(1,dt*8);

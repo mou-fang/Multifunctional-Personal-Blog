@@ -1,0 +1,99 @@
+"use strict";
+/* Reproduce the independently fixed [-1293,1071,117,1115] river sample.
+ * No population is swapped, no observer approaches are inserted, and the
+ * first 2.5 seconds are left out in every weather, including the baseline. */
+const assert=require("node:assert/strict"),path=require("node:path");
+const app=path.resolve(process.env.PTA_APP||path.join(__dirname,".."));
+const src=p=>require(path.join(app,p));
+const Scene=src("js/city-shuttle-scene"),Life=src("js/city-shuttle-life"),
+  E=src("scripts/city-shuttle-civic-seams.cjs").loadPhysics(Scene.buildPacket());
+const hooks={ground:(x,z,y)=>E.floor_height(x,z,y,2),clear:(x,y,z,r)=>E.static_space_clear(x,y,z,r)===1,
+  roofed:(x,y,z)=>E.static_camera_distance(x,y,z,x,y+24,z)<.985};
+const inRiver=({x,y,z})=>x>=-1293&&x<=117&&z>=1071&&z<=1115&&y>=.1&&y<.85;
+const oldId=id=>/^oldtown-river-(shops|east)-\d+$/.test(id);
+const covered=id=>id?.startsWith("river-duty-");
+const compact=s=>+s.toFixed(3);
+function valid(p,sit){
+  const {x,y,z,yaw}=p.pose,k=(p.profile?.height??1.77)/1.77;
+  if(Math.abs(E.floor_height(x,z,y+.1,1.2)-y)>=.065)return false;
+  const samples=sit?[[1.17,.18],[1.40,.19]]:[[.38,.17],[.76,.23],[1.18,.23],[1.52,.21]];
+  if(!samples.every(([h,r])=>hooks.clear(x,y+h*k,z,r*k)))return false;
+  if(!sit)return true;
+  return [-.15,-.1,0,.1,.15].filter(u=>{
+    const v=E.floor_height(x+u*Math.cos(yaw),z-u*Math.sin(yaw),y+.64,1.2)-y;
+    return v>=.38&&v<=.59;
+  }).length>=3;
+}
+function replay(mode){
+  const rain=mode==="rain"?.82:0,c=mode==="closing",w=new Life.World({streetShift:true}),roster=new Set(),
+    held=new Map(),stages=new Map(),returning=[],ledger={fixed:0,mobile:0,populationSeconds:0,blocked:0,eventOwned:0,stops:0},
+    actualMembers=w.people.filter(p=>oldId(p.id));
+  assert.equal(actualMembers.filter(p=>p.path?.id==="oldtown-river-shops").length,35);
+  assert.equal(actualMembers.filter(p=>p.path?.id==="oldtown-river-east").length,32);
+  const by={},layout={};
+  for(let j=0;j<=1260;j++){
+    const t=j/10,minute=c&&t>=70?1390:750;
+    w.update(t,hooks,[-1130,2,1366],{clock:{minutes:minute},weather:{rain,time:t}});
+    const local=w.people.filter(p=>!p.hidden&&p.pose&&inRiver(p.pose));
+    const now=new Set();
+    for(const p of actualMembers){
+      const trip=p.activityTrip,old=stages.get(p.id);
+      if(trip&&covered(trip.anchor.id)){
+        assert.ok(oldId(p.id)&&!p.eventOwned);
+        if(!old){
+          stages.set(p.id,{id:p.id,anchor:trip.anchor.id,entry:trip.entry.slice(),distance:p.distance,stages:new Set(),
+            from:t,to:t,walked:0,max:0,stand:0,short:trip.slot.id.endsWith("/low"),previous:p.pose});layout[trip.anchor.id]=trip.slot.pose;
+        }
+        const step=stages.get(p.id);
+        const gap=Math.hypot(step.previous.x-p.pose.x,step.previous.z-p.pose.z);
+        assert.ok(gap<.17,JSON.stringify({gap,p:p.pose,before:step.previous}));
+        step.max=Math.max(step.max,gap);step.walked+=gap;step.previous=p.pose;step.stages.add(trip.phase);step.to=t;
+        if(trip.phase==="dwell"){
+          assert.ok(hooks.roofed(p.pose.x,p.pose.y+1.53,p.pose.z));step.stand++;
+        }
+      }else if(old){
+        goingBack(p,old);stages.delete(p.id);
+        if(old.stages.has("dwell"))returning.push(old);
+      }
+    }
+    if(j<=25)continue;
+    for(const p of local){
+      if(p.eventOwned){ledger.eventOwned+=.1;continue;}
+      ledger.populationSeconds+=.1;roster.add(p.id);
+      const m=w.activityAnchors.match(p),h=Math.abs((p.path?p.movingSpeed:p.shiftSpeed)??0);
+      if(!m||h>.08||Math.hypot(p.pose.x-m.slot.pose[0],p.pose.z-m.slot.pose[2])>.18||Math.abs(p.pose.y-m.slot.pose[1])>.10){
+        if(p.blocked&&!m)ledger.blocked+=.1;
+        continue;
+      }
+      if(local.some(q=>q!==p&&Math.abs(q.pose.y-p.pose.y)<.62&&Math.hypot(q.pose.x-p.pose.x,q.pose.z-p.pose.z)<.68)||
+         !valid(p,["sit","sit-phone","eat"].includes(m.slot.mode)))continue;
+      now.add(p.id);
+      let act=held.get(p.id);
+      if(!act||act.id!==m.slot.id){act={id:m.slot.id,seen:0,counted:0};held.set(p.id,act);}
+      act.seen++;if(act.seen<30)continue;
+      const credited=(act.seen-act.counted)/10;act.counted=act.seen;
+      ledger[m.mobile?"mobile":"fixed"]+=credited;
+      by[m.anchor.id]=(by[m.anchor.id]||0)+credited;
+      if(covered(m.anchor.id))ledger.stops+=credited;
+    }
+    for(const p of held.keys())if(!now.has(p))held.delete(p);
+  }
+  function goingBack(p,old){
+    const d=Math.hypot(p.pose.x-old.entry[0],p.pose.z-old.entry[2]);
+    // On the releasing tick the ordinary route is still at the point of
+    // departure. Native Float32 floor variation is not a horizontal jump.
+    assert.ok(d<.012&&Math.abs(p.distance-old.distance)<.012,JSON.stringify({d,old,p:p.pose,path:p.distance}));
+  }
+  return {mode,people:roster.size,wholeRoster:w.people.length,metrics:Object.fromEntries(Object.entries(ledger).map(([k,n])=>[k,compact(n)])),
+    share:compact(100*(ledger.fixed+ledger.mobile)/ledger.populationSeconds),
+    by:Object.fromEntries(Object.entries(by).map(([k,n])=>[k,compact(n)])),layout,
+    returned:returning.map(({id,anchor,stages,from,to,max,walked,stand,short})=>({id,anchor,stages:[...stages],from,to,max:compact(max),metres:compact(walked),seconds:compact(stand/10),short})),
+    pending:[...stages.values()].map(({id,anchor,stages,walked,stand})=>({id,anchor,stages:[...stages],metres:compact(walked),seconds:compact(stand/10)}))};
+}
+if(require.main===module){
+  for(const mode of (process.argv[2]?[process.argv[2]]:["day","rain","closing"])){
+    assert.ok(["day","rain","closing"].includes(mode));
+    console.log(JSON.stringify(replay(mode)));
+  }
+}
+module.exports={replay};

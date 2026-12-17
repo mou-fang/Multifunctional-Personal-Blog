@@ -451,3 +451,89 @@ test('22 Elm blade assemblies have 22 unique plates and 154 native upload slots,
   assert.equal(tiles.size,5);assert.equal(report.audit.counts,null);
   t.diagnostic(JSON.stringify({signed:rows.length,walls:walls.size,slots:slots.size,tiles:Object.fromEntries(tiles)}));
 });
+
+test('real ferry and chess work counters keep their feet on river paving and their lamps attached, not extra roadside signs',t=>{
+  const C=require('../scripts/city-shuttle-clearance.cjs');
+  const section=records.filter(r=>r.id.startsWith('river-duty/'));
+  const slots=new Set(),feet=new Set();
+  const expected={'ferry-board':[28,25,4],'chess-record':[28,37,4]};
+  for(const [key,counts] of Object.entries(expected)){
+    const owner='river-duty/'+key,rows=section.filter(r=>r.id.startsWith(owner+'/')),v=new Map();
+    assert.deepEqual(rows.map(r=>r.id),['canopy','writer','light'].map(n=>owner+'/'+n));
+    assert.ok(!report.scope.unindexedSites.includes(owner));
+    assert.ok(!report.cadence.some(q=>q.owner===owner));
+    for(const [k,r] of rows.entries()){
+      const q=report.proofs[records.indexOf(r)];
+      assert.equal(r.kind,'street-prop');assert.equal(q.evidence.level,'eye');
+      assert.equal(q.evidence.centres,counts[k]);assert.equal(q.slots.length,counts[k]);
+      for(const [j,i] of q.indices.entries()){
+        const obj=scene.objects[i],piece=value(i),[m,y]=q.ground.samples[j];
+        assert.equal(obj.owner,owner);
+        assert.ok(m===24&&Math.abs(y-.43)<.001,[obj.id,m,y].join());
+        assert.ok(!slots.has(q.slots[j]));
+        slots.add(q.slots[j]);v.set(obj.id.slice(owner.length+1),piece);
+      }
+    }
+    for(const side of [-1,1]){
+      const shoe='counter-shoe-'+(side*.73),leg='counter-leg-'+(side*.73);
+      const pairs=[[shoe,leg],...[-1,1].map(n=>{
+        const id='rain-foot-'+side+'-'+n;
+        return [id,'leg-'+id];
+      })];
+      for(const [id,post] of pairs){
+        const a=v.get(id),b=v.get(post);
+        assert.ok(a[17]===1&&b[17]===1&&Math.abs(a[1]-a[4]-.43)<.002);
+        assert.ok(Math.abs(a[0]-b[0])+b[3]<a[3]&&Math.abs(a[2]-b[2])+b[5]<a[5]);
+        assert.ok(b[1]-b[4]<a[1]+a[4]&&b[1]+b[4]>a[1]+a[4]);feet.add(owner+'/'+id);
+      }
+    }
+    // The post enters the raised lip of the tabletop; measuring only to
+    // the main board would make the shaft appear to float 1.5mm high.
+    const light=v.get('light-post'),back=v.get('counter-back'),desk=v.get('counter');
+    assert.ok(C.overlap(C.envelope(back),C.envelope(desk)));
+    assert.ok(back[1]-back[4]<desk[1]+desk[4]&&desk[1]-desk[4]<back[1]+back[4]);
+    assert.ok(light[16]===2&&light[17]===1&&back[17]===1&&desk[17]===1);
+    assert.ok(Math.abs(light[0]-back[0])<back[3]&&Math.abs(light[2]-back[2])<back[5]);
+    assert.ok(light[1]-light[4]>back[1]-back[4]&&light[1]-light[4]<back[1]+back[4]);
+    assert.ok(v.get('light-wick')[12]>1);
+    const ledge=v.get('writing-ledge');
+    assert.ok(ledge[17]===1&&desk[1]+desk[4]>ledge[1]-ledge[4]);
+    assert.ok(C.overlap(C.envelope(ledge),C.envelope(desk)));
+    // Probe a point strictly inside both the inclined brace and each
+    // board. Mere overlap of their axis-aligned envelopes is insufficient.
+    for(const side of [-1,1]){
+      const beam=v.get('writing-wing-'+side),sn=Math.sin(beam[24]),cs=Math.cos(beam[24]);
+      assert.ok(beam[16]===2&&beam[17]===1&&beam[6]===0&&beam[25]===0);
+      for(const [board,y,z] of [[desk,desk[1]-desk[4]+.001,desk[2]+desk[5]-.001],
+        [ledge,beam[1]+(beam[4]-.001)*cs,beam[2]+(beam[4]-.001)*sn]]){
+        assert.ok(Math.abs(beam[0]-board[0])<board[3]&&Math.abs(y-board[1])<board[4]&&Math.abs(z-board[2])<board[5]);
+        const dy=y-beam[1],dz=z-beam[2];
+        assert.ok(Math.abs(dy*cs+dz*sn)<beam[4]&&Math.abs(dz*cs-dy*sn)<beam[3]);
+      }
+    }
+    // Reachable low trays have their own physical support. Intersect
+    // both brace axes with the solid desk leg and the actual tray; a
+    // matching height or an overlapping AABB alone would not suffice.
+    const tray=v.get('low-ledge'),right=v.get('counter-leg-0.73');
+    function contains(board,p){
+      assert.ok(board[6]===0&&board[24]===0&&board[25]===0&&board[17]===1);
+      assert.ok(p.every((a,k)=>Math.abs(board[k]-a)<board[k+3]));
+    }
+    for(const id of ['pullout-arm','pullout-brace']){
+      const a=v.get(id),sn=Math.sin(a[24]);
+      assert.ok(a[16]===2&&a[17]===1&&a[25]===0);
+      const direction=[Math.sin(a[6])*sn,Math.cos(a[24]),Math.cos(a[6])*sn];
+      for(const [sign,target] of [[-1,right],[1,tray]])
+        contains(target,direction.map((d,k)=>a[k]+sign*d*(a[4]-.001)));
+    }
+    contains(tray,Array.from(v.get('pullout-rail').subarray(0,3)));
+    const surface=v.get(key==='ferry-board'?'low-stamp-pad':'low-score');
+    const touch=require('../js/city-shuttle-river-duty').TYPES.find(q=>q.id===key).lowTouch;
+    contains(surface,touch);
+    contains(tray,[touch[0],surface[1]-surface[4]+.001,touch[2]]);
+    assert.equal(v.has('stand-mark-1'),false);assert.equal(v.has('stand-mark--1'),false);
+  }
+  assert.equal(slots.size,126);assert.equal(feet.size,12);assert.equal(section.length,6);
+  assert.equal(report.audit.counts,null);
+  t.diagnostic(JSON.stringify({riverFixtures:section.length,feet:feet.size,slots:slots.size}));
+});

@@ -50,6 +50,7 @@ function inventory(){
   author('port-repair-north',b=>require('../js/city-shuttle-sail-light-lot').author(b));
   author('port-shift-table',b=>require('../js/city-shuttle-drift-table-lot').author(b));
   author('port-shift-photo',b=>require('../js/city-shuttle-shift-photo-lot').author(b));
+  author('river-duty',b=>require('../js/city-shuttle-river-duty').author(b));
   author('port-park-wait',b=>require('../js/city-shuttle-shift-parking-lot').author(b));
   return {sites,objects,records,used};
 }

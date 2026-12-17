@@ -217,8 +217,17 @@ test('six waterfront crossings take a walker off the cycleway and back past both
 });
 
 test('original river shoppers branch off, meet seven real hosts, and rejoin without losing a route metre',t=>{
-  const e=physics(),h=hooks(e),world=new Life.World(),slots=world.activityAnchors;
+  const e=physics(),h=hooks(e),world=new Life.World();
   const ids=Streets.RIVER_COVES.map(c=>c.id);
+  const {ActivityAnchors}=require("../js/city-shuttle-street-visits");
+  // This legacy contract measures the original six counters and their
+  // original closing hours. The new adjacent covered desks have their
+  // own high/low stance, interruption and full-population replay tests.
+  const original=[...world.activityAnchors.index.anchors.values()].filter(a=>ids.includes(a.id));
+  assert.equal(original.length,6);
+  const slots=world.activityAnchors=new ActivityAnchors(original);
+  // Keep the isolated clock loop on the six indexed counters.
+  world.dailyStaff=world.dailyStaff.filter(host=>ids.includes(host.activityAnchor));
   world.people=world.people.filter(p=>['oldtown-river-shops','oldtown-river-east'].includes(p.path?.id)||ids.includes(p.activityAnchor));
   world.vehicles=[];world.routes=[];
   const walkers=world.people.filter(p=>p.path);
