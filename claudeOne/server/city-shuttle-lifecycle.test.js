@@ -421,3 +421,101 @@ test("court input holds once, taps twice, and cancels on blur without spending a
   assert.deepEqual(actions().slice(4),[["replay",14],["cancel",undefined]]);
   f.api.unmount();
 });
+
+test("the audit mount sees only the first static upload, not dynamic frames or a stale async callback",async()=>{
+  const f=fixture(),out=[],queue=[];
+  const audit=require("../js/city-shuttle-city-audit"),quality=require("../js/city-shuttle-quality");
+  f.window.CityShuttleCity=require("../js/city-shuttle-streets");
+  f.window.CityShuttleFabric=require("../js/city-shuttle-fabric");
+  f.window.CityShuttleCityAudit=audit;
+  f.window.CityShuttleQualitySnapshot={checksum:"mismatched"};
+  f.window.CityShuttleQuality={start:input=>quality.start({...input,
+    defer:fn=>queue.push(fn),logger:{info:(line,r)=>out.push({line,r})}})};
+  for(const unmount of [true,false]){
+    f.api.mount(f.scope);
+    const view=f.originalViews.at(-1),worker=f.workers.at(-1),calls=[];
+    view.draw=frame=>{
+      calls.push(frame.inspectCity);
+      frame.inspectCity?.(frame.scene,frame.paintRuns,{packed:new Float32Array(26)});
+    };
+    worker.emit({type:"ready",objects:2});
+    const frame={type:"frame",view:"original",scene:new Float32Array(52),paintRuns:[{road:"financial-north",at:1}],
+      geometry:new Float32Array(26),state:[0,10,335,0,0,0,0,0],elapsed:3};
+    worker.emit(frame);f.reply(worker);
+    assert.equal(typeof calls[0],"function");assert.equal(calls[1],undefined);
+    assert.equal(frame.inspectCity,undefined,"do not write a callback onto Worker data");
+    assert.equal(queue.length,1);assert.equal(out.length,0);
+    if(unmount)f.api.unmount();
+    await queue.shift()();
+    assert.equal(out.length,unmount?0:1);
+    if(!unmount)f.api.unmount();
+  }
+  assert.equal(out[0].r.scene,null);assert.match(out[0].line,/空地 未核验/);
+});
+
+test("mounted city publishes exactly once for a verified batch; a shifted slot or missing timing cannot reuse it",async()=>{
+  // Tiny test-only packet. The shell and the batching function are real; no
+  // complete world, live Worker or WebGL context is created by this fixture.
+  const f=fixture(),out=[],jobs=[],crypto=require("node:crypto");
+  const audit=require("../js/city-shuttle-city-audit"),Q=require("../js/city-shuttle-quality");
+  const S=require("../js/city-shuttle-streets"),B=require("../scripts/city-shuttle-quality.cjs");
+  f.window.CityShuttleCity=require("../js/city-shuttle-city");
+  f.window.CityShuttleFabric=require("../js/city-shuttle-fabric");
+  f.window.CityShuttleCityAudit=audit;
+  f.window.CityShuttleQuality={start:args=>Q.start({...args,subtle:crypto.webcrypto.subtle,
+    defer:fn=>jobs.push(fn),logger:{info:(line,r)=>out.push({line,r})}})};
+  const hash=x=>crypto.createHash("sha256").update(x).digest("hex");
+  const packed=new Float32Array(52),paintRuns=[{at:1,road:"financial-north"}];
+  const worldKey=hash(S.expandPaint(packed,paintRuns)),release=B.release();
+  const body={protocol:Q.PROTOCOL,worldKey,index:await B.bind(worldKey,{packed,paintRuns}),
+    roads:Q.roadKey(audit.roadAudit(f.window.CityShuttleCity.ROADS,f.window.CityShuttleFabric.LANES)),
+    buildings:{expected:3,observed:2,nonRectangular:1,pending:1},
+    props:{sites:1,expected:4,observed:4,components:7,roadsideParked:1,lotParked:1,
+      projectingSigns:1,eyeLevelProps:1,eyeLevelInstances:2,eyeCentres:2},
+    voids:{method:"halo-centre-sweep-v19",observed:1,expected:2,pending:["network/unverified"],
+      witnesses:[{id:"ground/test",rect:[3,6,20,24]}]},
+    actors:{site:"neon/night-street",weather:"dry",minute:1270,duration:7.2,
+      uniqueResidents:2,personSeconds:11,purposefulSeconds:7,release}};
+  vm.runInNewContext(B.script({body,checksum:hash(JSON.stringify(body))}),{window:f.window});
+  const source=fs.readFileSync(path.join(__dirname,"../js/city-shuttle-original.js"),"utf8");
+  const p=source.indexOf("  function meshForm("),q=source.indexOf("  function camera(",p);
+  assert.ok(p>0&&q>p);
+  const batches=vm.runInNewContext(source.slice(p,q)+"\nbatches;",{
+    STRIDE:24,CHUNK:+source.match(/CHUNK=(\d+)/)[1],Float32Array,Map,Math,
+    Afterhours:require("../js/city-shuttle-afterhours"),
+    window:{CityShuttleStreets:S,CityShuttleDistricts:require("../js/city-shuttle-districts")}
+  });
+  for(const trial of ["current","timing-unavailable","changed-base"]){
+    f.api.mount(f.scope);
+    const worker=f.workers.at(-1),view=f.originalViews.at(-1);
+    assert.equal(worker.messages[0].checkSources,true);
+    view.draw=frame=>{
+      if(frame.scene)batches(frame.scene,true,null,true,frame.paintRuns,frame.inspectCity);
+      else assert.equal(frame.inspectCity,undefined);
+    };
+    const qualitySources=trial==="timing-unavailable"?null:release.map(([url])=>url);
+    worker.emit({type:"ready",objects:2,qualitySources});
+    const scene=packed.slice();
+    if(trial==="changed-base")scene[30]=.25;
+    worker.emit({type:"frame",view:"original",scene,paintRuns,geometry:new Float32Array(26),
+      state:[0,10,335,0,0,0,0,0],elapsed:3});
+    f.reply(worker);
+    assert.equal(jobs.length,1);
+    assert.equal(out.length,0);
+    await jobs.shift()();
+    assert.equal(out.length,1);
+    const {r,line}=out.pop();
+    assert.equal(r.voids.count,null);
+    if(trial==="changed-base"){
+      assert.equal(r.scene,null);
+      assert.match(line,/空地 未核验/);
+    }else{
+      assert.equal(r.scene,worldKey);
+      assert.deepEqual(r.voids.observedEmpty,body.voids.witnesses);
+      assert.match(line,/已证实 1 个空白矩形/);
+      if(trial==="current")assert.equal(r.actors.localSample.purposefulSeconds,7);
+      else assert.equal(r.actors.localSample,null);
+    }
+    f.api.unmount();
+  }
+});

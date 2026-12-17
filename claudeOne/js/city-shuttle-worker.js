@@ -310,6 +310,25 @@ function railCameraPlaying(){
   var phase=railEvents?.encounter()?.phase;
   return phase==="dash"||phase==="fountain";
 }
+// The developer report can quote a local offline resident sample only
+// when this Worker actually loaded the same gameplay releases. No fetch,
+// source reads, page URLs or extra messages. Fail closed on limited timing.
+function qualitySources(wasm){
+  try{
+    const here=new URL(self.location.href),folder=new URL(".",here).href,core=new URL(wasm,here);
+    const worker=here.href.slice(folder.length),name=core.pathname.split("/").pop();
+    if(!/^city-shuttle-worker\.js\?v=[\w.-]+$/.test(worker)||core.origin!==here.origin||
+       !/^city-shuttle-[a-f0-9]+\.wasm$/.test(name)||core.search||core.hash)return null;
+    const resources=new Set([worker]);let loaded=false;
+    for(const r of self.performance.getEntriesByType("resource")){
+      if(r.name===core.href){loaded=true;resources.add(name);}
+      if(!r.name.startsWith(folder))continue;
+      const file=r.name.slice(folder.length);
+      if(/^city-shuttle-[\w-]+\.js\?v=[\w.-]+$/.test(file))resources.add(file);
+    }
+    return loaded&&resources.size>2?Array.from(resources).sort():null;
+  }catch{return null;}
+}
 self.onmessage = async function(event) {
   var message = event.data;
   // A previously offered interaction can still be queued as the camera
@@ -448,7 +467,8 @@ self.onmessage = async function(event) {
           life?.clearPuddleSteps();return true;
         }}):null;
       const footprint=walking?self.CityShuttleSurvey.footprints(scene,message.stride):null;
-      self.postMessage({type:"ready",objects:scene.length/message.stride,collisionObjects:loaded,version:engine.engine_version(),footprint},footprint?[footprint.buffer]:[]);
+      self.postMessage({type:"ready",objects:scene.length/message.stride,collisionObjects:loaded,version:engine.engine_version(),footprint,
+        ...(walking&&message.checkSources?{qualitySources:qualitySources(response.url)}:{})},footprint?[footprint.buffer]:[]);
     } catch(error) {self.postMessage({type:"error",message:error.message});}
   } else if(message.type === "frame" && engine) {
     try {

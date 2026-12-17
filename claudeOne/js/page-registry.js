@@ -147,7 +147,7 @@ return Object.freeze({
     templateId: "page-city-shuttle",
     css: ["css/city-shuttle-trailer.css", "css/city-shuttle-trailer-fullscreen.css"],
     js: ["js/city-shuttle-trailer-cuts.js?v=20261211-trailer-tour", "js/city-shuttle-trailer-timeline.js?v=20261211-trailer-tour",
-      "js/city-shuttle-trailer-fullscreen.js", "js/city-shuttle-trailer.js?v=20261216-pta-v3-91cea60"],
+      "js/city-shuttle-trailer-fullscreen.js", "js/city-shuttle-trailer.js?v=20261217-pta-qa-brief2"],
     lifecycle: "__page_city_shuttle_trailer",
     // Both modes share world data and rendering without starting the playable game.
     citySceneJs: [
@@ -316,7 +316,7 @@ return Object.freeze({
       "js/city-shuttle-scene.js?v=20261217-pta-river-duty",
       "js/city-shuttle-people.js?v=20261202-icey-cut-lanes",
       "js/city-shuttle-skyline.js?v=20261118-village-frontage",
-      "js/city-shuttle-original.js?v=20261217-pta-sky-notice-guard",
+      "js/city-shuttle-original.js?v=20261217-pta-qa-brief2",
       "js/city-shuttle-litchi-hoist.js?v=20261117-market-hoist"
     ],
     trailerSceneJs: [
@@ -339,6 +339,8 @@ return Object.freeze({
       "js/city-shuttle-rail-world.js?v=20261217-pta-pack-deepring",
       "js/city-shuttle-map.js?v=20261217-pta-c96-cart",
       "js/city-shuttle-city-audit.js?v=20261216-pta-v3-91cea60",
+      "js/city-shuttle-quality.js?v=20261217-pta-qa-brief2",
+      "js/city-shuttle-quality-snapshot.js?v=20261217-pta-qa-brief2",
       "js/city-shuttle-atlas.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-audio.js?v=20261217-pta-neon-walkup",
       "js/city-shuttle-photo.js?v=20261217-pta-shift-portrait",
@@ -360,7 +362,7 @@ return Object.freeze({
       "js/city-shuttle-paper-ui.js?v=20261217-pta-paper-dragon",
       "js/city-shuttle-shift-parking-ui.js?v=20261217-pta-shift-parking",
       "js/city-shuttle-sign-mixup-ui.js?v=20261217-pta-noodle-sign",
-      "js/city-shuttle.js?v=20261217-pta-tangxi-west"
+      "js/city-shuttle.js?v=20261217-pta-qa-brief2"
     ]
   },
   "anomaly-bureau": {

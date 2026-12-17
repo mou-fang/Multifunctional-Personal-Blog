@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var Core=window.CityShuttleCore,Scene=window.CityShuttleScene,Lighting=window.CityShuttleLighting,Weather=window.CityShuttleWeather;
-  var workerUrl=new URL("city-shuttle-worker.js?v=20261217-pta-tangxi-west",document.currentScript.src).href;
+  var workerUrl=new URL("city-shuttle-worker.js?v=20261217-pta-qa-brief2",document.currentScript.src).href;
   var root=null,canvas=null,stage=null,worker=null,renderer=null,audio=null,controller=null,observer=null,touch=null;
   var ready=false,active=false,paused=false,busy=false,raf=0,lastTime=0,serial=0,ticket=0;
   var keys=Object.create(null),pressedFlags=0,look={x:0,y:0},detailed=false,hudVisible=true,sensitivity=1;
@@ -54,13 +54,13 @@
       uploadSigns(gl,signs);
       originalRenderer=window.CityShuttleOriginal.create(gl,signs,function(){requestFrame(0);});
     }
-    function draw(frame) {
+    function draw(frame,inspectCity) {
       var rect=target.getBoundingClientRect();
         var scale=detailed?window.CityShuttleOriginal.detailScale(rect.width,rect.height):(touch?.enabled()?0.88:1);
         var width=Math.max(1,Math.round(rect.width*scale)),height=Math.max(1,Math.round(rect.height*scale));
         if(target.width!==width||target.height!==height){target.width=width;target.height=height;}
         var period=frame.duel?"dusk":lighting;
-        target.dataset.surfaceMaps=originalRenderer.draw(frame,width,height,period)?"ready":"procedural";
+        target.dataset.surfaceMaps=originalRenderer.draw(inspectCity?{...frame,inspectCity}:frame,width,height,period)?"ready":"procedural";
         target.dataset.lighting=period;
         var timeLabel=period==="auto"?(frame.clock||Lighting.clock(frame.time)).text:"";
         var weather=frame.weather;
@@ -1411,22 +1411,25 @@
       renderer.prepareOriginal();
     }catch(error){fail(error.message);return;}
     showOverlay("城市正在载入","正在准备街道、立面和三维画面…",true);
-    try{worker=new Worker(workerUrl);worker.postMessage({type:"init",cartLedger:onFoot?window.CityShuttleCartCard?.load():null,barberLedger:onFoot?window.CityShuttleBarberCard?.load():null,martLedger:onFoot?window.CityShuttleLonglightMartCard?.load():null,fishLedger:onFoot?window.CityShuttleToxicFishingCard?.load():null,nightLedger:onFoot?window.CityShuttleNightCard?.load():null,railLedger:ui.carriage?.ledger?.(),arenaState:ui.arena?.state(),wasmUrl:new URL(window.CityShuttleEngineUrl,document.baseURI).href,stride:Scene.STRIDE,spawn:starts[0],
+    try{worker=new Worker(workerUrl);worker.postMessage({type:"init",
+      checkSources:!!(onFoot&&window.CityShuttleQuality&&window.CityShuttleQualitySnapshot),cartLedger:onFoot?window.CityShuttleCartCard?.load():null,barberLedger:onFoot?window.CityShuttleBarberCard?.load():null,martLedger:onFoot?window.CityShuttleLonglightMartCard?.load():null,fishLedger:onFoot?window.CityShuttleToxicFishingCard?.load():null,nightLedger:onFoot?window.CityShuttleNightCard?.load():null,railLedger:ui.carriage?.ledger?.(),arenaState:ui.arena?.state(),wasmUrl:new URL(window.CityShuttleEngineUrl,document.baseURI).href,stride:Scene.STRIDE,spawn:starts[0],
       control:onFoot?"walk":"flight",vendingLedger:onFoot?window.CityShuttleVendingCard?.load():null,
       moonLedger:onFoot?window.CityShuttleMoonCard?.load():null,shiftPhotoLedger:onFoot?window.CityShuttleShiftPhotoCard?.load():null,
       paperLedger:onFoot?window.CityShuttlePaperCard?.load():null,shiftParkingLedger:onFoot?window.CityShuttleShiftParkingCard?.load():null,
       signMixupLedger:onFoot?window.CityShuttleSignMixupCard?.load():null});}
     catch(error){fail(error.message);return;}
-    var cityAuditLogged=false;
+    var cityAuditLogged=false,cityCheck=null;
     listen(worker,"message",function(event){
       if(!root||current!==ticket)return;var message=event.data;
       if(message.type==="ready"){
         ready=true;syncView();stage.dataset.objects=String(message.objects);
         if(onFoot&&!cityAuditLogged&&message.objects>0&&window.CityShuttleCityAudit){
           cityAuditLogged=true;
-          // Only authoritative centerlines here. Future verified census data
-          // may be attached without running terrain or geometry scans in play.
-          window.CityShuttleCityAudit.log({roads:window.CityShuttleCity?.ROADS,lanes:window.CityShuttleFabric?.LANES});
+          const audit=window.CityShuttleCityAudit,input={roads:window.CityShuttleCity?.ROADS,lanes:window.CityShuttleFabric?.LANES};
+          if(window.CityShuttleQuality?.start&&window.CityShuttleQualitySnapshot&&audit.roadAudit){
+            cityCheck=window.CityShuttleQuality.start({audit,input,objects:message.objects,
+              snapshot:window.CityShuttleQualitySnapshot,resources:message.qualitySources,live:()=>!!root&&current===ticket});
+          }else audit.log(input);
         }
         ui.arena?.refresh();
         if(weather==="aurora")pendingClock=Weather.AURORA_MINUTE;
@@ -1464,7 +1467,9 @@
         if(message.cartLedger)window.CityShuttleCartCard?.save(message.cartLedger);
         if(message.view!=="original"){fail("城市渲染组件版本不一致，请刷新页面。");return;}
         try{
-          renderer.draw(message);updatePhoto(message.photo);
+          renderer.draw(message,cityCheck?.read);
+          if(cityCheck){cityCheck.finish();cityCheck=null;}
+          updatePhoto(message.photo);
           const shiftShot=message.shiftPhotoCapture;
           if(shiftShot){
             const code=window.CityShuttleShiftPhoto,printer=window.CityShuttlePhoto;

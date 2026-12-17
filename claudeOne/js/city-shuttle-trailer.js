@@ -47,7 +47,16 @@
   function loadScripts(paths) {
     if (scriptGroups.has(paths)) return scriptGroups.get(paths);
     const loaded = Promise.allSettled(paths.map(path => loadAsset(path))).then(results => {
-      const failed = results.find(result => result.status === "rejected");
+      let failed;
+      for (const [i, result] of results.entries()) {
+        if (result.status !== "rejected") continue;
+        // Only these two registered, same-origin developer assets are
+        // optional. A failed refresh must not reuse an earlier snapshot.
+        if (paths === metadata.developerJs &&
+            /^js\/city-shuttle-quality(?:-snapshot)?\.js\?v=[\w.-]+$/.test(paths[i])) {
+          window.CityShuttleQualitySnapshot = null;
+        } else if (!failed) failed = result;
+      }
       if (!failed) return;
       // Re-evaluate consumers in order after a failed dependency.
       for (const result of results) {

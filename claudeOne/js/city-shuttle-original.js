@@ -1680,13 +1680,16 @@
     }
     return "";
   }
-  function batches(source,spatial,skip,collectMicro,paintRuns){
+  function batches(source,spatial,skip,collectMicro,paintRuns,inspectCity){
     var extra=collectMicro&&Afterhours?[]:null;
     var buckets=new Map(),records=0,base=source;
     // Preserve source order and cull bounds. Negative references index the
     // small paint buffer; the base packet stays compact and unmodified.
     var layers=paintRuns&&paintRuns.length?window.CityShuttleStreets.paintLayers(base,paintRuns):null;
     var spans=layers?layers.spans:[{start:0,end:base.length}];
+    // The development report only schedules a read of the static views.
+    // Neither live instances nor the secondary fog pass are sampled.
+    if(collectMicro&&typeof inspectCity==="function")inspectCity(base,paintRuns,layers);
     for(var span of spans){
       source=span.paint?layers.packed:base;
       for(var i=span.start;i<span.end;i+=26){
@@ -2058,8 +2061,8 @@
         gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,frameBuffer);
         gl.blitFramebuffer(0,0,width,height,0,0,width,height,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);
       }
-      function load(buffer,data,spatial,skip,paintRuns){
-        var compiled=batches(data,spatial,skip,buffer===staticBuffer,paintRuns);
+      function load(buffer,data,spatial,skip,paintRuns,inspectCity){
+        var compiled=batches(data,spatial,skip,buffer===staticBuffer,paintRuns,inspectCity);
         gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,compiled.data,spatial?gl.STATIC_DRAW:gl.DYNAMIC_DRAW);
         return compiled.batches;
       }
@@ -2251,7 +2254,7 @@
           return surfacesReady&&skyReady;
         }
         if(frame.scene&&staticScene===null){
-          staticScene=load(staticBuffer,frame.scene,true,null,frame.paintRuns);lamps=localLamps(frame.scene);
+          staticScene=load(staticBuffer,frame.scene,true,null,frame.paintRuns,frame.inspectCity);lamps=localLamps(frame.scene);
           var roofs=Skyline.heightField(frame.scene);
           if(roofs){
             skylineBounds=roofs.bounds;
