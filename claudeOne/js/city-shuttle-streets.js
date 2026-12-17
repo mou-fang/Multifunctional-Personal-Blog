@@ -122,6 +122,12 @@
     r.push([-810,.08,-1380]);
     return r;
   }
+  function marketLink(){
+    var east=[1,0,0],r=[[-1750,.08,610],[-1722,.08,610]];
+    contour(r,east,east,[[-1658,.08,625.8],[-1584,.08,611],[-1510,.08,627.6],[-1440,.08,610]]);
+    r.push([-1400,.08,610]);
+    return r;
+  }
   function bankSpan(id,start,end){
     var road=ROADS.find(function(r){return r.id===id;}),axis=road.frontStreet.axis;
     var part=road.points.filter(function(p){return p[axis]>Math.min(start,end)&&p[axis]<Math.max(start,end);});
@@ -482,7 +488,8 @@
     {id:"science-north",name:"体育场南街",type:"street",width:18,lanes:2,points:[[-810,.08,-1340],[-215,.08,-1340]],description:"体育场活动区与日常住区的街边联系"},
     {id:"canal-city-cross",gradeSkin:true,name:"运河社区桥",type:"bridge",width:20,lanes:2,points:[[-215,.08,-1120],[248,.08,-1120],[298,11,-1120],[446,11,-1120],[506,.08,-1120],[900,.08,-1120]],description:"两岸生活街跨过真实运河，桥下保留船行与飞行空间"},
     {id:"canal-east-local",name:"运河东岸生活路",type:"street",width:18,lanes:2,points:[[810,.08,-1390],[810,.08,-410]],description:"北城、科技办公和旧港区之间的生活街"},
-    {id:"west-bridge-approach",sidewalkGaps:[[-1750,610,28,1],[-1400,610,24,-1]],name:"西湾桥北接线",type:"street",width:22,lanes:2,points:[[-1750,.08,610],[-1400,.08,610]],description:"金融大道与跨江桥相接，长途公交实际通行"},
+    {id:"west-bridge-approach",smoothLane:true,
+      frontStreet:{river:true,axis:0,mouths:[[-1750,28,1],[-1400,24,-1]]},name:"西湾桥北接线",type:"street",width:22,lanes:2,points:marketLink(),description:"金融大道与跨江桥相接，长途公交实际通行"},
     {id:"oldtown-flower-link",name:"南岸社区连接",type:"street",width:20,lanes:2,points:[[550,.08,1200],[825,.08,1200]],
       sidewalkGaps:[[807.48,1200,4.44]],pedestrianCuts:[[807.48,1200,4.44]],description:"骑楼北街接通广州塔西街，补齐两片城区之间的道路"},
     {id:"oldtown-riverlane",name:"滨江生活街",type:"street",width:14,lanes:2,smoothLane:true,points:riverLane(),description:"从西湾桥脚顺江湾穿行，到骑楼中街与观景临停位"},
@@ -998,6 +1005,14 @@
       b.beam(label+"-lip",section(a,from,edge+side*.08,.27),section(c,to,edge+side*.08,.27),
         .16,"ivory",{material:23});
       if(street.bank&&side===1)courtApron(b,label,u,v);
+      if(street.river&&side===1){
+        // Seven original alleys, thresholds and the long resident path
+        // still terminate along the same facade, not on the new curb.
+        var back=[u[0],.386,594.78],far=[v[0],.386,594.78];
+        var inner=[u[0],.386,u[2]+.14],outer=[v[0],.386,v[2]+.14];
+        b.triangle(label+"-link-a",[back,inner,outer],"stone",stone);
+        b.triangle(label+"-link-b",[back,outer,far],"stone",stone);
+      }
       if(street.bank&&a[2]>=-595&&c[2]<=577){
         // The green shoulder is a walkable fill down to the old ground,
         // not an open side to the suspended road deck.
@@ -1660,6 +1675,118 @@
         dockApron(b,gate,yard);dockShop(b,yard);
       },{kind:"dock-yard"});
   }
+  // Every stop is measured from a solid slate apron. The seven alley
+  // mouths, old doorstep walk, curb route and council footpath through
+  // the middle of the west block remain continuous.
+  function bridgeCourts(b){
+    function court(id,title,x,z,h,west,build){
+      b.site(id,title,x,z,"顺着旧巷口走到临江小摊和草坡边的街坊座位",function(b){
+        var groups=[],accent=west?[.69,.29,.19]:id==="bay-tea"?[.79,.21,.10]:[.06,.48,.52];
+        var steel={material:21},wood={material:26},glow={material:6,emission:.45,solid:false};
+        function fixture(key,kind,X,Z,shape){
+          var first=b.objects.length;
+          function box(label,u,y,v,w,height,depth,tint,opts){
+            b.part(key+"-"+label,X-x+(west?-v:u),h+y,Z-z+(west?u:v),
+              west?depth:w,height,west?w:depth,tint,opts||steel);
+          }
+          function pole(label,u,y,v,r,height,tint){
+            b.cylinder(key+"-"+label,X-x+(west?-v:u),h+y,Z-z+(west?u:v),r,height,r,tint,steel);
+          }
+          if(shape==="tree"){
+            box("basin",0,.27,0,1.74,.54,1.18,"brick",wood);
+            box("soil",0,.55,0,1.61,.045,1.06,"roof");
+            pole("trunk",0,1.52,0,.108,2.05,"brick");
+            b.ball(key+"-crown",X-x,h+2.96,Z-z,1.46,1.01,1.34,"green",{detail:6,material:4,solid:false});
+            b.ball(key+"-shoot",X-x+.41,h+3.36,Z-z-.18,1.13,1.19,1.16,"leaf",{detail:6,material:4,solid:false});
+          }else if(shape==="bench"){
+            for(var s of [-1,1]){
+              box("leg"+s,.85*s,.20,0,.134,.40,.55,"ink");
+              box("back"+s,.85*s,.66,-.24,.09,.62,.065,"roof");
+            }
+            for(var i=-1;i<=1;i++)box("slat"+i,0,.443,.198*i,2.12,.092,.18,"gold",wood);
+            box("rail",0,.83,-.20,2.12,.23,.09,"warm",wood);
+          }else if(shape==="shelf"){
+            box("case",0,.84,0,1.47,1.68,.65,"roof");
+            box("cap",0,1.72,0,1.58,.13,.81,accent);
+            for(var row=0;row<2;row++){
+              var y=.56+row*.48;
+              box("board"+row,0,y,.392,1.34,.06,.20,"ivory",wood);
+              for(var i=0;i<7;i++){
+                var tall=.235+.058*((i+row)%3);
+                box("spine"+row+"-"+i,(i-3)*.175,y+.03+tall*.5,.39,.153,tall,.168,
+                  ["red","teal","gold","ivory"][(i+row)%4],wood);
+              }
+            }
+            box("return",0,.28,.33,.93,.074,.04,"ink");
+            box("backlight",0,1.55,.336,1.21,.105,.055,"warm",glow);
+          }else if(shape==="urn"){
+            box("cabinet",0,.55,0,1.09,1.1,.71,accent);
+            box("tray",0,1.14,.04,1.24,.08,.87,"ivory");
+            pole("flask",0,1.55,-.10,.286,.74,"silver");
+            pole("lid",0,1.937,-.10,.32,.064,"roof");
+            box("tap",0,1.368,.237,.10,.12,.186,"ink");
+            pole("cup",0,1.237,.324,.074,.116,"white");
+          }else if(shape==="counter"){
+            box("tile",0,.523,0,3.26,1.046,1.02,accent);
+            box("worktop",0,1.10,.05,3.49,.12,1.28,"ivory");
+            for(var s of [-1,1]){
+              pole("support"+s,1.47*s,1.81,-.394,.063,1.74,"ink");
+              box("brace"+s,1.47*s,2.64,.79,.102,.115,2.48,"silver");
+            }
+            // 1.76 m past the front counter face; the valance hangs
+            // from the same striped sheets, not a second floating sign.
+            for(var j=-4;j<=4;j++){
+              var color=j%2?"white":accent;
+              box("stripe"+j,j*.43,2.75,.82,.43,.117,2.90,color);
+              box("hem"+j,j*.43,2.574,2.221,.43,.252,.095,color);
+            }
+            box("light",0,2.636,-.29,2.54,.136,.15,"warm",glow);
+            if(kind==="tea-window"){
+              pole("kettle",-.84,1.402,.14,.307,.484,"ink");
+              pole("lid",-.84,1.663,.14,.335,.062,"gold");
+              for(var i=0;i<4;i++)pole("flask"+i,.12+i*.27,1.33,.23,.098,.34,i%2?"teal":"warm");
+            }else{
+              box("coldplate",.47,1.246,.06,1.93,.174,.92,"roof");
+              for(var i=0;i<3;i++){
+                box("tub"+i,i*.61-.16,1.417,.05,.53,.17,.77,["warm","white","pink"][i]);
+              }
+              box("screen",.47,1.58,.468,1.9,.524,.04,"glass",{material:10});
+              pole("cone-stack",-1,1.46,.16,.187,.60,"gold");
+            }
+          }
+          groups.push(Object.freeze({id:b.current.id+"/"+key,fixture:kind,kind:"street-prop",
+            x:X,y:h+.46,z:Z,groundY:h,render:"native-webgl2-instanced",
+            instanceRefs:Object.freeze(b.objects.slice(first).map(function(o){return o.id;}))}));
+        }
+        build(fixture);
+        b.current.streetObjects=Object.freeze(groups);
+      },{kind:"bank-court"});
+    }
+    court("west-book-step","绿堤 · 邻里换书角",-1736,493,.356,true,function(add){
+      add("shade","camphor-bed",-1736.8,468,"tree");
+      add("seat","reading-bench",-1737.1,479,"bench");
+      add("books","book-return",-1737.2,490,"shelf");
+      add("rest","reading-bench",-1736.7,501.7,"bench");
+      add("water","water-urn",-1735.1,514.2,"urn");
+      add("second","reading-bench",-1732.9,525.3,"bench");
+      add("end","camphor-bed",-1731.3,536,"tree");
+    });
+    court("bay-tea","西湾第一弯 · 炉边凉茶",-1663,604.7,.386,false,function(add){
+      add("tree","camphor-bed",-1675,603.3,"tree");
+      add("tea","tea-window",-1663,604.7,"counter");
+      add("rest","tea-bench",-1651.6,604.7,"bench");
+      add("water","water-urn",-1641.6,603.5,"urn");
+      add("end","camphor-bed",-1631.5,602.1,"tree");
+    });
+    court("bay-ice","西湾第二弯 · 雪糕车窗",-1514.65,606,.386,false,function(add){
+      add("shade","camphor-bed",-1538,602.44,"tree");
+      add("rest","ice-bench",-1526,604.6,"bench");
+      add("ice","sorbet-window",-1514.65,606,"counter");
+      add("water","water-urn",-1508.6,605,"urn");
+      add("seat","ice-bench",-1499.65,605,"bench");
+      add("tree","camphor-bed",-1486.5,602.5,"tree");
+    });
+  }
   function riverArcades(b){
     var bank=ROADS.find(function(r){return r.id==="oldtown-riverlane";}).points;
     b.site("river-cove-crossing","骑楼中街 · 集市横道",-530,1099.05,
@@ -1692,6 +1819,7 @@
     JUNCTIONS.forEach(function(j){authorJunction(b,j);});
     riverArcades(b);
     dockYards(b);
+    bridgeCourts(b);
   }
   // A requested crossing keeps the real traffic path and brakes upstream. Vehicles
   // already too close to stop finish passing before the crossing opens.

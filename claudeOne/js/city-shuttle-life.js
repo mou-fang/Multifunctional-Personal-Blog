@@ -59,7 +59,7 @@
     return i;
   }
   var westernArc=expressPoints.slice(interchange(southRamp)+1,interchange(northRamp));
-  var CITY_LINK=[[1145,.08,2110]].concat(rampTurn(southRamp,westernArc[0]),westernArc,northRamp,S.bankSpan("financial-west",-1735,610),[[-1750,.08,610]],S.ROADS.find(function(r){return r.id==="oldtown-bridge";}).points,[[825,.08,1200],[825,.08,2110]]);
+  var CITY_LINK=[[1145,.08,2110]].concat(rampTurn(southRamp,westernArc[0]),westernArc,northRamp,S.bankSpan("financial-west",-1735,610),[[-1750,.08,610]],S.bankSpan("west-bridge-approach",-1750,-1400),S.ROADS.find(function(r){return r.id==="oldtown-bridge";}).points,[[825,.08,1200],[825,.08,2110]]);
   var northCanalBridge=S.ROADS.find(function(r){return r.id==="civic-north-bridge";}).points;
   var southCanalBridge=S.ROADS.find(function(r){return r.id==="civic-south-bridge";}).points.slice().reverse();
   // Departure spacing is measured from the original woodland crossing, not

@@ -52,7 +52,10 @@ test('preserve the bank stop and take the crest on both original bus lines, not 
     let raised=0,westBends=0,eastBends=0;
     for(let d=.013;d<r._path.length;d+=.173){
       const p=S.sample(r,d,r.lane),c=Math.cos(p.yaw),s=Math.sin(p.yaw);
-      if(express&&(p.z< -1740||p.z>627||p.x< -1798||p.x> -1390))continue;
+      // Cover both sides of the southward bows without extending the
+      // centre-height tolerance to the old bridge's 15% grade.
+      const south=p.x> -1730&&p.x< -1420?635:627;
+      if(express&&(p.z< -1740||p.z>south||p.x< -1798||p.x> -1390))continue;
       const center=S.sample(r,d,0);
       if(center.x< -1764&&center.z> -1339&&center.z< -850)westBends++;
       if(center.z< -1392&&center.x> -1715&&center.x< -941)eastBends++;
@@ -165,4 +168,127 @@ test('walk laterally down to the grass or the original court walks, and back up 
   }
   assert.equal(count,616);assert.ok(detours>0&&distance>18500&&worst<.18);
   t.diagnostic(JSON.stringify({count,detours,distance,worst}));
+});
+
+test('the two bends at the West Bay bridge reconnect seven alleys, the whole old frontage and both bus directions',t=>{
+  const e=physics(),walker=pedestrian(e),F=require('../js/city-shuttle-fabric');
+  const r=S.ROADS.find(r=>r.id==='west-bridge-approach'),{length,segments}=S.segments(r);
+  assert.deepEqual([r.points[0],r.points.at(-1)],[[-1750,.08,610],[-1400,.08,610]]);
+  assert.equal(r.width,22);assert.equal(r.lanes,2);
+  const m=A.roadAudit([r],[]).motor;
+  assert.equal(m.nonOrthogonalRoutes,1);assert.ok(m.nonOrthogonalMeters>250&&m.lengthShare>.69);
+  const mouths=F.LANES.filter(q=>/^west-river-blocks-side-alley-2-[0-6]$/.test(q.id));
+  assert.equal(mouths.length,7);
+  for(const a of mouths)for(const offset of [-.95,-.52,0,.52,.95]){
+    const x=a.cross+offset;
+    assert.equal(e.reset_player(x,.45,594.35,0,0),1);
+    walker.walk(x,589);walker.walk(x,616);walker.walk(x,589);walker.walk(x,594.35);
+  }
+  for(const z of [595.85,596.45,597.05]){
+    assert.equal(e.reset_player(-1728,.43,z,0,0),1);
+    walker.walk(-1365,z);walker.walk(-1728,z);
+  }
+  for(const side of [-1,1])for(const offset of [2.23,2.63]){
+    const line=segments.map(s=>s.start).concat(length-.02).map(d=>S.sample(r,d,side*(11+offset)));
+    const p=line[0];
+    assert.equal(e.reset_player(p.x,.43,p.z,0,0),1);
+    for(const q of line.slice(1).concat(line.slice().reverse().slice(1)))walker.walk(q.x,q.z);
+  }
+  const w=walker.report();
+  assert.ok(w.distance>7200&&w.worstStep<.18);
+  let samples=0;
+  for(let d=.013;d<length;d+=.175)for(const o of [-9,-5.5,-4,0,4,5.5,9]){
+    wheel(e,S.sample(r,d,o));samples++;
+  }
+  const drive=driveBothWays([r],4000);
+  assert.ok(samples>14000&&drive.distance>700&&drive.turns>2000&&drive.worst<.5);
+  const routes=new Life.World().routes.filter(q=>q.id.startsWith('city-link-'));
+  assert.equal(routes.length,2);
+  for(const q of routes){
+    let first=0,second=0;
+    for(let d=.018;d<q._path.length;d+=.11){
+      const p=S.sample(q,d);
+      if(p.x> -1685&&p.x< -1640&&p.z>621&&p.z<629)first++;
+      if(p.x> -1534&&p.x< -1480&&p.z>622&&p.z<630)second++;
+    }
+    assert.ok(first>150&&second>150,'the bus cut across the old ribbon '+q.id);
+  }
+  t.diagnostic(JSON.stringify({samples,drive,walk:w}));
+});
+
+// Prove only the new apron strips, not an entire district. An arbitrary
+// 15 m square contains a radius-7.5 circle. Slice the swept sidewalk by
+// the actual miter chords, dilate each slice outward by 1 cm, and retain
+// a superset of possible circle centres. The distance to the closest
+// physical foot plus the cell half-diagonal bounds every point in it.
+function bound(west,posts){
+  const r=S.ROADS.find(q=>q.id===(west?'financial-west':'west-bridge-approach'));
+  const {segments,length}=S.segments(r),ps=segments.map(s=>s.start).concat(length-.001)
+    .map(d=>S.sample(r,d,r.width/2));
+  const axis=west?'z':'x',across=west?'x':'z',first=west?457:-1736,last=west?595.22:-1400;
+  let cells=0,worst=0,at=null;
+  for(let i=1;i<ps.length;i++){
+    const p=ps[i-1],q=ps[i],f=t=>p[across]+(q[across]-p[across])*(t-p[axis])/(q[axis]-p[axis]);
+    const end=Math.min(last-7.5,q[axis]);
+    for(let a=Math.max(first+7.5,p[axis]);a<end;a+=.15){
+      const b=Math.min(a+.15,end),lower=west?Math.min(f(a),f(b)):-Infinity,upper=west?Infinity:Math.max(f(a),f(b));
+      const lo=(west?lower:594.78)+7.5-.01,hi=(west?-1725.65:upper)-7.5+.01;
+      for(let u=lo;u<=hi;u+=.15){
+        const v=Math.min(hi,u+.15),x=(west?u+v:a+b)/2,z=(west?a+b:u+v)/2;
+        const dist=Math.min(...posts.map(p=>Math.hypot(p[0]-x,p[1]-z)))+Math.hypot(b-a,v-u)/2;
+        if(dist>worst){worst=dist;at=[x,z];}
+        cells++;
+      }
+    }
+  }
+  return {cells,worst,at};
+}
+
+test('the reclaimed stone at the west doors and both river bows has real grounded stops and no 15 m blank square',t=>{
+  const e=physics(),G=require('../js/city-shuttle-geometry'),b=new G.Builder('metro');
+  S.author(b);
+  const sites=b.sites.filter(s=>s.kind==='bank-court'),parts=new Map(b.objects.map(o=>[o.id,o]));
+  assert.deepEqual(sites.map(q=>[q.id,q.streetObjects.length]),[
+    ['metro/west-book-step',7],['metro/bay-tea',5],['metro/bay-ice',6]]);
+  // Probe only the physical street authoring for feet. A ray starting
+  // inside a closed cabinet would otherwise hit its own bottom first.
+  // Keep the complete, unmodified world for every player walk below.
+  const street=b.finish();
+  for(const s of sites)for(let i=s.start;i<s.start+s.count;i++)street.packed[26*i+17]=0;
+  const floor=require('../scripts/city-shuttle-civic-seams.cjs').loadPhysics(street);
+  const seen=new Set(),posts=[],walk=pedestrian(e);
+  let reached=0;
+  for(const s of sites)for(const item of s.streetObjects){
+    const count=posts.length;
+    for(const id of item.instanceRefs){
+      const o=parts.get(id);assert.equal(o.owner,s.id);assert.ok(!seen.has(id));seen.add(id);
+      const v=o.values;
+      if(!v[17]||Math.abs(v[1]-v[4]-item.groundY)>.001)continue;
+      assert.equal(v[16],0);
+      for(const x of [v[0]-v[3]+.005,v[0],v[0]+v[3]-.005])
+        for(const z of [v[2]-v[5]+.005,v[2],v[2]+v[5]-.005]){
+          const h=floor.floor_height(x,z,item.groundY+.13,.25);
+          assert.ok(Math.abs(h-item.groundY)<.001&&floor.floor_material(x,z,item.groundY+.13,.25)===24,
+            id+' foot '+[x,z,h,item.groundY]);
+        }
+      posts.push([v[0],v[2]]);
+    }
+    assert.ok(posts.length>count,item.id+' has no grounded solid');
+    const {x,z}=item;
+    // Start on the resident path, round the side and stand at the front.
+    const line=s.id.endsWith('book-step')?
+      [[z<503?-1727.65:-1728.65,z],[x+1.52,z],[x+1.52,z+1.73],[x-1.55,z+1.73],[x-1.55,z]]:
+      [[x,596.45],[x+2.47,596.45],[x+2.47,z+1.57],[x,z+1.57]];
+    const a=line[0];
+    assert.equal(e.reset_player(a[0],.46,a[1],0,0),1);
+    assert.ok(Math.hypot(walk.pose[0]-a[0],walk.pose[2]-a[1])<.01,item.id);
+    for(const p of line.slice(1).concat(line.slice().reverse().slice(1)))walk.walk(...p);
+    reached++;
+  }
+  assert.equal(reached,18);assert.equal(seen.size,178);assert.equal(posts.length,24);
+  const west=bound(true,posts),river=bound(false,posts);
+  assert.ok(west.cells>18000&&river.cells>18000&&west.worst<7.5&&river.worst<7.5);
+  assert.ok(bound(true,posts.filter(p=>p[1]>550)).worst>7.5);
+  assert.ok(bound(false,posts.filter(p=>p[1]<550)).worst>7.5);
+  t.diagnostic(JSON.stringify({west,river,walk:walk.report()}));
 });
