@@ -104,7 +104,7 @@
     {id:"garage-middle-b",x:2472,y:4.585,z:2007,yaw:-Math.PI/2,type:"van",paint:"white"},
     {id:"garage-upper-a",x:2407,y:8.585,z:2037,yaw:Math.PI/2,type:"car",paint:"gold"},
     {id:"garage-upper-b",x:2472,y:8.585,z:2073,yaw:-Math.PI/2,type:"car",paint:"silver"},
-    Villa.homeCar(),expressRoad.bay.car
+    Villa.homeCar(),expressRoad.bay.car,...S.STATION_CARS
   ]);
   var FOOTPRINTS={car:[1.02,2.48],van:[1.14,2.72],truck:[1.36,4.15],bus:[1.35,5.48]};
   function footprint(pose,type,id){
