@@ -10,6 +10,8 @@ const {pedestrian,hooks}=require('../scripts/city-shuttle-corridor-probes.cjs');
 // Frozen from the uncut street blocks at 0285071: all threshold geometry,
 // plus each walk's two endpoints, speed, phase, identity and head count.
 const blocks=[
+  ['oldtown-midrise',58,256,'26e7c6753a3ae189e7245b58',84,282,'505308b80397e3f9d9cc358c'],
+  ['port-mixed',40,200,'518372f13843f5da0d791be4',81,241,'3f0bd1f989500800ab47d6be'],
   ['east-river-blocks',75,336,'fde9c4c10a7128f3a4e7c09c',114,405,'b960513533d00b3907188797'],
   ['north-courts',36,176,'e7d4d4eba04b038e3c1f9e79',69,201,'b8c75ea359ea731414dc5f0b']
 ];
@@ -61,6 +63,23 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
     const walks=Life.WALK_PATHS.filter(w=>w.id.startsWith(id+'-'));
     const sills=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&o.id.endsWith('-threshold'));
     assert.equal(lanes.length,n);
+    if(id==='oldtown-midrise'){
+      const projecting=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&o.id.endsWith('-projecting'));
+      assert.equal(projecting.length,n);
+      assert.ok(new Set(projecting.map(o=>o.values[18])).size>=7);
+      assert.ok(projecting.every(({values:v})=>v[1]-v[4]>3&&v[10]===20&&v[12]>0&&v[17]===0));
+      assert.equal(scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&o.id.endsWith('-projecting-reverse')).length,n);
+    }
+    if(id==='port-mixed'){
+      const sheds=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&o.id.endsWith('-shed')&&o.id.includes('-workshop-'));
+      assert.equal(sheds.length,40);
+      const shutters=new Map(scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&o.id.endsWith('-shutter')).map(o=>[o.id,o.values]));
+      for(const {id:key,values:v} of sheds){
+        const door=shutters.get(key.replace(/shed$/,'shutter'));
+        const dx=Math.abs(v[0]-door[0])+Math.cos(v[25])*v[3]+Math.abs(Math.sin(v[25]))*v[4];
+        assert.ok(dx-door[3]>1.5&&dx+door[3]<2&&v[1]-v[4]>3.30&&v[17]===1);
+      }
+    }
     if(id==='east-river-blocks'){
       const signs=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&o.id.endsWith('-glass-label'));
       assert.equal(signs.length,75);assert.equal(new Set(signs.map(o=>o.values[18])).size,7);

@@ -613,6 +613,15 @@
         if(district.id==="east-river-blocks"){
           a=.082+.008*fold;b=.401+.004*fold;c=.495+.004*fold;
           advance+=.14;retreat=Math.max(retreat,6.30+.17*fold);
+        }else if(district.id==="port-mixed"){
+          // In the port, the workbench projects less but the roller
+          // shutter is broad enough to take an entire trolley.
+          a=.13+.007*fold;b=.389+.006*fold;c=.50+.005*fold;
+          d=.583+.003*fold;retreat+=.31;
+        }else if(district.id==="oldtown-midrise"){
+          // Tight side balconies leave shorter shop bays on this ridge.
+          a=.125+.008*fold;b=.413+.003*fold;c=.492+.004*fold;
+          d=.576+.0035*fold;retreat=Math.max(load.w*.14,retreat-.17);
         }
         function z(t){return row.north+span*(sign>0?t:1-t);}
         var cuts=[z(0),z(a),z(b),z(c),z(d),z(1)].sort((u,v)=>u-v);
@@ -664,7 +673,7 @@
     var rows=Alley.parcels(block,STYLES);
     if(block.id==="west-river-blocks")rows[2].lots.forEach(function(lot){lot.riverTerrace=Object.hasOwn(RiverTerrace.RIVER_FORMS,lot.id);});
     var plan=layout(block,rows);
-    if(["north-courts","east-river-blocks"].includes(block.id))return pocketBlocks(plan);
+    if(["north-courts","east-river-blocks","port-mixed","oldtown-midrise"].includes(block.id))return pocketBlocks(plan);
     if(block.id==="oldtown-courts")return arcadePartition(plan);
     return block.id==="oldtown-east-courts"?eastElmPartition(plan):plan;
   });

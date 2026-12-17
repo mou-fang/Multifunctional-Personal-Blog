@@ -615,6 +615,25 @@
               step.side*Math.PI/2,tenant,[.81,.72,.57]);
           }else b.part(room+"-shutter",step.face+step.side*.027,FLOOR+1.28,zMid,
             .054,2.54,span-.46,style.trim,{material:22,wx:.11,wy:.16,glyph:"="});
+          if(streetFinish.window===4){
+            var trade=[10,9,7,42,11][(lot.address+lot.h)%5];
+            var width=1.57+.13*(lot.address%4);
+            b.part(room+"-shed",step.face+step.side*width*.5,FLOOR+3.14,zMid,
+              width,.125,span+.22,streetFinish.frame,{material:22,wx:.17,wy:.17,roll:step.side*-.09,glyph:"-"});
+            chineseSign(b,room+"-cargo",step.face+step.side*(width-.069),FLOOR+2.90,zMid,span*.78,.42,
+              step.side*Math.PI/2,trade,[.71,.54,.30]);
+          }
+          if(streetFinish.window===5){
+            // The two faces read in opposite directions along the actual
+            // footpath. Keep both below the coping, above the crowd.
+            var arm=1.19+(lot.address%4)*.13;
+            var hook=step.to-.29;
+            var trade=[3,6,16,18,27,32,43,29,51][(lot.address+lot.h)%9];
+            b.part(room+"-iron-arm",step.face+step.side*arm*.5,FLOOR+3.32,hook,
+              arm,.083,.08,PIPE,STEEL);
+            chineseSign(b,room+"-projecting",step.face+step.side*arm*.54,FLOOR+2.98,hook,
+              arm-.20,.54,0,trade,[.96,.64,.40],true);
+          }
           b.part(room+"-striplight",step.face+step.side*.058,FLOOR+2.86,zMid,
             .12,.09,span*.64,[.95,.78,.47],{material:6,emission:1.47,parameter:3.5,glyph:"-",solid:false});
         }
