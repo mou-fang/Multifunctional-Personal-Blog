@@ -18,6 +18,18 @@
   const adults=[0,1,2,4,5,10,12,13,16,18,19,22,23];
   const tops=[[.56,.18,.26],[.14,.16,.23],[.11,.58,.57],[.5,.43,.8],[.98,.47,.23],[.74,.75,.65]];
   const walkStyle=(i)=>({...A.PROFILES[adults[(i*23)%adults.length]],top:tops[(i*17)%tops.length]});
+  const BILLS=Object.freeze([
+    Object.freeze({id:"brass",title:"金丝杂技",act:"hoops",swing:1,voice:"neon-voice",drum:"neon-drum",ink:GOLD}),
+    Object.freeze({id:"silk",title:"反拍俱乐部",act:"silks",swing:1.22,voice:"neon-solo",drum:"neon-break",ink:CYAN})
+  ]);
+  function bill(program,world={}){
+    if(!program.service)return null;
+    const night=Math.max(1,Number.isInteger(world.nightOrdinal)?world.nightOrdinal:1);
+    const nightBill=BILLS[(night-1)%BILLS.length];
+    // The public bill never replaces a picked microphone, formal finale,
+    // or a performer currently taking the player's input.
+    return {night,backed:!world.show&&!world.focus,final:program.phase==="last-call",...nightBill};
+  }
   function schedule(minute){
     const m=minute<360?minute+1440:minute;
     const dusk=soft((m-1020)/120),close=1-soft((m-1515)/105);
@@ -86,12 +98,13 @@
   const active=eye=>eye&&hypot(eye[0]-X,eye[2]-Z)<109&&abs(eye[1]-F)<32;
   function ensemble({time:t,reduced,program:p,rain,world:w={},observer,clear}){
     const folks=[],dark=p.service,d=p.density;
+    const show=bill(p,w),second=show?.backed&&show.id==="silk";
     const move=reduced?.25:1,progress=t*move,period=progress*TAU/1.8;
     const shelter=soft((rain-.14)/.24);
     const crowdBias=w.show==="square"?1:w.show==="lanes"?-1:0;
     const guest=dark&&w.singer==="guest"&&w.focus!=="mic"&&w.event!=="mic"&&shelter<.5;
     const lateSet=guest&&w.show==="square",lantern=guest&&w.show==="lanes";
-    const leadRed=w.dancer?w.dancer==="red":Math.floor(t/27)%2===0;
+    const leadRed=w.dancer?w.dancer==="red":(Math.floor(t/27)+Number(!!second))%2===0;
     const fade=t<27||w.dancer?1:soft((t%27)/1.64);
     const redShare=leadRed?fade:1-fade;
     const song=lateSet?[8,-7.24]:lantern?[-10.15,16.52]:[-5,12.8];
@@ -107,11 +120,14 @@
     }
     function dance(id,x,z,red){
       const share=red?redShare:1-redShare,phase=period+(red?0:PI);
-      const sway=sin(phase)*.43,flourish=dark?.48+.52*share:.48;
-      const arms=[-1,1].map(k=>[k*(.39+.095*sin(phase)),1.35+flourish*(.39*k*cos(phase*2)+.081),.18+.15*sin(phase+k)]);
+      const swing=show?.backed?show.swing:1,
+        sway=(second?.28*sin(phase*2)+.15*sin(phase):.43*sin(phase))*(show?.final ? .83 : 1),
+        flourish=dark?.48+.52*share:.48;
+      const arms=[-1,1].map(k=>[k*(.39+.095*sin(phase)),1.35+flourish*(.39*k*cos(phase*(second?1:2))+.081),
+        .18+.15*sin(phase+k)*(second?Math.cos(phase):1)]);
       const dress={...A.PROFILES[red?1:2],hat:red?RED:CYAN,top:red?PINK:CYAN,bottom:INK};
       artist(id,x+sway*flourish,z+1.39*share-.82+.21*sin(phase),.51*sin(phase*.5)+(red?.42:-.42),dress,
-        "walk",arms,{speed:.52,gaitCycles:phase/TAU*2,crouch:(.16+.14*sin(phase*2))*flourish});
+        "walk",arms,{speed:.52,gaitCycles:phase/TAU*2*swing,crouch:(.16+.14*sin(phase*(second?1:2)))*flourish});
     }
     const hum=sin(period)*.15;
     if(p.phase!=="closed"){
@@ -206,7 +222,7 @@
         if(aimClear(pose)&&free(pose)&&room(pose)){occupied.push(person);break;}
       }
     }
-    return {people:occupied,perform,shelter,leadRed,lateSet};
+    return {people:occupied,perform,shelter,leadRed,lateSet,show};
   }
   function tones(audio,state,reach){
     const {program:p,eye,rain,time:t,world:w,cast:c}=state;
@@ -225,15 +241,17 @@
       }
       return;
     }
-    const power=.38+.62*p.energy;
-    emit("square","crowd",8,-3,.55*power,39);
+    const power=.38+.62*p.energy,show=c.show?.backed?c.show:null;
+    emit("square","crowd",8,-3,(show?.final ? .36 : .55)*power,39);
     emit("bar","crowd",-12,14,.39*power,27);
     emit("spice","opening-sizzle",-19.7,-13.5,.54*power,18);
     emit("patter","voice",-16.8,13.95,.47*power,17);
     emit("call","voice",-19.4,-14.38,.35*power,20,{pitch:1.32});
-    emit("drum",w.lead==="drum"?"neon-break":"neon-drum",sx,sz+1.2,(w.backing!=null?.14+.21*w.backing:w.lead==="drum"?.72:.41)*power,31);
+    const drumKind=w.lead==="drum"?"neon-break":w.lead?"neon-drum":show?.drum||"neon-drum";
+    const voiceKind=w.lead==="voice"?"neon-solo":w.lead?"neon-voice":show?.voice||"neon-voice";
+    emit("drum",drumKind,sx,sz+1.2,(w.backing!=null?.14+.21*w.backing:w.lead==="drum"?.72:show?.final ? .28 : .41)*power,31);
     emit("dance","neon-bass",8,-5,.59*power,34);
-    emit("singer",w.lead==="voice"?"neon-solo":"neon-voice",sx,sz,(w.audition!=null?.12+.23*w.audition:w.lead==="voice"?.77:.56)*power,48);
+    emit("singer",voiceKind,sx,sz,(w.audition!=null?.12+.23*w.audition:w.lead==="voice"?.77:.56)*power,48);
     if(w.mix)emit("mix",w.mix==="rain"?"neon-eaves":"neon-tea",sx+.53,sz,.58*power,24);
     for(const [id,u,v] of [["tea",-14.2,14],["balcony",11,22.3]]){
       if(w.response===id||w.lead==="crowd"||w.show==="lanes")
@@ -259,7 +277,8 @@
         const q=(u+13)/50.48;
         return [u,F+6.97-5.27*q*(1-q),-1.36+q*.97];
       };
-      const cueTint=w.light==="gold"?GOLD:w.light==="cyan"?CYAN:null;
+      const billTint=c.show?.backed?c.show.ink:null;
+      const cueTint=w.light==="gold"?GOLD:w.light==="cyan"?CYAN:billTint;
       const warm=[1,.58,.35];
       const bulbs=[["azure",1.2,CYAN,18],["vocal",7.03,cueTint||warm,15],
         ["fuchsia",14.91,PINK,18],["arc",23.6,GOLD,16]];
@@ -308,13 +327,15 @@
         emit(id,u,h,v,col,r,r<=10?.38:h<3?.63:.93);
       }
       if(p.service){
+        const onstage=w.focus===w.event?w.event:"";
         const title=w.show==="lanes"?"唱遍整条街":w.show==="square"?"整座城合唱":
-          w.event==="dance"?"街舞抢拍":w.event==="ring"?"落地请鼓掌":w.event==="mic"?"末班副歌":"霓虹不夜街";
+          onstage==="dance"?"街舞抢拍":onstage==="ring"?"落地请鼓掌":onstage==="mic"?"末班副歌":
+          c.show?.final?"末班副歌":c.show?.title||"霓虹不夜街";
         stage.box("feature",-2.45,10.78,-17.35,14.39,8.42,.051,"white",{material:55,detail:N.index[title],phase:1,solid:false});
         for(let k=0;k<21;k++){
           const h=.29+.55*(.5+.5*sin(beat*2+.64*k))+.22*(.5+.5*cos(k*1.8-beat));
           stage.box("meter"+k,-8.78+k*.636,4.38+h*.5,-17.32,.478,h,.08,
-            w.light==="cyan"?CYAN:w.light==="gold"?GOLD:[CYAN,PINK,GOLD][Math.floor(k/7)],glow);
+            w.light==="cyan"?CYAN:w.light==="gold"?GOLD:c.show?.backed&&k%3!==1?c.show.ink:[CYAN,PINK,GOLD][Math.floor(k/7)],glow);
         }
         const pulse=w.cue&&w.pulse,winner=w.cue==="high"?RED:w.cue==="low"?CYAN:c.leadRed?PINK:CYAN;
         for(let j=0;j<3;j++){
@@ -340,12 +361,24 @@
       const drum=frame(b,"drum",drummer.x-X,drummer.z-Z,drummer.yaw);
       drum.post("barrel",0,.903,.38,.238,.34,RED,steel);
       drum.post("skin",0,1.086,.38,.252,.034,"ivory",steel);
-      // A three-ball cascade changes direction at each catch. In a joined
-      // performance, follow the selected prop all the way to the marked floor.
+      // Real hand-level curls and airborne props, not a canvas show title.
+      // The rehearsed/walk-up trick keeps its previous ball timing.
+      const prop=c.show?.backed?c.show.act:"balls";
       for(let j=0;j<3;j++){
-        const phase=dt/.9+j*(2/3),q=phase%1,k=Math.floor(phase)%2?-1:1;
-        b.ball("trick"+j,x-.32,F+1.15+4*q*(1-q)*(1.19+j*.076),z+k*.356*(1-2*q),
-          .098,.098,.098,[PINK,CYAN,GOLD][j],glow);
+        const phase=dt/(prop==="silks"?1.22:.9)+j*(2/3),q=phase%1,k=Math.floor(phase)%2?-1:1,
+          u=x-.32,h=F+1.15+4*q*(1-q)*(prop==="silks"?.98+j*.063:1.19+j*.076),v=z+k*.356*(1-2*q),
+          tint=[PINK,CYAN,GOLD][j];
+        if(prop==="hoops"){
+          const a=phase*PI+dt*.9,axis=cos(a),oblique=sin(a),ring=[];
+          for(let s=0;s<12;s++){
+            const theta=s/12*TAU;
+            ring.push([u+sin(theta)*.182*oblique,h+cos(theta)*.182,v+sin(theta)*.182*axis]);
+          }
+          b.ring("air-hoop-"+j,ring,.033,tint,glow);
+        }else if(prop==="silks"){
+          const cloth=f=>[u+sin(f*6+phase*TAU)*.11,h-f*.37,v+cos(f*4+phase*TAU)*.16+k*f*.18];
+          for(let s=0;s<6;s++)b.beam("falling-silk-"+j+"-"+s,cloth(s/6),cloth((s+1)/6),.058+(5-s)*.006,tint,glow);
+        }else b.ball("trick"+j,u,h,v,.098,.098,.098,tint,glow);
       }
       if(w.focus==="ring"&&w.cue){
         const a=clamp((w.beat||0)/.61),px=x-.32+(19.7-x+.32)*a,high=w.cue==="high";
@@ -387,7 +420,9 @@
   function draw(b,audio,state,reach){
     const {cast:c,eye,program:p,time:t,aspect}=state;
     const metrics={phase:p.phase,people:c.people.length,visible:0,stationary:0,passing:0,
-      dance:0,mic:0,ring:0,sheltered:c.shelter>.9,lit:p.neon>.68,headliner:c.leadRed?"red":"blue",seats:0};
+      dance:0,mic:0,ring:0,sheltered:c.shelter>.9,lit:p.neon>.68,headliner:c.leadRed?"red":"blue",seats:0,
+      bill:c.show?.id||"",night:c.show?.night||0,lastCall:!!c.show?.final,
+      billProp:c.show?.backed?c.show.act:p.phase==="closed"?"":"balls"};
     const yaw=eye[3],forwardX=sin(yaw),forwardZ=-cos(yaw);
     for(const {id,role,pose,profile,mode,speed,travel,gear,place} of c.people){
       if(role==="passing")metrics.passing++;else metrics.stationary++;
@@ -409,5 +444,5 @@
     tones(audio,state,reach);
     return metrics;
   }
-  return Object.freeze({schedule,active,inStreet,ensemble,draw,ANCHORS,LANES});
+  return Object.freeze({schedule,bill,active,inStreet,ensemble,draw,ANCHORS,LANES});
 });

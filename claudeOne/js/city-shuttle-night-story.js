@@ -470,7 +470,7 @@
       const answer=g?.kind==="answer"?((g.voice===1)===(g.round===1)?"tea":"balcony"):"";
       const note=reading()||(g?.kind==="duet"?g.tune[g.round]:"")||
         (g?.kind==="band"&&data.singer==="guest"&&b.open?g.sequence[g.round]:"");
-      const world={show:data.show,route:data.route,stage:data.stage,order:data.order,marks:data.marks,
+      const world={show:data.show,route:data.route,stage:data.stage,order:data.order,marks:data.marks,nightOrdinal:data.night,
         lamps:g?.lamps??0,audition:g?.kind==="gain"?g.voice:null,backing:g?.drum??null,
         singer:data.singer,mix:data.mix,noteSeq,note:note?note==="E"?"high":"low":"",lead:data.lead,dancer:data.dancer,spread:spread>0,
         event:g?(STREET.has(g.kind)?g.site:""):offer?.site||"",cue:g?.sequence?(g.sequence[g.round]==="E"?"high":"low"):"",

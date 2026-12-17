@@ -1,6 +1,6 @@
 "use strict";
 /* Optional production Worker replay. One boot, the same two physical legs
- * under five schedules. Never write a pose, patch the clock internals, or
+ * under six schedules. Never write a pose, patch the clock internals, or
  * inject people. "visible" is a view-frustum submission, not a pixel count.
  * Run with node scripts/city-shuttle-night-shift.cjs from claudeOne. */
 const assert=require("node:assert/strict");
@@ -72,6 +72,9 @@ async function run(){
   await pass("noon","rehearsal");
   await changeTime();
   await pass("rush","peak");
+  await changeTime(); // Let the previous service finish; midnight alone would not make a new bill.
+  await changeTime();
+  await pass("second","peak");
   weather="heavy";
   await frame();
   await pass("storm","peak");
@@ -83,15 +86,19 @@ async function run(){
   await frame(.1);
   assert.equal(f.life.neon.phase,"closed");
   await pass("closed","closed");
-  const {noon,rush,storm,late,closed}=stats.passes;
+  const {noon,rush,second,storm,late,closed}=stats.passes;
   assert.ok(noon.people*7<rush.people&&noon.visible*4<rush.visible&&noon.poses*2<rush.poses);
-  for(const n of [rush,storm,late]){
+  assert.deepEqual([rush.bill,rush.night,rush.billProp],["brass",1,"hoops"]);
+  assert.deepEqual([second.bill,second.night,second.billProp],["silk",2,"silks"]);
+  assert.ok(rush.stems.includes("neon-voice")&&second.stems.includes("neon-solo"));
+  for(const n of [rush,second,storm,late]){
     assert.ok(n.stationary>n.passing&&n.mic===1&&n.ring===1&&n.dance===2);
-    assert.ok(n.stems.includes("neon-bass")&&n.stems.includes("neon-voice"));
+    assert.ok(n.stems.includes("neon-bass")&&n.stems.includes(n.night===1?"neon-voice":"neon-solo"));
   }
+  assert.equal(late.night,second.night);
   assert.ok(rush.lit&&storm.sheltered&&!rush.sheltered&&storm.wetEnd>.3);
   assert.ok(late.people<rush.people&&!closed.lit&&!closed.stems.length&&closed.stationary===0);
-  assert.ok(stats.metres>250);
+  assert.ok(stats.metres>285);
   console.log("PASS",JSON.stringify({frames:stats.frames,loaded,metres:round(stats.metres),largestStep:round(stats.step)}));
   return stats;
 }

@@ -21,9 +21,13 @@
     function update({dt,time,eye,clock,rain,aspect,reduced,player,busy}){
       const near=Cast.inStreet(player),at=near?N.nearby(player,reach):"";
       const street=Cast.active(eye),program=Cast.schedule(clock.minutes),before=story.view().world;
-      const context={time,eye,program,rain,aspect,reduced,observer:player,clear,world:before};
-      const cast=street?Cast.ensemble(context):null;
+      let context={time,eye,program,rain,aspect,reduced,observer:player,clear,world:before};
+      let cast=street?Cast.ensemble(context):null;
       const view=story.update({dt,clock,at,near,rain,crowd:cast?.people.length||0,busy});
+      if(cast&&before.nightOrdinal!==view.world.nightOrdinal){
+        context={...context,world:view.world};
+        cast=Cast.ensemble(context);
+      }
       const key=near&&!busy?[at,view.title,view.e,view.f,view.world.focus,view.world.stage,program.service].join("/"):null;
       if(ticket!==key){serial++;ticket=key;}
       if(!near||busy)last=null;

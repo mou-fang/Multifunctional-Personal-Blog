@@ -37,7 +37,7 @@ test("the same camera sees a rehearsal, three live stages, a winding-down party 
   assert.ok(peak.b.skinPoses.every(p=>p.joints.every(Number.isFinite)));
   assert.ok(peak.b.objects.every(o=>o.values.every(Number.isFinite)));
   const next=render(scene(1270,{time:4.48})),obj=(frame,name)=>frame.b.objects.find(o=>o.id.endsWith("/"+name)).values;
-  assert.notDeepEqual(obj(peak,"trick0").slice(0,3),obj(next,"trick0").slice(0,3));
+  assert.notDeepEqual(obj(peak,"air-hoop-0-0").slice(0,3),obj(next,"air-hoop-0-0").slice(0,3));
   assert.notDeepEqual(obj(peak,"show-meter0"),obj(next,"show-meter0"));
   assert.equal(actor(scene(1270,{world:{dancer:"blue"}}),"blue").name,"蓝帽");
   t.diagnostic(JSON.stringify(n));
@@ -152,4 +152,88 @@ test("night lamps are small, local, respect the light limit and leave motion red
     assert.equal(f[10],6);
     assert.ok(f[12]>1.8&&f[23]<=18&&f[17]===0&&Math.max(f[3],f[4],f[5])<.1);
   }
+});
+
+test("alternate real-night playlists use two physical prop kits, stage letters, body phrases and distinct played sources",t=>{
+  const report={};
+  for(const minute of [1091,1270,1490,150])for(const rain of [0,.82]){
+    const options={time:6.81,rain,aspect:390/844};
+    const frames=[1,2].map(nightOrdinal=>scene(minute,{...options,world:{nightOrdinal}}));
+    const by=frames.map(s=>render(s)),prop=(f,id)=>f.b.objects.filter(o=>o.id.includes(id)),voice=f=>f.audio.find(a=>a.id==="neon-singer")?.kind,
+      drum=f=>f.audio.find(a=>a.id==="neon-drum")?.kind,screen=f=>f.b.objects.find(o=>o.id.endsWith("/show-feature")).values[18];
+    assert.deepEqual(by.map(f=>f.metrics.bill),["brass","silk"]);
+    assert.deepEqual(by.map(f=>[f.metrics.dance,f.metrics.ring,f.metrics.mic]),[[2,1,1],[2,1,1]]);
+    assert.deepEqual(by.map(f=>[prop(f,"/air-hoop-").length,prop(f,"/falling-silk-").length]),[[36,0],[0,18]]);
+    assert.deepEqual(by.map(voice),["neon-voice","neon-solo"]);
+    assert.deepEqual(by.map(drum),["neon-drum","neon-break"]);
+    assert.deepEqual(by.map(screen),minute<360?[N.index["末班副歌"],N.index["末班副歌"]]:[N.index["金丝杂技"],N.index["反拍俱乐部"]]);
+    assert.notDeepEqual(actor(frames[0],"dance").handTargets,actor(frames[1],"dance").handTargets);
+    assert.ok(Math.abs(by[0].metrics.people-by[1].metrics.people)<=6);
+    report[minute+"/"+rain]=by.map(f=>[f.metrics.people,f.metrics.visible,voice(f),drum(f)]);
+    for(const [i,f] of by.entries()){
+      assert.ok(f.b.objects.filter(o=>o.id.includes("/neon-stage/")).length<360);
+      assert.ok(prop(f,i?"/falling-silk-":"/air-hoop-").every(o=>o.values[17]===0&&
+        o.values.every(Number.isFinite)&&o.values[1]>.88&&o.values[1]<3.31));
+    }
+  }
+  for(const world of [
+    {nightOrdinal:2,focus:"ring",event:"ring",cue:"high"},
+    {nightOrdinal:2,show:"lanes",singer:"guest"},
+    {nightOrdinal:2,focus:"mic",lead:"voice"}
+  ]){
+    const f=render(scene(1270,{world}));
+    assert.equal(f.metrics.billProp,"balls");
+    assert.equal(f.b.objects.filter(o=>/\/trick\d$/.test(o.id)).length,3);
+  }
+  const audio=require("../js/city-shuttle-audio");
+  for(const pair of [["neon-voice","neon-solo"],["neon-drum","neon-break"]]){
+    const [a,b]=pair.map(k=>audio.synthesize(k,12000,7.2,7));
+    assert.equal(a.length,b.length);
+    const power=a.reduce((n,x,i)=>n+(x-b[i])**2,0)/a.length;
+    assert.ok(power>.00015,JSON.stringify({pair,power}));
+  }
+  t.diagnostic(JSON.stringify(report));
+});
+test("physical circus migrates as the same actor under the canopy; ring and silk traces freeze with reduced motion",t=>{
+  let steps=0,wet=null;
+  for(const nightOrdinal of [1,2]){
+    let previous=null;
+    for(let k=0;k<=100;k++){
+      const rain=k*.01,time=5.91+k*.04,world={nightOrdinal},s=scene(1270,{rain,time,world});
+      const q=actor(s,"ring");
+      const sky=e.static_camera_distance(q.x,q.y+1,q.z,q.x,q.y+18,q.z);
+      if(!k)assert.ok(sky>.99);
+      if(k===100){assert.ok(sky<.40);wet=q.x;}
+      if(previous)assert.ok(q.x>=previous.x&&Math.hypot(q.x-previous.x,q.z-previous.z)<.37);
+      previous=q;steps++;
+      assert.ok([.33,.68,1.08,1.52].every(h=>clear(q.x,q.y+h,q.z,.257)));
+    }
+    const still=time=>render(scene(1270,{time,rain:.82,world:{nightOrdinal},reduced:true})).b.objects
+      .filter(o=>o.id.includes(nightOrdinal===1?"air-hoop":"falling-silk")).map(o=>o.values);
+    assert.deepEqual(still(1.67),still(472.8));
+  }
+  t.diagnostic(JSON.stringify({steps,coveredX:wet}));
+});
+test("the real street controller keeps one night across midnight and resumes right after a reopened second night",()=>{
+  const hook={seed:41,clear,reach},street=Street.create(hook);
+  const p=N.SPAWN,eye=[p.x,p.y+1.64,p.z,p.yaw,p.pitch];
+  const slice=(street,minutes,time)=>{
+    const out=street.update({dt:.073,time,eye,clock:{minutes},rain:0,aspect:390/844,reduced:false,player:p,busy:false});
+    const b=new G.Builder("current"),audio=[];
+    assert.ok(out);const m=out(b,audio);
+    return {m,ledger:street.drain(),state:street.view(),audio};
+  };
+  assert.equal(slice(street,968,1).m.bill,"");
+  assert.equal(slice(street,1250,2).m.bill,"brass");
+  assert.deepEqual([slice(street,1439.77,3).m.night,slice(street,.1,4).m.night],[1,1]);
+  assert.equal(slice(street,142,5).m.lastCall,true);
+  const stopped=slice(street,180.25,6);
+  assert.equal(stopped.m.phase,"closed");assert.equal(stopped.m.bill,"");assert.equal(stopped.audio.length,0);
+  assert.equal(slice(street,930,7).m.phase,"rehearsal");
+  const second=slice(street,1270,8);
+  assert.equal(second.m.bill,"silk");assert.equal(second.m.night,2);
+  assert.equal(second.ledger.night,2);
+  const reopened=Street.create({...hook,ledger:second.ledger});
+  const resumed=slice(reopened,1270,9);
+  assert.equal(resumed.m.night,2);assert.equal(resumed.m.bill,"silk");
 });
