@@ -316,7 +316,7 @@ return Object.freeze({
       "js/city-shuttle-scene.js?v=20261217-pta-river-duty",
       "js/city-shuttle-people.js?v=20261202-icey-cut-lanes",
       "js/city-shuttle-skyline.js?v=20261118-village-frontage",
-      "js/city-shuttle-original.js?v=20261217-pta-qa-brief2",
+      "js/city-shuttle-original.js?v=20261217-pta-batch-ints",
       "js/city-shuttle-litchi-hoist.js?v=20261117-market-hoist"
     ],
     trailerSceneJs: [

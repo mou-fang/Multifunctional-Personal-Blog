@@ -1710,7 +1710,14 @@
         // mesh instances in the same X/Z block defeat the frustum cull.
         var level=triangle?Math.max(y,source[i+4],source[i+7]):y;
         var layer=level<-9?-1:level<-2?0:1;
-        var key=layer+"/"+pass+"/"+shape+"/"+cx+"/"+cz+"/"+form+(radius>CHUNK||mat===32||mat===33?"/"+i:effect?"/fx-"+mat:"");
+        // Plain cells dominate the static packet. Avoid concatenating six
+        // strings for every instance that shares the same render bucket.
+        // Mixed radix 3×4×4×2048×2048 fits exactly (max 201,326,591).
+        // Numeric Map keys and the exceptional string keys are disjoint.
+        var plain=!form&&!effect&&radius<=CHUNK&&shape>=0&&shape<4&&shape===(shape|0)&&
+          cx>=-1024&&cx<1024&&cz>=-1024&&cz<1024;
+        var key=plain?((((layer+1)*4+pass)*4+shape)*2048+cx+1024)*2048+cz+1024:
+          layer+"/"+pass+"/"+shape+"/"+cx+"/"+cz+"/"+form+(radius>CHUNK||mat===32||mat===33?"/"+i:effect?"/fx-"+mat:"");
         var bucket=buckets.get(key);
         if(!bucket){bucket={layer:layer,shape:shape,pass:pass,form:form,indices:[],min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};buckets.set(key,bucket);}
         bucket.indices.push(span.paint?~i:i);

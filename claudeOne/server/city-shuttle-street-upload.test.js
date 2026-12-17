@@ -42,3 +42,48 @@ test('changed batch shape, bad offsets and unsupported dynamic-score materials f
   const v=p.packed.slice(0,26);v[10]=30;
   assert.throws(()=>U.channels(v),/unsupported/);
 });
+
+test('cell keys preserve layers, materials and transparent order across mixed-radix boundaries',()=>{
+  // A separate reference groups the generated rows by their public tuple,
+  // not the numeric representation in the renderer. Repeat each row with a
+  // different trim to detect reordering even in transparent and deep passes.
+  const rows=[],wanted=new Map(),grid=[-1025,-1024,-1,0,1,1023,1024];
+  function emit(cx,cz,y,layer,shape,material,pass,detail=0,form='',huge=false){
+    const effect=[32,33,34,35,47].includes(material),triangle=shape===3;
+    const unit=material===47?32:192,x=cx*unit,z=cz*unit,r=huge?193:.125;
+    const v=new Float32Array(26);
+    v.set(triangle?[x,y,z,x+r,y,z,x,y,z+r]:[x,y,z,r,r,r]);
+    v[16]=shape;v[triangle?12:10]=material;v[18]=detail;
+    v[20]=rows.length+1;
+    const single=huge||material===32||material===33;
+    const tuple=[layer,pass,shape,cx,cz,form,single?'row'+rows.length:effect?'fx'+material:''];
+    const key=JSON.stringify(tuple);rows.push(v);
+    if(!wanted.has(key))wanted.set(key,{layer,pass,shape,form,markers:[]});
+    wanted.get(key).markers.push(v[20]);
+  }
+  for(let repeat=0;repeat<2;repeat++){
+    for(const cx of grid)for(const cz of grid)for(const [y,layer] of [[-10,-1],[-9,0],[-2,1]]){
+      for(let shape=0;shape<4;shape++){
+        for(const [m,pass] of [[0,0],[17,1],[16,2],[25,2],[30,3]])emit(cx,cz,y,layer,shape,m,pass);
+      }
+    }
+    for(const m of [32,33,34,35,47])emit(0,0,0,1,0,m,2);
+    for(const [m,d,form] of [[4,6,'broadleaf'],[4,7,'pine'],[28,8,'head'],[13,10,'shirt'],[13,20,'apron']])
+      emit(0,0,0,1,1,m,0,d,form);
+    emit(0,0,0,1,0,0,0,0,'',true);
+  }
+  const packed=new Float32Array(rows.length*26);
+  rows.forEach((v,i)=>packed.set(v,i*26));
+  const out=U.compile({packed,paintRuns:[]});
+  assert.equal(out.data.length,rows.length*24);
+  assert.equal(out.batches.length,wanted.size);
+  let i=0,offset=0;
+  for(const {layer,pass,shape,form,markers} of wanted.values()){
+    const b=out.batches[i++];
+    assert.deepEqual([b.layer,b.pass,b.shape,b.form,b.offset,b.count],[layer,pass,shape,form,offset*4,markers.length]);
+    for(const marker of markers){
+      assert.equal(out.data[offset+(shape===3?13:14)],marker);
+      offset+=24;
+    }
+  }
+});
