@@ -2,7 +2,8 @@
 (function(root,factory){var node=typeof module==="object"&&module.exports,api=factory(node?require("./city-shuttle-geometry.js"):root.CityShuttleGeometry,
   node?require("./city-shuttle-airport.js"):root.CityShuttleAirport,
   node?require("./city-shuttle-streets.js"):root.CityShuttleStreets,
-  node?require("./city-shuttle-longlight-mart-lot.js"):root.CityShuttleLonglightMartLot);if(node)module.exports=api;if(root)root.CityShuttleNeighborhoods=api;})(typeof window!=="undefined"?window:globalThis,function(G,Airport,Streets,MART){
+  node?require("./city-shuttle-longlight-mart-lot.js"):root.CityShuttleLonglightMartLot,
+  node?require("./city-shuttle-vending-lot.js"):root.CityShuttleVendingLot);if(node)module.exports=api;if(root)root.CityShuttleNeighborhoods=api;})(typeof window!=="undefined"?window:globalThis,function(G,Airport,Streets,MART,Vending){
   "use strict";
   function site(b,id,name,x,z,description,draw,kind,source){return b.site("block-"+id,name,x,z,description,draw,{kind:kind||"neighborhood",source:source});}
   function paving(b,id,x,z,w,d,tint){b.part(id,x,.18,z,w,.36,d,tint||"stone",{material:2,wx:2.8,wy:3.1});}
@@ -186,6 +187,7 @@
       [[1024,1673],[978,1855],[1128,1550],[837,1935]].forEach(function(v,i){bin(b,"street-bin-"+i,v[0],v[1]);});
       [[1148,1804],[824,1880],[1208,1628]].forEach(function(v,i){b.cylinder("manhole-"+i,v[0],.29,v[1],.58,.04,.58,"silver",{material:5,glyph:"+",solid:false});});
       b.part("vending-machine",1025,1.6,1676,1.3,2.5,.9,"red");b.part("vending-glass",1025,1.7,1676.46,1,1.7,.06,"blue",{material:10,wx:.24,wy:.32,solid:false});b.part("drinking-water",1025,.98,1680,.6,1.2,.5,"silver");
+      Vending.staticArt(b);
     },"street-furniture");
   }
   function riverTerraceTower(b){
@@ -1124,5 +1126,5 @@
     });
   }
   function author(b){flower(b);financial(b);oldtown(b);civic(b);culture(b);parks(b);harbor(b);airport(b);infill(b);fabric(b);connectedDistricts(b);}
-  return Object.freeze({author:author,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET});
+  return Object.freeze({author:author,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET,VENDING_MARK:Vending.MARK});
 });

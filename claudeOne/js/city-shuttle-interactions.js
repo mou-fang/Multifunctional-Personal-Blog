@@ -225,7 +225,7 @@
       return snapshot(player,context);
     }
 
-    return Object.freeze({nearby:nearby,interact:interact,respond:respond,dismiss:dismiss,snapshot:snapshot,track:track,tick:tick,seconds:seconds,
+    return Object.freeze({nearby:nearby,interact:interact,respond:respond,dismiss:dismiss,snapshot:snapshot,dialogueAt:getDialogue,track:track,tick:tick,seconds:seconds,
       residentName:function(id){return residentNames.get(id);},
       outcome:function(id){return outcomes.get(id)||null;},
       step:function(id){return stepFor(taskById.get(id))?.id||null;}});

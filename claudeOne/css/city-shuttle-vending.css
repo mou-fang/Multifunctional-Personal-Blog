@@ -1,0 +1,15 @@
+@font-face{font-family:ZineDisplay;src:url("../libs/city-shuttle-zine-20261216/ZineDisplayVending.woff2") format("woff2");font-weight:700;font-display:swap;unicode-range:U+25BC,U+5146,U+5FFD,U+8D29}
+.cs-root[data-cs-root] .cs-stage .cs-vending{
+  border-left:4px solid var(--tin-ink,#f4bb68);pointer-events:none;
+}
+.cs-root[data-cs-root] .cs-stage .cs-vending[data-wet=true]{--tin-ink:#9de2f0}
+.cs-root[data-cs-root] .cs-stage .cs-vending .cs-streetpulse__rank{color:var(--tin-ink,#f4bb68)}
+.cs-root[data-cs-root] .cs-stage .cs-vending .cs-vending__meter{
+  color:var(--z-yellow);font:700 11px/1.35 var(--z-mono);
+}
+.cs-root[data-cs-root] .cs-stage .cs-vending button{
+  pointer-events:auto;white-space:normal;min-width:44px;min-height:44px;
+}
+.cs-root[data-cs-root] .cs-stage .cs-vending [hidden]{display:none}
+.cs-root[data-cs-root] .cs-stage .cs-vending button[data-vending-key=F]{background:var(--z-cyan)}
+.cs-root[data-cs-root] .cs-stage:has(.cs-vending:not([hidden]) [data-vending-key=E]:not([hidden])) .cs-interact{display:none}

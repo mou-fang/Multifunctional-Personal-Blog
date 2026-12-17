@@ -7,6 +7,9 @@ ZineDisplay / ZineDisplayRail / ZineDisplayNight: Noto Sans CJK SC Bold, Version
 ZineDisplayMarket: Noto Sans CJK SC Bold, Version 2.004
 © 2014-2021 Adobe (http://www.adobe.com/).
 
+ZineDisplayVending: Noto Sans CJK SC Bold, Version 2.004
+© 2014-2021 Adobe (http://www.adobe.com/).
+
 ZineNumber: Noto Sans Mono CJK SC Bold, Version 2.004
 © 2014-2021 Adobe (http://www.adobe.com/).
 

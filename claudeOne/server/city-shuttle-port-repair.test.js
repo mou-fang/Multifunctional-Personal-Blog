@@ -5,10 +5,33 @@ const L=require("../js/city-shuttle-port-repair-lot"),F=require("../js/city-shut
 const C=require("../scripts/city-shuttle-clearance.cjs");
 const {loadPhysics}=require("../scripts/city-shuttle-civic-seams.cjs");
 const b=new G.Builder(L.PREFIX),site=L.author(b);
-const {packed}=S.buildPacket();
-const n=packed.length/26,start=n-b.objects.length;
-const e=loadPhysics({packed});
-const geom=new Map(b.objects.map((o,i)=>[o.id,packed.subarray(26*(i+start),26*(i+start+1))]));
+// The independent ID-bearing scene includes later modules after this lot.
+// Confirm its owner span against the full 26-field records in the actual
+// Worker packet before using any of these indices for a ground probe.
+function ownRepair(){
+  const {objects,sites,packed:identified,stride}=S.build();
+  const {packed}=S.buildPacket();
+  assert.equal(stride,S.STRIDE);assert.equal(stride,26);assert.equal(identified.length,packed.length);
+  const owners=sites.filter(s=>s.id===site.id);
+  assert.equal(owners.length,1,"the repair scene must own one registered span");
+  const {start,count}=owners[0],end=start+count;
+  assert.equal(count,b.objects.length);assert.ok(start>0&&end<=objects.length);
+  assert.equal(objects.filter(o=>o.owner===site.id).length,count,"no repair record may sit beyond its registered span");
+  const expected=new Map(b.objects.map(o=>[o.id,o.values.map(Math.fround)])),geom=new Map(),indices=[];
+  for(let i=start;i<end;i++){
+    const row=objects[i];
+    assert.equal(row.owner,site.id);
+    assert.ok(expected.has(row.id)&&!geom.has(row.id),row.id);
+    const v=packed.subarray(i*stride,(i+1)*stride);
+    assert.deepEqual([...v],[...identified.subarray(i*stride,(i+1)*stride)],row.id+" packed and diagnostic geometry differ");
+    assert.deepEqual([...v],expected.get(row.id),row.id+" is not the authored repair primitive");
+    geom.set(row.id,v);indices.push(i);
+  }
+  assert.equal(geom.size,expected.size);
+  return {packed,geom,indices,stride};
+}
+const {packed,geom,indices,stride}=ownRepair();
+const n=packed.length/stride,e=loadPhysics({packed});
 const floor=(x,z)=>e.floor_height(x,z,.73,1.5);
 const material=(x,z)=>e.floor_material(x,z,.73,1.5);
 const body=(x,z,y=L.Y,r=.258)=>[.31,.74,1.12,1.50].every(h=>e.static_space_clear(x,y+h,z,r));
@@ -54,7 +77,9 @@ test("authored repair shop records have native foundations and fit aside from un
       if(conflicts.length)assert.ok(x.id.includes("gate-")&&h[4]>=L.Y+2.8,JSON.stringify([x.id,h,conflicts]));
     }
   }
-  const original=loadPhysics({packed:packed.subarray(0,start*26)});
+  const groundOnly=packed.slice();
+  for(const i of indices)groundOnly[i*stride+17]=0;
+  const original=loadPhysics({packed:groundOnly});
   for(const q of site.streetObjects){
     assert.equal(q.render,"native-webgl2-instanced");assert.ok(q.instanceRefs.length>=3&&q.y-q.groundY<=4);
     for(const id of q.instanceRefs){
@@ -67,8 +92,10 @@ test("authored repair shop records have native foundations and fit aside from un
       if(y-L.Y>=0&&y-L.Y<=4)eye++;
     }
   }
-  assert.equal(S.PLAYER_SPAWNS.at(-1),L.SPAWN);
-  assert.equal(S.PLAYER_SPAWNS.at(-2).id,"market-a-balanced-scale");
+  const entrance=S.PLAYER_SPAWNS.findIndex(p=>p.id===L.SPAWN.id);
+  assert.ok(entrance>0&&S.PLAYER_SPAWNS.filter(p=>p.id===L.SPAWN.id).length===1);
+  assert.equal(S.PLAYER_SPAWNS[entrance],L.SPAWN);
+  assert.equal(S.PLAYER_SPAWNS[entrance-1].id,"market-a-balanced-scale");
   t.diagnostic(JSON.stringify({n,authored:b.objects.length,streetThings:site.streetObjects.length,uploaded:checked,eye}));
 });
 
