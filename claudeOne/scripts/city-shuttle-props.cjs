@@ -6,6 +6,7 @@ const fs=require('node:fs'),{isDeepStrictEqual}=require('node:util');
 const Scene=require('../js/city-shuttle-scene'),G=require('../js/city-shuttle-geometry');
 const Audit=require('../js/city-shuttle-city-audit'),C=require('./city-shuttle-clearance.cjs');
 const Upload=require('./city-shuttle-street-upload.cjs');
+const Cadence=require('./city-shuttle-curb-cadence.cjs');
 const {loadPhysics}=require('./city-shuttle-civic-seams.cjs');
 const requireThat=(condition,error)=>{if(!condition)throw Error(error);};
 const near=(x,y,d=.002)=>Math.abs(x-y)<d;
@@ -43,6 +44,7 @@ function inventory(){
     require('../js/city-shuttle-east-court').author(b);
   });
   author('neon',b=>require('../js/city-shuttle-night-lot').author(b));
+  author('daily-street',b=>require('../js/city-shuttle-daily-street').author(b));
   return {sites,objects,records,used};
 }
 function bind(scene,plans){
@@ -201,6 +203,9 @@ function survey(scene=Scene.build({render:true}),packet=Scene.buildPacket(),plan
       limits:['Unregistered districts and older street furniture remain uncounted.',
         'Fixture counts and per-component heights differ. Ground uses a separate replay without registered bodies.',
         'No counts for player stops, moving vehicles, complete junctions or rendered frame rate.']}};
+  result.cadence=[Cadence.section(scene,records,proofs,'daily-street/banyan-north','oldtown-west-local')];
+  result.scope.curbRuns=result.cadence.flatMap(q=>q.sides.map(s=>({owner:q.owner,side:s.side,span:s.span,
+    groups:s.centres.length,min:Math.min(...s.gaps),max:Math.max(...s.gaps),scope:q.scope})));
   result.audit=Audit.report(result).props;
   requireThat(isDeepStrictEqual(result.audit.errors,['missing-or-incomplete-evidence']),'invalid-props:'+result.audit.errors.join(','));
   return result;

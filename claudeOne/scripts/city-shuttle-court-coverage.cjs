@@ -9,6 +9,7 @@ function eligible(r){return !!(r.lanes&&r.aprons?.length&&r.smoothLane);}
 function crossings(graph,item,e,fail=()=>null){
   const r=item.road;
   if(!eligible(r))return null;
+  const tables=Station.profiles(r);
   const nodes=new Set(graph.edges.filter(o=>o.road===r).flatMap(o=>[o.a,o.b]));
   const centres=[r.points[0],r.points.at(-1)].map(([x,,z])=>[x,z]).concat(r.aprons);
   const junctions=centres.map(([x,z])=>({x,z,arms:[],sills:[],probes:0}));
@@ -33,7 +34,7 @@ function crossings(graph,item,e,fail=()=>null){
       for(let d=0;d<=Math.min(10,dist);d+=.25)for(const side of [-1,0,1]){
         const x=g.x+d*dx+side*dz,z=g.z+d*dz-side*dx,y=e.floor_height(x,z,1,1.6);
         const material=e.floor_material(x,z,1,1.6),clear=e.static_space_clear(x,y+.85,z,.36);
-        if(!(Math.abs(y-.27)<.014)||material!==11||!clear)
+        if(!Station.pavement(tables,x,z,y)||material!==11||!clear)
           return fail({x,z,y,material,clear,host:edge.road.id});
         g.probes++;
       }
@@ -43,10 +44,23 @@ function crossings(graph,item,e,fail=()=>null){
   }
   return junctions;
 }
-function proof(item,prior,e,world,graph){
+function raised(scene,j){
+  const owner='metro/junction-'+j.id;
+  const s=scene?.sites.find(s=>s.id===owner&&s.kind==='junction'&&s.junctionId===j.id);
+  if(!s)return null;
+  const index=scene.objects.findIndex(o=>o.owner===owner&&o.id===owner+'/raised-crossing-table');
+  if(index<s.start||index>=s.start+s.count)return null;
+  const v=scene.packed.subarray(26*index,26*index+26);
+  if(v[16]!==0||v[17]!==1||v[10]!==11||v[24]||v[25]||
+     ![j.x,.34,j.z,j.width/2+3.5,.07,j.width/2+3.5,0].every((n,k)=>Math.fround(n)===v[k]))return null;
+  return {index,v};
+}
+function proof(item,prior,e,world,graph,scene){
   const road=item.road,failure={...prior,proof:'unverified-court-connection'};
   const junctions=crossings(graph,item,e,obstruction=>{failure.obstruction=obstruction;return null;});
   if(!junctions)return failure;
+  const tables=Station.profiles(road).map(j=>raised(scene,j));
+  if(tables.some(t=>!t))return {...prior,proof:'unverified-raised-court'};
   const runs=[],points=[];
   for(const direction of [-1,1]){
     const trip=Station.drive(road,direction,e,world);
@@ -58,6 +72,16 @@ function proof(item,prior,e,world,graph){
       if(!junctions.some(g=>Math.hypot(g.x-p.x,g.z-p.z)<22))continue;
       const piece=item.objects.find(o=>(o.kind==='slabs'||o.kind==='caps')&&Traffic.onSurface(o.v,p));
       if(piece)points.push({...p,index:piece.index});
+      else{
+        // Coincidence in projection is insufficient. The *same* tick
+        // must be on the physical raised plate over this road's solid
+        // lane. Slopes, nearby pavements and other layers never qualify.
+        const table=tables.find(t=>Traffic.onSurface(t.v,p));
+        if(!table)continue;
+        const under=item.objects.find(o=>(o.kind==='slabs'||o.kind==='caps')&&
+          Traffic.onSurface(o.v,{...p,y:.27}));
+        if(under)points.push({...p,index:under.index,table:table.index});
+      }
     }
   }
   if(!junctions.every(g=>runs.every(t=>points.some(p=>p.direction===t.direction&&Math.hypot(g.x-p.x,g.z-p.z)<8))))
@@ -68,7 +92,7 @@ function proof(item,prior,e,world,graph){
     claim:'own-carriageway-layer-only',road:road.id,indices:item.objects.map(o=>o.index),
     counts:item.counts,junctions,runs,cert};
 }
-function verifier(getEngine){
+function verifier(scene,getEngine){
   let graph,world;
   return (catalogue,prior)=>{
     const item=Width.match(catalogue,prior);
@@ -78,7 +102,7 @@ function verifier(getEngine){
       registry.setRoads('city',Streets.ROADS);graph=registry.graph('drive');
       world=new Life.World();
     }
-    return proof(item,prior,getEngine(),world,graph);
+    return proof(item,prior,getEngine(),world,graph,scene);
   };
 }
-module.exports={eligible,crossings,proof,verifier};
+module.exports={raised,eligible,crossings,proof,verifier};

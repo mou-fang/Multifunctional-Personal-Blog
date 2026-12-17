@@ -29,7 +29,21 @@ function connected(graph,r,e){
   }
   return {host:host.id,links,probes};
 }
+// Only explicitly intersected tables can raise a street above its own
+// deck. Other overlapping surfaces must still fail the ordinary check.
+function profiles(r){
+  return Streets.JUNCTIONS.filter(j=>r.aprons?.some(([x,z])=>x===j.x&&z===j.z));
+}
+function pavement(tables,x,z,y){
+  for(const j of tables){
+    const a=Math.abs(x-j.x),b=Math.abs(z-j.z),h=j.width/2,d=Math.max(a,b);
+    if(d<=h+3.5)return Math.abs(y-.41)<.002;
+    if(Math.min(a,b)<h&&d<=h+8.5)return Math.abs(y-.27-.028*(h+8.5-d))<.002;
+  }
+  return Math.abs(y-.27)<.014;
+}
 function drive(r,direction,e,world){
+  const tables=profiles(r);
   const length=Streets.segments(r).length,lane=direction*r.width*.25;
   const maxTicks=Math.max(3500,Math.ceil(length*18));
   const guide=d=>Streets.sample(r,Math.min(length-.01,Math.max(.01,direction>0?d:length-d)),lane);
@@ -58,7 +72,7 @@ function drive(r,direction,e,world){
     d+=direction*Math.max(-.2,Math.min(.2,ex*Math.sin(q.yaw)+ez*Math.cos(q.yaw)));
     worst=Math.max(worst,Math.hypot(ex,ez));
     const y=e.floor_height(x,z,1,1.6);
-    if(worst>1.54||e.floor_material(x,z,1,1.6)!==11||!(Math.abs(y-.27)<.014)||
+    if(worst>1.54||e.floor_material(x,z,1,1.6)!==11||!pavement(tables,x,z,y)||
        !e.static_space_clear(x,y+.85,z,.42))return null;
     if(tick%3===1)spots.push({direction,tick,x,z,y});
     if(throttle===32&&v.speed===0)break;
@@ -104,4 +118,4 @@ function verifier(scene,getEngine){
     return approach(item,prior,getEngine(),world,graph,records.filter(o=>o.road===item.road.id));
   };
 }
-module.exports={eligible,connected,drive,approach,verifier};
+module.exports={profiles,pavement,eligible,connected,drive,approach,verifier};

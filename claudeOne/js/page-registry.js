@@ -286,6 +286,7 @@ return Object.freeze({
       "js/city-shuttle-east-port-row.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-east-court.js?v=20261216-pta-v3-east-pair",
       "js/city-shuttle-night-lot.js?v=20261217-pta-neon-lights",
+      "js/city-shuttle-daily-street.js?v=20261217-pta-banyan-daily",
       "js/city-shuttle-scene.js?v=20261217-pta-fishing-live",
       "js/city-shuttle-people.js?v=20261202-icey-cut-lanes",
       "js/city-shuttle-skyline.js?v=20261118-village-frontage",

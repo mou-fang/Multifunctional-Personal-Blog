@@ -104,3 +104,53 @@ test('each station shelter is one fixture on real paving, excluding all parking 
     assert.ok(q.slots.every(slot=>Number.isInteger(slot)));
   }
 });
+
+test('Banyan North registers the two returned yards, keeping rear fittings out of curb groups',t=>{
+  const owner='daily-street/banyan-north';
+  const local=records.filter(r=>r.id.startsWith(owner+'/'));
+  const street=local.filter(r=>r.station!=null),yards=local.filter(r=>r.station==null);
+  assert.equal(street.length,40);assert.equal(yards.length,19);
+  assert.equal(yards.filter(r=>r.id.startsWith(owner+'/drying-')).length,4);
+  assert.equal(yards.filter(r=>r.id.startsWith(owner+'/return-')).length,3);
+  assert.ok(street.every(r=>r.roadId==='oldtown-west-local'&&[-1,1].includes(r.side)));
+  let components=0,centres=0;
+  for(const r of local){
+    const q=report.proofs.find(q=>q.id===r.id);
+    assert.equal(r.kind,'street-prop');assert.equal(q.evidence.level,'eye');
+    assert.ok(q.indices.every(i=>scene.objects[i].owner===owner));
+    assert.ok(q.ground.samples.every(([,h])=>Math.abs(h-r.groundY)<.02));
+    components+=q.indices.length;centres+=q.evidence.centres;
+  }
+  assert.equal(components,563);assert.equal(centres,551);
+  const site=scene.sites.find(s=>s.id===owner);
+  const swapped=site.streetObjects.map(r=>r.id===yards[0].id?
+    {...r,instanceRefs:[street[0].instanceRefs[0],...r.instanceRefs.slice(1)]}:r);
+  const sites=scene.sites.map(s=>s===site?{...site,streetObjects:swapped}:s);
+  assert.throws(()=>P.bind({...scene,sites},plans),/changed-registration/);
+  t.diagnostic(JSON.stringify({groups:street.length/2,rear:yards.length,components,centres}));
+});
+
+test('curb cadence follows the two physical arcs, independent of station labels or rear objects',()=>{
+  const Cadence=require('../scripts/city-shuttle-curb-cadence.cjs');
+  for(const run of report.cadence){
+    const replay=items=>Cadence.section(scene,items,report.proofs,run.owner,run.roadId);
+    const blind=records.map(r=>({...r,station:0,distance:0})).reverse();
+    assert.deepEqual(replay(blind),run);
+    const [left,right]=run.sides;
+    assert.ok(Math.abs(left.span-right.span)>.2);
+    for(const s of run.sides){
+      assert.equal(s.centres.length,10);
+      assert.equal(s.centres.length*2,s.points.length);assert.equal(s.gaps.length,s.centres.length-1);
+      assert.ok(s.gaps.every(d=>d>=15&&d<=25));
+      const pair=s.points.slice(4,6);
+      assert.throws(()=>replay(records.filter(r=>!pair.some(t=>t.id===r.id))),/unverified-curb:spacing/);
+      assert.throws(()=>replay(records.map(r=>r.id===pair[0].id?{...r,side:-s.side}:r)),/unverified-curb:side/);
+      for(const index of [pair[0].face,pair[1].feet[0]]){
+        const v=value(index),old=v[17];
+        try{v[17]=0;assert.throws(()=>replay(records),/unverified-curb/);}
+        finally{v[17]=old;}
+      }
+    }
+  }
+  assert.equal(hash(),initial);
+});

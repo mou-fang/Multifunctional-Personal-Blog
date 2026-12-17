@@ -546,7 +546,14 @@ test('replay every dyadic road cell against the full physical union, including o
             assert.ok(Math.abs(Math.cos(v[24])*y0+Math.sin(v[24])*z0-v[4])<.002);
           }
         }
-        if(g.overlap!==undefined){
+        if(g.table!==undefined){
+          assert.equal(q.proof,'court-drive-or-exterior');
+          assert.equal(q.road,'oldtown-centre-local');
+          assert.equal(scene.objects[g.table].id,'metro/junction-oldtown-centre/raised-crossing-table');
+          assert.equal(scene.objects[g.table].owner,'metro/junction-oldtown-centre');
+          assert.ok(Math.abs(g.y-.41)<.002);
+          physical(g.table,g.y);physical(g.index,.27);
+        }else if(g.overlap!==undefined){
           assert.equal(scene.objects[g.overlap].id,'streets/market-cross');
           physical(g.overlap,g.y);physical(g.index,g.y-.01);
         }else physical(g.index,g.y);
@@ -711,4 +718,29 @@ test('a connected horizontal tangent must cover the *whole* arcade pressure box'
   assert.ok(!ok([p(-21),p(-8),p(0),p(20.99)]));
   for(const middle of [[x,.08,z+.01],[x,3,z]])
     assert.ok(!ok([p(-21),p(-1),middle,p(1),p(21)]));
+});
+
+test('the centre lane guards the raised intersection on both real plates, not on a parallel layer',()=>{
+  const Court=require('../scripts/city-shuttle-court-coverage.cjs'),Streets=require('../js/city-shuttle-streets');
+  const road=Streets.ROADS.find(r=>r.id==='oldtown-centre-local');
+  const q=Object.values(p.proofs).find(v=>v.domain.id==='network/'+road.id);
+  assert.equal(q.proof,'court-drive-or-exterior');
+  assert.equal(q.junctions.length,6);assert.equal(q.counts.courtSills,20);
+  assert.deepEqual(q.runs.map(r=>r.direction),[-1,1]);
+  assert.ok(q.runs.every(r=>r.distance>2400&&r.ticks>18000));
+  const tables=Station.profiles(road);
+  assert.deepEqual(tables.map(j=>j.id),['oldtown-centre']);
+  const [j]=tables,top=Court.raised(scene,j);
+  assert.ok(top&&q.cert.traffic.some(t=>t.table===top.index));
+  const supports=q.indices.map(i=>Width.projection(scene.packed.subarray(i*26,i*26+26)));
+  assert.equal(Width.certificate(supports,q.cert.traffic.filter(t=>t.table===undefined)),null);
+  assert.ok(!Station.pavement(tables,j.x,j.z,.27));
+  assert.ok(!Station.pavement([],j.x,j.z,.41));
+  assert.ok(!Station.pavement(tables,j.x+16,j.z,.41));
+  assert.ok(Station.pavement(tables,j.x+j.width/2+6,j.z,.34));
+  for(const [slot,value] of [[17,0],[10,24],[1,.20],[3,2.5],[24,.02]]){
+    const old=top.v[slot];
+    try{top.v[slot]=value;assert.equal(Court.raised(scene,j),null);}
+    finally{top.v[slot]=old;}
+  }
 });

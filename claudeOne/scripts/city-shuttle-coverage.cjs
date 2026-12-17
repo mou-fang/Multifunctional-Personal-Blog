@@ -123,7 +123,7 @@ function expandSurvey(scene=Scene.build({render:true})){
   const getEngine=()=>engine??=require('./city-shuttle-civic-seams.cjs').loadPhysics(scene);
   const catalogue=Width.catalogue(scene,r=>r.lanes>0);
   const physical=Roads.roadIndex(scene,catalogue),confirm=Roads.confirmGrades(scene,getEngine);
-  const traffic=Flow.verifier(scene,getEngine),station=Station.verifier(scene,getEngine),court=Court.verifier(getEngine);
+  const traffic=Flow.verifier(scene,getEngine),station=Station.verifier(scene,getEngine),court=Court.verifier(scene,getEngine);
   for(const r of regions.filter(r=>r.layer==='network')){
     const axis=Roads.inspectAxis(physical,r,confirm,getEngine);
     const through=traffic(catalogue,Width.proveWidth(catalogue,axis));
@@ -134,15 +134,16 @@ function expandSurvey(scene=Scene.build({render:true})){
     recordProof(packet,Under.lowerProof(index,r,windows,packet.evidence.voids.records.flatMap(o=>o.emptyRects)));
   for(const r of shores)
     recordProof(packet,Terrain.scan(index,r,packet.evidence.voids.records.flatMap(o=>o.emptyRects),tileSweep));
-  packet.version=14;
+  packet.version=15;
   packet.audit=Audit.report(packet).voids;
-  scope.method='halo-centre-sweep-v14';
+  scope.method='halo-centre-sweep-v15';
   scope.observedWitnesses=packet.audit.observedEmpty.length;
   scope.pending=packet.audit.missing.slice();
   scope.limits.push('Network proofs concern the road surface only. Ground, coast and lower layers are not excluded by the road envelope.',
     'A thin union is the carriageway of one route only. Crossings between routes and all footways must be reviewed separately.',
     'A traffic witness uses a sampled active route position or a measured driver tick, never the interpolated space between positions.',
     'The express proof includes the full test bay and both live streams. It makes no claim on the northern connector or lower layers.',
+    'A raised court witness requires the real traffic table and same-lane asphalt directly below it. Sloping table entries are not used as guards.',
     'Station proofs include all asphalt aprons; diagnostic drivers are not additional cars and do not certify adjacent pavements.',
     'Over-water positives concern only proven static concrete paving above the waterline. Dock operations still need separate review.',
     'A horizontal triangle-sheet witness is local. It neither covers all coastal land nor certifies neighboring grades.',
