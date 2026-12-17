@@ -173,7 +173,7 @@ return Object.freeze({
       "js/city-shuttle-sky.js?v=20261211-trailer-tour",
       "js/city-shuttle-waterbus-sites.js?v=20261201-water-bus-03",
       "js/city-shuttle-transit.js?v=20261216-pta-v3-91cea60",
-      "js/city-shuttle-alley.js?v=20261217-pta-port-oldtown-pockets",
+      "js/city-shuttle-alley.js?v=20261217-pta-silver-portal",
       "js/city-shuttle-amenities.js?v=20261120-city-mending-hall",
       "js/city-shuttle-stool-lane-sites.js?v=20261117-city-lights",
       "js/city-shuttle-litchi-court.js?v=20261117-market-hoist",
@@ -267,7 +267,7 @@ return Object.freeze({
       "js/city-shuttle-lightning-sites.js?v=20261203-city-thunder",
       "js/city-shuttle-visitor-sites.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-visitor-ship.js?v=20261204-city-visitor",
-      "js/city-shuttle-shift-sites.js?v=20261204-shift-lane-r2",
+      "js/city-shuttle-shift-sites.js?v=20261217-pta-silver-portal",
       "js/city-shuttle-shift-old.js?v=20261204-shift-lane-r2",
       "js/city-shuttle-shift-front.js?v=20261204-shift-lane-r2",
       "js/city-shuttle-swarm-sites.js?v=20261204-city-swarm-r3",
@@ -337,7 +337,7 @@ return Object.freeze({
       "js/city-shuttle-longlight-mart-ui.js?v=20261217-pta-mart",
       "js/city-shuttle-barber-ui.js?v=20261217-pta-shiqu-cut",
       "js/city-shuttle-cart-ui.js?v=20261217-pta-qing-cart",
-      "js/city-shuttle.js?v=20261217-pta-port-oldtown-pockets"
+      "js/city-shuttle.js?v=20261217-pta-silver-portal"
     ]
   },
   "anomaly-bureau": {

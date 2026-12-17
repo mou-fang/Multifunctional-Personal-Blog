@@ -686,10 +686,12 @@ test("dense villages have solid footprints, and the villages admit flight throug
   assert.equal(e.floor_material(covered.cross,1592.65,2.1575,2.4),24);
 });
 
-test("every authored portal can actually be flown through, including ascending and inclined interior streets",async()=>{
+test("every authored portal marked for flight is flyable, including ascending and inclined interior streets",async()=>{
   const scene=Scene.build();const e=await createEngine(scene.packed);
   for(const spawn of Scene.SPAWNS)assert.equal(e.is_space_clear(spawn.x,spawn.y,spawn.z,.8),1,spawn.name+" starts inside a structure");
-  for(const passage of Scene.PASSAGES){
+  const flights=Scene.PASSAGES.filter(p=>p.kind!=="walk");
+  assert.ok(flights.length>=161&&Scene.SPAWNS.length>=280);
+  for(const passage of flights){
     for(let i=0;i<passage.points.length-1;i++){
       const a=passage.points[i],b=passage.points[i+1],delta=b.map((v,j)=>v-a[j]),length=Math.hypot(...delta),horizontal=Math.hypot(delta[0],delta[2]);
       const yaw=Math.atan2(delta[0],-delta[2]),pitch=Math.atan2(delta[1],horizontal);
@@ -705,6 +707,71 @@ test("every authored portal can actually be flown through, including ascending a
       assert.ok(travelled>=length,passage.id+" cannot traverse the planned space");
     }
   }
+});
+
+test("walk portals use sole heights and continuous player control including the seafront evacuation stairs",async t=>{
+  const scene=Scene.build(),e=await createEngine(scene.packed);
+  const routes=Scene.PASSAGES.filter(p=>p.kind==="walk");
+  const {replay}=require("../scripts/city-shuttle-passage-modes.cjs");
+  const {walk,flight}=replay(e,routes);
+  assert.ok(routes.length>=16&&routes.some(p=>p.id==="tsunami-evacuation-approach"));
+  assert.equal(flight.paths,0);
+  assert.equal(walk.paths,routes.length);
+  assert.deepEqual(walk.failures,[]);
+  assert.equal(walk.segments,routes.reduce((n,p)=>n+p.points.length-1,0));
+  assert.ok(walk.meters>1460&&walk.frames>41000);
+  t.diagnostic(JSON.stringify(walk));
+});
+
+test("Silver Bay preserves its physical sign, recessed meter, and two usable approaches",async t=>{
+  const scene=Scene.build(),e=await createEngine(scene.packed);
+  const values=id=>scene.objects.find(o=>o.id==="metro/"+id).values;
+  const sign=part=>values("silver-shift-lane/"+part);
+  const post=sign("river-direction-post"),plate=sign("river-direction-plate"),pad=sign("rear-concrete");
+  const meter=values("west-river-blocks/west-river-blocks-court-2-1-1-service-box--1-2");
+  for(const v of [post,plate,pad,meter])assert.equal(v[17],1);
+  assert.ok(Math.abs(post[1]-post[4]-pad[1]-pad[4])<.001);
+  assert.ok(Math.abs(post[0]-pad[0])+post[3]<pad[3]&&Math.abs(post[2]-pad[2])+post[5]<pad[5]);
+  assert.ok(Math.abs(post[0]-plate[0])<plate[3]&&Math.abs(post[2]-plate[2])<plate[5]+post[5]);
+  for(const dx of [-.06,.06])for(const dz of [-.07,0,.07]){
+    const y=e.floor_height(post[0]+dx,post[2]+dz,.8,1);
+    assert.ok(Math.abs(y-post[1]+post[4])<.001);
+  }
+  for(const i of [0,1,2,3,4,6,7,8,9]){
+    const glyph=sign("river-direction-"+i);
+    assert.ok(Math.abs(glyph[0]-plate[0])+glyph[3]<plate[3]);
+    assert.ok(Math.abs(glyph[1]-plate[1])+glyph[4]<plate[4]&&glyph[2]<plate[2]);
+  }
+  assert.ok(meter[1]-meter[4]>.50&&meter[1]+meter[4]<1.18);
+  // Original blocking frames (segment/frame): 0/172 on approach,
+  // 1/0 at the turn and 3/290 beside the utility box. Retain the old
+  // centreline for both the camera and a pedestrian's return journey.
+  const route=Scene.PASSAGES.find(p=>p.id==="silver-shift-lane-river");
+  assert.deepEqual(route.points.map(([x,,z])=>[x,z]),[
+    [-1295.6,492],[-1295.6,510],[-1256,510],[-1256,552],[-1209,552],[-1209,651],[-1207,652]
+  ]);
+  for(let j=1;j<route.points.length;j++){
+    const a=route.points[j-1],b=route.points[j],dx=b[0]-a[0],dz=b[2]-a[2],span=Math.hypot(dx,dz),n=Math.ceil(span*20);
+    for(let i=0;i<=n;i++){
+      const [x,y,z]=a.map((v,k)=>v+(b[k]-v)*i/n);
+      assert.equal(e.is_space_clear(x,y,z,.8),1,"flight elbow "+j+" at "+[x,y,z]);
+      for(const side of [-.35,0,.35]){
+        const u=x+side*dz/span,v=z-side*dx/span,h=e.floor_height(u,v,1,1.6);
+        assert.ok(h>.24&&h<.46);
+        assert.equal(e.static_space_clear(u,h+.69,v,.32),1);
+        assert.equal(e.static_space_clear(u,h+1.32,v,.24),1);
+      }
+    }
+  }
+  const start=Scene.PLAYER_SPAWNS.find(p=>p.id==="silver-shift-lane-street-entry");
+  const player=require("../scripts/city-shuttle-corridor-probes.cjs").pedestrian(e);
+  assert.equal(e.reset_player(start.x,start.y,start.z,start.yaw,start.pitch),1);
+  for(const [x,,z] of route.points)player.walk(x,z);
+  for(const [x,,z] of route.points.slice(0,-1).reverse())player.walk(x,z);
+  player.walk(start.x,start.z);
+  const run=player.report();
+  assert.ok(run.distance>515&&run.worstStep<.05);
+  t.diagnostic(JSON.stringify(run));
 });
 
 test("pitch and roll geometry keeps collision in the actual rotated space",async()=>{

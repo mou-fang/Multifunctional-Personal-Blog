@@ -284,7 +284,10 @@
               at=at<(mouth.left+mouth.right)/2?mouth.left-.54:mouth.right+.54;
           }
           var wall=side*(road.width/2-.18);
-          onRoad(b,road,"service-box-"+side+"-"+i,at,wall,1.53,.32,.43,.19,PIPE,STEEL);
+          // The west quay elbow follows this facade at 1.99 m. Mount the
+          // existing meter flush to the plinth below the flight corridor.
+          var low=road.id==="west-river-blocks-court-2-1-1"&&side<0&&i===2;
+          onRoad(b,road,"service-box-"+side+"-"+i,at,low?wall+side*.04:wall,low?.86:1.53,.32,.43,.19,PIPE,STEEL);
           onRoad(b,road,"wall-light-arm-"+side+"-"+i,at,wall-side*.23,3.11,.074,.068,.51,PIPE,STEEL);
           onRoad(b,road,"wall-light-"+side+"-"+i,at,wall-side*.46,3.10,.32,.062,.19,[.88,.80,.63],
             {material:6,emission:1.83,parameter:4.6,glyph:"-",solid:false});

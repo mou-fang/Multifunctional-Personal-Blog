@@ -63,9 +63,12 @@
   }
   function wayfinding(b){
     var powder=[.354,.408,.414],steel={material:21};
-    b.part("river-direction-post",27.89,.992,17.40,.070,1.18,.073,powder,steel);
-    b.part("river-direction-plate",27.38,1.58,17.43,1.12,.27,.046,[.215,.287,.303],steel);
-    b.text("river-direction","RIVER WALK",27.39,1.59,17.399,[.84,.866,.841],.082,{yaw:Math.PI});
+    // Inside shoulder of the L, on the rear slab. The plate is readable
+    // from the approach but no longer projects over either flight leg.
+    var x=28.04,z=16.75;
+    b.part("river-direction-post",x+.51,SITE.y+.59,z-.03,.070,1.18,.073,powder,steel);
+    b.part("river-direction-plate",x,1.58,z,1.12,.27,.046,[.215,.287,.303],steel);
+    b.text("river-direction","RIVER WALK",x+.01,1.59,z-.031,[.84,.866,.841],.082,{yaw:Math.PI});
     b.part("service-address-plate",10.95,1.32,18.70,.88,.30,.059,[.273,.334,.324],steel);
     b.part("service-address-stem",11.36,.86,18.70,.07,.92,.051,powder,steel);
     b.text("service-address","LANE 06",10.95,1.33,18.661,[.88,.86,.753],.090,{yaw:Math.PI});
