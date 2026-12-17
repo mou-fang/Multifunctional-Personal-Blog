@@ -49,20 +49,41 @@
     ["一号线东口","LINE 1   >>","#072735","#70ffe1"]
   ];
   const index=Object.fromEntries(named.map(([name],i)=>[name,i]));
+  // Only the five unused cells at the end of the existing texture. Do
+  // not extend named: that would shift every old vertical strip in GLSL.
+  const elm=[
+    ["江边冰室","ICED","#082a54","#70ffff"],
+    ["榆里旧书","BOOK","#4d1626","#ffed95"],
+    ["风碗糖水","BOWL","#350e4e","#ff91de"],
+    ["校门凉茶","TEAS","#083e37","#e2ff8c"],
+    ["南巷鱼丸","FISH","#692120","#ffeca7"]
+  ];
+  const elmBlades=Object.freeze(elm.map(([title],i)=>Object.freeze({title,detail:named.length+i})));
+  function readable(c,name,fallback){
+    if(!c.measureText)return name;
+    const sample=c.measureText("\uffff"),fields=["width","actualBoundingBoxLeft","actualBoundingBoxRight","actualBoundingBoxAscent","actualBoundingBoxDescent"];
+    return Array.from(name).some(ch=>{
+      const m=c.measureText(ch);
+      return !m.width||(sample.actualBoundingBoxAscent!==undefined&&fields.every(f=>m[f]===sample[f]));
+    })?fallback:name;
+  }
   const PINK=[1,.038,.245],CYAN=[.046,.9,.98],GOLD=[1,.659,.105],RED=[1,.041,.071],INK=[.061,.047,.094];
   const colors=[PINK,CYAN,GOLD,RED,INK];
   // Paint to the game's sign texture, never a web overlay. Each placard has
   // its own palette and layout. Tall blades read one character per panel
   // from a dedicated copy of each tile, not a stretched landscape banner.
   function paintTile(c,i,x,y){
-    const [title,sub,bg,fg]=named[i%named.length];
+    const tail=i>=2*named.length;
+    const [title,sub,bg,fg]=tail?elm[i-2*named.length]:named[i%named.length];
     c.save();c.translate(x,y);c.beginPath();c.rect(0,0,256,128);c.clip();
     c.fillStyle=bg;c.fillRect(0,0,256,128);
     if(i>=named.length){
       const w=256/title.length;
       c.fillStyle=fg;c.textAlign="center";c.textBaseline="middle";
       c.font="900 92px 'Noto Sans CJK SC','Microsoft YaHei',sans-serif";
-      for(let j=0;j<title.length;j++)c.fillText(title[j],(j+.5)*w,64,w*.84);
+      if(tail)c.font="900 92px 'Noto Sans CJK SC','Microsoft YaHei','PingFang SC',sans-serif";
+      const text=tail?readable(c,title,sub):title;
+      for(let j=0;j<text.length;j++)c.fillText(text[j],(j+.5)*w,64,w*.84);
       c.restore();return;
     }
     c.fillStyle=fg;c.strokeStyle=fg;
@@ -395,5 +416,5 @@
     site.streetObjects=fixtures;
     return site;
   }
-  return Object.freeze({X,Z,F,BOUNDS,SPAWN,NODES,PT,nearby,author,frame,TABLES,STOOLS,SHELLS,colors,index,paintTile,labels:named.length,tileCount:named.length*2});
+  return Object.freeze({X,Z,F,BOUNDS,SPAWN,NODES,PT,nearby,author,frame,TABLES,STOOLS,SHELLS,colors,index,paintTile,elmBlades,labels:named.length,tileCount:named.length*2+elm.length});
 });

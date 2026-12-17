@@ -37,6 +37,7 @@ function inventory(){
     }
   }
   author('metro',b=>require('../js/city-shuttle-frontages').author(b,require('../js/city-shuttle-alley')));
+  author('metro',b=>require('../js/city-shuttle-fabric').authorElmSigns(b));
   author('metro',b=>require('../js/city-shuttle-streets').author(b));
   author('bridge',b=>require('../js/city-shuttle-bridge-radio').author(b));
   author('east-port',b=>{
@@ -117,6 +118,20 @@ function sign(scene,r,parts){
   }
   requireThat(wallIndex>=0,'no-facing-wall:'+r.id);
   const evidence={wall:scene.objects[wallIndex].id,wallIndex,normal:[nx,nz],extension:d+v[3],glyphs:glyphs.length};
+  if(r.id.startsWith('metro/elm-blades/')){
+    // These mounts belong to actual recessed upper walls. A nearby shop
+    // facade at a similar height is not a substitute for the named host.
+    const key=r.id.match(/^metro\/elm-blades\/(parcel-\d+-\d+-\d+)-blade-(-?1)$/);
+    requireThat(key&&+key[2]===r.normal?.[0]&&
+      evidence.wall==='metro/oldtown-east-courts/'+key[1]+'-wall','wrong-elm-wall:'+r.id);
+    const tile=require('../js/city-shuttle-night-lot').elmBlades.find(t=>t.detail===glyphs[0]?.v[18]);
+    requireThat(tile&&tile.title.length===glyphs.length&&parts.length===3+glyphs.length&&
+      glyphs.every(({id,v:g},i)=>id===r.id+'-char'+i&&g[17]===0&&g[5]>v[5]&&
+        Math.abs(g[1]-v[1])+g[4]<v[4]&&(i===0||g[1]+g[4]<glyphs[i-1].v[1]-glyphs[i-1].v[4])),
+      'unlit-or-overlapping-elm-glyphs:'+r.id);
+    requireThat(v[1]-v[4]>r.groundY+4&&v[1]+v[4]<r.groundY+15,'off-band-elm-blade:'+r.id);
+    evidence.tile=tile.detail;evidence.label=tile.title;
+  }
   if(r.fixture==='market-blade'){
     // Both sides must actually display the same projected pictogram.
     // These are drawn strokes, not a 56-material character stack.

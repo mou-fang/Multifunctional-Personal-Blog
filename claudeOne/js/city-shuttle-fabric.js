@@ -1589,9 +1589,49 @@
       }
     }
   }
+  // Use the inside face of the upper storey, never a freestanding sign
+  // floating over the stepped footprint. This is the same 37 cm reveal
+  // used in building(). Each blade has one object record, not one per glyph.
+  function authorElmSigns(b){
+    var plan=INFILL.find(p=>p.district.id==="oldtown-east-courts");
+    var art=typeof module==="object"&&module.exports?require("./city-shuttle-night-lot.js"):globalThis.CityShuttleNightLot;
+    var records=[];
+    var site=b.site("elm-blades","东榆里 · 旧招牌",0,0,"校门两侧，认灯牌回杂货窗",function(){
+      for(var row of [1,3])for(var lot of plan.rows[row].lots)for(var step of lot.steps||[]){
+        var side=step.side;
+        if(side*(step.face-step.wall)>=0)continue;
+        var wall=step.face-side*.37,z=(step.to+step.from)*.5;
+        var key=lot.id+"-blade-"+side,begin=b.objects.length;
+        var index=(row+lot.address*3+side+lot.h)%5;
+        var width=1.10+.105*(lot.address%4),height=3.16+.17*index,arm=1.28+.18*(lot.h%4);
+        var x=wall+side*arm,y=7.42+.35*(lot.address%5)-.12*index;
+        var tint=[[.08,.73,.84],[.97,.68,.08],[.96,.13,.58],[.52,.87,.19],[1,.26,.12]][index];
+        for(var i=0;i<2;i++)b.part(key+"-arm"+i,(x+wall)*.5,y+(i?1:-1)*height*.34,z,
+          arm,.107,.13,"ink",{material:21});
+        b.part(key+"-loop",x,y,z,width,height,.245,tint,{material:6,emission:1.42,solid:false});
+        var tile=art&&art.elmBlades&&art.elmBlades[index];
+        if(tile){
+          var count=tile.title.length,cell=(height-.21)/count;
+          for(var i=0;i<count;i++)b.part(key+"-char"+i,x,y+((count-1)/2-i)*cell,z,
+            width-.15,cell-.019,.267,"white",{material:56,detail:tile.detail,parameter:i+1,phase:count,solid:false});
+        }else{
+          // A stale sign sheet may predate the five tiles. Display a
+          // two-sided enamel shop name rather than sampling an empty tile.
+          for(var face of [-1,1])b.part(key+"-enamel-"+face,x,y,z+face*.135,width-.14,.49,.026,tint,
+            {yaw:face>0?0:Math.PI,material:20,detail:[8,44,36,1,5][index],emission:.28,solid:false});
+        }
+        records.push(Object.freeze({id:b.current.id+"/"+key,kind:"sign",mount:"projecting",x,y,z,groundY:.3775,
+          wall:[wall,z],normal:[side,0],projection:arm+width*.5,render:"native-webgl2-instanced",
+          instanceRefs:Object.freeze(b.objects.slice(begin).map(function(o){return o.id;}))}));
+      }
+    },{kind:"shop-signs",bounds:[-149,324,2229,2351]});
+    site.streetObjects=Object.freeze(records);
+    return site;
+  }
   function author(b){
     LAYOUTS.forEach(function(plan){authorDistrict(b,plan,true);});
     INFILL.forEach(function(plan){authorDistrict(b,plan,false);});
+    authorElmSigns(b);
     oldtownMarket(b);
     authorDistrict(b,MARKET_QUARTER_LAYOUT,false);
     marketQuarterDetails(b);
@@ -1642,7 +1682,7 @@
       "沿现有面馆玻璃面安装的两片字、翻面卡榫、汤锅、芝麻罐和空碗架。",function(b){SignMixup.staticArt(b);},{kind:"street-equipment"});
   }
   var DISTRICTS=Object.freeze(VILLAGES.map(function(d){return {id:d.id,name:d.name,bounds:d.bounds,regions:d.regions};}).concat(Litchi.DISTRICT,SHIJING.district,MARKET_VILLAGES.districts,STEPS_QUARTER.district,WELLBACK.district,EAVES.district));
-  return Object.freeze({author:author,replayStreetRelief:replayStreetRelief,BARBER_MARK:STEPS_QUARTER.barberMark,PAPER_MARK:Paper.MARK,SIGN_MIXUP_MARK:SignMixup.MARK,SPAWNS:Object.freeze(EAVES.spawns.concat(WELLBACK.spawns,MARKET_VILLAGES.spawns,SHIJING.spawns,Litchi.SPAWNS,STEPS_QUARTER.spawns,SPAWNS,AQUARIUM.spawns,MARKET_VILLAGES.mill.spawns,BlockBuildings.SPAWNS,Frontages.SPAWNS)),DISTRICTS:DISTRICTS,
+  return Object.freeze({author:author,authorElmSigns:authorElmSigns,replayStreetRelief:replayStreetRelief,BARBER_MARK:STEPS_QUARTER.barberMark,PAPER_MARK:Paper.MARK,SIGN_MIXUP_MARK:SignMixup.MARK,SPAWNS:Object.freeze(EAVES.spawns.concat(WELLBACK.spawns,MARKET_VILLAGES.spawns,SHIJING.spawns,Litchi.SPAWNS,STEPS_QUARTER.spawns,SPAWNS,AQUARIUM.spawns,MARKET_VILLAGES.mill.spawns,BlockBuildings.SPAWNS,Frontages.SPAWNS)),DISTRICTS:DISTRICTS,
     ELM_MENU:ELM_MENU,GROUND_OUTLINES:GROUND_OUTLINES,FRONTAGE_ACTIVITIES:Frontages.YARD_ANCHORS,ACTIVITY_ANCHORS:Frontages.YARD_ACTIVITY_SITES,WALK_PATHS:Object.freeze(WALK_PATHS.concat(Litchi.WALK_PATHS,SHIJING.walks,MARKET_VILLAGES.walks)),STEPS_WALKS:STEPS_QUARTER.walks,WELLBACK_WALKS:WELLBACK.walks,EAVES_WALKS:EAVES.walks,
     SUPPER:EAVES.supper,FAN_REPAIR:EAVES.fanRepair,AQUARIUM:AQUARIUM,MILL:MARKET_VILLAGES.mill,MENDING_HALL:MARKET_VILLAGES.mendingHall,
     MARKET_COUNTERS:MARKET_COUNTERS,VENDORS:Object.freeze(VENDORS.concat(Litchi.VENDORS,SHIJING.vendors,MARKET_VILLAGES.vendors,STEPS_QUARTER.vendors,WELLBACK.vendors,EAVES.vendors)),

@@ -420,3 +420,34 @@ test('six off-street arrivals use the existing market floor, not six copies of a
   assert.equal(slots.size,603);
   t.diagnostic(JSON.stringify({offStreet:cars.length,roadside:road.length,tyres:wheels.size,parkingFixtures:local.length}));
 });
+
+test('22 Elm blade assemblies have 22 unique plates and 154 native upload slots, not 88 independent signs',t=>{
+  const rows=records.filter(r=>r.id.startsWith('metro/elm-blades/'));
+  assert.equal(rows.length,22);assert.ok(!report.scope.unindexedSites.includes('metro/elm-blades'));
+  const labels=['江边冰室','榆里旧书','风碗糖水','校门凉茶','南巷鱼丸'];
+  const tiles=new Map(),slots=new Set(),walls=new Set(),hostFaces=new Set();
+  for(const r of rows){
+    const q=report.proofs[records.indexOf(r)],proof=q.evidence,components=parts(q);
+    assert.equal(r.kind,'sign');assert.equal(r.mount,'projecting');
+    assert.equal(components.length,7);assert.equal(q.slots.length,7);
+    assert.equal(labels[proof.tile-18],proof.label);assert.equal(proof.glyphs,4);
+    assert.ok(q.low>r.groundY+4&&q.high<r.groundY+15);
+    assert.ok(q.ground.samples.every(([,y])=>Math.abs(y-.3775)<.001));
+    assert.ok(Math.hypot(...r.normal.map((x,i)=>x-proof.normal[i]))<.00012);
+    assert.ok(Math.abs(r.projection-proof.extension)<.001);
+    const host=proof.wall,stem=r.id.slice('metro/elm-blades/'.length).split('-blade-')[0];
+    assert.equal(host,'metro/oldtown-east-courts/'+stem+'-wall');
+    assert.equal(scene.objects[proof.wallIndex].id,host);
+    assert.equal(value(proof.wallIndex)[17],1);
+    walls.add(host);hostFaces.add(host+'/'+r.normal[0]);q.slots.forEach(k=>slots.add(k));
+    tiles.set(proof.tile,(tiles.get(proof.tile)||0)+1);
+    const copy=()=>components.map(o=>({...o,v:o.v.slice()}));
+    const overlap=copy(),hidden=copy();
+    overlap[4].v[1]=overlap[3].v[1];hidden[3].v[5]=.01;
+    for(const c of [overlap,hidden])assert.throws(()=>P.sign(scene,r,c),/overlapping-elm/);
+    assert.throws(()=>P.sign(scene,{...r,id:r.id.replace(/parcel-\d+-/,'parcel-9-')},components),/wrong-elm-wall/);
+  }
+  assert.equal(walls.size,17);assert.equal(hostFaces.size,22);assert.equal(slots.size,154);
+  assert.equal(tiles.size,5);assert.equal(report.audit.counts,null);
+  t.diagnostic(JSON.stringify({signed:rows.length,walls:walls.size,slots:slots.size,tiles:Object.fromEntries(tiles)}));
+});
