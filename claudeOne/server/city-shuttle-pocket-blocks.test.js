@@ -10,6 +10,8 @@ const {pedestrian,hooks}=require('../scripts/city-shuttle-corridor-probes.cjs');
 // Frozen from the uncut street blocks at 0285071: all threshold geometry,
 // plus each walk's two endpoints, speed, phase, identity and head count.
 const blocks=[
+  // Old Elm at 4a44855, including the service spine and the Wind Bowl.
+  ['oldtown-east-courts',22,300,'a3a4b2c6a0a606904802c608',122,302,'ebf48217e2dbc38d9c097599'],
   // Silver bay: preserve every old threshold and the protected dogleg at 4a44855.
   ['west-river-blocks',42,200,'6ae2da67f558c13a86097721',75,233,'63f779da8f4694aaf1c095ea'],
   // All 224 thresholds and 99 route descriptors frozen at d720b5f.
@@ -67,6 +69,12 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
     const walks=Life.WALK_PATHS.filter(w=>w.id.startsWith(id+'-'));
     const sills=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&o.id.endsWith('-threshold'));
     assert.equal(lanes.length,n);
+    if(id==='oldtown-east-courts'){
+      const kept=Fabric.LANES.filter(l=>l.id.startsWith(id+'-side-alley-')&&(l.width>9||l.sections));
+      assert.equal(kept.length,15);
+      assert.equal(digest(kept),'26a37d6faa9a559607c0f271');
+      assert.equal(digest(walks.filter(w=>kept.some(l=>l.id===w.id))),'991efa0ee3f66a040443278d');
+    }
     if(id==='west-river-blocks'){
       // The flight path uses two legacy side streets; both have real
       // residents and must remain unbent. Freeze the original wall meter
@@ -191,7 +199,7 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
         assert.equal(e.static_space_clear(cross,h,z,.18),0,id+' missing room');
       const path={points,smoothLane:true},segments=Streets.segments(path);path._path=segments;
       const offsets=[-.85,0,.85];
-      if(id.startsWith('financial-south-blocks-')||id.startsWith('west-river-blocks-'))offsets.push(-1.34,1.34);
+      if(id.startsWith('financial-south-blocks-')||id.startsWith('west-river-blocks-')||id.startsWith('oldtown-east-courts-'))offsets.push(-1.34,1.34);
       for(const offset of offsets){
         const trace=segments.segments.map(s=>{const p=Streets.sample(path,s.start,offset);return [p.x,p.z];});
         trace.push([cross+offset,end]);
@@ -208,7 +216,11 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
         }
       }
     }
-    for(const sill of sills){
+    // The old nine irregular Wind Bowl lanes have slanted door frames
+    // and a separate continuous walk in the East Elm test.
+    const entries=id==='oldtown-east-courts'?sills.filter(o=>/parcel-[13]-/.test(o.id)):sills;
+    if(id==='oldtown-east-courts')assert.equal(entries.length,104);
+    for(const sill of entries){
       const path=residentAccess(sill,walks),[[x,z],[u,v]]=path;
       for(let i=0;i<=30;i++){
         const a=x+(u-x)*i/30,b=z+(v-z)*i/30,y=e.floor_height(a,b,1,1.6);

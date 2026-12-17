@@ -597,6 +597,10 @@
         var road=roads.find(r=>r.id===id);
         if(!road)return; // separate strips, not a shared inland boundary
         var southBank=district.id==="financial-south-blocks",river=district.id==="west-river-blocks";
+        var elm=district.id==="oldtown-east-courts";
+        // Keep the central north-south arcade, all nine Wind Bowl lanes
+        // and their court entries. The adjoining strips bend separately.
+        if(elm&&(index!==1&&index!==3||road.width>9))return;
         // The silver passage is a flight and pedestrian corridor. Two
         // of its bends are shared with residential alleys: keep those
         // straight from wall to wall, including the original turn apron.
@@ -605,7 +609,7 @@
         var walker=walks.find(w=>w.id===id);
         var span=row.south-row.north,x=road.cross,half=road.width/2;
         var left=west.right+.06,right=east.left-.06;
-        if(!walker||half<4.4||half>(southBank?7.51:5.1)||span<(river?29.79:31))throw new Error("Unsupported court: "+id);
+        if(!walker||half<(elm?3.99:4.4)||half>(southBank?7.51:5.1)||span<(river?29.79:31))throw new Error("Unsupported court: "+id);
         var sign=east.h>west.h||east.h===west.h&&i%2===0?1:-1;
         var load=sign>0?east:west;
         var fold=(load.address+Math.abs(east.h-west.h))%5;
@@ -632,6 +636,11 @@
             }
           }
           west.bankWindows=east.bankWindows=true;
+        }else if(elm){
+          // Quieter shop bays behind the school. The workshop sits
+          // toward the inner turn; pavement opens at the service door.
+          a=.111+.007*fold;b=.403+.003*fold;c=.486+.002*fold;d=.596-.001*fold;
+          advance+=.10;retreat=Math.max(load.w*.176,half+1.35+.13*(4-fold));
         }else if(river){
           // The waterfront's long tea rooms open to shallow loading
           // coves; short bridge-facing plots keep both end landings.
@@ -670,6 +679,13 @@
         // Start the bend early enough for two shoulders, with the door
         // still facing its neighbour's actual walking path.
         if(southBank&&!arcade&&half<=7)motion[2]=[.359,2.55+fold*.05];
+        if(elm){
+          // Bend less sharply between the two facing tips; the narrower
+          // shop aisle needs room for shoulders on the inside return.
+          motion[2]=[.349,2.23+.067*fold];
+          motion[4]=[throat-.04,offset+.91];
+          motion[5]=[throat+.037,offset-.88];
+        }
         if(river)motion[2]=[.350,2.38+fold*.055];
         if(southBank&&half>7){
           // This is the public stair court. Bow to the east entrance
@@ -719,7 +735,7 @@
     var plan=layout(block,rows);
     if(["north-courts","east-river-blocks","port-mixed","oldtown-midrise","financial-south-blocks","west-river-blocks"].includes(block.id))return pocketBlocks(plan);
     if(block.id==="oldtown-courts")return arcadePartition(plan);
-    return block.id==="oldtown-east-courts"?eastElmPartition(plan):plan;
+    return block.id==="oldtown-east-courts"?pocketBlocks(eastElmPartition(plan)):plan;
   });
   // Offset along the actual east wall of parcel 1, clear of the numbered
   // service door. n points out of the wall; t increases down the alley.
