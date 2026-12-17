@@ -1402,6 +1402,146 @@
         "ivory",{material:6,solid:false,emission:.04});
     }
   }
+  // These are the two wide crescents between the new gate walk and the
+  // original road reserve. Keep the four-metre pavement itself clear.
+  var DOCK_YARDS=Object.freeze([
+    {id:"dock-patch-yard",title:"夜班补胎棚",x:2391.4,z:-1301,from:-1376,to:-1223},
+    {id:"dock-ice-yard",title:"渔市碎冰档",x:2391.4,z:-1089,from:-1157,to:-1000,ice:true}
+  ].map(Object.freeze));
+  function dockApron(b,road,yard){
+    var limit=2399.95,lip=2398.48,first=Infinity,last=-Infinity;
+    var enter=Infinity,leave=-Infinity;
+    var tile={material:24,wx:1.55,wy:.83};
+    for(var [i,seg] of authoredPaths.get(road).segments.entries()){
+      if(seg.a[2]<yard.from||seg.a[2]>=yard.to)continue;
+      var a=section(seg.a,seg.incoming,20,.35),c=section(seg.b,seg.outgoing,20,.35);
+      if(Math.min(a[0],c[0])>=limit)continue;
+      // A tapered end still needs a step where the old outer shoulder
+      // meets the new walk. Stop only once the entire step is under it.
+      function edgeZ(u,v){
+        return u[2]-yard.z+(u[0]<=limit?0:(v[2]-u[2])*(limit-u[0])/(v[0]-u[0]));
+      }
+      enter=Math.min(enter,edgeZ(a,c));leave=Math.max(leave,edgeZ(c,a));
+      if(Math.min(a[0],c[0])>=lip)continue;
+      var at=lip-yard.x;
+      function meet(u,v){
+        if(u[0]<=lip)return [u[0]-yard.x,.43,u[2]-yard.z];
+        return [at,.43,u[2]+(v[2]-u[2])*(lip-u[0])/(v[0]-u[0])-yard.z];
+      }
+      var left=meet(a,c),right=meet(c,a),u=[at,.43,left[2]],v=[at,.43,right[2]];
+      first=Math.min(first,left[2]);last=Math.max(last,right[2]);
+      if(left[0]<at)b.triangle("pad-"+i+"-a",[left,u,right],"stone",tile);
+      if(right[0]<at)b.triangle("pad-"+i+"-b",[u,v,right],"stone",tile);
+    }
+    // The raw service yard is 53 cm below the footway; keep the back
+    // delivery edge usable in both directions, not a one-way drop.
+    var centre=(lip+limit)*.5-yard.x,run=limit-lip,roll=-Math.atan(.27/run),half=.092;
+    // A constant step at a grazing-angle junction catches a walking
+    // player. Join both tips flush, bevel the back edge down to .16 m.
+    b.part("rear-step",centre+half*Math.sin(roll),.295-half*Math.cos(roll),(first+last)*.5,
+      Math.hypot(run,.27),half*2,last-first,"brick",{...tile,roll:roll});
+    b.part("rear-fill",centre,.027,(first+last)*.5,run,.254,last-first,"brick",tile);
+    b.part("rear-lead",centre,.165,(enter+first)*.5,run,.53,first-enter+.10,"brick",tile);
+    b.part("rear-trail",centre,.165,(leave+last)*.5,run,.53,leave-last+.10,"brick",tile);
+    b.part("rear-nosing",lip-.045-yard.x,.295,(first+last)*.5,.09,.27,last-first,"gold",{material:23});
+  }
+  function dockShop(b,yard){
+    var groups=[],ice=yard.ice,H=.43,accent=ice?[.02,.56,.61]:[.86,.245,.075];
+    var dark=[.065,.095,.115],metal={material:21},wood={material:26},rubber={material:5};
+    function reg(id,kind,x,h,z,fn){
+      var start=b.objects.length;fn();
+      groups.push(Object.freeze({id:b.current.id+"/"+id,fixture:kind,kind:"street-prop",
+        x:yard.x+x,y:H+h,z:yard.z+z,groundY:H,render:"native-webgl2-instanced",
+        instanceRefs:Object.freeze(b.objects.slice(start).map(function(o){return o.id;}))}));
+    }
+    function box(id,x,h,z,w,r,d,tint,m=metal){b.part(id,x,H+h,z,w,r,d,tint,m);}
+    function tube(id,x,h,z,r,d,tint,m=metal){b.cylinder(id,x,H+h,z,r,d,r,tint,m);}
+    reg("stall",ice?"ice-chest":"repair-bench",0,.72,0,function(){
+      box("counter",0,.58,0,1.06,1.16,3.25,accent);
+      box("worktop",-.03,1.196,0,1.27,.08,3.48,"silver");
+      if(ice){
+        for(var i=-1;i<=1;i++){
+          box("tray-"+i,0,1.302,i,.84,.142,.91,dark);
+          for(var n=0;n<4;n++)b.ball("ice-"+i+"-"+n,(n%2-.5)*.35,H+1.39,i+(Math.floor(n/2)-.5)*.38,
+            .21,.126,.233,n%2?"white":"glass",{material:16,solid:false});
+        }
+      }else{
+        box("tools",.35,1.68,0,.17,.92,2.7,dark);
+        for(var i=-2;i<=2;i++){
+          box("wrench-"+i,.247,1.85,i*.425,.078,.34+.05*i,.074,"silver");
+          box("grip-"+i,.247,1.67,i*.425,.079,.18,.10,"red");
+        }
+      }
+    });
+    reg("canopy","striped-work-shelter",.25,2.82,0,function(){
+      // Posts terminate inside the pitched cover, not its level AABB.
+      var rake=.07,roofAt=function(x){return 3.18+(x-.04)*Math.tan(rake);};
+      for(var s of [-1,1])for(var x of [-1.15,1.55]){
+        var high=roofAt(x);
+        tube("upright-"+s+"-"+x,x,high*.5,s*2.64,.073,high,dark);
+      }
+      for(var i=-4;i<=4;i++){
+        var tint=i%2?"ivory":accent,z=i*.71;
+        box("cover-"+i,.04,3.18,z,4.26,.115,.71,tint,{material:13,roll:rake});
+        box("valance-"+i,-2.08,2.93,z,.085,.25,.71,tint,{material:13});
+      }
+      box("letterboard",-2.139,3.175,0,.14,.59,2.64,dark);
+      b.text("letters",ice?"ICE 04":"PATCH 06",-2.234,H+3.17,0,"warm",.245,{yaw:-Math.PI/2});
+      box("task-light",.12,roofAt(.12)-.075,0,.14,.085,2.64,ice?"white":"warm",
+        {material:6,emission:2.4,parameter:7,solid:false});
+    });
+    for(var s of [-1,1]){
+      let z=s*12;
+      reg("rack"+s,ice?"insulated-crates":"tyre-stand",0,.83,z,function(){
+        box("rack-bed"+s,0,.14,z,.97,.28,2.73,"silver");
+        box("rack-back"+s,.38,.88,z,.18,1.47,2.66,dark);
+        for(var j=-1;j<=1;j++){
+          var key="stock"+s+"-"+j;
+          if(ice){
+            box(key,-.045,.83,z+j*.86,.69,1.08,.8,j%2?"white":"blue");
+            box(key+"-rim",-.045,1.395,z+j*.86,.73,.08,.845,"teal");
+            box(key+"-grip",-.405,1.18,z+j*.86,.055,.104,.34,dark);
+          }else{
+            b.cylinder(key,-.036,H+.692,z+j*.87,.412,.48,.412,dark,{...rubber,roll:Math.PI/2});
+            b.cylinder(key+"-hub",-.29,H+.692,z+j*.87,.224,.074,.224,j?"stone":"gold",
+              {material:21,roll:Math.PI/2});
+          }
+        }
+      });
+      reg("break"+s,"yard-seat",3.35,.48,s*6,function(){
+        for(var i of [-1,1])box("seat-leg"+s+"-"+i,3.35,.204,s*6+i*.87,.59,.408,.164,dark);
+        box("seat"+s,3.35,.462,s*6,.78,.108,2.27,"warm",wood);
+        box("rest"+s,3.68,.728,s*6,.099,.58,2.27,accent,wood);
+      });
+      reg("load"+s,ice?"ice-bin":"air-service",0,.86,z*2,function(){
+        if(ice){
+          box("bin"+s,0,.65,z*2,1,1.3,1.74,"blue");
+          box("bin-lid"+s,0,1.36,z*2,1.16,.12,1.86,"white");
+          box("label"+s,-.509,.75,z*2,.046,.44,1.23,"ivory");
+        }else{
+          tube("tank"+s,0,.82,z*2,.49,1.64,accent);
+          tube("tank-top"+s,0,1.68,z*2,.42,.10,dark);
+          tube("valve"+s,0,1.83,z*2,.079,.21,"silver");
+          box("gauge"+s,-.075,1.996,z*2,.21,.21,.28,"ivory");
+        }
+      });
+      var end=s*38;
+      reg("end"+s,"dock-rain-garden",4.7,.64,end,function(){
+        box("bed"+s,4.7,.342,end,1.18,.684,2.42,"brick",wood);
+        box("soil"+s,4.7,.7,end,1.09,.055,2.32,dark);
+        for(var i=-1;i<=1;i++)b.ball("bush"+s+"-"+i,4.7,H+1.01,end+i*.714,.53,.482,.58,i?"leaf":"green",
+          {material:4,detail:6,solid:false});
+      });
+    }
+    b.current.streetObjects=Object.freeze(groups);
+  }
+  function dockYards(b){
+    var gate=ROADS.find(function(r){return r.id==="port-gate";});
+    for(var yard of DOCK_YARDS)b.site(yard.id,"东港 · "+yard.title,yard.x,yard.z,
+      "旧路肩上的工人歇脚点，前街进铺，后沿两级装货踏步",function(b){
+        dockApron(b,gate,yard);dockShop(b,yard);
+      },{kind:"dock-yard"});
+  }
   function riverArcades(b){
     var bank=ROADS.find(function(r){return r.id==="oldtown-riverlane";}).points;
     b.site("river-cove-crossing","骑楼中街 · 集市横道",-530,1099.05,
@@ -1433,6 +1573,7 @@
     ROADS.forEach(function(r){authorRoad(b,r);});
     JUNCTIONS.forEach(function(j){authorJunction(b,j);});
     riverArcades(b);
+    dockYards(b);
   }
   // A requested crossing keeps the real traffic path and brakes upstream. Vehicles
   // already too close to stop finish passing before the crossing opens.
@@ -1490,6 +1631,6 @@
     return !occupied&&this.age>2.2;
   };
   YieldCrossing.prototype.release=function(){this.waiting=false;this.age=0;this.pass.clear();this.stopped=0;};
-  return Object.freeze({STATION_CARS:STATION_CARS,RIVER_COVES:Object.freeze(RIVER_COVES),ROADS:ROADS,JUNCTIONS:JUNCTIONS,WOODLAND_CROSSING:WOODLAND_CROSSING,WOODLAND_ROUTE:WOODLAND_ROUTE,GOOSE_CROSSING:GOOSE_CROSSING,
+  return Object.freeze({DOCK_YARDS:DOCK_YARDS,STATION_CARS:STATION_CARS,RIVER_COVES:Object.freeze(RIVER_COVES),ROADS:ROADS,JUNCTIONS:JUNCTIONS,WOODLAND_CROSSING:WOODLAND_CROSSING,WOODLAND_ROUTE:WOODLAND_ROUTE,GOOSE_CROSSING:GOOSE_CROSSING,
     author:author,yardRim:yardRim,dockSpan:dockSpan,paintLayers:paintLayers,expandPaint:expandPaint,segments:segments,sample:sample,YieldCrossing:YieldCrossing});
 });

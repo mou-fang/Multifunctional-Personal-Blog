@@ -156,7 +156,7 @@ return Object.freeze({
       "js/city-shuttle-lighting.js?v=20261202-market-hall-shift",
       "js/city-shuttle-weather.js?v=20261203-city-thunder",
       "js/city-shuttle-weather-visual.js?v=20261203-city-tornado",
-      "js/city-shuttle-streets.js?v=20261217-pta-airport-bend",
+      "js/city-shuttle-streets.js?v=20261217-pta-dock-yards",
       "js/city-shuttle-goose-sites.js?v=20261201-flower-geese",
       "js/city-shuttle-airport.js?v=20261128-airport-scenic-fit",
       "js/city-shuttle-longlight-mart.js?v=20261217-pta-mart-return",
@@ -347,7 +347,7 @@ return Object.freeze({
       "js/city-shuttle-cart-ui.js?v=20261217-pta-qing-cart",
       "js/city-shuttle-vending-ui.js?v=20261217-pta-empty-tin",
       "js/city-shuttle-moon-ui.js?v=20261217-pta-shallow-moon",
-      "js/city-shuttle.js?v=20261217-pta-airport-bend"
+      "js/city-shuttle.js?v=20261217-pta-dock-yards"
     ]
   },
   "anomaly-bureau": {

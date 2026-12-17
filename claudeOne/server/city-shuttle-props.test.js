@@ -263,3 +263,41 @@ test('the shift table excludes its playable pieces and fixed roof from the stree
   assert.ok(!report.scope.unindexedSites.includes(owner)&&!report.cadence.some(q=>q.owner===owner));
   t.diagnostic(JSON.stringify({owner,fixtures:local.length,slots:slots.size,census}));
 });
+
+test('the harbour tyre shop and ice stall register thirty load-bearing feet, not thirty extra items',t=>{
+  const C=require('../scripts/city-shuttle-clearance.cjs');
+  const expected={
+    'metro/dock-patch-yard':{'repair-bench':[1,13],'striped-work-shelter':[1,31],'tyre-stand':[2,16],
+      'yard-seat':[2,8],'air-service':[2,8],'dock-rain-garden':[2,10]},
+    'metro/dock-ice-yard':{'ice-chest':[1,17],'striped-work-shelter':[1,29],'insulated-crates':[2,22],
+      'yard-seat':[2,8],'ice-bin':[2,6],'dock-rain-garden':[2,10]}
+  };
+  const slots=new Set(),bases=new Set();
+  for(const [owner,types] of Object.entries(expected)){
+    const local=records.filter(r=>r.id.startsWith(owner+'/')),found={};
+    assert.equal(local.length,10);
+    assert.ok(!report.scope.unindexedSites.includes(owner));
+    assert.equal(plans.sites.get(owner),'dock-yard');
+    for(const r of local){
+      const q=report.proofs.find(q=>q.id===r.id);
+      assert.equal(r.kind,'street-prop');assert.equal(q.evidence.level,'eye');
+      assert.equal(q.evidence.centres,q.indices.length);
+      const row=found[r.fixture]||=[0,0];
+      row[0]++;row[1]+=q.indices.length;
+      let supports=0;
+      for(const [n,i] of q.indices.entries()){
+        const o=scene.objects[i],v=value(i),a=C.envelope(v),[m,y]=q.ground.samples[n];
+        assert.equal(o.owner,owner);assert.equal(o.id,r.instanceRefs[n]);
+        assert.ok(Math.abs(y-.43)<.002&&a[4]>=y-.002&&a[5]<=y+4&&[2,24].includes(m),o.id+' floor '+[m,y,a[4],a[5]]);
+        assert.ok(!slots.has(q.slots[n]));slots.add(q.slots[n]);
+        if(v[17]===1&&Math.abs(a[4]-y)<.002){
+          assert.ok(!bases.has(i));bases.add(i);supports++;
+        }
+      }
+      assert.equal(supports,r.fixture==='striped-work-shelter'?4:r.fixture==='yard-seat'?2:1);
+    }
+    assert.deepEqual(found,types);
+  }
+  assert.equal(slots.size,178);assert.equal(bases.size,30);
+  t.diagnostic(JSON.stringify({harbour:20,slots:slots.size,feet:bases.size}));
+});
