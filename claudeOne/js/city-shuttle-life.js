@@ -1144,6 +1144,11 @@
     IceyExhibit.drawArt(b,this.time,camera,controls?.iceyDirection);
     if(original&&controls?.bridgeRadio)controls.bridgeRadio(b,audio);
     if(original&&controls?.eastPort)controls.eastPort(b,audio);
+    if(original&&controls?.nightStreet){
+      const neon=controls.nightStreet(b,audio);
+      metrics.neon=neon;
+      metrics.people+=neon.people;metrics.visiblePeople+=neon.visible;
+    }
     if(original&&controls?.sandbox){
       var street=controls.sandbox.draw(b,camera,aspect);
       audio.push(...street.audio);

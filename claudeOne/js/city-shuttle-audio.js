@@ -3,8 +3,8 @@
   "use strict";
   var RATE=22050,TAU=Math.PI*2;
   var SONG="icey-plaza-song",REVERSE_SONG="icey-plaza-song-reverse";
-  var KINDS=Object.freeze(["car","truck","bus","rail","boat","plane","helicopter","machinery","footsteps","puddle-step","cycle","voice","crowd","birds","water","fountain","wind","interior","horn","brake","door","ball","swing","siren","fire","hose","radio","elephant","golf-strike","golf-cup","golf-cart","golf-splash","dog-bark","dog-lap","browse-bell","trail-stamp","sweeper","paper-rustle","pigeon-coo","vote-tap","boardroom-call","boardroom-filed","rain","hail-bed","hail-impact","hail-metal","tornado-wind","tornado-metal","thunder-roll","lightning-breaker","boar-grunt","macaque-contact","cart-rattle","goose-honk","feed-rattle","opening-sizzle","opening-clap","apiary-crank","apiary-pour","duel-score","duel-clash","meteor-entry","meteor-ground","meteor-impact","meteor-debris","volcano-rumble",SONG,REVERSE_SONG]);
-  var ONE_SHOT_LENGTH=Object.freeze({"meteor-ground":2.1,"meteor-impact":5.4,"volcano-rumble":5.6,"hail-impact":.32,"hail-metal":.55,"tornado-metal":1.17,"thunder-roll":7.8,"lightning-breaker":.62,elephant:1.5,"opening-clap":1.5,"pigeon-coo":.81,"boardroom-call":.84,
+  var KINDS=Object.freeze(["neon-voice","neon-solo","neon-chorus","neon-outro","neon-cup","neon-bass","neon-drum","neon-break","car","truck","bus","rail","boat","plane","helicopter","machinery","footsteps","puddle-step","cycle","voice","crowd","birds","water","fountain","wind","interior","horn","brake","door","ball","swing","siren","fire","hose","radio","elephant","golf-strike","golf-cup","golf-cart","golf-splash","dog-bark","dog-lap","browse-bell","trail-stamp","sweeper","paper-rustle","pigeon-coo","vote-tap","boardroom-call","boardroom-filed","rain","hail-bed","hail-impact","hail-metal","tornado-wind","tornado-metal","thunder-roll","lightning-breaker","boar-grunt","macaque-contact","cart-rattle","goose-honk","feed-rattle","opening-sizzle","opening-clap","apiary-crank","apiary-pour","duel-score","duel-clash","meteor-entry","meteor-ground","meteor-impact","meteor-debris","volcano-rumble",SONG,REVERSE_SONG]);
+  var ONE_SHOT_LENGTH=Object.freeze({"neon-cup":.85,"meteor-ground":2.1,"meteor-impact":5.4,"volcano-rumble":5.6,"hail-impact":.32,"hail-metal":.55,"tornado-metal":1.17,"thunder-roll":7.8,"lightning-breaker":.62,elephant:1.5,"opening-clap":1.5,"pigeon-coo":.81,"boardroom-call":.84,
     "boardroom-filed":.65,"boar-grunt":.53,"macaque-contact":.53,"goose-honk":.65,"feed-rattle":.68,horn:.42});
   var SCORE_ROOTS=[55,48.999,51.913,43.654],SCORE_PHRASE=12.8;
   var PLAZA_BEAT=.48, PLAZA_NOTES=[196,220,246.94,293.66,246.94,220,196,0,174.61,196,220,246.94,293.66,246.94,220,0];
@@ -21,8 +21,38 @@
     return Math.min(1,t*140)*Math.exp(-t*decay)*
       (.27*Math.sin(phase)+.078*Math.sin(phase*2.397)*Math.exp(-t*13)+.047*Math.sin(phase*3.721)*Math.exp(-t*26));
   }
+  // Original 16 pulse phrase. The cup, singer, drum finale and the answer
+  // from the teashop are separate spatial stems, not a single ambient bed.
+  var NIGHT_TUNE=[0,3,7,10,7,3,-2,0,5,7,10,12,10,7,3,0];
+  var NIGHT_SOLO=[0,3,7,10,7,3,-2,0,5,7,10,12,15,14,12,7];
+  var NIGHT_CHANT=[-5,-2,2,5,2,-2,-7,-5,0,2,5,7,5,2,-2,-5];
+  var NIGHT_CROWD=[-5,-2,2,5,2,-2,-7,-5,0,2,5,7,5,7,3,0];
+  function nightSample(kind,t,noise,variant){
+    if(kind==="neon-cup")return bronzeChime(t,614,5.25);
+    var index=Math.floor(t/.45)%16,age=t%.45;
+    if(kind==="neon-drum"||kind==="neon-break"){
+      var hit=kind==="neon-break"&&index>11?t%.1125:age;
+      var skin=Math.sin(TAU*(137*hit+.89*(1-Math.exp(-hit*74))));
+      return (.27*skin+.063*noise)*Math.exp(-hit*25)*Math.min(1,hit*470)+
+        (index%2?.089:.038)*noise*Math.exp(-Math.abs(age-.225)*66);
+    }
+    if(kind==="neon-bass"){
+      var bass=index<8?55:41.2034;
+      return (.22*Math.sin(TAU*(bass*age+1.22*(1-Math.exp(-38*age))))+
+        .081*Math.sin(TAU*3*bass*age))*Math.exp(-8.5*age)*Math.min(1,age*210);
+    }
+    var chorus=kind==="neon-chorus"||kind==="neon-outro";
+    var melody=chorus?kind==="neon-outro"?NIGHT_CROWD:NIGHT_CHANT:
+      kind==="neon-solo"?NIGHT_SOLO:NIGHT_TUNE;
+    var pulse=(chorus&&index<8?.29:1)*Math.min(1,age*21,(.45-age)*27);
+    var phase=TAU*(220*Math.pow(2,melody[index]/12)*age+.057*Math.sin(age*31+variant));
+    var hum=.18*Math.sin(phase)+.058*Math.sin(phase*2)+.039*Math.sin(phase*3)+.012*noise;
+    if(chorus)hum+=.068*Math.sin(phase*1.006+.61)+.057*Math.sin(phase*.995+.94);
+    return pulse*hum;
+  }
   function synthesize(kind,rate,seconds,variant){
     rate=rate||RATE;seconds=seconds||3.2;variant=variant||0;if(!KINDS.includes(kind))throw new Error("Unknown city sound: "+kind);
+    var night=kind.startsWith("neon-");
     var melody=kind===SONG?PLAZA_NOTES:kind===REVERSE_SONG?REVERSE_NOTES:null;
     var sampleCount=Math.ceil(rate*seconds),vortex=kind==="tornado-wind";
     var crossfade=vortex||kind==="meteor-entry"||kind==="meteor-debris";
@@ -32,7 +62,8 @@
     for(var i=0;i<out.length;i++){
       var t=i/rate;seed=(Math.imul(seed,1664525)+1013904223)>>>0;var noise=seed/2147483648-1;low=low*.87+noise*.13;brown=clamp(brown*.996+noise*.035,-.8,.8);var high=noise-previous;previous=noise;
       var value=0;
-      if(kind==="duel-score"){
+      if(night)value=nightSample(kind,t,noise,variant);
+      else if(kind==="duel-score"){
         var phrase=t%3.2,rootNote=SCORE_ROOTS[Math.floor(t/3.2)%SCORE_ROOTS.length];
         var air=Math.sin(Math.PI*phrase/3.2)**.68,pulse=t%.80;
         var bass=Math.sin(TAU*rootNote*phrase)+.41*Math.sin(TAU*rootNote*1.4983*phrase);
@@ -318,7 +349,7 @@
   function position(node,x,y,z,time){if(node.positionX){param(node.positionX,x,time);param(node.positionY,y,time);param(node.positionZ,z,time);}else if(node.setPosition)node.setPosition(x,y,z);}
   function Sound(options){options=options||{};this.Context=options.Context||root.AudioContext||root.webkitAudioContext;this.available=!!this.Context;this.context=null;this.master=null;this.limiter=null;this.buffers=new Map();this.voices=new Map();this.effects=new Set();this.events=new Map();this.volume=options.volume==null?.55:clamp(options.volume,0,1);this.muted=!!options.muted;this.paused=true;this.disposed=false;this.lastTime=0;}
   Sound.prototype.start=function(){if(this.disposed||!this.available)return Promise.resolve(false);try{if(!this.context){var c=this.context=new this.Context({latencyHint:"interactive"});this.master=c.createGain();this.limiter=c.createDynamicsCompressor();this.limiter.threshold.value=-13;this.limiter.knee.value=14;this.limiter.ratio.value=5;this.master.connect(this.limiter);this.limiter.connect(c.destination);}this.setPaused(false);return this.context.resume().then(function(){return !this.disposed;}.bind(this)).catch(function(){return false;});}catch(ignore){this.available=false;return Promise.resolve(false);}};
-  Sound.prototype.buffer=function(kind,variant,oneShot){var key=kind+"-"+variant;if(this.buffers.has(key))return this.buffers.get(key);var duration=oneShot?(ONE_SHOT_LENGTH[kind]??.38):kind==="tornado-wind"?12:kind==="duel-score"?SCORE_PHRASE:kind===SONG||kind===REVERSE_SONG?PLAZA_PHRASE:kind==="birds"?6.6:kind==="voice"||kind==="crowd"?6.4:3.2,data=synthesize(kind,RATE,duration,variant),buffer=this.context.createBuffer(1,data.length,RATE);buffer.getChannelData(0).set(data);this.buffers.set(key,buffer);return buffer;};
+  Sound.prototype.buffer=function(kind,variant,oneShot){var key=kind+"-"+variant;if(this.buffers.has(key))return this.buffers.get(key);var duration=oneShot?(ONE_SHOT_LENGTH[kind]??.38):kind.startsWith("neon-")?7.2:kind==="tornado-wind"?12:kind==="duel-score"?SCORE_PHRASE:kind===SONG||kind===REVERSE_SONG?PLAZA_PHRASE:kind==="birds"?6.6:kind==="voice"||kind==="crowd"?6.4:3.2,data=synthesize(kind,RATE,duration,variant),buffer=this.context.createBuffer(1,data.length,RATE);buffer.getChannelData(0).set(data);this.buffers.set(key,buffer);return buffer;};
   Sound.prototype.makeVoice=function(desc,oneShot){var c=this.context,source=c.createBufferSource(),gain=c.createGain(),panner=c.createPanner(),filter=c.createBiquadFilter(),variant=hash(desc.id)%3;
     source.buffer=this.buffer(desc.kind,variant,oneShot);source.loop=!oneShot;panner.panningModel="HRTF";panner.distanceModel="inverse";panner.refDistance=1;panner.rolloffFactor=0;panner.maxDistance=6000;filter.type="lowpass";filter.frequency.value=14000;gain.gain.value=0;source.connect(filter);filter.connect(gain);gain.connect(panner);panner.connect(this.master);
     var voice={source:source,gain:gain,panner:panner,filter:filter,kind:desc.kind,lastDistance:0,lastTime:0,desc:desc};source.onended=function(){this.cleanVoice(voice);}.bind(this);if(oneShot)this.effects.add(voice);

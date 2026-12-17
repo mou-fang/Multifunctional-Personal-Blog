@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var Core=window.CityShuttleCore,Scene=window.CityShuttleScene,Lighting=window.CityShuttleLighting,Weather=window.CityShuttleWeather;
-  var workerUrl=new URL("city-shuttle-worker.js?v=20261217-pta-river-voices",document.currentScript.src).href;
+  var workerUrl=new URL("city-shuttle-worker.js?v=20261217-pta-neon-integrated",document.currentScript.src).href;
   var root=null,canvas=null,stage=null,worker=null,renderer=null,audio=null,controller=null,observer=null,touch=null;
   var ready=false,active=false,paused=false,busy=false,raf=0,lastTime=0,serial=0,ticket=0;
   var keys=Object.create(null),pressedFlags=0,look={x:0,y:0},detailed=false,hudVisible=true,sensitivity=1;
@@ -129,6 +129,17 @@
     canvas.focus();
     return true;
   }
+  function nightAction(key){
+    const cue=lastFrame?.nightStreet;
+    if(!cue||!ready||!active||paused||modal||photoView||duelActive||tsunamiFeedOpen||vehicle||
+      (key==="wait"?cue.wait==null:key==="E"?!cue.e:!cue.f))return;
+    if(key==="wait"){
+      lighting="auto";syncLighting();save();
+    }
+    worker.postMessage({type:"night-street",key,at:cue.at,serial:cue.serial});
+    canvas.focus({preventScroll:true});
+    requestFrame(0);
+  }
   function setupStreetPulse(){
     var card=document.createElement("aside");card.className="cs-streetpulse";card.hidden=true;card.setAttribute("aria-label","城市动静");
     var badge=document.createElement("header");badge.className="cs-streetpulse__badge";
@@ -148,11 +159,15 @@
     card.append(badge,hint,actions);stage.append(card);ui.streetPulse={card,name,rank,hint,verbs};
   }
   function drawStreetPulse(now){
+    const street=lastFrame?.nightStreet;
+    const enabled=active&&!paused&&!duelActive&&!photoView&&!tsunamiFeedOpen&&!modal;
+    if(street&&!ui.neon)ui.neon=window.CityShuttleNightCard?.mount({stage,listen,act:nightAction});
+    const nightVisible=ui.neon?.update(lastFrame,enabled,touch?.enabled());
     var view=ui.streetPulse;if(!view)return;
     // The court and street activity share the one top-centre notice slot.
     // Keep the street event alive; lend the slot only while a shot is active.
     const round=lastFrame?.eastCourt;
-    var hidden=!now||!active||paused||duelActive||photoView||tsunamiFeedOpen||!!modal||
+    var hidden=nightVisible||!now||!active||paused||duelActive||photoView||tsunamiFeedOpen||!!modal||
       round?.kind==="throw"||round?.kind==="flight";
     view.card.hidden=hidden;if(hidden)return;
     var quiet=!now.active&&!now.wanted;
@@ -321,7 +336,7 @@
   }
   function mapMarker(){
     var task=interaction?.task;
-    return waypoint||golf?.marker||(task?.status==="active"||task?.id===interaction?.trackedTaskId?task?.target:null);
+    return waypoint||golf?.marker||lastFrame?.nightStreet?.marker||(task?.status==="active"||task?.id===interaction?.trackedTaskId?task?.target:null);
   }
   function showPanel(panel){
     if(modal||photoView||!panel||!ready)return false;
@@ -808,6 +823,7 @@
       var exit=vehicle.kind==="train"?"在站台下车":vehicle.kind==="plane"?"下机":vehicle.kind==="boat"?"下船":"下车";
       return {action:"leave",label:exit};
     }
+    if(lastFrame?.nightStreet?.e)return {action:"night-street",label:lastFrame.nightStreet.e};
     if(lastFrame?.eastCourt?.command)return {action:"bank-shot",...lastFrame.eastCourt.command};
     if(golf?.near)return {action:"golf",label:golf.near.label,id:golf.near.id};
     if(golf?.locked)return null;
@@ -830,6 +846,7 @@
     if(!ready||!active||paused||modal)return;
     var target=interactionOption();
     if(!target)return;
+    if(target.action==="night-street")return nightAction("E");
     if(target.action==="bank-shot"){
       worker.postMessage({type:"east-court",id:target.id,kind:target.kind,nonce:target.nonce});
       return;
@@ -939,6 +956,7 @@
   function fail(message) {
     ++ticket;ready=false;active=false;paused=true;busy=false;pendingDt=0;pendingSpawn=null;pendingRefresh=false;lastFrame=null;cancelAnimationFrame(raf);raf=0;
     resumeAfterModal=false;if(modal?.open)modal.close();modal=null;
+    ui.neon?.dispose();ui.neon=null;
     ui.carriage?.dispose();ui.carriage=null;ui.zine?.dispose();ui.zine=null;
     phone?.dispose();phone=null;sandboxAction=null;touch?.dispose();touch=null;clearInput();delete canvas.dataset.lighting;if(document.pointerLockElement===canvas&&document.exitPointerLock)document.exitPointerLock();
     if(worker){worker.terminate();worker=null;}if(observer){observer.disconnect();observer=null;}if(renderer){renderer.dispose();renderer=null;}if(audio){audio.dispose();audio=null;}syncSound();syncView();showOverlay("城市暂时无法启动",message,true);ui.start.disabled=true;
@@ -1182,7 +1200,7 @@
       renderer.prepareOriginal();
     }catch(error){fail(error.message);return;}
     showOverlay("城市正在载入","正在准备街道、立面和三维画面…",true);
-    try{worker=new Worker(workerUrl);worker.postMessage({type:"init",railLedger:ui.carriage?.ledger?.(),arenaState:ui.arena?.state(),wasmUrl:new URL(window.CityShuttleEngineUrl,document.baseURI).href,stride:Scene.STRIDE,spawn:starts[0],
+    try{worker=new Worker(workerUrl);worker.postMessage({type:"init",nightLedger:onFoot?window.CityShuttleNightCard?.load():null,railLedger:ui.carriage?.ledger?.(),arenaState:ui.arena?.state(),wasmUrl:new URL(window.CityShuttleEngineUrl,document.baseURI).href,stride:Scene.STRIDE,spawn:starts[0],
       control:onFoot?"walk":"flight"});}
     catch(error){fail(error.message);return;}
     var cityAuditLogged=false;
@@ -1202,7 +1220,9 @@
         if(message.footprint)maps?.atlas?.setBuildings(message.footprint);
         worker.postMessage({type:"reset",spawn:selectedPoint()});requestFrame(0);
       }
+      else if(message.type==="night-ledger"){window.CityShuttleNightCard?.save(message.ledger);}
       else if(message.type==="frame"){busy=false;
+        if(message.nightLedger)window.CityShuttleNightCard?.save(message.nightLedger);
         if(message.view!=="original"){fail("城市渲染组件版本不一致，请刷新页面。");return;}
         try{renderer.draw(message);updatePhoto(message.photo);}
         catch(error){fail(error.message);return;}
@@ -1380,6 +1400,13 @@
       }
       if(["KeyG","KeyM"].includes(event.code)&&maps){event.preventDefault();if(!event.repeat)openMap();return;}
       if(event.code==="KeyJ"&&ui.journal){event.preventDefault();if(!event.repeat)openJournal();return;}
+      if(onFoot&&!duelActive&&active&&!paused&&!modal&&!photoView&&!tsunamiFeedOpen&&!vehicle&&
+          (event.code==="KeyF"&&!event.shiftKey&&lastFrame?.nightStreet?.f||
+           event.code==="KeyL"&&lastFrame?.nightStreet?.wait!=null)){
+        event.preventDefault();
+        if(!event.repeat)nightAction(event.code==="KeyF"?"F":"wait");
+        return;
+      }
       if(event.code==="KeyE"&&onFoot){
         event.preventDefault();
         if(!event.repeat){
@@ -1445,6 +1472,7 @@
   function unmount() {
     ui.arena?.dispose();ui.arena=null;
     ++ticket;cancelAnimationFrame(raf);raf=0;if(controller)controller.abort();if(observer)observer.disconnect();
+    ui.neon?.dispose();ui.neon=null;
     ui.carriage?.dispose();ui.carriage=null;ui.zine?.dispose();ui.zine=null;
     phone?.dispose();phone=null;sandboxAction=null;touch?.dispose();touch=null;
     if(duelActive)setDuelMode(false);

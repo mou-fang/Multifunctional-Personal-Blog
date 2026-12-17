@@ -15,6 +15,7 @@
   var AuroraSky=window.CityShuttleAuroraSky,AuroraSites=window.CityShuttleAuroraSites;
   var MarketRoutine=window.CityShuttleMarketRoutine;
   var Frontages=window.CityShuttleFrontages, CITY_SIGN_COUNT=window.CityShuttleFabric.SIGNS.length;
+  var NightLot=window.CityShuttleNightLot;
   var SIGN_COLUMNS=8,SIGN_WIDTH=256,SIGN_HEIGHT=128;
   // Track lamps and station names are drawn in world space, not DOM labels.
   var RAIL_TILES=["01  灯光秀总站","02  九龙穿楼站","03  橘子海","04  毒液港","10  艾希换乘",
@@ -596,6 +597,25 @@
       if(dot(n,direction)>0.)n=-n;
       bool flatFace=abs(faceNormal.y)>.6;
       bool endFace=abs(faceNormal.x)>.5;
+      if(mat==55||mat==56){
+        if(abs(faceNormal.z)<.9){color=vec4(.06,.034,.07,1.);return;}
+        vec2 uv=faceUV();
+        if(faceNormal.z<0.)uv.x=1.-uv.x;
+        bool blade=mat==56;
+        float index=${CITY_SIGN_COUNT+Frontages.PALETTE_COUNT+RAIL_TILES.length}.+spacing.z;
+        if(blade){index+=${NightLot?.labels||0}.;uv.x=(uv.x+misc.y-1.)/max(1.,sill.w);}
+        vec3 ink=atlasMark(index,uv).rgb;
+        // Still legible by day. The highlight is a broad, slow wash, never a strobe.
+        float dt=reducedMotion?0.:time;
+        float t=uv.x*.78+uv.y*.22;
+        float sweep=.5+.5*sin(t*5.7-dt*1.65+sill.w);
+        float led=.5+.5*sin(uv.y*440.);
+        float dots=1.-smoothstep(.001,.01,fwidth(uv.y));
+        float night=smoothstep(.02,.83,lightWeights.z+.34*lightWeights.y);
+        vec3 poster=ink*(.43+.15*lightWeights.x);
+        vec3 lit=ink*(.85+.32*sweep-.095*led*dots)+.045*vec3(.35,.45,.94)*sweep;
+        color=vec4(mix(poster,lit,night),1.);return;
+      }
       if(mat==54){
         if(abs(faceNormal.z)<.9){color=vec4(.035,.055,.086,1.);return;}
         vec2 uv=faceUV();
@@ -1784,7 +1804,7 @@
     var signs=window.CityShuttleFabric.SIGNS||[];
     var canvas=document.createElement("canvas");
     canvas.width=SIGN_COLUMNS*SIGN_WIDTH;
-    canvas.height=Math.max(1,Math.ceil((signs.length+Frontages.PALETTE_COUNT+RAIL_TILES.length)/SIGN_COLUMNS))*SIGN_HEIGHT;
+    canvas.height=Math.max(1,Math.ceil((signs.length+Frontages.PALETTE_COUNT+RAIL_TILES.length+(NightLot?.tileCount||0))/SIGN_COLUMNS))*SIGN_HEIGHT;
     var ctx=canvas.getContext("2d");
     signs.forEach(function(sign,index){
       var x=index%SIGN_COLUMNS*SIGN_WIDTH,y=Math.floor(index/SIGN_COLUMNS)*SIGN_HEIGHT;
@@ -1810,6 +1830,10 @@
       ctx.fillText(title,left+128,top+63,229);
       ctx.restore();
     });
+    for(var n=0;n<(NightLot?.tileCount||0);n++){
+      var tile=signs.length+Frontages.PALETTE_COUNT+RAIL_TILES.length+n;
+      NightLot.paintTile(ctx,n,tile%SIGN_COLUMNS*SIGN_WIDTH,Math.floor(tile/SIGN_COLUMNS)*SIGN_HEIGHT);
+    }
     var texture=gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D,texture);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);

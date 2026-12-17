@@ -552,3 +552,16 @@ dialog[data-trailer-dev-content]::backdrop{background:#0D0D12}
 .cs-root[data-touch=true][data-z-ride=seated] .cs-stage .cs-touch__vehicle{margin-left:auto}
 .cs-root[data-touch=true][data-z-ride=driving] .cs-stage .cs-touch__move [data-touch-key=KeyS]{grid-column:2}
 .cs-root[data-cs-root][data-zine-mode=gold] .cs-stage .cs-rail-event button{font-family:var(--z-serif)}
+
+/* The night bill borrows the ordinary top-centre event slot. */
+.cs-root[data-cs-root] .cs-stage .cs-neon{border-left:4px solid var(--z-pink);pointer-events:none}
+.cs-root[data-cs-root] .cs-stage .cs-neon .cs-streetpulse__rank{color:var(--z-cyan)}
+.cs-root[data-cs-root] .cs-stage .cs-neon button{pointer-events:auto}
+.cs-root[data-cs-root] .cs-stage .cs-neon [hidden]{display:none}
+.cs-root[data-cs-root] .cs-stage .cs-neon button[data-neon-action=F]{background:var(--z-cyan)}
+.cs-root[data-cs-root] .cs-stage .cs-neon button[data-neon-action=wait]{background:var(--z-paper)}
+.cs-root[data-cs-root] .cs-stage .cs-neon[data-neon-pulse=on]{border-color:var(--z-yellow)}
+.cs-root[data-cs-root] .cs-stage .cs-neon[data-neon-cue=high] [data-neon-action=E],
+.cs-root[data-cs-root] .cs-stage .cs-neon[data-neon-cue=low] [data-neon-action=F]{box-shadow:3px 3px 0 var(--z-pink)}
+.cs-root[data-cs-root][data-touch=true] .cs-stage .cs-neon button{min-height:44px;white-space:normal}
+.cs-root[data-cs-root] .cs-stage:has(.cs-neon:not([hidden]) [data-neon-action=E]:not([hidden])) .cs-interact{display:none}
