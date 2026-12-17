@@ -38,18 +38,42 @@ function complete(){
   manifests.voids.regions=records.voids.map(({id,layer,bounds})=>({id,layer,bounds:bounds.slice()}));
   return {roads:[aRoad],lanes:[anAlley],worldKey:WORLD,manifests,evidence};
 }
+const {reconstruct}=require('../scripts/city-shuttle-road-budget.cjs');
+// Keep both real snapshots (2d982d7 -> ffd0e87). New geometry can improve
+// these floors, but cannot replace measurements with a new hard-coded log.
+const snapshots=[
+  {motor:[11,8,95165.52966586711,22466.47010586306],fabric:[12,12,124415.20511456052,439.54179394083496],
+    network:[23,20,219580.7347804277,22906.0118998039]},
+  {motor:[22,19,96538.6544591106,29387.89307289671],fabric:[248,248,125543.96870847557,8729.899163176671],
+    network:[270,267,222082.6231675868,38117.79223607337]}
+];
 test("frozen scene roads and Fabric are measured as authored, not as map decoration or duplicated samples",()=>{
   const r=Audit.report({roads:Streets.ROADS,lanes:Fabric.LANES});
+  const expected=reconstruct(Streets.ROADS,Fabric.LANES); // no roadAudit call
   assert.equal(r.status,"incomplete");
-  assert.equal(r.roads.status,"fail");
+  assert.equal(r.roads.status,expected.status);assert.deepEqual(r.roads.errors,[]);
   const {motor,fabric,footways,network}=r.roads;
-  assert.deepEqual([motor.rawRoutes,motor.routes,motor.positiveOffAxis,motor.nonOrthogonalRoutes],[68,68,11,8]);
-  assert.deepEqual([fabric.rawRoutes,fabric.routes,fabric.aliases,fabric.nonOrthogonalRoutes],[2478,2472,6,12]);
+  assert.deepEqual([motor.rawRoutes,motor.routes,fabric.rawRoutes,fabric.routes,fabric.aliases],[68,68,2478,2472,6]);
   assert.equal(footways.routes,4);
   assert.equal(network.routes,2540);
-  assert.ok(Math.abs(motor.nonOrthogonalMeters-22466.47010586306)<1e-6);
-  assert.ok(Math.abs(motor.meters-95165.52966586711)<1e-6);
-  assert.ok(Math.abs(network.meters-219580.7347804277)<1e-5);
+  assert.deepEqual(r.roads.aliases,expected.aliases);
+  for(const k of ['motor','fabric','network']){
+    const g=r.roads[k],a=expected.groups[k];
+    assert.deepEqual([g.positiveOffAxis,g.nonOrthogonalRoutes],[a.some,a.majority]);
+    assert.ok(Math.abs(g.nonOrthogonalMeters-a.off)<1e-6&&Math.abs(g.meters-a.meters)<1e-6);
+    for(const archived of snapshots){
+      const [some,majority,meters,off]=archived[k];
+      assert.ok(g.positiveOffAxis>=some&&g.nonOrthogonalRoutes>=majority,k+' lost real routes');
+      assert.ok(g.nonOrthogonalMeters>=off-1e-6&&g.lengthShare>=off/meters-1e-11,k+' lost real length');
+    }
+    if(expected.sourceKey==='e875bdb403ae2796f59d23a4f08e84aa222f16cb5395feeb3dbde7d72167702a'){
+      const [some,majority,meters,off]=snapshots[1][k];
+      assert.deepEqual([a.some,a.majority],[some,majority]);
+      assert.ok(Math.abs(a.meters-meters)<1e-6&&Math.abs(a.off-off)<1e-6);
+    }
+  }
+  const passes=g=>g.nonOrthogonalRoutes*20>g.routes*7&&g.nonOrthogonalMeters>.35*g.meters;
+  assert.equal(r.roads.status,passes(motor)&&passes(network)?'pass':'fail');
   for(const key of ["buildings","props","voids","actors"])assert.equal(r[key].status,"incomplete");
   assert.deepEqual([r.buildings.share,r.props.counts,r.voids.count,r.actors.share],[null,null,null,null]);
 });
@@ -168,8 +192,12 @@ test("console includes visible gate evidence and never serializes an absent vaca
   const r=Audit.log({roads:Streets.ROADS,lanes:Fabric.LANES},{info:(line,data)=>lines.push({line,data})});
   assert.equal(lines.length,1);
   assert.equal(lines[0].data,r);
-  assert.match(lines[0].line,/车行 路线一半以上偏轴 11\.76%（8\/68） \/ 偏轴里程 23\.61%/);
-  assert.match(lines[0].line,/巷网 路线一半以上偏轴 0\.49%（12\/2472） \/ 偏轴里程 0\.35%/);
+  const {groups}=reconstruct(Streets.ROADS,Fabric.LANES);
+  for(const [label,k] of [["车行","motor"],["巷网","fabric"],["合计","network"]]){
+    const a=groups[k],pct=x=>(x*100).toFixed(2)+"%";
+    const part=label+" 路线一半以上偏轴 "+pct(a.routeShare)+"（"+a.majority+"/"+a.routes+"） / 偏轴里程 "+pct(a.lengthShare);
+    assert.ok(lines[0].line.split(" | ").includes(part),part);
+  }
   assert.match(lines[0].line,/>15×15m 空地 未核验/);
   assert.match(lines[0].line,/静车\/挑牌\/人眼层原生实例 未核验/);
 });

@@ -1,0 +1,7 @@
+.cs-root[data-cs-root] .cs-stage .cs-sail-light{
+  border-left:4px solid var(--z-cyan);pointer-events:none
+}
+.cs-root[data-cs-root] .cs-stage .cs-sail-light[data-sail-phase="test"],
+.cs-root[data-cs-root] .cs-stage .cs-sail-light[data-sail-phase="done"]{border-color:var(--z-yellow)}
+.cs-root[data-cs-root] .cs-stage .cs-sail-light [data-sail-key="F"]{background:var(--z-cyan)}
+.cs-root[data-cs-root] .cs-stage:has(.cs-sail-light:not([hidden])) .cs-interact{display:none}

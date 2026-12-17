@@ -46,6 +46,7 @@ function inventory(){
   author('neon',b=>require('../js/city-shuttle-night-lot').author(b));
   author('daily-street',b=>require('../js/city-shuttle-daily-street').author(b));
   author('port-repair',b=>require('../js/city-shuttle-port-repair-lot').author(b));
+  author('port-repair-north',b=>require('../js/city-shuttle-sail-light-lot').author(b));
   return {sites,objects,records,used};
 }
 function bind(scene,plans){

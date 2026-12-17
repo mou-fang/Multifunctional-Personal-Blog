@@ -207,3 +207,33 @@ test('Crane Seven counts grounded fixtures rather than a moving tug, rails, shel
   assert.ok(!report.cadence.some(q=>q.owner===owner));
   t.diagnostic(JSON.stringify({owner,fixtures:local.length,slots:slots.size,census}));
 });
+
+test('Sail Light items keep physical feet on the old quay; overhead frames and route paint do not count',t=>{
+  const owner='port-repair-north/sail-light',C=require('../scripts/city-shuttle-clearance.cjs');
+  const local=records.filter(r=>r.id.startsWith(owner+'/'));
+  const census={},slots=new Set();
+  for(const r of local){
+    const q=report.proofs.find(o=>o.id===r.id);
+    assert.equal(r.kind,'street-prop');assert.equal(q.evidence.level,'eye');
+    assert.equal(q.evidence.centres,q.indices.length);
+    const row=census[r.fixture]||=[0,0];
+    row[0]++;row[1]+=q.evidence.centres;
+    let feet=0;
+    for(const [n,i] of q.indices.entries()){
+      const obj=scene.objects[i],v=value(i),[material,y]=q.ground.samples[n],a=C.envelope(v);
+      assert.equal(obj.owner,owner);assert.equal(obj.id,r.instanceRefs[n]);
+      assert.ok(material===2&&Math.abs(y-.36)<.002,obj.id+' floor: '+material+' '+y);
+      assert.ok(a[4]>=y-.002&&a[5]<=y+4,obj.id+' outside eye level');
+      if(v[17]===1&&Math.abs(a[4]-y)<.002)feet++;
+      if(['dock-lamp','dock-light-bracket'].includes(r.fixture)&&obj.id.endsWith('-base'))
+        assert.ok(Math.abs(r.y-v[1])<.002&&Math.abs(r.groundY-y)<.002);
+      assert.ok(!slots.has(q.slots[n]));slots.add(q.slots[n]);
+    }
+    assert.equal(feet,['dock-lamp','dock-light-bracket'].includes(r.fixture)?1:2,r.id);
+  }
+  assert.deepEqual(census,{'sail-rack':[3,48],'returns-crate':[11,90],'shift-stool':[7,28],'dock-lamp':[11,55],'dock-light-bracket':[1,4]});
+  assert.equal(local.length,33);assert.equal(slots.size,225);
+  assert.ok(!report.scope.unindexedSites.includes(owner));
+  assert.ok(!report.cadence.some(q=>q.owner===owner));
+  t.diagnostic(JSON.stringify({owner,fixtures:local.length,slots:slots.size,census}));
+});

@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var Core=window.CityShuttleCore,Scene=window.CityShuttleScene,Lighting=window.CityShuttleLighting,Weather=window.CityShuttleWeather;
-  var workerUrl=new URL("city-shuttle-worker.js?v=20261217-pta-silver-portal",document.currentScript.src).href;
+  var workerUrl=new URL("city-shuttle-worker.js?v=20261217-pta-sail-silver",document.currentScript.src).href;
   var root=null,canvas=null,stage=null,worker=null,renderer=null,audio=null,controller=null,observer=null,touch=null;
   var ready=false,active=false,paused=false,busy=false,raf=0,lastTime=0,serial=0,ticket=0;
   var keys=Object.create(null),pressedFlags=0,look={x:0,y:0},detailed=false,hudVisible=true,sensitivity=1;
@@ -188,6 +188,13 @@
     canvas.focus({preventScroll:true});
     requestFrame(0);
   }
+  function sailLightAction(key){
+    const q=lastFrame?.sailLight;
+    if(!q||!ready||!active||paused||modal||photoView||duelActive||tsunamiFeedOpen||vehicle||
+       lastFrame.interaction?.dialogue||!(key==="E"?q.e:key==="F"?q.f:false))return;
+    worker.postMessage({type:"sail-light",id:q.id,key,at:q.at,serial:q.serial});
+    canvas.focus({preventScroll:true});requestFrame(0);
+  }
   function setupStreetPulse(){
     var card=document.createElement("aside");card.className="cs-streetpulse";card.hidden=true;card.setAttribute("aria-label","城市动静");
     var badge=document.createElement("header");badge.className="cs-streetpulse__badge";
@@ -227,11 +234,14 @@
     if(lastFrame?.cartRace&&!ui.cart)ui.cart=window.CityShuttleCartCard?.mount({stage,listen,act:cartAction});
     const cartVisible=ui.cart?.update(lastFrame?.cartRace,enabled&&(!vehicle||vehicle.kind==="trolley-race")&&
       !nightVisible&&!fishVisible&&!martVisible&&!scaleVisible&&!barberVisible&&!portVisible&&!lastFrame?.interaction?.dialogue,touch?.enabled());
+    const sail=lastFrame?.sailLight;
+    if(sail&&!ui.sailLight)ui.sailLight=window.CityShuttleSailLight?.mount({stage,listen,act:sailLightAction});
+    const sailVisible=ui.sailLight?.update(sail,enabled&&!vehicle&&!nightVisible&&!fishVisible&&!martVisible&&!scaleVisible&&!barberVisible&&!portVisible&&!cartVisible&&!lastFrame?.interaction?.dialogue,touch?.enabled());
     var view=ui.streetPulse;if(!view)return;
     // The court and street activity share the one top-centre notice slot.
     // Keep the street event alive; lend the slot only while a shot is active.
     const round=lastFrame?.eastCourt;
-    var hidden=nightVisible||fishVisible||martVisible||scaleVisible||barberVisible||portVisible||cartVisible||!now||!active||paused||duelActive||photoView||tsunamiFeedOpen||!!modal||
+    var hidden=nightVisible||fishVisible||martVisible||scaleVisible||barberVisible||portVisible||cartVisible||sailVisible||!now||!active||paused||duelActive||photoView||tsunamiFeedOpen||!!modal||
       round?.kind==="throw"||round?.kind==="flight";
     view.card.hidden=hidden;if(hidden)return;
     var quiet=!now.active&&!now.wanted;
@@ -401,7 +411,7 @@
   function mapMarker(){
     var task=interaction?.task;
     const tracked=task?.status==="active"||task?.id===interaction?.trackedTaskId?task?.target:null;
-    return waypoint||golf?.marker||tracked||lastFrame?.nightStreet?.marker||lastFrame?.fishing?.marker||(lastFrame?.mart?.active?lastFrame.mart.marker:null)||lastFrame?.barber?.marker||lastFrame?.portRepair?.marker||lastFrame?.cartRace?.next;
+    return waypoint||golf?.marker||tracked||lastFrame?.nightStreet?.marker||lastFrame?.fishing?.marker||(lastFrame?.mart?.active?lastFrame.mart.marker:null)||lastFrame?.barber?.marker||lastFrame?.portRepair?.marker||lastFrame?.cartRace?.next||lastFrame?.sailLight?.marker;
   }
   function showPanel(panel){
     if(modal||photoView||!panel||!ready)return false;
@@ -899,6 +909,7 @@
     if(lastFrame?.barber?.e)return {action:"shiqu-barber",label:lastFrame.barber.e};
     if(lastFrame?.portRepair?.at)return lastFrame.portRepair.e?{action:"port-repair",label:lastFrame.portRepair.e}:null;
     if(lastFrame?.cartRace?.phase==="start"&&lastFrame.cartRace.e)return {action:"cart-board",label:lastFrame.cartRace.e};
+    if(lastFrame?.sailLight?.at)return lastFrame.sailLight.e?{action:"sail-light",label:lastFrame.sailLight.e}:null;
     if(vehicleNearby&&(!interaction?.nearby||vehicleNearby.distance<interaction.nearby.distance)){
       var label=vehicleNearby.label;
       var passenger=vehicleNearby.kind==="ferry"||TOUR_RIDES[vehicleNearby.kind];
@@ -926,6 +937,7 @@
     if(target.action==="port-repair")return portRepairAction("E");
     if(target.action==="cart-board")return cartAction("E");
     if(target.action==="cart-leave")return cartAction("F");
+    if(target.action==="sail-light")return sailLightAction("E");
     if(target.action==="bank-shot"){
       worker.postMessage({type:"east-court",id:target.id,kind:target.kind,nonce:target.nonce});
       return;
@@ -1033,6 +1045,7 @@
     if(!busy)requestFrame(0);
   }
   function fail(message) {
+    ui.sailLight?.dispose();ui.sailLight=null;
     ++ticket;ready=false;active=false;paused=true;busy=false;pendingDt=0;pendingSpawn=null;pendingRefresh=false;lastFrame=null;cancelAnimationFrame(raf);raf=0;
     resumeAfterModal=false;if(modal?.open)modal.close();modal=null;
     ui.portRepair?.dispose();ui.portRepair=null;
@@ -1544,6 +1557,10 @@
         if(!event.repeat)cartAction(event.code==="KeyE"?"E":"F");
         return;
       }
+      if(onFoot&&active&&!paused&&!modal&&!photoView&&!tsunamiFeedOpen&&!vehicle&&!duelActive&&
+         event.code==="KeyF"&&!event.shiftKey&&lastFrame?.sailLight?.at){
+        event.preventDefault();if(!event.repeat)sailLightAction("F");return;
+      }
       if(event.code==="KeyE"&&onFoot){
         event.preventDefault();
         if(!event.repeat){
@@ -1607,6 +1624,7 @@
     });observer.observe(stage);
   }
   function unmount() {
+    ui.sailLight?.dispose();ui.sailLight=null;
     ui.portRepair?.dispose();ui.portRepair=null;
     ui.arena?.dispose();ui.arena=null;
     ++ticket;cancelAnimationFrame(raf);raf=0;if(controller)controller.abort();if(observer)observer.disconnect();
