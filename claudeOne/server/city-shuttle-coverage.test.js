@@ -152,10 +152,18 @@ test('real lane decks or exact narrow dimensions only, no blanket exclusion of e
     // successful endpoint inspections. Any open strip must fail.
     const pieces=[...q.route.slabs,...q.route.caps];
     assert.equal(C.gap(bounds,pieces.map(a=>a.centres),0,0),null);
-    for(const {index,centres} of pieces){
+    for(const {index,centres,deck} of pieces){
       const v=scene.packed.subarray(index*26,index*26+26);
       assert.equal(v[17],1);assert.equal(v[10],11);
-      assert.ok(C.flatContains(v,centres));
+      if(deck){
+        assert.ok(q.grade.planes.least>.01&&q.grade.native.errors===0);
+        const xs=deck.corners.map(p=>p[0]),zs=deck.corners.map(p=>p[2]);
+        const actual=[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)];
+        assert.ok(C.inside(actual,centres));
+        for(const i of deck.triangles){
+          assert.equal(scene.packed[i*26+16],3);assert.equal(scene.packed[i*26+17],1);
+        }
+      }else assert.ok(C.flatContains(v,centres));
       assert.ok(C.inside(bounds,centres));
     }
   }
@@ -204,5 +212,28 @@ test('lower-layer witnesses require a real soffit, a deck and a separate support
     const girder=index.lookup.get(w.paired),bad=girder.v.slice();bad[17]=0;
     index.lookup.set(girder.id,{...girder,v:bad});
     assert.equal(U.lowerProof(index,domain,[w],[]).state,'unknown');
+  }
+});
+
+test('graded decks need the actual welded faces and an independent physical check, with lower levels still open',()=>{
+  const index=Roads.roadIndex(scene);
+  const routes=Object.values(p.proofs).filter(q=>q.grade);
+  assert.equal(routes.length,4);
+  for(const q of routes){
+    const r=q.domain;
+    assert.ok(q.grade.native.probes>=630000&&q.grade.planes.least>.01);
+    assert.equal(Roads.inspectAxis(index,r).state,'unknown');
+    assert.equal(Roads.inspectAxis(index,r,()=>null).state,'unknown');
+    assert.equal(Roads.inspectAxis(index,r,()=>({...q.grade,native:{...q.grade.native,errors:1}})).state,'unknown');
+    const name='metro/road-'+r.note.ref+'/wearing-course-12b';
+    const saved=index.get(name);
+    for(const k of [0,1,4,8,12,16,17]){
+      const v=saved.v.slice();v[k]+=.01;
+      index.set(name,{...saved,v});
+      assert.equal(Roads.inspectAxis(index,r,()=>q.grade).state,'unknown');
+    }
+    index.set(name,saved);
+    assert.equal(Roads.inspectAxis(index,r,()=>q.grade).state,'scanned');
+    assert.ok(p.scope.pending.includes('under/'+r.note.ref));
   }
 });

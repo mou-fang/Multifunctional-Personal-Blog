@@ -125,6 +125,39 @@
     [-2315,.230,-543],[-2385,.206,-526],woodSouthWest],12);
   var woodWest=gradeCorners([woodSouthWest,[-2433,.149,-581],[-2418,.100,-610],woodNorthWest],12);
   var WOODLAND_ROUTE=Object.freeze([woodNorthWest].concat(woodEast,woodReturn.slice(1),woodWest.slice(1,-1)));
+  // Named bays are both the shore survey and the pedestrian destinations.
+  var RIVER_COVES=[
+    ["buns","灰瓦蒸笼",-1253,1068.4,"red"],
+    ["ticket","渡口售票窗",-994,1068.3,"teal"],
+    ["fish","清晨冰鲜档",-736,1067.9,"blue"],
+    ["chess","檐下棋摊",-413,1069,"green"],
+    ["coffee","骑楼小咖啡",-154,1067.7,"brick"],
+    ["fruit","橙灯果铺",69,1069,"gold"]
+  ].map(function(c){
+    return Object.freeze({key:c[0],name:c[1],x:c[2],bank:c[3],tint:c[4],
+      id:"river-cove-"+c[0],z:(c[3]+1108)*.5});
+  });
+  // River Lane descends beside the bridge rather than joining its deck
+  // five metres above the old western dead end. Each measured inlet has a
+  // horizontal tangent at the tip; the eastern 170 m is the aurora lay-by.
+  function riverLane(){
+    var points=[[-1400,.08,1176],[-1387,.08,1176]];
+    points.push(...quadratic(points[1],[-1369,.08,1176],[-1369,.08,1158],9));
+    points.push([-1369,.08,1106]);
+    points.push(...quadratic(points[points.length-1],[-1369,.08,1086],[-1349,.08,1086],10));
+    var tips=RIVER_COVES.map(function(c){return [c.x,c.bank];});
+    var bank=[[-1349,1086],tips[0],[-1123,1088],tips[1],[-892,1084],
+      tips[2],[-568,1090],[-544,1090],[-530,1090],[-516,1090],
+      tips[3],[-279,1087],tips[4],[-21,1084],tips[5],[179,1090],[336,1090],[350,1090]];
+    for(var i=1;i<bank.length;i++){
+      var a=bank[i-1],c=bank[i],n=a[1]===c[1]?1:Math.ceil((c[0]-a[0])/12);
+      for(var j=1;j<=n;j++){
+        var t=j/n;
+        points.push([a[0]+(c[0]-a[0])*t,.08,a[1]+(c[1]-a[1])*t*t*(3-2*t)]);
+      }
+    }
+    return points;
+  }
   var ROADS=Object.freeze([
     {id:"ring-express",name:"都市环城高速",type:"express",width:ringWidth,lanes:6,closed:true,smoothLane:true,points:ring,bay:ringBay,description:"北岬沿海、东港外绕、南岸观潮、西山抬升的连续六车道环线"},
     {id:"north-link",name:"北城高速联络线",type:"express",width:26,lanes:4,smoothLane:true,points:northLink(),description:"空港、北城与东港之间的高架联络线"},
@@ -178,8 +211,8 @@
       pedestrianCuts:[[-991.65,1950,4.05],[-609.6,1950,4.2]],
       driveways:[{x:-609.6,z:1950,side:-1,width:4.2},{x:-609.6,z:1950,side:1,width:4.2}],
       description:"小学校园、诊所、街角公园与沿街店铺所在的横街"},
-    {id:"oldtown-spine",name:"骑楼中街",type:"street",width:20,lanes:2,points:[[-530,.08,1090],[-530,.08,2250]],description:"菜市、餐馆、老城广场和住宅院落之间的主街"},
-    {id:"oldtown-east",name:"老城东侧路",type:"street",width:20,lanes:2,points:[[350,.08,1090],[350,.08,2360]],description:"沿河住宅、社区服务与南岸商业之间的道路"},
+    {id:"oldtown-spine",name:"骑楼中街",type:"street",width:20,lanes:2,points:[[-530,.08,1090],[-530,.08,2250]],sidewalkGaps:[[-530,1090,14.10]],description:"菜市、餐馆、老城广场和住宅院落之间的主街"},
+    {id:"oldtown-east",name:"老城东侧路",type:"street",width:20,lanes:2,points:[[350,.08,1090],[350,.08,2360]],sidewalkGaps:[[350,1090,14.10]],description:"沿河住宅、社区服务与南岸商业之间的道路"},
     {id:"oldtown-bridge",gradeSkin:true,name:"西湾跨江桥",type:"bridge",width:24,lanes:2,points:[[-1400,.08,610],[-1400,.08,638],[-1400,20,770],[-1400,20,975],[-1400,.08,1140],[-1400,.08,1200]],description:"西城与南岸骑楼城区之间的开放桥梁，平顺桥头接通骑楼北街"},
     {id:"airport-link",name:"西湾空港大道",type:"arterial",width:34,lanes:4,points:[[-2450,.08,1200],[-1650,.08,1200],[-1580,.08,1650],[-1560,.08,2240]],description:"航站楼、接驳公交、出租车与高速道路相接的空港大道"},
     {id:"airport-service",name:"空港接驳环路",type:"street",width:10,lanes:2,closed:true,points:[[-2085,.08,1419],[-1715,.08,1419],[-1715,.08,2210],[-2085,.08,2210],[-2085,.08,1419]],description:"航站楼、停车落客与接驳公交之间的慢速服务环路"},
@@ -202,7 +235,7 @@
     {id:"west-bridge-approach",name:"西湾桥北接线",type:"street",width:22,lanes:2,points:[[-1750,.08,610],[-1400,.08,610]],description:"金融大道与跨江桥相接，长途公交实际通行"},
     {id:"oldtown-flower-link",name:"南岸社区连接",type:"street",width:20,lanes:2,points:[[550,.08,1200],[825,.08,1200]],
       sidewalkGaps:[[807.48,1200,4.44]],pedestrianCuts:[[807.48,1200,4.44]],description:"骑楼北街接通广州塔西街，补齐两片城区之间的道路"},
-    {id:"oldtown-riverlane",name:"滨江生活街",type:"street",width:14,lanes:2,points:[[-1400,.08,1090],[350,.08,1090]],description:"绿道后方的连续滨江住宅、餐馆与社区交通"},
+    {id:"oldtown-riverlane",name:"滨江生活街",type:"street",width:14,lanes:2,smoothLane:true,points:riverLane(),description:"从西湾桥脚顺江湾穿行，到骑楼中街与观景临停位"},
     {id:"flower-east-local",name:"花城东侧邻里路",type:"street",width:20,lanes:2,points:[[1570,.08,1180],[1570,.08,2200],[1740,.08,2200]],description:"新商住街区、南岸社区路和东岸湿地相连"},
     {id:"rail-access-west",name:"西湾站接驳路",type:"street",width:18,lanes:2,points:[[-1660,.08,-2130],[-1660,.08,-2010]],description:"轨道站楼梯和车站广场接到金融大道"},
     {id:"rail-terminal-west",name:"西城终点站接驳路",type:"street",width:18,lanes:2,points:[[-2230,.08,-2105],[-2230,.08,-2010]],description:"西城终点站落客区与北城大道相通"},
@@ -485,6 +518,26 @@
     }
     return full;
   }
+  function riverSidewalk(b,seg,index,side,width){
+    var x=(seg.a[0]+seg.b[0])/2;
+    // Leave open aprons at the bridge foot and both through streets.
+    if(x< -1387||x>=336||side<0&&x> -544&&x< -516)return;
+    var half=side*width*.5,outer=half+side*4;
+    function edge(p,n){
+      var q=section(p,n,outer,.35);
+      // The shop walk remains on the original southern frontage. The
+      // quay widens only on the inside of a cove, up to that same line.
+      if(side<0&&p[0]>=-1349&&p[0]<=179)q[2]=1101;
+      return q;
+    }
+    var a=section(seg.a,seg.incoming,half,.35),c=section(seg.b,seg.outgoing,half,.35);
+    var d=edge(seg.b,seg.outgoing),f=edge(seg.a,seg.incoming);
+    var id="river-walk-"+index+"-"+side,stone={material:24,wx:1.74,wy:.98};
+    b.triangle(id+"-a",[a,c,d],"stone",stone);
+    b.triangle(id+"-b",[a,d,f],"stone",stone);
+    a[1]-=.08;c[1]-=.08;
+    b.beam("curb-"+index+"-"+side,a,c,.16,"ivory",{material:23});
+  }
   function authorRoad(b,road){b.site("road-"+road.id,road.name,0,0,road.description,function(b){
     var path=authoredPaths.get(road),survey={_path:path},isRaised=["express","ramp","bridge"].includes(road.type),walk=road.type==="walk",gaps=isRaised?raisedGaps(road,path):[];
     // Share the angle-bisecting cross-section at a bend as well as a
@@ -523,6 +576,7 @@
       if(isRaised){b.part("box-girder-"+i,centre[0],centre[1]-1.10,centre[2],road.width-1.2,1.9,deckLength+.6,"stone",{yaw:yaw,pitch:pitch});
         if(road.type==="express")raisedEdge(b,"central-barrier-"+i,seg,road,0,.64,.52,"ivory",gaps);}
       [-1,1].forEach(function(side){var dx=Math.cos(yaw)*road.width/2*side,dz=-Math.sin(yaw)*road.width/2*side;
+        if(road.id==="oldtown-riverlane"){riverSidewalk(b,seg,i,side,road.width);return;}
         // The ramps all join from inside the ring. Keep the sea-facing
         // parapet intact through those openings.
         var edgeGaps=road.id==="ring-express"&&side===1?outerGaps:gaps;
@@ -603,7 +657,103 @@
     [[-edge,-edge],[edge,-edge],[edge,edge],[-edge,edge]].forEach(function(p,i){b.cylinder("signal-pole-"+i,p[0],2.5,p[1],.14,5,.14,"silver");b.part("signal-housing-"+i,p[0],4.5,p[1],.52,1.7,.32,"ink",{yaw:i*Math.PI/2});});
     b.part("signal-control-box",-edge-1.4,.7,-edge,1.1,1.4,.7,"stone");
   },{kind:"junction",junctionId:j.id});}
-  function author(b){ROADS.forEach(function(r){authorRoad(b,r);});JUNCTIONS.forEach(function(j){authorJunction(b,j);});}
+  var QUAY_FLOOR=.43;
+  var QUAY_IRON={material:21,glyph:"-"},QUAY_WOOD={material:26,wx:.18,wy:.25};
+  function shoreFurniture(b,key,x,z,design,tint){
+    var y=QUAY_FLOOR;
+    if(design===1||design===4){
+      // The plinth is also the middle support for the seat.
+      b.part(key,x,y+.18,z,1.32,.36,.38,"stone",{material:23});
+      b.part(key+"-slats",x,y+.42,z,2.1,.12,.58,"brick",QUAY_WOOD);
+      b.part(key+"-back",x,y+.68,z+.25,2.08,.39,.085,"warm",QUAY_WOOD);
+    }else if(design===3){
+      b.part(key,x,y+.78,z,.84,1.56,.61,tint,{material:22});
+      b.part(key+"-glass",x,y+1.02,z+.32,.72,.79,.05,"glass",{material:16,solid:false});
+      for(var k=0;k<3;k++)b.part(key+"-rack-"+k,x,y+.74+k*.24,z+.36,.64,.055,.064,
+        ["warm","white","teal"][k],{material:6,emission:.6,solid:false});
+      b.part(key+"-bin",x+.79,y+.405,z,.48,.81,.47,"silver",QUAY_IRON);
+    }else{
+      b.cylinder(key,x,y+.22,z,.86,.44,.86,"stone",{material:23});
+      b.cylinder(key+"-soil",x,y+.45,z,.76,.06,.76,"roof",{material:7});
+      b.cylinder(key+"-trunk",x,y+1.91,z,.137,3.05,.137,"brick",QUAY_WOOD);
+      b.ball(key+"-shade",x,y+3.92,z,2.02,1.48,1.87,design?"green":"teal",
+        {material:4,detail:6,solid:false});
+      b.ball(key+"-shoot",x+.78,y+4.62,z-.25,1.45,1.31,1.59,"green",
+        {material:4,detail:6,solid:false});
+    }
+  }
+  function coveCounter(b,c){
+    var y=QUAY_FLOOR,ink=c.tint;
+    if(c.key==="chess"){
+      b.cylinder("counter",0,y+.32,0,.24,.64,.24,"stone",{material:23});
+      b.part("chessboard",0,y+.70,0,1.24,.12,1.06,"warm",QUAY_WOOD);
+      for(var i=-3;i<=3;i++){
+        b.part("rank-"+i,0,y+.764,i*.132,1,.008,.012,"roof",{material:21,solid:false});
+        b.part("file-"+i,i*.157,y+.764,0,.012,.008,.84,"roof",{material:21,solid:false});
+      }
+      for(var [i,k] of [[-3,0],[-1,2],[1,-1],[1,2],[3,1],[2,-2]])
+        b.cylinder("stone-"+i+"-"+k,i*.157,y+.79,k*.132,.053,.045,.053,k>0?"red":"roof");
+      for(var d of [-1,1])b.part("stool-"+d,d*1.22,y+.205,0,.54,.41,.61,"brick",QUAY_WOOD);
+      b.cylinder("parasol",0,y+1.45,-.85,.055,2.9,.055,"silver",QUAY_IRON);
+      b.cylinder("parasol-cap",0,y+2.78,-.40,2.15,.17,1.98,ink,{material:22});
+      return;
+    }
+    b.part("counter",0,y+.465,0,2.48,.93,1.02,ink,{material:22,wx:.15,wy:.3});
+    b.part("board",0,y+.97,0,2.62,.09,1.13,"ivory",QUAY_WOOD);
+    for(var d of [-1,1])b.part("post-"+d,d*1.22,y+1.34,-.25,.095,2.68,.095,"silver",QUAY_IRON);
+    for(var i=0;i<9;i++){
+      b.part("awning-"+i,(i-4)*.34,y+2.63,.21,.341,.084,2.2,i%2?"ivory":ink,{material:22,pitch:.132});
+      b.part("skirt-"+i,(i-4)*.34,y+2.40,1.296,.341,.18,.07,i%2?"ivory":ink,{material:22});
+    }
+    b.part("warm-strip",0,y+2.42,.07,1.35,.055,.088,"warm",{material:6,emission:2.15,parameter:4.6,solid:false});
+    if(c.key==="ticket"){
+      b.part("side-glass",.57,y+1.73,-.04,1.11,1.42,.063,"glass",{material:16,solid:false});
+      for(var i=0;i<12;i++){
+        var a=i*Math.PI/6,k=a+Math.PI/6;
+        b.beam("lifering-"+i,[.57+.34*Math.cos(a),y+1.75+.34*Math.sin(a),.12],
+          [.57+.34*Math.cos(k),y+1.75+.34*Math.sin(k),.12],.095,i%3?"red":"white",QUAY_IRON);
+      }
+      b.part("stamp",-.69,y+1.16,.24,.27,.28,.24,"roof",QUAY_IRON);
+    }else if(c.key==="buns"){
+      for(var i=0;i<3;i++)for(var j=0;j<=i;j++){
+        b.cylinder("steamer-"+i+"-"+j,(i-1)*.72,y+1.11+j*.19,0,.32,.18,.32,"warm",QUAY_WOOD);
+      }
+    }else if(c.key==="coffee"){
+      b.part("machine",.49,y+1.34,-.02,.93,.65,.52,"silver",QUAY_IRON);
+      for(var i=0;i<4;i++)b.cylinder("cup-"+i,-.93+.21*i,y+1.115,.2,.08,.19,.08,"ivory");
+      b.part("drip",.47,y+1.43,.31,.58,.14,.16,"roof",QUAY_IRON);
+    }else{
+      for(var i=-1;i<=1;i++){
+        b.part("tray-"+i,i*.8,y+1.09,0,.76,.15,.84,c.key==="fish"?"silver":"brick",QUAY_WOOD);
+        for(var j=-1;j<=1;j++)b.ball("produce-"+i+"-"+j,i*.8,y+1.245,j*.24,
+          c.key==="fish"?.30:.135,.12,.11,c.key==="fish"?"glass":["red","warm","green"][i+1],
+          {material:22,solid:false});
+      }
+    }
+  }
+  function riverArcades(b){
+    var bank=ROADS.find(function(r){return r.id==="oldtown-riverlane";}).points;
+    // Place a varying sequence of seating, shade and supplies only where
+    // the actual apron widens. The two original shop walks stay at z=1100.
+    RIVER_COVES.forEach(function(c,index){
+      b.site(c.id,"滨江生活街 · "+c.name,c.x,c.z,"江湾小铺、榕树座椅与骑楼之间的街坊停留点",function(b){
+        coveCounter(b,c);
+        for(var side of [-1,1])for(var k=1;k<=15;k++){
+          var x=c.x+side*k*8,seg=bank.findIndex(function(p){return p[0]>=x;});
+          if(seg<1)break;
+          var a=bank[seg-1],d=bank[seg];
+          var z=a[2]+(d[2]-a[2])*(x-a[0])/(d[0]-a[0]);
+          if(z>1082.5)break;
+          shoreFurniture(b,"arcade-"+side+"-"+k,x-c.x,(z+1108)*.5-c.z,(index+k+side+6)%6,c.tint);
+        }
+      },{kind:"river-market"});
+    });
+  }
+  function author(b){
+    ROADS.forEach(function(r){authorRoad(b,r);});
+    JUNCTIONS.forEach(function(j){authorJunction(b,j);});
+    riverArcades(b);
+  }
   // A requested crossing keeps the real traffic path and brakes upstream. Vehicles
   // already too close to stop finish passing before the crossing opens.
   function YieldCrossing(config){
@@ -660,6 +810,6 @@
     return !occupied&&this.age>2.2;
   };
   YieldCrossing.prototype.release=function(){this.waiting=false;this.age=0;this.pass.clear();this.stopped=0;};
-  return Object.freeze({ROADS:ROADS,JUNCTIONS:JUNCTIONS,WOODLAND_CROSSING:WOODLAND_CROSSING,WOODLAND_ROUTE:WOODLAND_ROUTE,GOOSE_CROSSING:GOOSE_CROSSING,
+  return Object.freeze({RIVER_COVES:Object.freeze(RIVER_COVES),ROADS:ROADS,JUNCTIONS:JUNCTIONS,WOODLAND_CROSSING:WOODLAND_CROSSING,WOODLAND_ROUTE:WOODLAND_ROUTE,GOOSE_CROSSING:GOOSE_CROSSING,
     author:author,paintLayers:paintLayers,expandPaint:expandPaint,segments:segments,sample:sample,YieldCrossing:YieldCrossing});
 });

@@ -115,13 +115,13 @@ function expandSurvey(scene=Scene.build({render:true})){
   const views=plateRegions.map(r=>({bounds:r.note.includeHalo||C.expand(r.bounds,R),surface:r.note.ref}));
   const index=V.indexScene(scene,views.concat(lower.flatMap(([,windows])=>windows)));
   for(const r of plateRegions)recordProof(packet,scanPlate(index,r));
-  const physical=Roads.roadIndex(scene);
-  for(const r of regions.filter(r=>r.layer==='network'))recordProof(packet,Roads.inspectAxis(physical,r));
+  const physical=Roads.roadIndex(scene),confirm=Roads.confirmGrades(scene);
+  for(const r of regions.filter(r=>r.layer==='network'))recordProof(packet,Roads.inspectAxis(physical,r,confirm));
   for(const [r,windows] of lower)
     recordProof(packet,Under.lowerProof(index,r,windows,packet.evidence.voids.records.flatMap(o=>o.emptyRects)));
-  packet.version=4;
+  packet.version=5;
   packet.audit=Audit.report(packet).voids;
-  scope.method='halo-centre-sweep-v4';
+  scope.method='halo-centre-sweep-v5';
   scope.observedWitnesses=packet.audit.observedEmpty.length;
   scope.pending=packet.audit.missing.slice();
   scope.limits.push('Network proofs concern the road surface only. Ground, coast and lower layers are not excluded by the road envelope.',

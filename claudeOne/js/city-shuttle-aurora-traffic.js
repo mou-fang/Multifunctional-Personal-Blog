@@ -104,8 +104,10 @@
     function update(dt,weather,observer,hooks){
       weatherOn=(weather?.aurora||0)>(weatherOn?.12:.24);
       if(state==="spent"&&!weatherOn)enter("idle");
+      // The door opens over asphalt, not the top of the kerb. Use the same
+      // physical foot elevation for stepping out and the first walking tick.
       if(state==="idle"&&weatherOn&&observer&&Math.hypot(observer[0]-PHOTO[0],observer[2]-PHOTO[2])<165){
-        car=at(ROUTE_IN,0);travel=0;wheels=0;speed=7.8;steer=0;foot=0;walked=0;driver=at(FOOTWAY,0);serial++;enter("arrival");
+        car=at(ROUTE_IN,0);travel=0;wheels=0;speed=7.8;steer=0;foot=0;walked=0;driver=floorAt(at(FOOTWAY,0),hooks);serial++;enter("arrival");
       }
       if(!(dt>0))return;
       age+=dt;
@@ -147,7 +149,7 @@
         gain:moving?.45:.075,pitch:.74+speed*.047,speed:speed,doors:door>.12});
       var pose=driver;
       if(stepping){
-        pose={x:lerp(BAY[0]+.13,DOOR[0],outward),y:lerp(car.y+.24,DOOR[1],outward),
+        pose={x:lerp(BAY[0]+.13,DOOR[0],outward),y:lerp(car.y+.24,driver.y,outward),
           z:lerp(BAY[2]-.51,DOOR[2],outward),yaw:boarding?.23:Math.PI+.10,crouch:(1-outward)*.46};
       }
       var walking=state==="walking"||state==="returning",beat=(age+1.1)%9.4;

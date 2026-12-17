@@ -31,7 +31,29 @@ function topPolygon(v){
   });
 }
 const eq=(a,b)=>a===Math.fround(b);
-function inspectAxis(index,r){
+function confirmGrades(scene){
+  let engine;
+  return road=>{
+    const planes=require('./city-shuttle-bridge-faces.cjs').relief(road,scene);
+    if(!(planes.least>.01))return null;
+    engine??=require('./city-shuttle-civic-seams.cjs').loadPhysics(scene);
+    const native=require('./city-shuttle-bridge-grades.cjs').bridgeGrade(engine,road);
+    return native.probes>0&&!native.errors&&!native.missingFloor&&native.maxJump<.001?{planes,native}:null;
+  };
+}
+function wearingCourse(index,road,prefix,i,p,q){
+  const dx=q[0]-p[0],dz=q[2]-p[2],length=Math.hypot(dx,dz),w=road.width/2;
+  const edge=(u,sign)=>[u[0]+sign*w*dz/length,u[1]+.19,u[2]-sign*w*dx/length].map(Math.fround);
+  const corners=[edge(p,-1),edge(q,-1),edge(q,1),edge(p,1)];
+  const a=index.get(prefix+'wearing-course-'+i+'a'),b=index.get(prefix+'wearing-course-'+i+'b');
+  const face=(o,indices)=>o&&o.v[16]===3&&o.v[17]===1&&o.v[12]===11&&o.roadId===road.id&&
+    indices.flatMap(k=>corners[k]).every((n,j)=>o.v[j]===n);
+  if(!face(a,[0,1,2])||!face(b,[0,2,3]))return null;
+  // This path is only used on monotone, axial chords. All four corners
+  // are verified in render precision; adjacent chords share exact ends.
+  return {triangles:[a.index,b.index],corners};
+}
+function inspectAxis(index,r,confirm){
   const base={domain:r};
   const unknown=proof=>({...base,state:'unknown',proof});
   const road=roads.get(r.note.ref);
@@ -47,8 +69,9 @@ function inspectAxis(index,r){
   const zone=C.expand(r.bounds,-R),narrow=!C.bounds(zone),walk=road.type==='walk';
   if((walk&&road.lanes!==0)||(!walk&&(!Number.isInteger(road.lanes)||road.lanes<=0)))return unknown('invalid-route-lanes');
   const prefix='metro/road-'+road.id+'/',height=walk?.12:.19;
+  const drop=road.gradeSkin?.045:0;
   const physical=(o,shape)=>o&&o.roadId===road.id&&o.v[16]===shape&&o.v[17]===1&&o.v[10]===(walk?2:11)&&
-    o.v[25]===0&&eq(o.v[3],w)&&eq(o.v[4],height);
+    o.v[25]===0&&eq(o.v[3],w)&&eq(o.v[4],shape===0?height-drop:height);
   const slice=(x,y)=>{
     const rect=zone.slice();rect[j]=Math.min(x,y);rect[j+2]=Math.max(x,y);return rect;
   };
@@ -57,17 +80,20 @@ function inspectAxis(index,r){
     const p=pts[i],q=pts[i+1],o=index.get(prefix+'surface-'+i);
     if(!physical(o,0))return unknown('missing-or-altered-slab:'+i);
     const v=o.v,dx=q[0]-p[0],dy=q[1]-p[1],dz=q[2]-p[2],length=Math.hypot(dx,dy,dz);
-    if(!p.every((n,k)=>eq(v[k],(n+q[k])/2))||!eq(v[6],Math.atan2(dx,dz))||
+    if(!p.every((n,k)=>eq(v[k],(n+q[k])/2-(k===1?drop:0)))||!eq(v[6],Math.atan2(dx,dz))||
       !eq(v[24],-Math.asin(dy/length))||!eq(v[5],(length+.4)/2))return unknown('wrong-deck-transform:'+i);
-    const rect=narrow?null:slice(p[run],q[run]);
+    const deck=road.gradeSkin?wearingCourse(index,road,prefix,i,p,q):null;
+    if(road.gradeSkin&&!deck)return unknown('missing-or-altered-wearing-course:'+i);
+    const rect=narrow?null:slice(Math.fround(p[run]),Math.fround(q[run]));
+    if(deck&&rect&&!C.bounds(rect))return unknown('collapsed-physical-chord:'+i);
     if(rect&&C.corners(rect).some(point=>topAt(v,...point)===null))return unknown('uncovered-centres:'+i);
     // Both neighbouring tops must contain the full centre-domain width
     // at their shared cross-section, not just the nominal centreline.
     for(const point of [p,q]){
       const y=topAt(v,point[0],point[2]);
-      if(y===null||Math.abs(y-point[1]-height/Math.cos(v[24]))>C.PAD)return unknown('mismatched-top:'+i);
+      if(y===null||Math.abs(y-point[1]+drop-(height-drop)/Math.cos(v[24]))>C.PAD)return unknown('mismatched-top:'+i);
     }
-    slabs.push({index:o.index,face:topPolygon(v),centres:rect});
+    slabs.push({index:o.index,face:topPolygon(v),centres:rect,...(deck?{deck}:{})});
   }
   for(const k of [0,pts.length-1]){
     const p=pts[k],o=index.get(prefix+'deck-join-'+k);
@@ -83,7 +109,14 @@ function inspectAxis(index,r){
   // A nominally touching pair of top faces is insufficient when the
   // physics ray can hit the end of a tilted slab first. Require separate
   // physical seam evidence before promoting a graded route.
-  if(pts.some(p=>p[1]!==a[1]))return unknown('native-grade-seam-unverified');
+  if(pts.some(p=>p[1]!==a[1])){
+    if(!road.gradeSkin||!confirm)return unknown('native-grade-seam-unverified');
+    const certificate=confirm(road);
+    if(!certificate||!(certificate.planes?.least>.01)||certificate.planes.id!==road.id||
+       certificate.native?.id!==road.id||!certificate.native.probes||certificate.native.errors!==0||
+       certificate.native.maxJump>=.001)return unknown('unresolved-grade-seam');
+    base.grade=certificate;
+  }
   if(narrow)return {...base,state:'scanned',emptyRects:[],proof:'strict-threshold-not-reached'};
   if(walk)return unknown('wide-footway-not-exempt');
   // Not a blanket "excluded" of the envelope. Every possible >15m
@@ -91,4 +124,4 @@ function inspectAxis(index,r){
   // actual protected top. The ground and lower layer are separate records.
   return {...base,state:'scanned',emptyRects:[],proof:'every-centre-on-traffic-deck',centres:zone};
 }
-module.exports={roadIndex,inspectAxis,topAt,topPolygon};
+module.exports={roadIndex,inspectAxis,topAt,topPolygon,confirmGrades};
