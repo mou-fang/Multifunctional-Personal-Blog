@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var Core=window.CityShuttleCore,Scene=window.CityShuttleScene,Lighting=window.CityShuttleLighting,Weather=window.CityShuttleWeather;
-  var workerUrl=new URL("city-shuttle-worker.js?v=20261217-pta-banyan-lane",document.currentScript.src).href;
+  var workerUrl=new URL("city-shuttle-worker.js?v=20261217-pta-fishing-live",document.currentScript.src).href;
   var root=null,canvas=null,stage=null,worker=null,renderer=null,audio=null,controller=null,observer=null,touch=null;
   var ready=false,active=false,paused=false,busy=false,raf=0,lastTime=0,serial=0,ticket=0;
   var keys=Object.create(null),pressedFlags=0,look={x:0,y:0},detailed=false,hudVisible=true,sensitivity=1;
@@ -140,6 +140,14 @@
     canvas.focus({preventScroll:true});
     requestFrame(0);
   }
+  function fishingAction(key){
+    const cue=lastFrame?.fishing;
+    if(!cue||!ready||!active||paused||modal||photoView||duelActive||tsunamiFeedOpen||vehicle||
+      lastFrame.interaction?.dialogue||(key==="E"?!cue.e:!cue.f))return;
+    worker.postMessage({type:"toxic-fishing",key,at:cue.at,serial:cue.serial});
+    canvas.focus({preventScroll:true});
+    requestFrame(0);
+  }
   function setupStreetPulse(){
     var card=document.createElement("aside");card.className="cs-streetpulse";card.hidden=true;card.setAttribute("aria-label","城市动静");
     var badge=document.createElement("header");badge.className="cs-streetpulse__badge";
@@ -164,11 +172,13 @@
     if(street&&!ui.neon)ui.neon=window.CityShuttleNightCard?.mount({stage,listen,act:nightAction});
     const major=now?.active||now?.wanted;
     const nightVisible=ui.neon?.update(lastFrame,enabled&&(!major||!!street?.at||street?.wait!=null),touch?.enabled());
+    if(lastFrame?.fishing&&!ui.fishing)ui.fishing=window.CityShuttleToxicFishingCard?.mount({stage,listen,act:fishingAction});
+    const fishVisible=ui.fishing?.update(lastFrame,enabled&&!lastFrame?.vehicle,touch?.enabled());
     var view=ui.streetPulse;if(!view)return;
     // The court and street activity share the one top-centre notice slot.
     // Keep the street event alive; lend the slot only while a shot is active.
     const round=lastFrame?.eastCourt;
-    var hidden=nightVisible||!now||!active||paused||duelActive||photoView||tsunamiFeedOpen||!!modal||
+    var hidden=nightVisible||fishVisible||!now||!active||paused||duelActive||photoView||tsunamiFeedOpen||!!modal||
       round?.kind==="throw"||round?.kind==="flight";
     view.card.hidden=hidden;if(hidden)return;
     var quiet=!now.active&&!now.wanted;
@@ -338,7 +348,7 @@
   function mapMarker(){
     var task=interaction?.task;
     const tracked=task?.status==="active"||task?.id===interaction?.trackedTaskId?task?.target:null;
-    return waypoint||golf?.marker||tracked||lastFrame?.nightStreet?.marker;
+    return waypoint||golf?.marker||tracked||lastFrame?.nightStreet?.marker||lastFrame?.fishing?.marker;
   }
   function showPanel(panel){
     if(modal||photoView||!panel||!ready)return false;
@@ -825,6 +835,7 @@
       var exit=vehicle.kind==="train"?"在站台下车":vehicle.kind==="plane"?"下机":vehicle.kind==="boat"?"下船":"下车";
       return {action:"leave",label:exit};
     }
+    if(lastFrame?.fishing?.e)return {action:"toxic-fishing",label:lastFrame.fishing.e};
     if(lastFrame?.nightStreet?.e)return {action:"night-street",label:lastFrame.nightStreet.e};
     if(lastFrame?.eastCourt?.command)return {action:"bank-shot",...lastFrame.eastCourt.command};
     if(golf?.near)return {action:"golf",label:golf.near.label,id:golf.near.id};
@@ -849,6 +860,7 @@
     var target=interactionOption();
     if(!target)return;
     if(target.action==="night-street")return nightAction("E");
+    if(target.action==="toxic-fishing")return fishingAction("E");
     if(target.action==="bank-shot"){
       worker.postMessage({type:"east-court",id:target.id,kind:target.kind,nonce:target.nonce});
       return;
@@ -959,6 +971,7 @@
     ++ticket;ready=false;active=false;paused=true;busy=false;pendingDt=0;pendingSpawn=null;pendingRefresh=false;lastFrame=null;cancelAnimationFrame(raf);raf=0;
     resumeAfterModal=false;if(modal?.open)modal.close();modal=null;
     ui.neon?.dispose();ui.neon=null;
+    ui.fishing?.dispose();ui.fishing=null;
     ui.carriage?.dispose();ui.carriage=null;ui.zine?.dispose();ui.zine=null;
     phone?.dispose();phone=null;sandboxAction=null;touch?.dispose();touch=null;clearInput();delete canvas.dataset.lighting;if(document.pointerLockElement===canvas&&document.exitPointerLock)document.exitPointerLock();
     if(worker){worker.terminate();worker=null;}if(observer){observer.disconnect();observer=null;}if(renderer){renderer.dispose();renderer=null;}if(audio){audio.dispose();audio=null;}syncSound();syncView();showOverlay("城市暂时无法启动",message,true);ui.start.disabled=true;
@@ -1202,7 +1215,7 @@
       renderer.prepareOriginal();
     }catch(error){fail(error.message);return;}
     showOverlay("城市正在载入","正在准备街道、立面和三维画面…",true);
-    try{worker=new Worker(workerUrl);worker.postMessage({type:"init",nightLedger:onFoot?window.CityShuttleNightCard?.load():null,railLedger:ui.carriage?.ledger?.(),arenaState:ui.arena?.state(),wasmUrl:new URL(window.CityShuttleEngineUrl,document.baseURI).href,stride:Scene.STRIDE,spawn:starts[0],
+    try{worker=new Worker(workerUrl);worker.postMessage({type:"init",fishLedger:onFoot?window.CityShuttleToxicFishingCard?.load():null,nightLedger:onFoot?window.CityShuttleNightCard?.load():null,railLedger:ui.carriage?.ledger?.(),arenaState:ui.arena?.state(),wasmUrl:new URL(window.CityShuttleEngineUrl,document.baseURI).href,stride:Scene.STRIDE,spawn:starts[0],
       control:onFoot?"walk":"flight"});}
     catch(error){fail(error.message);return;}
     var cityAuditLogged=false;
@@ -1222,6 +1235,7 @@
         if(message.footprint)maps?.atlas?.setBuildings(message.footprint);
         worker.postMessage({type:"reset",spawn:selectedPoint()});requestFrame(0);
       }
+      else if(message.type==="fish-ledger"){window.CityShuttleToxicFishingCard?.save(message.ledger);}
       else if(message.type==="night-ledger"){window.CityShuttleNightCard?.save(message.ledger);}
       else if(message.type==="frame"){busy=false;
         if(message.nightLedger)window.CityShuttleNightCard?.save(message.nightLedger);
@@ -1409,6 +1423,12 @@
         if(!event.repeat)nightAction(event.code==="KeyF"?"F":"wait");
         return;
       }
+      if(onFoot&&!duelActive&&active&&!paused&&!modal&&!photoView&&!tsunamiFeedOpen&&!vehicle&&
+          event.code==="KeyF"&&!event.shiftKey&&(lastFrame?.fishing?.f||lastFrame?.fishing?.active)){
+        event.preventDefault();
+        if(!event.repeat)fishingAction("F");
+        return;
+      }
       if(event.code==="KeyE"&&onFoot){
         event.preventDefault();
         if(!event.repeat){
@@ -1475,6 +1495,7 @@
     ui.arena?.dispose();ui.arena=null;
     ++ticket;cancelAnimationFrame(raf);raf=0;if(controller)controller.abort();if(observer)observer.disconnect();
     ui.neon?.dispose();ui.neon=null;
+    ui.fishing?.dispose();ui.fishing=null;
     ui.carriage?.dispose();ui.carriage=null;ui.zine?.dispose();ui.zine=null;
     phone?.dispose();phone=null;sandboxAction=null;touch?.dispose();touch=null;
     if(duelActive)setDuelMode(false);

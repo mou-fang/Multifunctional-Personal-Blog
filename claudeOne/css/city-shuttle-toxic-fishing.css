@@ -1,0 +1,30 @@
+.cs-root[data-cs-root] .cs-stage .cs-fishing{
+  border-left:4px solid #97f764;pointer-events:none;
+}
+.cs-root[data-cs-root] .cs-stage .cs-fishing .cs-streetpulse__rank{
+  color:#97f764;white-space:nowrap;
+}
+.cs-root[data-cs-root] .cs-stage .cs-fishing button{pointer-events:auto}
+.cs-root[data-cs-root] .cs-stage .cs-fishing [hidden]{display:none}
+.cs-root[data-cs-root] .cs-stage .cs-fishing .cs-fishing__book{
+  color:var(--z-cyan);font:600 11px/1.35 var(--z-display);
+}
+.cs-fishing__band{
+  display:grid;align-items:center;grid-template-columns:5em 1fr;gap:4px;
+}
+.cs-fishing__tension{
+  inline-size:100%;block-size:9px;accent-color:#97f764;
+}
+.cs-fishing__legend{
+  color:#e3f7ce;font-size:11px;white-space:nowrap;
+}
+.cs-root[data-cs-root] .cs-fishing button[data-fish-key=F]{background:var(--z-cyan)}
+.cs-root[data-cs-root] .cs-fishing[data-fish-cue=sink] button[data-fish-key=E],
+.cs-root[data-cs-root] .cs-fishing[data-fish-cue=pull] button[data-fish-key=E],
+.cs-root[data-cs-root] .cs-fishing[data-fish-cue=give] button[data-fish-key=F]{
+  color:var(--z-ink);background:#97f764;box-shadow:3px 3px 0 var(--z-pink);
+}
+.cs-root[data-cs-root] .cs-stage:has(.cs-fishing:not([hidden]) [data-fish-key=E]:not([hidden])) .cs-interact{display:none}
+.cs-root[data-cs-root][data-touch=true] .cs-stage .cs-fishing button{
+  min-height:44px;min-width:44px;white-space:normal;
+}

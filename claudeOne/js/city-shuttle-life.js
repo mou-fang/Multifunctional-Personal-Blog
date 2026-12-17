@@ -1144,6 +1144,9 @@
     IceyExhibit.drawArt(b,this.time,camera,controls?.iceyDirection);
     if(original&&controls?.bridgeRadio)controls.bridgeRadio(b,audio);
     if(original&&controls?.eastPort)controls.eastPort(b,audio);
+    if(original&&controls?.fishing?.(b,audio)){
+      metrics.people++;metrics.visiblePeople++;
+    }
     if(original&&controls?.nightStreet){
       const neon=controls.nightStreet(b,audio);
       metrics.neon=neon;

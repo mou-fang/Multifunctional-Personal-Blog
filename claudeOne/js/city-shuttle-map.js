@@ -74,6 +74,8 @@
     for(var road of City.ROADS)line(road.points,road.type,road.width,road.closed,road);
     var shoreWalk=City.MAP.coastalWalk;
     line(shoreWalk.points,shoreWalk.type,shoreWalk.width);
+    var fishingWalk=City.MAP.fishingWalk;
+    if(fishingWalk)line(fishingWalk.points,fishingWalk.type,fishingWalk.width,false,fishingWalk);
     for(var refuge of City.MAP.evacuationWalks)line(refuge.points,"walk",3);
     for(var trail of City.MAP.volcanoWalks)line(trail.points,"walk",trail.width||3);
     for(var approach of City.MAP.windShelterWalks.concat(City.MAP.lightningShelterWalks))line(approach.points,"walk",2.2);

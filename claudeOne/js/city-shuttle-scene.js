@@ -25,10 +25,11 @@
     node?require("./city-shuttle-bridge-radio"):root.CityShuttleBridgeRadio,
     node?require("./city-shuttle-east-port-row"):root.CityShuttleEastPort,
     node?require("./city-shuttle-east-court"):root.CityShuttleEastCourt,
-    node?require("./city-shuttle-night-lot"):root.CityShuttleNightLot);
+    node?require("./city-shuttle-night-lot"):root.CityShuttleNightLot,
+    node?require("./city-shuttle-toxic-fishing-lot"):root.CityShuttleToxicFishingLot);
   if (typeof module === "object" && module.exports) module.exports = scene;
   if (root) root.CityShuttleScene = scene;
-})(typeof window !== "undefined" ? window : globalThis, function (City,G,Delivery,Water,WaterFixtures,LowPassage,Traversal,FerrySites,DuelStage,IceyExhibit,BoardroomSites,StreetCareErrand,ApiaryErrand,FlowerBusSites,Transit,Airport,SouthShore,Helipads,Cycle,BridgeRadio,EastPort,EastCourt,NightLot) {
+})(typeof window !== "undefined" ? window : globalThis, function (City,G,Delivery,Water,WaterFixtures,LowPassage,Traversal,FerrySites,DuelStage,IceyExhibit,BoardroomSites,StreetCareErrand,ApiaryErrand,FlowerBusSites,Transit,Airport,SouthShore,Helipads,Cycle,BridgeRadio,EastPort,EastCourt,NightLot,FishingLot) {
   "use strict";
   var STRIDE = 26;
   var PALETTE = {
@@ -85,7 +86,7 @@
     {id:"airport-training-apron",name:"西湾空港 · 教练机坪",x:-2205,y:.234,z:1503,yaw:0,pitch:-.10}
   ],Traversal.SPAWNS,FerrySites.PASSENGER_PORTS.flatMap(function(port){return [port.spawn,port.crew];}),
     Transit.WATER_BUS.SPAWNS,IceyExhibit.SPAWNS,IceyExhibit.STORE_SPAWN,Cycle.SPAWNS,City.GOLF_SPAWNS,City.GOOSE_SPAWN,City.IRRIGATION_SPAWN,City.RAIN_SPAWN,City.ROUTINE_SPAWNS,City.SNOW_SPAWN,City.HEAT_SPAWN,City.AURORA_SPAWNS,City.METEOR_SPAWNS,City.TSUNAMI_SPAWNS,City.VOLCANO_SPAWNS,City.HAIL_SPAWNS,City.TORNADO_SPAWNS,City.LIGHTNING_SPAWNS,City.VISITOR_SPAWNS,City.SWARM_SPAWNS,City.PLANT_SPAWNS,City.VILLA_SPAWNS,
-    City.ROADS.find(function(road){return road.id==="ring-express";}).bay.start,EastCourt.SPAWN,City.RIVER_START,NightLot.SPAWN));
+    City.ROADS.find(function(road){return road.id==="ring-express";}).bay.start,EastCourt.SPAWN,City.RIVER_START,NightLot.SPAWN,FishingLot.SPAWN));
   function assemble(stream,options) {
     var objects = [], sites = [], current = null;
     function site(id, name, description, x, z, draw) {
@@ -662,11 +663,13 @@
     EastCourt.author(eastPort);
     var neon=new G.Builder("neon");
     NightLot.author(neon);
+    var fishing=new G.Builder("fishing");
+    FishingLot.author(fishing);
     // The diagnostic render view retains every original id and owner; the
     // game and physics use one compact packet plus explicit render runs.
     var metro=City.compose(stream,!(options&&options.render));
     var paintRuns=(metro.paintRuns||[]).map(function(run){return {...run,at:objects.length+run.at};});
-    var groups=[{objects:objects,sites:sites},metro,delivery,waters,passage,traversal,arena,exhibit,radio,eastPort,neon];
+    var groups=[{objects:objects,sites:sites},metro,delivery,waters,passage,traversal,arena,exhibit,radio,eastPort,neon,fishing];
     var total=groups.reduce(function(n,g){return n+g.objects.length;},0);
     var packed=new Float32Array(total*STRIDE),offset=0,allSites=[],allObjects=[];
     // City already checked its own ids; also guard the custom centre and

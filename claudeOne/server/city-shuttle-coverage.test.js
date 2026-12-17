@@ -40,7 +40,11 @@ test('tiled and global existence agree over 150 deterministic scenes, including 
 test('manifest remains independent, pending includes all inconclusive attempts, no complete-city claim',()=>{
   const {planned,pending}=V.planIndex(scene,V.defaultPlan());
   assert.deepEqual(m.regions,[...planned,...pending]);
-  assert.equal(m.ids.length,128);
+  // The now-mapped crane quay is a new unresolved land obligation.
+  const quay='index/metro/city-ground/port-crane-quay/0';
+  assert.equal(m.ids.length,129);
+  assert.equal(m.ids.filter(id=>id===quay).length,1);
+  assert.ok(p.scope.pending.includes(quay));
   assert.equal(p.worldKey,hash(scene.packed));
   assert.deepEqual(Audit.report(p).voids,p.audit);
   assert.deepEqual(p.scope.pending,p.audit.missing);

@@ -1,7 +1,7 @@
 Source: https://github.com/notofonts/noto-cjk
 Local WOFF2 subsets of the SC faces, renamed for the game HUD.
 
-ZineDisplay / ZineDisplayRail: Noto Sans CJK SC Bold, Version 2.004
+ZineDisplay / ZineDisplayRail / ZineDisplayNight: Noto Sans CJK SC Bold, Version 2.004
 © 2014-2021 Adobe (http://www.adobe.com/).
 
 ZineNumber: Noto Sans Mono CJK SC Bold, Version 2.004

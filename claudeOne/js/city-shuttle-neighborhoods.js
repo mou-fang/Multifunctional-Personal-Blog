@@ -517,6 +517,8 @@
       [[-92,-15],[-11,-37],[68,63],[134,15],[-89,81]].forEach(function(v,i){b.ball("reed-bed-"+i,v[0],.8,v[1],18,1.2,10,"gold",{material:4,solid:false});});bin(b,"entry-bin",-181,-101);
     },"park");
   }
+  // The cartographer and the real paving use the same physical apron.
+  var PORT_QUAY=Object.freeze({id:"port-crane-quay",x:2771,z:-1490,width:161,depth:1320,water:false,green:false});
   function harbor(b){
     site(b,"port-north-logistics","东港仓储与分拣中心",2051,-1695,"两座不同断面的物流仓库、办公楼、装卸雨棚和货柜组成港区北部的作业院落",function(b){
       paving(b,"logistics-yard",0,0,539,542,"asphalt");volume(b,"west-sorting-hall",-120,-43,168,339,.36,21,"ivory",{wx:14,wy:6});volume(b,"east-warehouse",116,31,162,307,.36,27,"silver",{wx:13,wy:6});volume(b,"north-office",20,-225,245,39,.36,41,"glass");
@@ -531,7 +533,7 @@
       b.part("repair-inspection-bay",92,.42,110,129,.2,130,"stone",{material:2});b.part("factory-stack",-121,37.5,-73,9,75,9,"brick");b.cylinder("stack-mouth",-121,76,-73,5.2,2,5.2,"ink");b.text("repair-title","PORT REPAIR",108,12,43,"warm",3);bin(b,"workshop-bin",183,74);
     },"industry");
     site(b,"port-crane-yard","东港集装箱码头",2826,-1490,"岸吊、门式起重机、不同装载高度的货柜和伸向海湾的泊位体现实际港口层次",function(b){
-      paving(b,"quay",-55,0,161,1320,"asphalt");b.part("quay-wall",19,-1.4,0,10,3.4,1340,"stone");
+      paving(b,"quay",PORT_QUAY.x-2826,PORT_QUAY.z+1490,PORT_QUAY.width,PORT_QUAY.depth,"asphalt");b.part("quay-wall",19,-1.4,0,10,3.4,1340,"stone");
       [-390,-30,338].forEach(function(z,i){b.beam("crane-west-leg-"+i,[-120,.36,z-42],[-68,67,z-18],2.2,"gold");b.beam("crane-east-leg-"+i,[-22,.36,z+43],[-68,67,z+18],2.2,"gold");b.beam("crane-crosshead-"+i,[-68,66,z-65],[-68,66,z+65],3,"gold");b.beam("crane-mast-"+i,[-68,66,z],[-75,102,z],2.1,"gold");b.beam("crane-seaward-boom-"+i,[-68,71,z],[83,71,z],2.4,"gold");b.beam("crane-landward-boom-"+i,[-68,71,z],[-132,71,z],2.4,"gold");b.beam("crane-seaward-cable-"+i,[-75,102,z],[82,72,z],.28,"silver");b.beam("crane-land-cable-"+i,[-75,102,z],[-132,72,z],.28,"silver");b.part("crane-cabin-"+i,-54,67,z+8,9,7,8,"glass",{material:1,wx:3,wy:3});});
       [[-160,-535,37,3,"blue"],[-161,-452,48,2,"red"],[-161,-277,39,4,"silver"],[-159,-166,51,2,"teal"],[-161,130,45,3,"gold"],[-161,244,34,1,"brick"],[-163,491,52,3,"blue"],[-164,587,41,2,"red"]].forEach(function(v,i){b.part("container-stack-"+i,v[0],v[3]*1.3+.36,v[1],v[2],v[3]*2.6,41,v[4],{material:5,glyph:"|"});});
       b.part("dock-service-office",-100,8.4,584,58,16,61,"ivory",{material:1,wx:5,wy:4});b.text("port-title","EAST PORT",-101,13,616,"warm",3.1);b.light("quay-light",-24,14,154,"warm",70);
@@ -1075,5 +1077,5 @@
     });
   }
   function author(b){flower(b);financial(b);oldtown(b);civic(b);culture(b);parks(b);harbor(b);airport(b);infill(b);fabric(b);connectedDistricts(b);}
-  return Object.freeze({author:author});
+  return Object.freeze({author:author,PORT_QUAY:PORT_QUAY});
 });

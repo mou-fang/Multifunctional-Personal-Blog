@@ -4,6 +4,18 @@ const vm=require("node:vm"),fs=require("node:fs"),path=require("node:path");
 const N=require("../js/city-shuttle-night-lot"),Street=require("../js/city-shuttle-night-street");
 const source=fs.readFileSync(path.join(__dirname,"../js/city-shuttle-night-card.js"),"utf8");
 
+test("the night names ship as a local OFL face restricted to the missing characters",()=>{
+  const folder=path.join(__dirname,"../libs/city-shuttle-zine-20261216");
+  const font=fs.readFileSync(path.join(folder,"ZineDisplayNight.woff2"));
+  assert.equal(font.subarray(0,4).toString(),"wOF2");
+  assert.equal(font.readUInt32BE(8),font.length);
+  assert.match(fs.readFileSync(path.join(folder,"OFL.txt"),"utf8"),/ZineDisplayNight: Noto Sans CJK SC Bold/);
+  const css=fs.readFileSync(path.join(__dirname,"../css/city-shuttle-zine.css"),"utf8");
+  const ranges=css.match(/ZineDisplayNight\.woff2[^}]*unicode-range:([^;}]+)/)?.[1];
+  assert.ok(ranges);
+  assert.equal(ranges.split(",").map(r=>String.fromCodePoint(parseInt(r.slice(2),16))).join(""),"俱凌吉咯嘛娃嬢律晨梅檀笃筷莫跺鸯鸳");
+});
+
 function setup(storage){
   const window={CityShuttleNightLot:N,localStorage:storage},actions=[];
   vm.runInNewContext(source,{window});
