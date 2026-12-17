@@ -138,3 +138,36 @@ test('the red car can leave the cape, drive one complete loop, park, exit and re
   assert.equal(result.rounds,1);
   t.diagnostic(JSON.stringify(result));
 });
+
+test('the north fork joins at grade across its entire width and both incoming car lanes',t=>{
+  const N=require('../scripts/city-shuttle-north-grade.cjs'),e=ground();
+  const rake=N.rake(e),joins=N.joins(e);
+  assert.equal(rake.probes,157605);assert.equal(rake.raised,0);assert.equal(rake.unsupported,0);
+  assert.ok(rake.highest<.00001);
+  assert.equal(joins.probes,9135);assert.equal(joins.failed,0);
+  assert.ok(joins.maxStep<.0002&&joins.worst<.0001);
+  let wheels=0,metres=0;
+  for(const side of N.lanes)for(const dir of [1,-1]){
+    const d=N.run(e,side,dir);
+    assert.ok(!d.failure,JSON.stringify(d));assert.equal(d.wheels,d.ticks*4);
+    assert.ok(d.worst<.00001);wheels+=d.wheels;metres+=d.travel;
+  }
+  assert.ok(wheels>84000&&metres>2640);
+  t.diagnostic(JSON.stringify({rake,joins,wheels,metres}));
+});
+
+test('the fixed survey leaves marker stations, posts and parapet endpoints attached to their own deck',t=>{
+  const N=require('../scripts/city-shuttle-north-grade.cjs'),G=require('../js/city-shuttle-geometry');
+  const b=new G.Builder('metro');Streets.author(b);
+  const q=N.fittings(b.finish());
+  assert.deepEqual([q.rails,q.rims,q.medians,q.paint,q.lights,q.checks],[1201,1201,589,4444,215,15085]);
+  assert.ok(q.worst<.00025);
+  const profile=ring.points.filter(p=>p[0]>2360&&p[0]<2430&&p[2]<-2400);
+  assert.equal(profile.length,4);assert.ok(profile.every(p=>p[1]===24));
+  const original=[24.35982179582266,24.210477344329433,24.09713552378161,24.025181390298645];
+  const points=ring.points.map(p=>profile.includes(p)?[p[0],original[profile.indexOf(p)],p[2]]:p);
+  const before=Streets.segments({...ring,points}),after=Streets.segments(ring);
+  assert.ok(Math.abs(before.length-20795.642867722425)<.0001);
+  assert.ok(after.length-before.length>0&&after.length-before.length<.005);
+  t.diagnostic(JSON.stringify({...q,stationDelta:after.length-before.length}));
+});

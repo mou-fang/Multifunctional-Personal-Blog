@@ -52,6 +52,11 @@
     // 91 m pier spacing and the footpath from the eastern station untouched.
     var r=[[1291,24,-2400],[1660,24,-2400],[1700,24,-2400]];
     contour(r,east,east,[[1985,28,-2525],[2180,27,-2498],[2430,24,-2400]]);
+    // The 36 m ring and 26 m connector overlap well before their
+    // centrelines meet. Reach the common 24 m datum at the last clear
+    // section (x=2365.29), not at x=2430. Otherwise the inside edge of
+    // the descending ring forms a 21 cm step across the inbound lanes.
+    for(var i=r.length-2;r[i][0]>2360;i--)r[i][1]=24;
     r.push([2540,24,-2400]);
     contour(r,east,south,[[2700,24,-2240]]);
     // Freight cranes, the cargo ramp and the glass-floor rail crossing.
