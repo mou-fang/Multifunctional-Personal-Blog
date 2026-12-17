@@ -175,7 +175,7 @@ return Object.freeze({
       "js/city-shuttle-sky.js?v=20261211-trailer-tour",
       "js/city-shuttle-waterbus-sites.js?v=20261201-water-bus-03",
       "js/city-shuttle-transit.js?v=20261217-pta-shift-portrait",
-      "js/city-shuttle-alley.js?v=20261217-pta-finance-south2",
+      "js/city-shuttle-alley.js?v=20261217-pta-west-blocks",
       "js/city-shuttle-amenities.js?v=20261120-city-mending-hall",
       "js/city-shuttle-stool-lane-sites.js?v=20261117-city-lights",
       "js/city-shuttle-litchi-court.js?v=20261117-market-hoist",
@@ -199,7 +199,7 @@ return Object.freeze({
       "js/city-shuttle-frontages.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-paper-dragon.js?v=20261217-pta-paper-dragon",
       "js/city-shuttle-paper-lot.js?v=20261217-pta-paper-dragon",
-      "js/city-shuttle-fabric.js?v=20261217-pta-finance-south2",
+      "js/city-shuttle-fabric.js?v=20261217-pta-west-blocks",
       "js/city-shuttle-events.js?v=20261217-pta-dock-curves",
       "js/city-shuttle-cart-race.js?v=20261217-pta-qing-cart",
       "js/city-shuttle-westland.js?v=20261120-city-mending-hall",
@@ -356,7 +356,7 @@ return Object.freeze({
       "js/city-shuttle-shift-photo-ui.js?v=20261217-pta-shift-portrait",
       "js/city-shuttle-paper-ui.js?v=20261217-pta-paper-dragon",
       "js/city-shuttle-shift-parking-ui.js?v=20261217-pta-shift-parking",
-      "js/city-shuttle.js?v=20261217-pta-neon-program"
+      "js/city-shuttle.js?v=20261217-pta-west-blocks"
     ]
   },
   "anomaly-bureau": {

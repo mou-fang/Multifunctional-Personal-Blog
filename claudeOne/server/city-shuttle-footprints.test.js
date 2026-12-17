@@ -28,7 +28,7 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.equal(checked.worldKey,worldKey);
   const {audit,byKind,pending,disputed,intersections}=checked;
   assert.deepEqual([audit.status,audit.share,checked.evidence.buildings.coverage],['incomplete',null,'partial']);
-  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2066,342]);
+  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2066,391]);
   assert.deepEqual(new Set(audit.missing),new Set(pending.map(p=>p.id)));
   assert.equal(pending.length,95);
   assert.equal(intersections.length,3);
@@ -36,7 +36,7 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.ok(disputed.every(r=>audit.missing.includes(r.id)));
   assert.equal(disputed.filter(r=>Audit.outline(r.firstFloor).nonRectangular).length,3);
   assert.deepEqual(byKind.elm,{expected:42,verified:42,nonRectangular:42});
-  assert.deepEqual(byKind.stepped,{expected:298,verified:298,nonRectangular:298});
+  assert.deepEqual(byKind.stepped,{expected:347,verified:347,nonRectangular:347});
   assert.equal(byKind.prism.nonRectangular,2);
   assert.equal(byKind.litchi.verified,172);
   for(const kind of ['village','podium','box','litchi'])assert.equal(byKind[kind].nonRectangular,0);
@@ -55,6 +55,13 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.deepEqual(bank.map(r=>r.id).sort(),expected.sort());
   const {classify}=require('../scripts/city-shuttle-footprint-review.cjs');
   for(const r of bank)assert.ok(classify(r.firstFloor).ratio>.07,r.id+' has no substantial ground recess');
+  // One end building beside Silver Bay's flight route intentionally
+  // keeps its rectangular walls. No shading panel counts as a footprint.
+  const river=records.filter(r=>r.id.startsWith('metro/west-river-blocks/')&&Audit.outline(r.firstFloor).nonRectangular);
+  const quay=[[0,0,8],[0,1,8],[1,0,9],[1,1,8],[2,0,8],[2,1,9]].flatMap(([row,strip,n])=>
+    Array.from({length:n},(_,i)=>'metro/west-river-blocks/parcel-'+row+'-'+strip+'-'+i));
+  assert.deepEqual(river.map(r=>r.id).sort(),quay.filter(id=>!id.endsWith('parcel-1-1-0')).sort());
+  for(const r of river)assert.ok(classify(r.firstFloor).ratio>.07,r.id+' has no substantial quay recess');
   const arcade=records.filter(r=>r.id.startsWith('metro/oldtown-courts/')&&Audit.outline(r.firstFloor).nonRectangular);
   assert.deepEqual(arcade.map(r=>r.id).sort(),[1,2,3,4].flatMap(row=>
     Array.from({length:row===2?7:8},(_,i)=>'metro/oldtown-courts/parcel-'+row+'-0-'+i)));

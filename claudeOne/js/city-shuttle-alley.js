@@ -585,6 +585,32 @@
     b.part(tag+"-soffit-light",center,FLOOR+doorHeight-.095,outer-side*.26,primary?.66:.37,.055,.12,[.93,.86,.65],
       {material:6,emission:1.81,parameter:3.85,glyph:"-",solid:false});
   }
+  function riverCounter(b,lot,room,step,span,z){
+    var side=step.side,face=step.face;
+    // Across the quay, roll the shutter halfway up over a lit serving window.
+    // Faces are inset behind the tray ledge and the shutter's bottom rail.
+    var pick=(lot.address*5+lot.h+side)%7;
+    var trades=[38,24,16,5,8,9,2];
+    var cloth=[[.12,.48,.45],[.19,.42,.64],[.87,.37,.18],[.71,.23,.20]][pick%4];
+    b.part(room+"-pane",face+side*.022,FLOOR+1.46,z,.055,1.42,span-.31,[.20,.36,.38],
+      {material:16,emission:.16,glyph:"["});
+    b.part(room+"-tray",face+side*.135,FLOOR+.89,z,.32,.083,span-.64,lot.style.trim,STEEL);
+    b.part(room+"-shutter",face+side*.035,FLOOR+2.343,z,.084,.575,span-.31,lot.style.trim,
+      {material:22,wx:.105,wy:.14,glyph:"="});
+    chineseSign(b,room+"-serving",face+side*.133,FLOOR+2.35,z,span*.74,.405,
+      side*Math.PI/2,trades[pick],[.96,.83,.53]);
+    // Five alternating strips share the pitched frame. The two steel stays
+    // begin inside the facade and pin the outer edge of the shade cloth.
+    var lip=1.67+(lot.address%4)*.09,drop=.25+.027*pick;
+    var rise=FLOOR+3.285,depth=lip+.038,band=(span+.14)/5;
+    for(var i=0;i<5;i++)b.part(room+"-shade-"+i,face+side*(lip-.038)*.5,rise-drop*.5,z+(i-2)*band,
+      Math.hypot(depth,drop),.079,band,i%2?[.94,.855,.65]:cloth,
+      {roll:-side*Math.atan2(drop,depth),material:13,glyph:"-"});
+    for(var end of [-1,1]){
+      var line=z+end*(span*.5-.07);
+      b.beam(room+"-tie-"+end,[face-side*.021,FLOOR+3.49,line],[face+side*(lip-.066),rise-drop+.014,line],.041,PIPE,STEEL);
+    }
+  }
   function frontages(b,lot,height,streetFinish,facesOnly){
     var id=lot.id,style=lot.style,west=lot.left-.06,east=lot.right+.06,north=lot.north-.06,south=lot.south+.06;
     var civic=lot.type==="s"||lot.type==="g",depth=civic?1.43:1.18,backDepth=civic?1.02:.93;
@@ -623,7 +649,8 @@
             var tenant=directory[(lot.address*3+lot.h+step.side)%directory.length];
             chineseSign(b,room+"-glass-label",step.face+step.side*.085,1.85,zMid,span*.61,.47,
               step.side*Math.PI/2,tenant,[.81,.72,.57]);
-          }else b.part(room+"-shutter",step.face+step.side*.027,FLOOR+1.28,zMid,
+          }else if(lot.riverWindows)riverCounter(b,lot,room,step,span,zMid);
+          else b.part(room+"-shutter",step.face+step.side*.027,FLOOR+1.28,zMid,
             .054,2.54,span-.46,style.trim,{material:22,wx:.11,wy:.16,glyph:"="});
           if(streetFinish.window===4){
             var trade=[10,9,7,42,11][(lot.address+lot.h)%5];
@@ -654,7 +681,7 @@
         if(b.indexDoor)b.indexDoor(lot,opening);
         full=full.flatMap(function(plan){return subtract(plan,opening);});
         sideEntry(b,lot,opening,side);
-        if(lot.steps&&!lot.steps.some(step=>step.side===side))
+        if(lot.doorLandings||lot.steps&&!lot.steps.some(step=>step.side===side))
           b.part(id+"-side-"+side+"-landing",wall+side*.26,.355,z,.56,.07,cutWidth,CONCRETE,COAT);
         b.part(id+"-side-lintel-"+side,wall-side*cutDepth/2,FLOOR+(height+2.82)/2,z,cutDepth,height-2.82,cutWidth,plinth,finish);
       }
@@ -676,7 +703,7 @@
         else b.part(pier,(sidewall[0]+sidewall[1])/2,FLOOR+height/2,middle,sidewall[1]-sidewall[0],height,run,plinth,finish);
       }
       podiumDoor(b,lot,height,primary,outer,inner,plinth,finish);
-      if(lot.steps)b.part(tag+"-landing",center,.355,outer+side*.26,width,.07,.56,CONCRETE,COAT);
+      if(lot.doorLandings||lot.steps)b.part(tag+"-landing",center,.355,outer+side*.26,width,.07,.56,CONCRETE,COAT);
     }
   }
   function recess(b,lot,side,bay,depth){

@@ -596,12 +596,16 @@
         var west=row.lots[i],id=district.id+"-side-alley-"+index+"-"+i;
         var road=roads.find(r=>r.id===id);
         if(!road)return; // separate strips, not a shared inland boundary
-        var southBank=district.id==="financial-south-blocks";
+        var southBank=district.id==="financial-south-blocks",river=district.id==="west-river-blocks";
+        // The silver passage is a flight and pedestrian corridor. Two
+        // of its bends are shared with residential alleys: keep those
+        // straight from wall to wall, including the original turn apron.
+        if(river&&Math.abs(road.cross-[-1295.6,-1256,-1209][index])<road.width*.5+1.10)return;
         var arcade=southBank&&(index===0||index===1&&east.right<=-1284+.001);
         var walker=walks.find(w=>w.id===id);
         var span=row.south-row.north,x=road.cross,half=road.width/2;
         var left=west.right+.06,right=east.left-.06;
-        if(!walker||half<4.4||half>(southBank?7.51:5.1)||span<31)throw new Error("Unsupported court: "+id);
+        if(!walker||half<4.4||half>(southBank?7.51:5.1)||span<(river?29.79:31))throw new Error("Unsupported court: "+id);
         var sign=east.h>west.h||east.h===west.h&&i%2===0?1:-1;
         var load=sign>0?east:west;
         var fold=(load.address+Math.abs(east.h-west.h))%5;
@@ -628,6 +632,12 @@
             }
           }
           west.bankWindows=east.bankWindows=true;
+        }else if(river){
+          // The waterfront's long tea rooms open to shallow loading
+          // coves; short bridge-facing plots keep both end landings.
+          a=.101+.007*fold;b=.403+.003*fold;c=.500+.004*fold;d=.579+.0015*fold;
+          advance+=.08;retreat=Math.max(load.w*.17,half+1.19+.17*(4-fold));
+          west.riverWindows=east.riverWindows=true;
         }else if(district.id==="east-river-blocks"){
           a=.082+.008*fold;b=.401+.004*fold;c=.495+.004*fold;
           advance+=.14;retreat=Math.max(retreat,6.30+.17*fold);
@@ -660,6 +670,7 @@
         // Start the bend early enough for two shoulders, with the door
         // still facing its neighbour's actual walking path.
         if(southBank&&!arcade&&half<=7)motion[2]=[.359,2.55+fold*.05];
+        if(river)motion[2]=[.350,2.38+fold*.055];
         if(southBank&&half>7){
           // This is the public stair court. Bow to the east entrance
           // before circling the glass room. The east side door and its
@@ -675,7 +686,12 @@
         for(var side of [-1,1])reserve(row,side,left,right);
       });
       for(var lot of row.lots){
-        if(!lot.steps)continue;
+        if(!lot.steps){
+          // This end house stands beside a protected straight leg;
+          // bridge the short mud lip but keep its original rectangular wall.
+          if(district.id==="west-river-blocks")lot.doorLandings=true;
+          continue;
+        }
         var w=lot.left-.06,e=lot.right+.06,n=lot.north-.06,s=lot.south+.06;
         var outline=[[w,n],[e,n]];
         for(var side of [1,-1]){
@@ -701,7 +717,7 @@
     var rows=Alley.parcels(block,STYLES);
     if(block.id==="west-river-blocks")rows[2].lots.forEach(function(lot){lot.riverTerrace=Object.hasOwn(RiverTerrace.RIVER_FORMS,lot.id);});
     var plan=layout(block,rows);
-    if(["north-courts","east-river-blocks","port-mixed","oldtown-midrise","financial-south-blocks"].includes(block.id))return pocketBlocks(plan);
+    if(["north-courts","east-river-blocks","port-mixed","oldtown-midrise","financial-south-blocks","west-river-blocks"].includes(block.id))return pocketBlocks(plan);
     if(block.id==="oldtown-courts")return arcadePartition(plan);
     return block.id==="oldtown-east-courts"?eastElmPartition(plan):plan;
   });

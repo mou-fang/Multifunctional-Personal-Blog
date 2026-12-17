@@ -10,6 +10,8 @@ const {pedestrian,hooks}=require('../scripts/city-shuttle-corridor-probes.cjs');
 // Frozen from the uncut street blocks at 0285071: all threshold geometry,
 // plus each walk's two endpoints, speed, phase, identity and head count.
 const blocks=[
+  // Silver bay: preserve every old threshold and the protected dogleg at 4a44855.
+  ['west-river-blocks',42,200,'6ae2da67f558c13a86097721',75,233,'63f779da8f4694aaf1c095ea'],
   // All 224 thresholds and 99 route descriptors frozen at d720b5f.
   ['financial-south-blocks',46,224,'a678d6a49e4fc71e3b6b399d',99,289,'cab39995cc3a5e5b300ac7db'],
   ['oldtown-midrise',58,256,'26e7c6753a3ae189e7245b58',84,282,'505308b80397e3f9d9cc358c'],
@@ -65,6 +67,66 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
     const walks=Life.WALK_PATHS.filter(w=>w.id.startsWith(id+'-'));
     const sills=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&o.id.endsWith('-threshold'));
     assert.equal(lanes.length,n);
+    if(id==='west-river-blocks'){
+      // The flight path uses two legacy side streets; both have real
+      // residents and must remain unbent. Freeze the original wall meter
+      // at the elbow and all upper levels of the three Silver offices.
+      const straight=Fabric.LANES.filter(l=>l.id.startsWith(id+'-side-alley-')&&!l.bays);
+      assert.deepEqual(straight.map(l=>l.id),['west-river-blocks-side-alley-1-9','west-river-blocks-side-alley-2-10']);
+      assert.ok(straight.every(l=>walks.some(w=>w.id===l.id&&!w.miterOffset)));
+      // The original 20 mm lap onto the bridge apron is 8.5 mm higher
+      // than residential paving. Sample before and on it at every mouth.
+      const bridge=lanes.filter(a=>/side-alley-2-[0-6]$/.test(a.id));
+      assert.equal(bridge.length,7);
+      for(const a of bridge)for(const dx of [-1.34,-.85,0,.85,1.34])
+        for(const [z,y] of [[594.772,.3775],[594.79,.386],[594.82,.386]]){
+          assert.ok(Math.abs(e.floor_height(a.cross+dx,z,1,1.6)-y)<.0002);
+          assert.equal(e.floor_material(a.cross+dx,z,1,1.6),24);
+        }
+      const prefix='metro/'+id+'/';
+      const items=scene.objects.filter(o=>o.id.startsWith(prefix));
+      const old=items.filter(o=>/parcel-2-1-[123]-/.test(o.id)&&o.values[1]-o.values[4]>5&&!o.id.includes('-workshop-'));
+      assert.equal(old.length,105);
+      assert.equal(digest(old.map(o=>[o.id,...o.values])),'af49f547cf4857a35577f2b7');
+      const box=items.filter(o=>o.id===prefix+'west-river-blocks-court-2-1-1-service-box--1-2');
+      assert.equal(digest(box.map(o=>[o.id,...o.values])),'2101fccc83ee65b35d5dec5e');
+      const rooms=new Map(items.filter(o=>o.id.includes('-workshop-')).map(o=>[o.id,o.values]));
+      const counters=[...rooms.keys()].filter(k=>k.endsWith('-shutter'));
+      assert.equal(counters.length,n);
+      const menus=new Set();
+      for(const k of counters){
+        const part=s=>rooms.get(k.slice(0,-7)+s);
+        const shutter=part('shutter'),window=part('pane'),tray=part('tray');
+        const side=Math.sign(tray[0]-window[0]);
+        assert.ok(window[17]&&tray[17]&&shutter[17]);
+        assert.ok(Math.abs(window[0]-tray[0])<=window[3]+tray[3]);
+        assert.ok(tray[1]>window[1]-window[4]&&shutter[1]-shutter[4]<window[1]+window[4]);
+        const menu=part('serving');menus.add(menu[18]);
+        assert.equal(menu[10],20);assert.equal(menu[17],0);
+        let last;
+        for(let i=0;i<5;i++){
+          const v=part('shade-'+i),dx=Math.cos(v[25])*v[3],dy=Math.sin(v[25])*v[3]*side;
+          const lip=(v[0]-shutter[0])*side+dx-shutter[3];
+          assert.ok(v[17]===1&&v[1]+dy-v[4]>3.15&&dy<0);
+          assert.ok(lip>=1.5&&lip<=2&&((v[0]-window[0])*side-dx)<-window[3]);
+          if(last){
+            assert.ok(Math.abs(v[2]-last[2]-v[5]-last[5])<.0002);
+            assert.notDeepEqual(v.slice(7,10),last.slice(7,10));
+          }
+          last=v;
+        }
+        for(const end of [-1,1]){
+          const tie=part('tie-'+end);
+          const dx=Math.sin(tie[24])*tie[4]*Math.sin(tie[6]),dy=Math.cos(tie[24])*tie[4];
+          const x=tie[0]+dx,y=tie[1]+dy;
+          assert.ok((tie[0]-dx-window[0])*side<-window[3]);
+          assert.ok(Math.abs(x-last[0])<Math.cos(last[25])*last[3]);
+          assert.ok(Math.abs(y-last[1]-(x-last[0])*Math.tan(last[25]))<last[4]);
+          assert.ok(Math.abs(tie[2]-part('shade-'+(end<0?0:4))[2])<last[5]);
+        }
+      }
+      assert.equal(menus.size,7);
+    }
     if(id==='financial-south-blocks'){
       // Freeze the first phase as well as the four original thresholds
       // per address. Extending the south court must not move its bank row.
@@ -129,14 +191,15 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
         assert.equal(e.static_space_clear(cross,h,z,.18),0,id+' missing room');
       const path={points,smoothLane:true},segments=Streets.segments(path);path._path=segments;
       const offsets=[-.85,0,.85];
-      if(id.startsWith('financial-south-blocks-'))offsets.push(-1.34,1.34);
+      if(id.startsWith('financial-south-blocks-')||id.startsWith('west-river-blocks-'))offsets.push(-1.34,1.34);
       for(const offset of offsets){
         const trace=segments.segments.map(s=>{const p=Streets.sample(path,s.start,offset);return [p.x,p.z];});
         trace.push([cross+offset,end]);
         through(e,player,trace);through(e,player,trace.reverse());
         for(let d=.02;d<segments.length;d+=.16){
           const {x,z}=Streets.sample(path,d,offset),y=e.floor_height(x,z,1,1.6);
-          assert.ok(Math.abs(y-.3775)<.001,id+' bad floor '+[x,y,z]);
+          const apron=/^west-river-blocks-side-alley-2-[0-6]$/.test(id)&&z>=594.78;
+          assert.ok(Math.abs(y-(apron?.386:.3775))<.001,id+' bad floor '+[x,y,z]);
           assert.equal(e.floor_material(x,z,1,1.6),24);
           const body=Math.abs(offset)>1?[[1,.24],[1.91,.24]]:[[1,.34],[1.91,.28]];
           for(const [h,r] of body)
