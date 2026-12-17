@@ -98,6 +98,7 @@ function catalogue(scene,extra=()=>false){
     const base=site(expected),actual=site(scene);
     if(!base||!actual||actual.count!==base.count)continue;
     const objects=[],counts={slabs:0,caps:0,faces:0,girders:0};
+    if(road.station)counts.aprons=0;
     let ok=true;
     for(let j=0;j<actual.count;j++){
       const i=actual.start+j,k=base.start+j,obj=scene.objects[i];
@@ -106,7 +107,8 @@ function catalogue(scene,extra=()=>false){
          v[17]!==w[17]||(w[17]===1&&!v.every((n,l)=>n===w[l]))){ok=false;break;}
       const id=obj.id.slice(owner.length+1);
       const kind=/^surface-\d+$/.test(id)?'slabs':/^deck-join-\d+$/.test(id)?'caps':
-        /^wearing-course-\d+[ab]$/.test(id)?'faces':/^box-girder-\d+$/.test(id)?'girders':null;
+        /^wearing-course-\d+[ab]$/.test(id)?'faces':/^box-girder-\d+$/.test(id)?'girders':
+        road.station&&/^sidewalk-\d+--?1-bay-[ab]$/.test(id)?'aprons':null;
       const pavement=v[17]===1&&v[v[16]===3?12:10]===11;
       if(!kind){if(pavement)ok=false;continue;}
       if((kind!=='girders'&&!pavement)||!projection(v)){ok=false;break;}
@@ -126,7 +128,7 @@ function match(catalog,prior){
 }
 function proveWidth(catalog,prior){
   const r=prior.domain,item=match(catalog,prior);
-  if(!item||!candidate(item.road))return prior;
+  if(!item||item.road.station||!candidate(item.road))return prior;
   const cert=certificate(item.objects.map(o=>projection(o.v)));
   if(!cert)return prior;
   return {domain:r,state:'scanned',proof:'thin-projective-union',emptyRects:[],

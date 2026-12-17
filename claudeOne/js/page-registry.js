@@ -156,7 +156,7 @@ return Object.freeze({
       "js/city-shuttle-lighting.js?v=20261202-market-hall-shift",
       "js/city-shuttle-weather.js?v=20261203-city-thunder",
       "js/city-shuttle-weather-visual.js?v=20261203-city-tornado",
-      "js/city-shuttle-streets.js?v=20261217-pta-market-lane",
+      "js/city-shuttle-streets.js?v=20261217-pta-rail-ribbon",
       "js/city-shuttle-goose-sites.js?v=20261201-flower-geese",
       "js/city-shuttle-airport.js?v=20261128-airport-scenic-fit",
       "js/city-shuttle-neighborhoods.js?v=20261216-pta-v3-91cea60",
@@ -284,7 +284,7 @@ return Object.freeze({
       "js/city-shuttle-east-port-row.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-east-court.js?v=20261216-pta-v3-east-pair",
       "js/city-shuttle-night-lot.js?v=20261217-pta-neon-lights",
-      "js/city-shuttle-scene.js?v=20261217-pta-neon-integrated",
+      "js/city-shuttle-scene.js?v=20261217-pta-rail-ribbon",
       "js/city-shuttle-people.js?v=20261202-icey-cut-lanes",
       "js/city-shuttle-skyline.js?v=20261118-village-frontage",
       "js/city-shuttle-original.js?v=20261217-pta-neon-integrated",
@@ -306,7 +306,7 @@ return Object.freeze({
       "css/city-shuttle-zine.css?v=20261217-pta-neon-integrated", "css/city-shuttle-rail-event.css?v=20261216-pta-v3-91cea60"],
     developerJs: [
       "js/city-shuttle-engine-url.js?v=20261202-shikan-irrigation",
-      "js/city-shuttle-rail-loops.js?v=20261216-pta-v3-91cea60",
+      "js/city-shuttle-rail-loops.js?v=20261217-pta-rail-ribbon",
       "js/city-shuttle-rail-world.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-map.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-city-audit.js?v=20261216-pta-v3-91cea60",
@@ -321,7 +321,7 @@ return Object.freeze({
       "js/city-shuttle-rail-event-ui.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-zine.js?v=20261216-pta-v3-east-pair",
       "js/city-shuttle-night-card.js?v=20261217-pta-neon-lights",
-      "js/city-shuttle.js?v=20261217-pta-market-lane"
+      "js/city-shuttle.js?v=20261217-pta-rail-ribbon"
     ]
   },
   "anomaly-bureau": {

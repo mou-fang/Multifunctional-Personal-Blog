@@ -45,7 +45,8 @@
   const ANCHORS=[
     arc("dance-left",8,-5,4.45,12,-2.62,-.43),arc("dance-right",8,-5,4.45,12,.43,2.62),
     arc("dance-rail",8,-5,5.81,10,.37,1.74),arc("dance-wing",8,-5,5.66,11,-1.97,-.4),
-    arc("ring",23,5,3.84,17,-1.1,2.80),arc("ring-back",23,5,4.97,11,-1.12,.66),
+    // Leave the west aisle open to walk up, and keep third-person sightlines clear.
+    arc("ring",23,5,3.84,17,0,3.51),arc("ring-back",23,5,4.97,11,.02,2.47),
     arc("mic", -5,12.8,3.7,9,-.53,1.06),arc("mic-side",-5,12.8,3.23,5,2.35,3.38),
     queue("tea",-16,12.94,5,.90,-.18),queue("ice",-19,24.4,5,.97,.04),
     queue("spice",-20,-13.7,4,0,1.01),queue("club",22.1,18,6,.84,.54),
@@ -161,7 +162,7 @@
           [x,z]=[8+cos(angle)*(x-8)-sin(angle)*(z+5),-5+sin(angle)*(x-8)+cos(angle)*(z+5)];
         }
         if(circus){
-          const shift=shelter*(anchor.id==="ring"?.62:.42),r=w.spread?1.18:1;
+          const shift=shelter*.51,r=w.spread?1.18:1;
           x=23+(x-23)*r+shift*5.6;z=5+(z-5)*r;
         }
         const lean=anchor.kind==="line"?.22*sin(progress*2.2-j):undefined;

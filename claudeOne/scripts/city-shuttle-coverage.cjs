@@ -12,6 +12,7 @@ const Water=require('./city-shuttle-water-coverage.cjs');
 const Terrain=require('./city-shuttle-terrain-coverage.cjs');
 const Width=require('./city-shuttle-corridor-width.cjs');
 const Flow=require('./city-shuttle-traffic-coverage.cjs');
+const Station=require('./city-shuttle-station-coverage.cjs');
 const R=C.SIDE/2,SPAN=128;
 const digest=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const plates=new Map(City.MAP.surfaces.map(s=>['metro/city-ground/'+s.id,s]));
@@ -119,23 +120,25 @@ function expandSurvey(scene=Scene.build({render:true})){
   let engine;
   const getEngine=()=>engine??=require('./city-shuttle-civic-seams.cjs').loadPhysics(scene);
   const physical=Roads.roadIndex(scene),confirm=Roads.confirmGrades(scene,getEngine);
-  const catalogue=Width.catalogue(scene,Flow.eligible),traffic=Flow.verifier(scene,getEngine);
+  const catalogue=Width.catalogue(scene,r=>Flow.eligible(r)||Station.eligible(r));
+  const traffic=Flow.verifier(scene,getEngine),station=Station.verifier(scene,getEngine);
   for(const r of regions.filter(r=>r.layer==='network')){
     const axis=Roads.inspectAxis(physical,r,confirm);
-    recordProof(packet,traffic(catalogue,Width.proveWidth(catalogue,axis)));
+    recordProof(packet,station(catalogue,traffic(catalogue,Width.proveWidth(catalogue,axis))));
   }
   for(const [r,windows] of lower)
     recordProof(packet,Under.lowerProof(index,r,windows,packet.evidence.voids.records.flatMap(o=>o.emptyRects)));
   for(const r of shores)
     recordProof(packet,Terrain.scan(index,r,packet.evidence.voids.records.flatMap(o=>o.emptyRects),tileSweep));
-  packet.version=10;
+  packet.version=11;
   packet.audit=Audit.report(packet).voids;
-  scope.method='halo-centre-sweep-v10';
+  scope.method='halo-centre-sweep-v11';
   scope.observedWitnesses=packet.audit.observedEmpty.length;
   scope.pending=packet.audit.missing.slice();
   scope.limits.push('Network proofs concern the road surface only. Ground, coast and lower layers are not excluded by the road envelope.',
     'A thin union is the carriageway of one route only. Crossings between routes and all footways must be reviewed separately.',
-    'A traffic witness uses an actual sampled bus position, never the interpolated space between positions.',
+    'A traffic witness uses a sampled bus position or a measured driver tick, never the interpolated space between positions.',
+    'Station proofs include all asphalt aprons; diagnostic drivers are not additional cars and do not certify adjacent pavements.',
     'Over-water positives concern only proven static concrete paving above the waterline. Dock operations still need separate review.',
     'A horizontal triangle-sheet witness is local. It neither covers all coastal land nor certifies neighboring grades.',
     'Underpass templates only propose windows for a continuous positive proof; ramps and water crossings may have no candidates.',

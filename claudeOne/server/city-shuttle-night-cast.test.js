@@ -112,7 +112,11 @@ test("only a current, nearby, on-foot ticket can change the clock or story; both
 });
 
 test("the front row changes leaders smoothly without walkers cutting across the entry lens",t=>{
-  let poses=0,closest=Infinity,step=0;
+  let poses=0,closest=Infinity,nearestLens=Infinity,step=0;
+  const p=N.SPAWN,{sin,cos}=Math;
+  // Mirror the ordinary third-person shoulder offset in the Worker.
+  const eyeX=p.x-sin(p.yaw)*cos(p.pitch)*4.15+cos(p.yaw)*.61;
+  const eyeZ=p.z+cos(p.yaw)*cos(p.pitch)*4.15+sin(p.yaw)*.61;
   for(const rain of [0,.65]){
     let previous=new Map();
     for(let tick=0;tick<=560;tick++){
@@ -122,6 +126,7 @@ test("the front row changes leaders smoothly without walkers cutting across the 
         frame.set(id,[x,z]);poses++;
         const d=Math.hypot(x-N.SPAWN.x,z-N.SPAWN.z);
         closest=Math.min(closest,d);
+        nearestLens=Math.min(nearestLens,Math.hypot(x-eyeX,z-eyeZ));
         if(previous.has(id)){
           const [a,b]=previous.get(id);
           step=Math.max(step,Math.hypot(a-x,b-z));
@@ -131,8 +136,8 @@ test("the front row changes leaders smoothly without walkers cutting across the 
       previous=frame;
     }
   }
-  assert.ok(closest>2&&step<.245);
-  t.diagnostic(JSON.stringify({poses,closest,step}));
+  assert.ok(closest>2&&nearestLens>2.5&&step<.245);
+  t.diagnostic(JSON.stringify({poses,closest,nearestLens,step}));
 });
 
 test("night lamps are small, local, respect the light limit and leave motion reduction steady",()=>{

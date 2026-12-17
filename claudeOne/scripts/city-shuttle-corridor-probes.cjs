@@ -58,7 +58,8 @@ function pedestrian(e){
   const pose=new Float32Array(e.memory.buffer,e.state_ptr(),8);
   let distance=0,worstStep=0,frames=0;
   function walk(x,z){
-    for(let i=0;i<1000;i++){
+    const limit=Math.ceil(Math.hypot(x-pose[0],z-pose[2])*35)+60;
+    for(let i=0;i<limit;i++){
       const [px,py,pz,yaw]=pose,delta=Math.hypot(x-px,z-pz);
       if(delta<.035)return;
       const turn=Math.atan2(x-px,pz-z)-yaw,dt=Math.min(1/60,delta/2.12);

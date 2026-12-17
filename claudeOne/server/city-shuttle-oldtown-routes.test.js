@@ -5,6 +5,8 @@ const Audit=require('../js/city-shuttle-city-audit'),Atlas=require('../js/city-s
 const {physics,driveBothWays,pedestrian}=require('../scripts/city-shuttle-corridor-probes.cjs');
 const lanes=Streets.ROADS.filter(r=>r.aprons);
 const junctions={
+  'oldtown-east-local':[[-170,1200,'oldtown-north'],[-170,1552,'oldtown-centre-local'],
+    [-162,1950,'oldtown-south-local'],[-160.5,2170,'oldtown-south']],
   'oldtown-market-local':[[-1450,1200,'oldtown-north'],[-1060,1444,'oldtown-west-local'],[-530,1450,'oldtown-spine']]
 };
 
@@ -89,4 +91,28 @@ test('original WASM walker follows both raised footways and crosses intersecting
   const {distance,frames,worstStep}=report();
   assert.ok(distance>2380&&worstStep<.17);
   t.diagnostic(JSON.stringify({distance,frames,worstStep}));
+});
+
+test('all twelve inhabited west mouths of the old midrise courts can reach the new book lane and return',t=>{
+  const Life=require('../js/city-shuttle-life');
+  const road=lanes.find(r=>r.id==='oldtown-east-local');
+  const mouths=Life.WALK_PATHS.filter(p=>/^oldtown-midrise-(court-\d-0-0-(north|south)|frontage-\d-0-(north|south)-0)$/.test(p.id));
+  assert.equal(mouths.length,12);assert.equal(mouths.reduce((sum,v)=>sum+v.people,0),198);
+  const {segments}=Streets.segments(road);
+  const e=physics(),{walk,report}=pedestrian(e);let checks=0;
+  for(const mouth of mouths){
+    const [x,,z]=mouth.points[0];
+    const seg=segments.find(s=>s.a[2]<=z&&s.b[2]>=z);
+    const west=seg.a[0]+(z-seg.a[2])*seg.delta[0]/seg.delta[2]+7.35;
+    for(const off of [-.55,0,.55])for(let u=west;u<=x+.1;u+=.04){
+      const y=e.floor_height(u,z+off,1,1.6);
+      if(y<.30||y>.44||!e.static_space_clear(u,y+.64,z+off,.28))assert.fail(mouth.id+' gap '+[u,z+off,y]);
+      checks++;
+    }
+    assert.equal(e.reset_player(x,e.floor_height(x,z,1,1.6),z,0,0),1);
+    walk(west,z);walk(x,z);
+  }
+  const {distance,worstStep,frames}=report();
+  assert.ok(distance>100&&worstStep<.11);
+  t.diagnostic(JSON.stringify({mouths:mouths.length,checks,distance,worstStep,frames}));
 });

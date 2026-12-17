@@ -142,10 +142,11 @@
   }
   // Subdivide curves, not straight viaducts. The previous 4,880 m of
   // bridge already carry both tracks; don't draw a second set on top.
-  function infrastructure(b){
+  function infrastructure(b,tailId){
     for(const line of LINES){
+      if(tailId!=null&&line.id!==tailId)continue;
       b.site("metro-loop-"+line.id,line.name,0,0,"双向实车、分段立体弯轨与贯通站台",()=>{
-        let count=0,blade=0;
+        let count=0,blade=0,emit=true;
         function chord(a,c,p=sample(line,a),q=sample(line,c)){
           if(p.z===-2220&&q.z===-2220&&Math.max(Math.abs(p.x),Math.abs(q.x))<=2440.001&&p.x>q.x)return;
           const mid=(a+c)/2,m=sample(line,mid);
@@ -160,6 +161,9 @@
           const hanging=line===deep&&m.y>=-5;
           const beam=hanging?3.85:-1.48,rail=hanging?3.53:-.96;
           const id="section-"+count++ +"-";
+          const trestle=line===daylight&&m.z>705&&m.z<995&&m.y>6&&a>blade;
+          if(trestle)blade=a+105;
+          if(!emit)return;
           for(const sign of [-1,1]){
             const centre=OFFSET*sign,pa=local(p,centre,beam),pc=local(q,centre,beam);
             const [dx,dy,dz]=pc.map((n,i)=>n-pa[i]);
@@ -175,13 +179,24 @@
           }
           // River trestles only: city platforms have their own stairs and
           // columns, and no new invisible collision may block existing roads.
-          if(line===daylight&&m.z>705&&m.z<995&&m.y>6&&a>blade){
-            blade=a+105;
+          if(trestle){
             b.cylinder(id+"pier",m.x,m.y/2-2,m.z,.94,m.y,.94,"stone",{solid:false});
             b.beam(id+"cap",local(m,-5.9,-2.05),local(m,5.9,-2.05),.83,"silver",{material:21,solid:false});
           }
         }
-        line.curve.knots.forEach((d,i)=>chord(d,line.curve.knots[i+1]??line.length));
+        // Each loop starts with the five guide points of one terminal.
+        // Keep those four real sections with their owner in the compact
+        // world. WebGL regenerates the non-solid remainder from this same
+        // curve, counting the prefix too so labels and trestle pitch match.
+        const knots=line.curve.knots,terminalSpans=4;
+        for(let i=0;i<knots.length;i++){
+          if(i===terminalSpans&&b.paintRuns){
+            b.paintRuns.push({rail:line.id,at:b.objects.length});
+            break;
+          }
+          emit=tailId==null||i>=terminalSpans;
+          chord(knots[i],knots[i+1]??line.length);
+        }
       },{kind:"rail"});
     }
   }

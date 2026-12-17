@@ -665,7 +665,7 @@
     // The diagnostic render view retains every original id and owner; the
     // game and physics use one compact packet plus explicit render runs.
     var metro=City.compose(stream,!(options&&options.render));
-    var paintRuns=(metro.paintRuns||[]).map(function(run){return {road:run.road,at:objects.length+run.at};});
+    var paintRuns=(metro.paintRuns||[]).map(function(run){return {...run,at:objects.length+run.at};});
     var groups=[{objects:objects,sites:sites},metro,delivery,waters,passage,traversal,arena,exhibit,radio,eastPort,neon];
     var total=groups.reduce(function(n,g){return n+g.objects.length;},0);
     var packed=new Float32Array(total*STRIDE),offset=0,allSites=[],allObjects=[];

@@ -2,9 +2,11 @@
 (function(root,factory){
   var node=typeof module==="object"&&module.exports;
   var api=factory(node?require("./city-shuttle-geometry.js"):root.CityShuttleGeometry,
-    node?require("./city-shuttle-lighting.js"):root.CityShuttleLighting);
+    node?require("./city-shuttle-lighting.js"):root.CityShuttleLighting,
+    // The page loads the guideway module after this file, unlike the Worker.
+    function(){return node?require("./city-shuttle-rail-loops.js"):root.CityShuttleRailLoops;});
   if(node)module.exports=api;if(root)root.CityShuttleStreets=api;
-})(typeof window!=="undefined"?window:globalThis,function(G,Lighting){
+})(typeof window!=="undefined"?window:globalThis,function(G,Lighting,railLoops){
   "use strict";
   function quadratic(a,b,c,count){var out=[];for(var i=1;i<=count;i++){var t=i/count,s=1-t;out.push(a.map(function(v,j){return s*s*v+2*s*t*b[j]+t*t*c[j];}));}return out;}
   function gradeCorners(points,radius){var out=[points[0]];for(var i=1;i<points.length-1;i++){var p=points[i-1],q=points[i],r=points[i+1],a=p.map(function(v,j){return v-q[j];}),c=r.map(function(v,j){return v-q[j];}),la=Math.hypot.apply(Math,a),lc=Math.hypot.apply(Math,c),cut=Math.min(radius,la*.25,lc*.25),start=q.map(function(v,j){return v+a[j]/la*cut;}),end=q.map(function(v,j){return v+c[j]/lc*cut;});out.push(start);out=out.concat(quadratic(start,q,end,8));}out.push(points[points.length-1]);return out;}
@@ -218,6 +220,21 @@
     p.push([-543.8,.08,1450],[-530,.08,1450]);
     return p;
   }
+  // Book Lane bends away from the clinic apron and hooks back along
+  // the two market entrances. Crossings stay perpendicular for a full
+  // vehicle length, even where the houses on either side are staggered.
+  function bookLane(){
+    var south=[0,0,1],p=[[-170,.08,1200],[-170,.08,1214.78],[-170,.08,1220]];
+    contour(p,south,south,[[-154.3,.08,1272],[-170.2,.08,1335],[-152.5,.08,1406],
+      [-163,.08,1464],[-158.5,.08,1503],[-170,.08,1534]]);
+    p.push([-170,.08,1543.2],[-170,.08,1552],[-170,.08,1560.8],[-170,.08,1574]);
+    contour(p,south,south,[[-158.4,.08,1624],[-169.3,.08,1676],[-154.8,.08,1738],
+      [-169.8,.08,1795],[-153.6,.08,1852],[-168.25,.08,1900],[-162,.08,1932]]);
+    p.push([-162,.08,1941.2],[-162,.08,1950],[-162,.08,1958.8],[-162,.08,1969]);
+    contour(p,south,south,[[-158.7,.08,1997],[-162.3,.08,2033],[-147.5,.08,2102],[-160.5,.08,2148]]);
+    p.push([-160.5,.08,2155.7],[-160.5,.08,2170]);
+    return p;
+  }
   var ROADS=Object.freeze([
     {id:"ring-express",name:"都市环城高速",type:"express",width:ringWidth,lanes:6,closed:true,smoothLane:true,points:ring,bay:ringBay,description:"北岬沿海、东港外绕、南岸观潮、西山抬升的连续六车道环线"},
     {id:"north-link",name:"北城高速联络线",type:"express",width:26,lanes:4,smoothLane:true,points:northLink(),description:"空港、北城与东港之间的高架联络线"},
@@ -259,15 +276,15 @@
     {id:"port-west",name:"东港西侧路",type:"arterial",width:28,lanes:4,sidewalkGaps:[[1740,-2010,30,-1,0],[1740,-2010,32,1,0]],points:[[1740,.08,-2010],[1740,.08,552]],pedestrianCuts:[[1740,-1730,8.4]],driveways:[{x:1740,z:-1730,side:-1,width:8.4}],description:"连接仓储、修造区、文化横街及滨江住区"},
     {id:"port-repair",name:"东港修造街",type:"street",width:22,lanes:2,points:[[1740,.08,-1190],[2380,.08,-1190]],pedestrianCuts:[[1965,-1190,8.4]],driveways:[{x:1965,z:-1190,side:-1,width:8.4}],description:"修造厂房和物流班车连接港区的两条干道"},
     {id:"port-waterfront",name:"东港滨江社区路",type:"street",width:22,lanes:2,points:[[1740,.08,254],[2380,.08,254]],description:"连接东港工人住宅、沿江市场和物流大道"},
-    {id:"oldtown-north",name:"骑楼北街",type:"street",width:22,lanes:2,sidewalkGaps:[[-1450,1200,10,-1]],points:[[-1450,.08,1200],[560,.08,1200]],description:"两岸桥头、传统街市与骑楼店面的主要街道"},
-    {id:"oldtown-south",name:"骑楼南街",type:"street",width:21,lanes:2,points:[[-1450,.08,2170],[470,.08,2170]],
+    {id:"oldtown-north",name:"骑楼北街",type:"street",width:22,lanes:2,sidewalkGaps:[[-1450,1200,10,-1],[-170,1200,10,-1]],points:[[-1450,.08,1200],[560,.08,1200]],description:"两岸桥头、传统街市与骑楼店面的主要街道"},
+    {id:"oldtown-south",name:"骑楼南街",type:"street",width:21,lanes:2,sidewalkGaps:[[-160.5,2170,10,1]],points:[[-1450,.08,2170],[470,.08,2170]],
       pedestrianCuts:[[430.71,2170,4.2]],driveways:[{x:430.71,z:2170,side:1,width:4.2},{x:430.71,z:2170,side:-1,width:4.2}],
       description:"老城住宅、学校与社区公园之间的南侧街道"},
     {id:"oldtown-west-local",name:"榕树巷",type:"street",width:10,lanes:2,sidewalkGaps:[[-1060,1444,10]],points:[[-1060,.08,1213],[-1060,.08,2156]],description:"住宅院落与旧厂房之间的社区巷道"},
-    {id:"oldtown-east-local",name:"书铺巷",type:"street",width:10,lanes:2,points:[[-170,.08,1213],[-170,.08,2156]],description:"骑楼院落、书店与社区诊所之间的慢速生活巷"},
+    {id:"oldtown-east-local",name:"书铺巷",type:"street",width:10,lanes:2,smoothLane:true,aprons:[[-170,1552,8.8],[-162,1950,8.8]],points:bookLane(),description:"骑楼院落、书店与社区诊所之间的慢速生活巷"},
     {id:"oldtown-market-local",name:"菜市横巷",type:"street",width:10,lanes:2,smoothLane:true,aprons:[[-1060,1444,8.8]],points:marketLane(),description:"从骑楼北街西口绕过砖院，穿榕树巷通往菜市和骑楼中街"},
-    {id:"oldtown-centre-local",name:"老城中横巷",type:"street",width:10,lanes:2,points:[[-1440,.08,1552],[337,.08,1552]],description:"中部住宅、茶馆与市场之间的连续社区街道"},
-    {id:"oldtown-south-local",name:"小学横街",type:"street",width:10,lanes:2,points:[[-1440,.08,1950],[337,.08,1950]],
+    {id:"oldtown-centre-local",name:"老城中横巷",type:"street",width:10,lanes:2,sidewalkGaps:[[-170,1552,10]],points:[[-1440,.08,1552],[337,.08,1552]],description:"中部住宅、茶馆与市场之间的连续社区街道"},
+    {id:"oldtown-south-local",name:"小学横街",type:"street",width:10,lanes:2,sidewalkGaps:[[-162,1950,10]],points:[[-1440,.08,1950],[337,.08,1950]],
       pedestrianCuts:[[-991.65,1950,4.05],[-609.6,1950,4.2]],
       driveways:[{x:-609.6,z:1950,side:-1,width:4.2},{x:-609.6,z:1950,side:1,width:4.2}],
       description:"小学校园、诊所、街角公园与沿街店铺所在的横街"},
@@ -386,6 +403,26 @@
     }
     return {x:seg.a[0]+seg.delta[0]*t+nx*side,y:seg.a[1]+seg.delta[1]*t,z:seg.a[2]+seg.delta[2]*t+nz*side,yaw:yaw,pitch:pitch};
   }
+  // Cut both sidewalks at the actual road width, not the signal-table
+  // width. Four of these junctions used to carry a stone slab across the
+  // coach lane; the other two trapped the edge of its approach ramp.
+  var arcadeCuts=new Map();
+  function arcadeJunction(x,z,across,along){
+    var avenue=ROADS.find(function(r){return r.id===along;});
+    var street=ROADS.find(function(r){return r.id===across;});
+    function cut(road,width,vertical){
+      if(!arcadeCuts.has(road))arcadeCuts.set(road,[]);
+      arcadeCuts.get(road).push({x:x,z:z,width:width,open:true,vertical:vertical});
+    }
+    cut(avenue,street.width,true);
+    cut(street,avenue.width,false);
+  }
+  for(var axis of [[-530,"oldtown-spine"],[350,"oldtown-east"]]){
+    arcadeJunction(axis[0],1200,"oldtown-north",axis[1]);
+    arcadeJunction(axis[0],2170,"oldtown-south",axis[1]);
+  }
+  arcadeJunction(-530,1552,"oldtown-centre-local","oldtown-spine");
+  arcadeJunction(-530,1950,"oldtown-south-local","oldtown-spine");
   function curbPieces(b,id,a,c,road,side){var dx=c[0]-a[0],dz=c[2]-a[2],length=Math.hypot(dx,dz),cuts=[];
     if(road.points.length>2)cuts.push([0,Math.min(1,12/length)],[Math.max(0,1-12/length),1]);
     (road.pedestrianCuts||[]).forEach(function(cut){
@@ -561,12 +598,20 @@
   function paintLayers(packed,runs){
     var b=new G.Builder("metro"),spans=[],previous=0,paintAt=0;
     for(var run of runs){
-      var road=ROADS.find(function(r){return r.id===run.road;});
       var at=run.at*G.STRIDE;
-      if(!road||road.type==="walk"||!(road.lanes>1)||!Number.isInteger(run.at)||at<previous||at>packed.length)
-        throw new Error("Invalid road paint run: "+run.road);
+      if(!Number.isInteger(run.at)||at<previous||at>packed.length)
+        throw new Error("Invalid road paint / guideway offset: "+run.at);
       spans.push({paint:false,start:previous,end:at});
-      b.site("road-"+road.id,road.name,0,0,road.description,function(builder){paintRoad(builder,road);});
+      if(run.rail!=null){
+        var loops=railLoops();
+        if(run.road!=null||!loops||!loops.LINES.some(function(l){return l.id===run.rail;}))
+          throw new Error("Invalid guideway run: "+run.rail);
+        loops.infrastructure(b,run.rail);
+      }else{
+        var road=ROADS.find(function(r){return r.id===run.road;});
+        if(!road||road.type==="walk"||!(road.lanes>1))throw new Error("Invalid road paint run: "+run.road);
+        b.site("road-"+road.id,road.name,0,0,road.description,function(builder){paintRoad(builder,road);});
+      }
       var end=b.objects.length*G.STRIDE;
       spans.push({paint:true,start:paintAt,end:end});
       previous=at;paintAt=end;
@@ -633,6 +678,28 @@
     b.triangle(key+"-b",[a,v,u],"stone",tiles);
     a[1]-=.08;c[1]-=.08;
     b.beam("court-rim-"+i+"-"+side,a,c,.16,"ivory",{material:23});
+  }
+  function bookCourtEntries(b,road,path){
+    // Six courtyard paths and six frontage walks end at different x's.
+    // Follow the actual miter at both corners so the 2.4 m stone links
+    // reach the shop balconies without making a ledge on the through walk.
+    function shoulder(z){
+      for(var seg of path.segments){
+        var a=section(seg.a,seg.incoming,road.width*.5+2.9,.32);
+        var c=section(seg.b,seg.outgoing,road.width*.5+2.9,.32);
+        if(a[2]<=z&&c[2]>=z)return [a[0]+(c[0]-a[0])*(z-a[2])/(c[2]-a[2]),.40,z];
+      }
+      throw new Error("Book Lane lost its eastern court at "+z);
+    }
+    var courts=[[1462.35,-147.05],[1497.3,-146.49],[1508.7,-146.49],[1542.65,-147.05],
+      [1563.35,-147.05],[1601.3,-146.49],[1612.7,-146.49],[1649.65,-148.05],
+      [1960.35,-147.05],[1998.3,-145.49],[2008.7,-145.49],[2050.65,-146.05]];
+    courts.forEach(function(q,i){
+      var north=q[0]-1.2,south=q[0]+1.2,a=shoulder(north),c=shoulder(south);
+      var u=[q[1],.338,north],v=[q[1],.338,south],tile={material:24,wx:1.23,wy:.8};
+      b.triangle("book-passage-"+i+"-a",[a,c,v],"stone",tile);
+      b.triangle("book-passage-"+i+"-b",[a,v,u],"stone",tile);
+    });
   }
   function stationStop(b,road){
     var stop=road.station.stop,x=stop.x+stop.side*(road.width*.5+stop.depth+2.53),z=stop.z;
@@ -708,7 +775,16 @@
     var gradePath=road.gradeSkin?segments({points:road.points,smoothLane:true}):null;
     var outerGaps=road.bay?[[road.bay.from,road.bay.to]]:[];
     if(road.bay)authorCapeBay(b,road.bay);
+    var crossings=arcadeCuts.get(road)||[];
+    for(var crossing of crossings)if(crossing.vertical){
+      for(var dx of [-1,1])for(var dz of [-1,1]){
+        b.part("arcade-sill-"+crossing.z+"-"+dx+"-"+dz,
+          crossing.x+dx*(road.width*.5+1.98),.19,crossing.z+dz*(crossing.width*.5+1.98),
+          4.04,.156,4.04,"asphalt",{material:11});
+      }
+    }
     if(road.station)stationStop(b,road);
+    if(road.id==="oldtown-east-local")bookCourtEntries(b,road,path);
     var amber=/^(oldtown|old-west|port)-/.test(road.id);
     var lampTint=amber?[.99,.65,.31]:isRaised||road.id.startsWith("financial-")?[.72,.83,.96]:[.92,.84,.69];
     road.points.forEach(function(p,i){if(i===road.points.length-1&&road.closed)return;
@@ -762,7 +838,7 @@
           if(road.stationMouths&&side===1&&seg.delta[2]===0){
             for(var mouth of road.stationMouths)sidewalkGaps.push({x:mouth.x,z:a[2],width:mouth.half*2,open:true});
           }
-          var cuts=driveways.concat(sidewalkGaps).map(function(d){
+          var cuts=driveways.concat(sidewalkGaps,crossings).map(function(d){
             var along=((d.x-a[0])*seg.delta[0]+(d.z-a[2])*seg.delta[2])/seg.length;
             return {start:Math.max(0,along-d.width/2),end:Math.min(seg.length,along+d.width/2),along:along,width:d.width,open:d.open};
           }).filter(function(d){return d.end>d.start;}).sort(function(p,q){return p.start-q.start;});
@@ -789,6 +865,10 @@
     }
     var lastBearing=null;
     for(var d=28;d<path.length-24;d+=isRaised?91:76){var p=sample(survey,d,road.width/2+1.1);
+      for(var cross of crossings)if(cross.vertical&&Math.abs(p.z-cross.z)<cross.width*.5+1.5){
+        // Stay on the same approach, clear of the signal and tactile ramp.
+        p=sample(survey,d+cross.z-p.z+(p.z<cross.z?-1:1)*(cross.width*.5+8),road.width*.5+1.1);
+      }
       if(road.stationMouths)for(var entry of road.stationMouths){
         if(Math.abs(p.z-entry.z)<road.width*.5+2&&Math.abs(p.x-entry.x)<entry.half+1)
           p=sample(survey,d+entry.half+6,road.width/2+1.1);
@@ -830,7 +910,14 @@
   function authorJunction(b,j){b.site("junction-"+j.id,"路口 · "+j.id,j.x,j.z,"带斑马线、信号灯、停止线与路边控制箱的真实路口",function(b){
     var edge=j.width/2+1.7;
     b.part("raised-crossing-table",0,.34,0,j.width+7,.14,j.width+7,"asphalt",{material:11});
-    [-1,1].forEach(function(s){b.part("east-west-approach-"+s,s*(j.width/2+6),.27,0,5,.14,j.width,"asphalt",{material:11,roll:-s*.028});b.part("north-south-approach-"+s,0,.27,s*(j.width/2+6),j.width,.14,5,"asphalt",{material:11,pitch:s*.028});});
+    // The rotated slab's high face falls 2.94 mm short of the table
+    // when nominal lengths just touch. Lap both ends under the landing
+    // and driving deck, leaving the centreline, grade and width unchanged.
+    var run=j.id.startsWith("oldtown-")?5.08:5;
+    [-1,1].forEach(function(s){
+      b.part("east-west-approach-"+s,s*(j.width/2+6),.27,0,run,.14,j.width,"asphalt",{material:11,roll:-s*.028});
+      b.part("north-south-approach-"+s,0,.27,s*(j.width/2+6),j.width,.14,run,"asphalt",{material:11,pitch:s*.028});
+    });
     [-1,1].forEach(function(sign){for(var i=-4;i<=4;i++){
       b.part("east-west-crossing-"+sign+"-"+i,i*2.25,.43,sign*edge,1.0,.04,5.0,"ivory",{material:6,emission:.05,solid:false});
       b.part("north-south-crossing-"+sign+"-"+i,sign*edge,.43,i*2.25,5.0,.04,1.0,"ivory",{material:6,emission:.05,solid:false});
