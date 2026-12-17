@@ -141,7 +141,7 @@
     {id:"cultural-west",name:"文化轴西大道",type:"arterial",width:28,lanes:4,points:[[900,.08,-2010],[900,.08,590]],description:"接通北城公共服务大道、办公、文化设施与滨江公园的林荫主干道"},
     {id:"cultural-east",name:"文化轴东大道",type:"arterial",width:28,lanes:4,points:[[1440,.08,-1450],[1440,.08,640]],description:"总部商圈、歌剧院和滨江空间由连续街道串联"},
     {id:"cultural-cross",name:"金融文化横街",type:"arterial",width:28,lanes:4,points:[[470,.08,-410],[1760,.08,-410]],description:"连接旧城滨水、办公裙房与文化轴的横向街道"},
-    {id:"cultural-bridge",name:"花城跨江大桥",type:"bridge",width:31,lanes:4,points:[[1000,.08,555],[1000,24,725],[1000,24,1000],[1000,.08,1140],[1145,.08,1180]],description:"文化轴跨越主江，桥下保持完整航道与飞行空间"},
+    {id:"cultural-bridge",gradeSkin:true,name:"花城跨江大桥",type:"bridge",width:31,lanes:4,points:[[1000,.08,555],[1000,24,725],[1000,24,1000],[1000,.08,1140],[1145,.08,1180]],description:"文化轴跨越主江，桥下保持完整航道与飞行空间"},
     {id:"cultural-bridge-approach",name:"花城桥北接线",type:"street",width:22,lanes:2,points:[[900,.08,555],[1000,.08,555]],description:"文化轴西大道与花城跨江桥的地面接线"},
     {id:"financial-west",name:"金融区西大道",type:"arterial",width:28,lanes:4,points:[[-1750,.08,-2040],[-1750,.08,615]],description:"金融街区西缘的公交与机动车主干道"},
     {id:"financial-east",name:"金融区东大道",type:"arterial",width:26,lanes:4,points:[[-890,.08,-1900],[-890,.08,625]],description:"三座高层与滨江商圈之间的街道"},
@@ -180,7 +180,7 @@
       description:"小学校园、诊所、街角公园与沿街店铺所在的横街"},
     {id:"oldtown-spine",name:"骑楼中街",type:"street",width:20,lanes:2,points:[[-530,.08,1090],[-530,.08,2250]],description:"菜市、餐馆、老城广场和住宅院落之间的主街"},
     {id:"oldtown-east",name:"老城东侧路",type:"street",width:20,lanes:2,points:[[350,.08,1090],[350,.08,2360]],description:"沿河住宅、社区服务与南岸商业之间的道路"},
-    {id:"oldtown-bridge",name:"西湾跨江桥",type:"bridge",width:24,lanes:2,points:[[-1400,.08,610],[-1400,.08,638],[-1400,20,770],[-1400,20,975],[-1400,.08,1140],[-1400,.08,1200]],description:"西城与南岸骑楼城区之间的开放桥梁，平顺桥头接通骑楼北街"},
+    {id:"oldtown-bridge",gradeSkin:true,name:"西湾跨江桥",type:"bridge",width:24,lanes:2,points:[[-1400,.08,610],[-1400,.08,638],[-1400,20,770],[-1400,20,975],[-1400,.08,1140],[-1400,.08,1200]],description:"西城与南岸骑楼城区之间的开放桥梁，平顺桥头接通骑楼北街"},
     {id:"airport-link",name:"西湾空港大道",type:"arterial",width:34,lanes:4,points:[[-2450,.08,1200],[-1650,.08,1200],[-1580,.08,1650],[-1560,.08,2240]],description:"航站楼、接驳公交、出租车与高速道路相接的空港大道"},
     {id:"airport-service",name:"空港接驳环路",type:"street",width:10,lanes:2,closed:true,points:[[-2085,.08,1419],[-1715,.08,1419],[-1715,.08,2210],[-2085,.08,2210],[-2085,.08,1419]],description:"航站楼、停车落客与接驳公交之间的慢速服务环路"},
     {id:"raffles-gate",name:"朝天门滨江路",type:"arterial",width:28,lanes:4,points:[[1740,.08,1070],[1740,.08,1890],[2600,.08,1890]],description:"来福士的公交落客、江边商业与东岸社区街道"},
@@ -197,7 +197,7 @@
     {id:"science-east",name:"科创街东路",type:"street",width:18,lanes:2,points:[[-270,.08,-1390],[-270,.08,-630]],description:"媒体住区与科创街南北生活路"},
     {id:"science-cross",name:"科创生活横街",type:"street",width:18,lanes:2,points:[[-890,.08,-1050],[-215,.08,-1050]],description:"商店、书院和城市院落组成紧凑街道"},
     {id:"science-north",name:"体育场南街",type:"street",width:18,lanes:2,points:[[-810,.08,-1340],[-215,.08,-1340]],description:"体育场活动区与日常住区的街边联系"},
-    {id:"canal-city-cross",name:"运河社区桥",type:"bridge",width:20,lanes:2,points:[[-215,.08,-1120],[248,.08,-1120],[298,11,-1120],[446,11,-1120],[506,.08,-1120],[900,.08,-1120]],description:"两岸生活街跨过真实运河，桥下保留船行与飞行空间"},
+    {id:"canal-city-cross",gradeSkin:true,name:"运河社区桥",type:"bridge",width:20,lanes:2,points:[[-215,.08,-1120],[248,.08,-1120],[298,11,-1120],[446,11,-1120],[506,.08,-1120],[900,.08,-1120]],description:"两岸生活街跨过真实运河，桥下保留船行与飞行空间"},
     {id:"canal-east-local",name:"运河东岸生活路",type:"street",width:18,lanes:2,points:[[810,.08,-1390],[810,.08,-410]],description:"北城、科技办公和旧港区之间的生活街"},
     {id:"west-bridge-approach",name:"西湾桥北接线",type:"street",width:22,lanes:2,points:[[-1750,.08,610],[-1400,.08,610]],description:"金融大道与跨江桥相接，长途公交实际通行"},
     {id:"oldtown-flower-link",name:"南岸社区连接",type:"street",width:20,lanes:2,points:[[550,.08,1200],[825,.08,1200]],
@@ -487,6 +487,9 @@
   }
   function authorRoad(b,road){b.site("road-"+road.id,road.name,0,0,road.description,function(b){
     var path=authoredPaths.get(road),survey={_path:path},isRaised=["express","ramp","bridge"].includes(road.type),walk=road.type==="walk",gaps=isRaised?raisedGaps(road,path):[];
+    // Share the angle-bisecting cross-section at a bend as well as a
+    // grade change. Keep survey, lane paint and traffic on authoredPaths.
+    var gradePath=road.gradeSkin?segments({points:road.points,smoothLane:true}):null;
     var outerGaps=road.bay?[[road.bay.from,road.bay.to]]:[];
     if(road.bay)authorCapeBay(b,road.bay);
     var amber=/^(oldtown|old-west|port)-/.test(road.id);
@@ -508,17 +511,13 @@
         deckLength+=front+back;
         centre=centre.map(function(v,k){return v+(back-front)*.5*seg.delta[k]/seg.length;});
       }
-      // These straight canal bridges change grade without changing yaw.
-      // Keep lane frames, curbs, barriers and paint untouched. Join the
-      // driving faces exactly above the recessed slab ends, including the
-      // first and last flat approach so the lip cannot win a floor probe.
-      var surfaceFrame=seg;
-      if(road.gradeSkin){
-        var span=Math.hypot(seg.delta[0],seg.delta[2]);
-        var normal={x:seg.delta[2]/span,z:-seg.delta[0]/span};
-        surfaceFrame={a:a,b:c,incoming:normal,outgoing:normal};
-      }
-      var skin=road.gradeSkin||seg.normal&&(Math.abs(pitch)+Math.abs(seg.incoming.pitch)+Math.abs(seg.outgoing.pitch)>.000001) ? .09 : 0;
+      var surfaceFrame=gradePath?gradePath.segments[i]:seg;
+      var skin=gradePath||seg.normal&&(Math.abs(pitch)+Math.abs(seg.incoming.pitch)+Math.abs(seg.outgoing.pitch)>.000001) ? .09 : 0;
+      // At the inner elbow a tilted rectangular slab projects across
+      // the next face. Recess its top flush with the box girder (-.15)
+      // while keeping the underside at -.19 and the driving face at +.19.
+      if(gradePath&&(Math.hypot(surfaceFrame.incoming.x,surfaceFrame.incoming.z)>1.000001||
+                     Math.hypot(surfaceFrame.outgoing.x,surfaceFrame.outgoing.z)>1.000001))skin=.34;
       if(skin)topSkin(b,i,surfaceFrame,road.width);
       b.part("surface-"+i,centre[0],centre[1]-skin*.5,centre[2],road.width,walk?.24:.38-skin,deckLength+.4,walk?"stone":"asphalt",{material:walk?2:11,wx:3.1,wy:3.5,yaw:yaw,pitch:pitch});
       if(isRaised){b.part("box-girder-"+i,centre[0],centre[1]-1.10,centre[2],road.width-1.2,1.9,deckLength+.6,"stone",{yaw:yaw,pitch:pitch});
