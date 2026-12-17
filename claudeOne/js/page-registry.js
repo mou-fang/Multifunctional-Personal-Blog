@@ -360,7 +360,7 @@ return Object.freeze({
       "js/city-shuttle-paper-ui.js?v=20261217-pta-paper-dragon",
       "js/city-shuttle-shift-parking-ui.js?v=20261217-pta-shift-parking",
       "js/city-shuttle-sign-mixup-ui.js?v=20261217-pta-noodle-sign",
-      "js/city-shuttle.js?v=20261217-pta-neon-finale"
+      "js/city-shuttle.js?v=20261217-pta-quiet-corner"
     ]
   },
   "anomaly-bureau": {

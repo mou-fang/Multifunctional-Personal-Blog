@@ -37,7 +37,7 @@ importScripts("city-shuttle-districts.js?v=20261216-pta-v3-91cea60","city-shuttl
 importScripts("city-shuttle-rail-world.js?v=20261217-pta-pack-deepring");
 importScripts("city-shuttle-street-actors.js?v=20261216-pta-v3-91cea60","city-shuttle-sandbox.js?v=20261216-pta-v3-91cea60");
 importScripts("city-shuttle-rail-cast.js?v=20261216-pta-v3-91cea60","city-shuttle-rail-events.js?v=20261216-pta-v3-91cea60");
-importScripts("city-shuttle-night-story.js?v=20261217-pta-neon-finale","city-shuttle-night-cast.js?v=20261217-pta-neon-program",
+importScripts("city-shuttle-night-story.js?v=20261217-pta-neon-finale","city-shuttle-night-cast.js?v=20261217-pta-quiet-corner",
   "city-shuttle-night-procession.js?v=20261217-pta-neon-finale","city-shuttle-night-street.js?v=20261217-pta-neon-finale");
 importScripts("city-shuttle-port-repair-live.js?v=20261217-pta-crane-freight-yield","city-shuttle-sail-light-live.js?v=20261217-pta-sail-light","city-shuttle-drift-table-live.js?v=20261217-pta-drift-table-r2","city-shuttle-shift-photo-live.js?v=20261217-pta-shift-portrait-fill");
 importScripts("city-shuttle-shift-parking-live.js?v=20261217-pta-shift-parking");

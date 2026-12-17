@@ -249,10 +249,16 @@
     emit("call","voice",-19.4,-14.38,.35*power,20,{pitch:1.32});
     const drumKind=w.lead==="drum"?"neon-break":w.lead?"neon-drum":show?.drum||"neon-drum";
     const voiceKind=w.lead==="voice"?"neon-solo":w.lead?"neon-voice":show?.voice||"neon-voice";
-    emit("drum",drumKind,sx,sz+1.2,(w.backing!=null?.14+.21*w.backing:w.lead==="drum"?.72:show?.final ? .28 : .41)*power,31);
+    // The quiet booking turns down only the singer's background speaker.
+    // Live controls, deliberate duets, both answering crowds and the
+    // separate finale PA keep their original parts and levels.
+    const corner=w.singer==="corner"&&!w.focus;
+    emit("drum",drumKind,sx,sz+1.2,(w.backing!=null?.14+.21*w.backing:w.lead==="drum"?.72:show?.final ? .28 : .41)*
+      power*(corner?.74:1),corner?21:31);
     emit("dance","neon-bass",8,-5,.59*power,34);
-    emit("singer",voiceKind,sx,sz,(w.audition!=null?.12+.23*w.audition:w.lead==="voice"?.77:.56)*power,48);
-    if(w.mix)emit("mix",w.mix==="rain"?"neon-eaves":"neon-tea",sx+.53,sz,.58*power,24);
+    emit("singer",voiceKind,sx,sz,(w.audition!=null?.12+.23*w.audition:w.lead==="voice"?.77:.56)*
+      power*(corner?.70:1),corner?28:48);
+    if(w.mix)emit("mix",w.mix==="rain"?"neon-eaves":"neon-tea",sx+.53,sz,.58*power*(corner?.68:1),corner?16:24);
     for(const [id,u,v] of [["tea",-14.2,14],["balcony",11,22.3]]){
       if(w.response===id||w.lead==="crowd"||w.show==="lanes")
         emit("reply-"+id,w.lead==="crowd"?"neon-outro":"neon-chorus",u,v,w.response===id?.68:.37,31);
