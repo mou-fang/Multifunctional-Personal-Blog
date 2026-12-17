@@ -1,4 +1,5 @@
 const test=require("node:test");
+const {upload}=require('../scripts/city-shuttle-audit-physics.cjs');
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
@@ -73,9 +74,8 @@ function walking(e,points){
 }
 test("real WASM feet and both shoulders clear rebuilt oldtown passages in both directions",async()=>{
   const {instance:{exports:e}}=await WebAssembly.instantiate(wasm);
-  const village=Scene.build(),ptr=e.scene_buffer(village.objects.length);
-  new Float32Array(e.memory.buffer,ptr,village.packed.length).set(village.packed);
-  assert.equal(e.scene_commit(village.objects.length),village.objects.length);
+  const village=Scene.build({render:true});
+  upload(e,village);
   const collar=Scene.PLAYER_SPAWNS.find(p=>p.id==="oldtown-crooked-arcade");
   assert.ok(collar&&e.reset_player(collar.x,collar.y,collar.z,collar.yaw,collar.pitch));
   for(const lane of lanes){

@@ -1,4 +1,5 @@
 const assert=require("node:assert/strict"),test=require("node:test");
+const {upload}=require('../scripts/city-shuttle-audit-physics.cjs');
 const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto");
 const Scene=require("../js/city-shuttle-scene"),Life=require("../js/city-shuttle-life");
 const F=require("../js/city-shuttle-fabric");
@@ -9,7 +10,7 @@ const root=path.resolve(__dirname,"..");
 const wasm=fs.readFileSync(path.join(root,fs.readFileSync(path.join(root,"js/city-shuttle-engine-url.js"),"utf8").match(/"([^"]+\.wasm)"/)[1]));
 let pack;
 function scene(){
-  return pack??=Scene.build();
+  return pack??=Scene.build({render:true});
 }
 function contained(q,b){
   return q.x>=b[0]&&q.x<=b[2]&&q.z>=b[1]&&q.z<=b[3];
@@ -24,9 +25,8 @@ function sha(){
   return crypto.createHash("sha256").update(Buffer.from(data.buffer,data.byteOffset,data.byteLength)).digest("hex");
 }
 async function native(){
-  const s=scene(),{instance:{exports:e}}=await WebAssembly.instantiate(wasm),ptr=e.scene_buffer(s.objects.length);
-  new Float32Array(e.memory.buffer,ptr,s.packed.length).set(s.packed);
-  assert.equal(e.scene_commit(s.objects.length),s.objects.length);
+  const {instance:{exports:e}}=await WebAssembly.instantiate(wasm);
+  upload(e,scene());
   return {
     ground:(x,z,above)=>e.floor_height(x,z,above,2),
     clear:(x,y,z,r)=>e.is_space_clear(x,y,z,r)===1

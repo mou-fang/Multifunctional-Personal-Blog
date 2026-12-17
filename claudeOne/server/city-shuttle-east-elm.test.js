@@ -1,4 +1,5 @@
 const test=require("node:test");
+const {upload}=require('../scripts/city-shuttle-audit-physics.cjs');
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
@@ -97,10 +98,7 @@ test("East Elm band "+band+" replaces existing lanes and joins both public court
 
 test("East Elm band "+band+" floors, doors, residents and original shop visitor run in native WASM",async t=>{
   const {instance:{exports:e}}=await WebAssembly.instantiate(wasm);
-  const scene=Scene.build(),ptr=e.scene_buffer(scene.objects.length);
-  new Float32Array(e.memory.buffer,ptr,scene.packed.length).set(scene.packed);
-  const loaded=e.scene_commit(scene.objects.length);
-  assert.equal(loaded,scene.objects.length);
+  const scene=Scene.build({render:true}),loaded=upload(e,scene);
   const site=scene.sites.find(s=>s.id===owner);
   const objects=scene.objects.slice(site.start,site.start+site.count);
   const find=id=>objects.find(o=>o.id===owner+"/"+id);

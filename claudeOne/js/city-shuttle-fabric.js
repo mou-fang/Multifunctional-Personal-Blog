@@ -388,30 +388,58 @@
     [[0,0,8],[.13,0,8],[.43,5.55,5.25],[.81,2.70,6.05],[.91,0,8],[1,0,8]]
   ];
   function eastElmPartition(plan){
-    elmBand(plan,0,0,ELM_PROFILES,["寄信折巷","石井窄巷","擦窗横弄","榆叶后巷"]);
+    cutCourtStrip(plan,2,0,ELM_PROFILES,["寄信折巷","石井窄巷","擦窗横弄","榆叶后巷"]);
     // Side alley 4 is the 11 m cross-band spine, not the first internal
     // boundary of the eastern row. Do not replace it, nor reuse its actor.
-    elmBand(plan,1,5,ELM_EAST_PROFILES,["海味斜巷","风碗里","檐雨弄","缆车背街","竹篮弯"]);
+    cutCourtStrip(plan,2,1,ELM_EAST_PROFILES,["海味斜巷","风碗里","檐雨弄","缆车背街","竹篮弯"]);
     return plan;
   }
-  function elmBand(plan,band,first,profiles,names){
-    var suffix="-"+band+"-"+band;
-    var row=plan.rows[2],north=plan.network.roads.find(function(r){return r.id===plan.district.id+"-court-2"+suffix;}),
-      south=plan.network.roads.find(function(r){return r.id===plan.district.id+"-court-3"+suffix;});
-    var lots=row.lots.filter(function(lot){return lot.id.startsWith("parcel-2-"+band+"-");});
+  // South Arcade: keep both original court mouths. The indigo tailor's
+  // double bend opens into a broad loading pocket; the lamp passage narrows
+  // towards its southern end. Fractions are along this row's 35 m depth.
+  function arcadePartition(plan){
+    cutCourtStrip(plan,2,0,[
+      [[0,0,7.5],[.09,0,7.5],[.46,5.2,4.70],[.81,2.4,6.40],[.91,0,7.5],[1,0,7.5]],
+      [[0,0,7.5],[.12,0,7.5],[.53,-6.0,5.70],[.85,-1.3,4.80],[.94,0,7.5],[1,0,7.5]],
+      [[0,0,7.5],[.08,0,7.5],[.22,-2.3,4.85],[.49,4.3,7.85],[.79,-1.8,5.35],[.92,0,7.5],[1,0,7.5]],
+      [[0,0,7.5],[.10,0,7.5],[.45,5.8,4.80],[.83,1.1,5.85],[.95,0,7.5],[1,0,7.5]],
+      [[0,0,7.5],[.13,0,7.5],[.54,-5.4,5.90],[.84,-2.2,4.65],[.93,0,7.5],[1,0,7.5]],
+      [[0,0,7.5],[.06,0,7.5],[.47,5.9,4.90],[.80,2.6,5.70],[.90,0,7.5],[1,0,7.5]]
+    ],["灰瓦斜街","三井弄","蓝布剪巷","回声里","灯绳巷","糖水弯"]);
+    return plan;
+  }
+  function cutCourtStrip(plan,rowIndex,band,profiles,names){
+    var suffix="-"+band+"-"+band,district=plan.district;
+    var row=plan.rows[rowIndex],north=plan.network.roads.find(function(r){return r.id===district.id+"-court-"+rowIndex+suffix;}),
+      south=plan.network.roads.find(function(r){return r.id===district.id+"-court-"+(rowIndex+1)+suffix;});
+    var lots=row.lots.filter(function(lot){return lot.id.startsWith("parcel-"+rowIndex+"-"+band+"-");});
+    if(!north||!south||lots.length!==profiles.length+1||profiles.length!==names.length)
+      throw new Error("Invalid court strip: "+district.id+"/"+rowIndex+"/"+band);
+    var first=row.lots.indexOf(lots[0]);
     var rails=profiles.map(function(profile,index){
       var left=lots[index],right=lots[index+1],axis=(left.right+right.left)/2;
       var sections=profile.map(function(p){
         var x=axis+p[1],z=row.north+(row.south-row.north)*p[0];
         return {x:x,z:z,left:x-p[2]/2,right:x+p[2]/2};
       });
+      // Court fittings belong on the pier, not suspended over the old
+      // 7–8 m gap. Keep their IDs and reserve the entire new mouth.
+      for(var [court,side,section] of [[north,1,sections[0]],[south,-1,sections[sections.length-1]]]){
+        if(!court.serviceMouths)court.serviceMouths=[];
+        court.serviceMouths.push({side:side,left:section.left,right:section.right});
+      }
       var core=sections.map(function(p){return [p.x,.3775,p.z];});
-      var id=plan.district.id+"-side-alley-2-"+(first+index);
-      var road={id:id,name:"东榆里 · "+names[index],
+      var id=district.id+"-side-alley-"+rowIndex+"-"+(first+index);
+      if(axis<=Math.max(north.start,south.start)||axis>=Math.min(north.end,south.end))
+        throw new Error("Court access outside strip: "+id);
+      var road={id:id,name:district.name+" · "+names[index],
         kind:"side",width:Math.min.apply(Math,profile.map(function(p){return p[2];})),
         points:[[axis,.315,north.cross]].concat(core,[[axis,.315,south.cross]]),sections:sections};
       var roads=plan.network.roads,walk=plan.network.walks.find(function(w){return w.id===id;});
-      roads[roads.findIndex(function(r){return r.id===id;})]=road;
+      var slot=roads.findIndex(function(r){return r.id===id;});
+      if(slot<0||!walk||walk.points.length!==6||walk.people!==1)
+        throw new Error("Court cut needs two resident turns: "+id);
+      roads[slot]=road;
       // Preserve their existing curb-side turns and the same resident ID,
       // profile and phase. Through pedestrians and the atlas share the cut.
       walk.points=walk.points.slice(0,3).concat(core,walk.points.slice(-3));
@@ -496,6 +524,7 @@
     var rows=Alley.parcels(block,STYLES);
     if(block.id==="west-river-blocks")rows[2].lots.forEach(function(lot){lot.riverTerrace=Object.hasOwn(RiverTerrace.RIVER_FORMS,lot.id);});
     var plan=layout(block,rows);
+    if(block.id==="oldtown-courts")return arcadePartition(plan);
     return block.id==="oldtown-east-courts"?eastElmPartition(plan):plan;
   });
   // Offset along the actual east wall of parcel 1, clear of the numbered

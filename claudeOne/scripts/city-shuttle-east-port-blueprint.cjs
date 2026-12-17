@@ -12,7 +12,7 @@ const h=crypto.createHash,sha=x=>h('sha256').update(x).digest('hex');
 const bytes=fs.readFileSync(path.join(live,fs.readFileSync(path.join(live,'js','city-shuttle-engine-url.js'),'utf8').match(/"([^"]+\.wasm)"/)[1]));
 // This is the archive of the pre-construction plan. Avoid placing the
 // draft on top of both finished phases when replaying in a later build.
-const built=S.build(),baselineObjects=built.objects.filter(o=>!/^east-port\/(shift-row|bank-court)$/.test(o.owner));
+const built=S.build({render:true}),baselineObjects=built.objects.filter(o=>!/^east-port\/(shift-row|bank-court)$/.test(o.owner));
 const baselineData=new Float32Array(baselineObjects.length*26);
 baselineObjects.forEach((o,i)=>baselineData.set(o.values,26*i));
 const BASE={...built,objects:baselineObjects,packed:baselineData,sites:built.sites.filter(s=>!/^east-port\/(shift-row|bank-court)$/.test(s.id))};

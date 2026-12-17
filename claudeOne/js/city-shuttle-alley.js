@@ -277,6 +277,12 @@
         onRoad(b,road,"silt-trap-"+side+"-"+i,at,curb+side*.13,.354,.62,.012,.25,SOOT,
           {material:21,wx:.093,wy:.07,glyph:"=",solid:false});
         if(i%2===0){
+          // Move a conflicting wall set together onto the nearer masonry
+          // return. The storm inlet above stays at its surveyed drain.
+          for(var mouth of road.serviceMouths||[]){
+            if(mouth.side===side&&at>mouth.left-.25&&at<mouth.right+.25)
+              at=at<(mouth.left+mouth.right)/2?mouth.left-.54:mouth.right+.54;
+          }
           var wall=side*(road.width/2-.18);
           onRoad(b,road,"service-box-"+side+"-"+i,at,wall,1.53,.32,.43,.19,PIPE,STEEL);
           onRoad(b,road,"wall-light-arm-"+side+"-"+i,at,wall-side*.23,3.11,.074,.068,.51,PIPE,STEEL);

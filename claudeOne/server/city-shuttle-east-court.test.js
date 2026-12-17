@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const T=require('../js/city-shuttle-east-court'),G=require('../js/city-shuttle-geometry');
-const Scene=require('../js/city-shuttle-scene'),S=Scene.build();
+const Scene=require('../js/city-shuttle-scene'),S=Scene.build({render:true});
 const C=require('../scripts/city-shuttle-clearance.cjs');
 const {survey,defaultPlan}=require('../scripts/city-shuttle-vacancy.cjs');
 const base=path.join(__dirname,'..');
@@ -26,7 +26,12 @@ test('east market: exactly the two ramp lips may touch inherited architecture',t
   const site=S.sites.find(s=>s.id===T.SPAWN.siteId),prefix=site.id+'/';
   assert.ok(site&&site.count>0&&site.count<=850);
   assert.equal(site.streetObjects.length,T.STOCK.length);
-  assert.ok(S.objects.length<=460000);
+  // The cap is on the compact static packet, not the offline render
+  // expansion. Still compare every render byte to production before using it.
+  const packet=Scene.buildPacket?Scene.buildPacket():S;
+  assert.ok(packet.packed.length/Scene.STRIDE<=460000);
+  const render=packet.paintRuns?.length?require('../js/city-shuttle-streets').expandPaint(packet.packed,packet.paintRuns):packet.packed;
+  assert.ok(Buffer.from(render.buffer,render.byteOffset,render.byteLength).equals(Buffer.from(S.packed.buffer,S.packed.byteOffset,S.packed.byteLength)));
   const box=v=>C.envelope(new Float32Array(v.values));
   const ext=S.objects.slice(site.start,site.start+site.count);
   const area=C.expand(T.BOUNDS,5),prox=[];

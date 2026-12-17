@@ -227,3 +227,7 @@ test('live 60 x 20 lower window now has continuous occupancy; the deck is unchan
     added:current.objects.length-prior.length,observed:post.audit.observedEmpty,
     solidCentres:under.occupiedCentres.length,mainObjects:new Set(under.occupiedCentres.map(p=>p.owner)).size}));
 });
+
+test('a compact diagnostic packet cannot silently sign a different world',()=>{
+  assert.throws(()=>survey({paintRuns:[{road:'example',at:0}]}),/render:true/);
+});

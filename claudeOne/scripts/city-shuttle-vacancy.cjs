@@ -259,6 +259,7 @@ function inspect(index,r){
     reservations:avoid,referenceCount:all.length};
 }
 function survey(scene=Scene.build({render:true}),plan=defaultPlan()){
+  if(scene.paintRuns?.length)throw Error('Audit requires Scene.build({render:true}) with aligned lane paint IDs');
   const worldKey=sha(scene.packed);
   const {planned,pending}=planIndex(scene,plan),regions=[...planned,...pending];
   const index=indexScene(scene,plan);
