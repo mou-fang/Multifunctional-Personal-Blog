@@ -845,12 +845,19 @@
         pose.handTargets=[null,controls.martGrip];
       else if(controls?.vendingGrip&&!player.carry&&!player.traversal&&!player.transport)
         pose.handTargets=[[-.17,.98,.32],controls.vendingGrip>1?[.17,.98,.32]:null];
+      else if(controls?.moonCarry&&!player.carry&&!player.traversal&&!player.transport)
+        pose.handTargets=[[-.209,.99,.48],[.209,.99,.48]];
       if(golfPlay?.action)pose=golfPlay.action.pose;
       else if(golfPlay?.club&&!player.transport&&!player.carry&&!player.traversal&&!player.crouch&&
         !["queue","clear","next","score"].includes(golfPlay.phase)&&Golf.inBounds(pose.x,pose.z)){
         var carryingClub=Golf.hold(pose,golfPlay.club.loft===0,this.time);
         pose=carryingClub.pose;
         Golf.drawClub(b,"player-held-golf",pose,carryingClub.club);
+      }
+      else if(controls?.moonStroke&&!player.carry&&!player.traversal&&!player.transport&&player.speed<.28){
+        const at=controls.moonStroke.p,rig=Golf.stroke([at.x,at.y,at.z],[1,-.102],playerProfile,controls.moonStroke.elapsed,false);
+        pose={...pose,yaw:rig.pose.yaw,golf:rig.pose.golf};
+        Golf.drawClub(b,"moon-training-rod",pose,rig.club);
       }
       if(controls?.snowPlay&&!player.transport&&!player.traversal&&!player.carry&&!golfPlay?.action)
         pose=controls.snowPlay.playerRig(pose);
@@ -1187,6 +1194,10 @@
     if(original&&controls?.vending){
       const visitors=controls.vending(b,audio)||0;
       metrics.people+=visitors;metrics.visiblePeople+=visitors;
+    }
+    if(original&&controls?.moonCaddie){
+      const team=controls.moonCaddie(b,audio)||0;
+      metrics.people+=team;metrics.visiblePeople+=team;
     }
     if(original&&controls?.nightStreet){
       const neon=controls.nightStreet(b,audio);

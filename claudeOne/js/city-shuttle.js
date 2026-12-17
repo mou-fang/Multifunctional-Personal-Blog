@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var Core=window.CityShuttleCore,Scene=window.CityShuttleScene,Lighting=window.CityShuttleLighting,Weather=window.CityShuttleWeather;
-  var workerUrl=new URL("city-shuttle-worker.js?v=20261217-pta-dock-curves",document.currentScript.src).href;
+  var workerUrl=new URL("city-shuttle-worker.js?v=20261217-pta-shallow-moon-r3",document.currentScript.src).href;
   var root=null,canvas=null,stage=null,worker=null,renderer=null,audio=null,controller=null,observer=null,touch=null;
   var ready=false,active=false,paused=false,busy=false,raf=0,lastTime=0,serial=0,ticket=0;
   var keys=Object.create(null),pressedFlags=0,look={x:0,y:0},detailed=false,hudVisible=true,sensitivity=1;
@@ -211,6 +211,15 @@
     worker.postMessage({type:"drift-table",id:q.id,key,at:q.at,serial:q.serial});
     canvas.focus({preventScroll:true});requestFrame(0);
   }
+  function moonAction(key){
+    const q=lastFrame?.moonCaddie;
+    if(!q||!ready||!active||paused||modal||photoView||duelActive||tsunamiFeedOpen||vehicle||golf?.near||golf?.locked||
+      lastFrame.interaction?.dialogue||lastFrame.nightStreet||lastFrame.mart||lastFrame.fishing||
+      lastFrame.marketScale||lastFrame.barber||lastFrame.portRepair||lastFrame.cartRace||lastFrame.sailLight||
+      lastFrame.vending||lastFrame.driftTable||lastFrame.eastCourt?.command||!(key==="E"?q.e:key==="F"?q.f:false))return;
+    worker.postMessage({type:"shallow-moon",key,at:q.at,serial:q.serial});
+    canvas.focus({preventScroll:true});requestFrame(0);
+  }
   function setupStreetPulse(){
     var card=document.createElement("aside");card.className="cs-streetpulse";card.hidden=true;card.setAttribute("aria-label","城市动静");
     var badge=document.createElement("header");badge.className="cs-streetpulse__badge";
@@ -260,11 +269,16 @@
     const drift=lastFrame?.driftTable;
     if(drift&&!ui.driftTable)ui.driftTable=window.CityShuttleDriftTable?.mount({stage,listen,act:driftTableAction});
     const driftVisible=ui.driftTable?.update(drift,enabled&&!vehicle&&!nightVisible&&!fishVisible&&!martVisible&&!scaleVisible&&!barberVisible&&!portVisible&&!cartVisible&&!sailVisible&&!vendingVisible&&!lastFrame?.interaction?.dialogue,touch?.enabled());
+    const moon=lastFrame?.moonCaddie;
+    if(moon&&!ui.moonCaddie)ui.moonCaddie=window.CityShuttleMoonCard?.mount({stage,listen,act:moonAction});
+    const moonVisible=ui.moonCaddie?.update(moon,enabled&&!vehicle&&!nightVisible&&!fishVisible&&!martVisible&&!scaleVisible&&
+      !barberVisible&&!portVisible&&!cartVisible&&!sailVisible&&!vendingVisible&&!driftVisible&&!lastFrame?.interaction?.dialogue&&
+      !lastFrame?.eastCourt?.command&&!golf?.near&&!golf?.locked,touch?.enabled());
     var view=ui.streetPulse;if(!view)return;
     // The court and street activity share the one top-centre notice slot.
     // Keep the street event alive; lend the slot only while a shot is active.
     const round=lastFrame?.eastCourt;
-    var hidden=nightVisible||fishVisible||martVisible||scaleVisible||barberVisible||portVisible||cartVisible||sailVisible||vendingVisible||driftVisible||!now||!active||paused||duelActive||photoView||tsunamiFeedOpen||!!modal||
+    var hidden=nightVisible||fishVisible||martVisible||scaleVisible||barberVisible||portVisible||cartVisible||sailVisible||vendingVisible||driftVisible||moonVisible||!now||!active||paused||duelActive||photoView||tsunamiFeedOpen||!!modal||
       round?.kind==="throw"||round?.kind==="flight";
     view.card.hidden=hidden;if(hidden)return;
     var quiet=!now.active&&!now.wanted;
@@ -434,7 +448,7 @@
   function mapMarker(){
     var task=interaction?.task;
     const tracked=task?.status==="active"||task?.id===interaction?.trackedTaskId?task?.target:null;
-    return waypoint||golf?.marker||tracked||lastFrame?.nightStreet?.marker||lastFrame?.fishing?.marker||(lastFrame?.mart?.active?lastFrame.mart.marker:null)||lastFrame?.barber?.marker||lastFrame?.portRepair?.marker||lastFrame?.cartRace?.next||lastFrame?.sailLight?.marker||lastFrame?.vending?.marker||lastFrame?.driftTable?.marker;
+    return waypoint||golf?.marker||tracked||lastFrame?.nightStreet?.marker||lastFrame?.fishing?.marker||(lastFrame?.mart?.active?lastFrame.mart.marker:null)||lastFrame?.barber?.marker||lastFrame?.portRepair?.marker||lastFrame?.cartRace?.next||lastFrame?.sailLight?.marker||lastFrame?.vending?.marker||lastFrame?.driftTable?.marker||lastFrame?.moonCaddie?.marker;
   }
   function showPanel(panel){
     if(modal||photoView||!panel||!ready)return false;
@@ -935,6 +949,7 @@
     if(lastFrame?.sailLight?.at)return lastFrame.sailLight.e?{action:"sail-light",label:lastFrame.sailLight.e}:null;
     if(lastFrame?.vending?.e&&!interaction?.dialogue)return {action:"flower-vending",label:lastFrame.vending.e};
     if(lastFrame?.driftTable?.at)return lastFrame.driftTable.e?{action:"drift-table",label:lastFrame.driftTable.e}:null;
+    if(lastFrame?.moonCaddie?.e&&!interaction?.dialogue)return {action:"shallow-moon",label:lastFrame.moonCaddie.e};
     if(vehicleNearby&&(!interaction?.nearby||vehicleNearby.distance<interaction.nearby.distance)){
       var label=vehicleNearby.label;
       var passenger=vehicleNearby.kind==="ferry"||TOUR_RIDES[vehicleNearby.kind];
@@ -965,6 +980,7 @@
     if(target.action==="sail-light")return sailLightAction("E");
     if(target.action==="flower-vending")return vendingAction("E");
     if(target.action==="drift-table")return driftTableAction("E");
+    if(target.action==="shallow-moon")return moonAction("E");
     if(target.action==="bank-shot"){
       worker.postMessage({type:"east-court",id:target.id,kind:target.kind,nonce:target.nonce});
       return;
@@ -1078,6 +1094,7 @@
     resumeAfterModal=false;if(modal?.open)modal.close();modal=null;
     ui.portRepair?.dispose();ui.portRepair=null;
     ui.vending?.dispose();ui.vending=null;
+    ui.moonCaddie?.dispose();ui.moonCaddie=null;
     ui.neon?.dispose();ui.neon=null;ui.scale?.dispose();ui.scale=null;
     ui.fishing?.dispose();ui.fishing=null;
     ui.mart?.dispose();ui.mart=null;
@@ -1327,7 +1344,8 @@
     }catch(error){fail(error.message);return;}
     showOverlay("城市正在载入","正在准备街道、立面和三维画面…",true);
     try{worker=new Worker(workerUrl);worker.postMessage({type:"init",cartLedger:onFoot?window.CityShuttleCartCard?.load():null,barberLedger:onFoot?window.CityShuttleBarberCard?.load():null,martLedger:onFoot?window.CityShuttleLonglightMartCard?.load():null,fishLedger:onFoot?window.CityShuttleToxicFishingCard?.load():null,nightLedger:onFoot?window.CityShuttleNightCard?.load():null,railLedger:ui.carriage?.ledger?.(),arenaState:ui.arena?.state(),wasmUrl:new URL(window.CityShuttleEngineUrl,document.baseURI).href,stride:Scene.STRIDE,spawn:starts[0],
-      control:onFoot?"walk":"flight",vendingLedger:onFoot?window.CityShuttleVendingCard?.load():null});}
+      control:onFoot?"walk":"flight",vendingLedger:onFoot?window.CityShuttleVendingCard?.load():null,
+      moonLedger:onFoot?window.CityShuttleMoonCard?.load():null});}
     catch(error){fail(error.message);return;}
     var cityAuditLogged=false;
     listen(worker,"message",function(event){
@@ -1359,6 +1377,7 @@
         if(item)ui.zine?.supply?.(item.health,item.energy);
         requestFrame(0);
       }
+      else if(message.type==="moon-ledger"){window.CityShuttleMoonCard?.save(message.ledger);}
       else if(message.type==="vending-ledger"){window.CityShuttleVendingCard?.save(message.ledger);}
       else if(message.type==="barber-ledger"){window.CityShuttleBarberCard?.save(message.ledger);}
       else if(message.type==="mart-ledger"){window.CityShuttleLonglightMartCard?.save(message.ledger);}
@@ -1600,6 +1619,11 @@
          event.code==="KeyF"&&!event.shiftKey&&lastFrame?.driftTable?.at){
         event.preventDefault();if(!event.repeat)driftTableAction("F");return;
       }
+      if(onFoot&&active&&!paused&&!modal&&!photoView&&!tsunamiFeedOpen&&!vehicle&&!duelActive&&
+        event.code==="KeyF"&&!event.shiftKey&&lastFrame?.moonCaddie?.f&&!lastFrame?.interaction?.dialogue&&
+        !golf?.near&&!golf?.locked){
+        event.preventDefault();if(!event.repeat)moonAction("F");return;
+      }
       if(event.code==="KeyE"&&onFoot){
         event.preventDefault();
         if(!event.repeat){
@@ -1667,6 +1691,7 @@
     ui.driftTable?.dispose();ui.driftTable=null;
     ui.portRepair?.dispose();ui.portRepair=null;
     ui.vending?.dispose();ui.vending=null;
+    ui.moonCaddie?.dispose();ui.moonCaddie=null;
     ui.arena?.dispose();ui.arena=null;
     ++ticket;cancelAnimationFrame(raf);raf=0;if(controller)controller.abort();if(observer)observer.disconnect();
     ui.neon?.dispose();ui.neon=null;ui.scale?.dispose();ui.scale=null;

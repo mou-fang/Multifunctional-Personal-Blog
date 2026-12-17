@@ -1,10 +1,11 @@
 /* Shallow Bay's public shore path, golf pavilion and course service lanes. */
 (function(root,factory) {
   var node=typeof module==="object"&&module.exports;
-  var api=factory(node?require("./city-shuttle-course.js"):root.CityShuttleCourse);
+  var api=factory(node?require("./city-shuttle-course.js"):root.CityShuttleCourse,
+    node?require("./city-shuttle-moon-lot.js"):root.CityShuttleMoonLot);
   if (node) module.exports=api;
   if (root) root.CityShuttleClub=api;
-})(typeof window!=="undefined"?window:globalThis,function(C) {
+})(typeof window!=="undefined"?window:globalThis,function(C,Moon) {
   "use strict";
 
   var FLOOR=2.64, STONE=[.690,.661,.566], EDGE=[.777,.751,.646], MORTAR=[.547,.519,.445];
@@ -402,8 +403,10 @@
     },{kind:"public-walk"});
     b.site("shallow-bay-clubhouse","浅湾会所",0,0,"抬起的不对称屋面覆住通透门廊，浅石材、可穿过的柱间和看球露台沿已接通的步道排布。",clubhouse,{kind:"clubhouse"});
     b.site("shallow-bay-landscape","浅湾球场设施",0,0,"临海松林与芦苇旁有灌溉喷头、沙坑耙、发球牌和球道服务设施。",landscape,{kind:"terrain-details"});
+    b.site("shallow-moon-practice","浅湾软球试灯",0,0,"原练习果岭外的软球试灯、维护推车停靠处与展台",
+      function(b){Moon.art(b,C.heightAt);},{kind:"practice-equipment"});
     rentalStations(b);
   }
   return Object.freeze({WALKS:WALKS,SOCIAL:SOCIAL,AMBIENT:AMBIENT,SPAWNS:SPAWNS,PASSAGES:PASSAGES,DISTRICTS:DISTRICTS,
-    CART_PATHS:CART_PATHS,CART_RETURNS:CART_RETURNS,PLAY_STATIONS:PLAY_STATIONS,TEE_WALKS:TEE_WALKS,PAVILION:PAVILION,author:author});
+    CART_PATHS:CART_PATHS,CART_RETURNS:CART_RETURNS,PLAY_STATIONS:PLAY_STATIONS,TEE_WALKS:TEE_WALKS,PAVILION:PAVILION,MOON_MARK:Moon.MARK,author:author});
 });
