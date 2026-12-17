@@ -564,8 +564,9 @@
   }
   arcadeJunction(-530,1552,"oldtown-centre-local","oldtown-spine");
   arcadeJunction(-530,1950,"oldtown-south-local","oldtown-spine");
-  function curbPieces(b,id,a,c,road,side){var dx=c[0]-a[0],dz=c[2]-a[2],length=Math.hypot(dx,dz),cuts=[];
+  function curbPieces(b,id,a,c,road,side,corner){var dx=c[0]-a[0],dz=c[2]-a[2],length=Math.hypot(dx,dz),cuts=[];
     if(road.points.length>2)cuts.push([0,Math.min(1,12/length)],[Math.max(0,1-12/length),1]);
+    if(corner)cuts.push(corner.end?[1-corner.curb/length,1]:[0,corner.curb/length]);
     (road.pedestrianCuts||[]).forEach(function(cut){
       var centre=((cut[0]-a[0])*dx+(cut[1]-a[2])*dz)/(length*length),half=cut[2]/(2*length);
       if(centre>=0&&centre<=1)cuts.push([Math.max(0,centre-half),Math.min(1,centre+half)]);
@@ -1088,10 +1089,27 @@
     a.curb[1]-=.08;d.curb[1]-=.08;
     b.beam("station-rim-"+i+"-"+side,a.curb,d.curb,.16,"ivory",{material:23});
   }
+  // The inside of the airport turn used two untrimmed 3.9 m walks.
+  // Both crossed the opposite carriageway. Intersect their offset lines:
+  // setback from the vertex at radius r is r * tan(turn / 2).
+  function airportCorner(b,road){
+    var spans=segments({points:road.points.slice(0,3),smoothLane:true}).segments;
+    var p=spans[0].b,u=spans[0].normal,v=spans[1].normal,m=spans[0].outgoing;
+    var tangent=(u.x*v.z-u.z*v.x)/(1+u.x*v.x+u.z*v.z),half=road.width*.5;
+    var outer=section(p,m,-half-3.95,.329),inner=section(p,m,-half-.05,.329);
+    // Two top faces meet on the bisector. The longer slabs overlap the
+    // stone by 35 mm and sit 1 mm higher to leave no open Float32 seam.
+    var stone={material:2,wx:2.7,wy:3};
+    b.triangle("corner-walk-west",[outer,inner,section(outer,u,3.9,0)],"stone",stone);
+    b.triangle("corner-walk-east",[outer,section(outer,v,3.9,0),inner],"stone",stone);
+    var curb=half*tangent-.035,walk=(half+3.95)*tangent-.035;
+    return [{end:true,curb:curb,walk:walk},{end:false,curb:curb,walk:walk}];
+  }
   function authorRoad(b,road){b.site("road-"+road.id,road.name,0,0,road.description,function(b){
     var path=authoredPaths.get(road),survey={_path:path},isRaised=["express","ramp","bridge"].includes(road.type),walk=road.type==="walk",gaps=isRaised?raisedGaps(road,path):[];
     // Share the angle-bisecting cross-section at a bend as well as a
     // grade change. Keep survey, lane paint and traffic on authoredPaths.
+    var airport=road.id==="airport-link"?airportCorner(b,road):null;
     var gradePath=road.gradeSkin?segments({points:road.points,smoothLane:true}):null;
     var outerGaps=road.bay?[[road.bay.from,road.bay.to]]:[];
     if(road.bay)authorCapeBay(b,road.bay);
@@ -1167,8 +1185,9 @@
         if(road.id==="oldtown-riverlane"){riverSidewalk(b,seg,i,side,road.width);return;}
         // The ramps all join from inside the ring. Keep the sea-facing
         // parapet intact through those openings.
+        var corner=airport&&side===-1?airport[i]:null;
         var edgeGaps=road.id==="ring-express"&&side===1?outerGaps:gaps;
-        if(isRaised)raisedEdge(b,"curb-"+i+"-"+side,seg,road,side,.25,.28,"silver",edgeGaps);else if(!walk)curbPieces(b,"curb-"+i+"-"+side,a,c,road,side);else b.beam("curb-"+i+"-"+side,[a[0]+dx,a[1]+.25,a[2]+dz],[c[0]+dx,c[1]+.25,c[2]+dz],.16,"ivory",{solid:false});
+        if(isRaised)raisedEdge(b,"curb-"+i+"-"+side,seg,road,side,.25,.28,"silver",edgeGaps);else if(!walk)curbPieces(b,"curb-"+i+"-"+side,a,c,road,side,corner);else b.beam("curb-"+i+"-"+side,[a[0]+dx,a[1]+.25,a[2]+dz],[c[0]+dx,c[1]+.25,c[2]+dz],.16,"ivory",{solid:false});
         if(isRaised)raisedEdge(b,"guardrail-"+i+"-"+side,seg,road,side,1.25,.23,"silver",edgeGaps);
         else if(!walk){
           var driveways=(road.driveways||[]).filter(function(d){return d.side===side;});
@@ -1186,7 +1205,13 @@
             return {start:Math.max(0,along-d.width/2),end:Math.min(seg.length,along+d.width/2),along:along,width:d.width,open:d.open};
           }).filter(function(d){return d.end>d.start;}).sort(function(p,q){return p.start-q.start;});
           var edge=0;
-          function pavement(from,to,tag){if(to-from<.001)return;var t=(from+to)/2/seg.length;
+          function pavement(from,to,tag){
+            if(corner){
+              if(corner.end)to=Math.min(to,seg.length-corner.walk);
+              else from=Math.max(from,corner.walk);
+            }
+            if(to-from<.001)return;
+            var t=(from+to)/2/seg.length;
             b.part("sidewalk-"+i+"-"+side+tag,a[0]+seg.delta[0]*t+dx+Math.cos(yaw)*2*side,a[1]+seg.delta[1]*t+.19,
               a[2]+seg.delta[2]*t+dz-Math.sin(yaw)*2*side,3.9,.28,to-from,"stone",{material:2,wx:2.7,wy:3,yaw:yaw,pitch:pitch});
           }

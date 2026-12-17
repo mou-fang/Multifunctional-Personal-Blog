@@ -7,6 +7,28 @@
   "use strict";
   function site(b,id,name,x,z,description,draw,kind,source){return b.site("block-"+id,name,x,z,description,draw,{kind:kind||"neighborhood",source:source});}
   function paving(b,id,x,z,w,d,tint){b.part(id,x,.18,z,w,.36,d,tint||"stone",{material:2,wx:2.8,wy:3.1});}
+  // The through road crosses this 191 m forecourt at an angle. Keep the
+  // original plaza level all the way to each kerb; release only the strip
+  // between them. Two small wedges close the ends at the hotel and shops.
+  function airportCommunity(b){
+    var road=Streets.ROADS.find(r=>r.id==="airport-link"),a=road.points[1],c=road.points[2];
+    var slope=(c[0]-a[0])/(c[2]-a[2]),gap=(road.width/2+.010)*Math.hypot(1,slope);
+    var north=-95.5,south=95.5,id="airport-community";
+    function axis(z){return a[0]-b.current.x+(b.current.z+z-a[2])*slope;}
+    function side(label,x,u,z,w,edge){
+      // The long axis-aligned block overlaps its sliver by 8 mm; even
+      // at the tip the union stays on its own side of the traffic line.
+      var stop=x+Math.sign(u-x)*.008;
+      paving(b,label,(edge+stop)/2,0,Math.abs(stop-edge),191);
+      var points=[[x,z],[x,w],[u,w]],tile={material:2,wx:2.8,wy:3.1};
+      var face=y=>points.map(p=>[p[0],y,p[1]]);
+      b.loft(label+"-rim",[{y:0,points},{y:.36,points}],"stone",Object.assign({caps:false},tile));
+      b.triangle(label+"-top",face(.36),"stone",tile);
+      b.triangle(label+"-base",face(0).reverse(),"stone",tile);
+    }
+    side(id,axis(north)-gap,axis(south)-gap,north,south,-281.5);
+    side(id+"-east",axis(south)+gap,axis(north)+gap,south,north,281.5);
+  }
   // The six original yard slabs met under a 10 m through street, nine
   // centimetres above its actual wearing course. Retain every frontage
   // and door pad, trimming only the carriageway strips between the curbs.
@@ -664,7 +686,7 @@
       volume(b,"ground-services",235,-14,134,93,.36,13,"ivory");b.cylinder("fuel-tank",285,5,66,21,9.4,21,"silver");b.part("fuel-pipe",254,1,63,50,1.2,1.2,"teal");b.text("hangar-title","AIR SERVICE",16,14,40,"warm",3.4);b.light("hangar-light",13,13,-25,"warm",45);
     },"airport");
     site(b,"airport-living","空港大道 · 通勤社区",-1758,1317,"旅客酒店、空港宿舍和便利商店在机场北入口形成有人使用的街区",function(b){
-      paving(b,"airport-community",0,0,563,191);volume(b,"west-traveller-hotel",-180,0,81,131,.36,73,"silver");volume(b,"hotel-upper",-188,-14,59,87,73.36,22,"glass");volume(b,"centre-dormitory",-4,-7,121,89,.36,45,"ivory");volume(b,"east-transit-house",204,9,71,119,.36,61,"stone");
+      airportCommunity(b);volume(b,"west-traveller-hotel",-180,0,81,131,.36,73,"silver");volume(b,"hotel-upper",-188,-14,59,87,73.36,22,"glass");volume(b,"centre-dormitory",-4,-7,121,89,.36,45,"ivory");volume(b,"east-transit-house",204,9,71,119,.36,61,"stone");
       balconies(b,"dormitory-front",-4,37.5,7,[-39,-13,13,39],[8,18,28,38],1);storefront(b,"hotel-food",-180,67,49,"AIRPORT HOTEL","gold");storefront(b,"dormitory-mart",-4,39,52,"MART","teal");roofService(b,"hotel-service",-188,-14,96.1,[9,8]);roofPlant(b,"dormitory-green-roof",-4,-7,46.1,87,59);plant(b,"airport-court-plane",90,41,12.3,6,5.6,.7);bench(b,"hotel-seat",-99,29,0);
     });
   }
