@@ -69,42 +69,47 @@ function validPaving(o){
     v[6]===0&&v[24]===0&&v[25]===0&&v[4]>.1&&v[3]>0&&v[5]>0&&Math.abs(o.a[5]-role.top)<C.PAD&&
     C.envelope(v).every((coord,i)=>coord===o.a[i]);
 }
+// A paved apron may straddle a coastline. Each observation is limited
+// to the common interior of both real surfaces, never the map envelope.
+function pavedWindow(index,r,s,o,extra=[]){
+  const margin=.31;
+  if(!validPaving(o)||o.a[5]<=s.a[5])return null;
+  const floorY=o.a[5],bounds=C.expand(intersect(intersect(r.bounds,o.a),s.a),-margin);
+  if(!C.bounds(bounds)||!C.flatContains(o.v,bounds)||!C.flatContains(s.v,bounds))return null;
+  // Reserve every higher mesh, even non-colliding detail far above 15m.
+  // Expand the query too: a nearby prop need not overlap the centre tile.
+  const query=rect=>{
+    const b=C.expand(rect,margin+C.PAD);
+    // Spatial buckets already add their own PAD. Retain only objects
+    // touching this same padded envelope, not the extra broad-phase rim.
+    const objects=index.query(b).filter(t=>t!==o&&t.a[5]+C.PAD>=floorY&&C.overlap(t.a,b));
+    const reserved=V.reservations({bounds:b},floorY,index).concat(extra.filter(t=>C.overlap(b,t.rect)));
+    return {objects,reserved};
+  };
+  const {objects,reserved}=query(bounds);
+  const blocks=objects.map(t=>C.expand(t.a,margin+C.PAD)).concat(reserved.map(a=>C.expand(a.rect,margin+C.PAD)));
+  const hit=C.witness(bounds,blocks);
+  if(!hit)return null;
+  // The broad witness can be an entire kilometre-long wall-free strip.
+  // Keep a square example; do not infer an actionable construction lot.
+  const half=Math.min(hit[2]-hit[0],hit[3]-hit[1])/2;
+  const x=(hit[0]+hit[2])/2,z=(hit[1]+hit[3])/2,rect=[x-half,z-half,x+half,z+half];
+  if(!C.inside(r.bounds,rect)||!C.flatContains(o.v,rect)||!C.flatContains(s.v,rect)||
+     rect[2]-rect[0]<=C.SIDE||rect[3]-rect[1]<=C.SIDE)return null;
+  const again=query(rect);
+  if(again.objects.length||again.reserved.length)return null;
+  return {domain:r,state:'scanned',claim:'existence-only',
+    surfaceIndex:o.index,floorY,margin,material:o.v[10],emptyRects:[rect],
+    replay:{proof:'clear-prism',domain:{id:r.id,bounds:rect,layer:'paving',surface:o.id},
+      floorY,candidateMeshes:again.objects.map(t=>t.id),reservations:again.reserved}};
+}
 function overlay(index,s,waterProof){
   const r=waterProof.domain;
   if(r.layer!=='water'||waterProof.state!=='unknown'||waterProof.proof!=='possible-solid-over-water')return waterProof;
-  const margin=.31;
   for(const o of index.query(r.bounds)){
-    if(!validPaving(o)||o.a[5]<=s.a[5])continue;
-    const floorY=o.a[5],bounds=C.expand(intersect(r.bounds,o.a),-margin);
-    if(!C.bounds(bounds)||!C.flatContains(o.v,bounds)||!C.flatContains(s.v,bounds))continue;
-    // Reserve every higher mesh, even non-colliding detail far above 15m.
-    // Expand the query too: a nearby prop need not overlap the centre tile.
-    const query=rect=>{
-      const b=C.expand(rect,margin+C.PAD);
-      // Spatial buckets already add their own PAD. Retain only objects
-      // touching this same padded envelope, not the extra broad-phase rim.
-      const objects=index.query(b).filter(t=>t!==o&&t.a[5]+C.PAD>=floorY&&C.overlap(t.a,b));
-      const reserved=V.reservations({bounds:b},floorY,index);
-      return {objects,reserved};
-    };
-    const {objects,reserved}=query(bounds);
-    const blocks=objects.map(t=>C.expand(t.a,margin+C.PAD)).concat(reserved.map(a=>C.expand(a.rect,margin+C.PAD)));
-    const hit=C.witness(bounds,blocks);
-    if(!hit)continue;
-    // The broad witness can be an entire kilometre-long wall-free strip.
-    // Keep a square example; do not infer an actionable construction lot.
-    const half=Math.min(hit[2]-hit[0],hit[3]-hit[1])/2;
-    const x=(hit[0]+hit[2])/2,z=(hit[1]+hit[3])/2,rect=[x-half,z-half,x+half,z+half];
-    if(!C.inside(r.bounds,rect)||!C.flatContains(o.v,rect)||!C.flatContains(s.v,rect)||
-       rect[2]-rect[0]<=C.SIDE||rect[3]-rect[1]<=C.SIDE)continue;
-    const again=query(rect);
-    if(again.objects.length||again.reserved.length)continue;
-    return {domain:r,state:'scanned',claim:'existence-only',proof:'paving-over-water',
-      waterIndex:s.index,waterY:s.a[5],waterConflict:waterProof.obstruction,
-      surfaceIndex:o.index,floorY,margin,material:o.v[10],emptyRects:[rect],
-      replay:{proof:'clear-prism',domain:{id:r.id,bounds:rect,layer:'paving',surface:o.id},
-        floorY,candidateMeshes:again.objects.map(t=>t.id),reservations:again.reserved}};
+    const q=pavedWindow(index,r,s,o);
+    if(q)return {...q,proof:'paving-over-water',waterIndex:s.index,waterY:s.a[5],waterConflict:waterProof.obstruction};
   }
   return waterProof;
 }
-module.exports={waterCells,certifyWater,validPaving,overlay};
+module.exports={waterCells,certifyWater,validPaving,pavedWindow,overlay};

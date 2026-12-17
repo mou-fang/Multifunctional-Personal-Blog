@@ -192,7 +192,7 @@
   var ahead=POINTS[startIndex+1],yaw=Math.atan2(ahead[0]-start[0],start[2]-ahead[2]);
   var SPAWN=Object.freeze({id:"tide-cape-walk",name:"望潮岬 · 海堤步道",x:start[0],y:start[1],z:start[2],yaw:yaw,pitch:-.03});
 
-  function authorSea(b){
+  function authorSea(b,shoreOnly){
     var minimum=-3530,maximum=3250,depth=9000;
     var outlines=[WATERLINE,...islandMaps.map(function(island){return island.vertices;})],edges=[],levels=new Set([NORTH]);
     for(var outline of outlines){
@@ -207,9 +207,14 @@
     var wet={material:3,solid:false},color=[.08,.27,.33];
     b.site("south-open-water","南岸外海水面",0,0,"海面由实际岸线围合，沙洲和岬角之间保留水道",function(b){
       function stretch(id,x0,x1,z0,z1){b.part(id,(x0+x1)/2,SEA-.10,(z0+z1)/2,x1-x0,.20,z1-z0,color,wet);}
-      stretch("outside-west",-9000,minimum,NORTH,depth);
-      stretch("outside-east",maximum,9000,NORTH,depth);
-      stretch("outside-south",minimum,maximum,end,depth);
+      // The three horizon quads keep their site and bounds in a compact
+      // scene. Recreate only the non-colliding coastal triangles at upload.
+      if(!shoreOnly){
+        stretch("outside-west",-9000,minimum,NORTH,depth);
+        stretch("outside-east",maximum,9000,NORTH,depth);
+        stretch("outside-south",minimum,maximum,end,depth);
+        if(b.paintRuns){b.paintRuns.push({surface:"tideline",at:b.objects.length});return;}
+      }
       // Slice the polygon at its vertices so that no sea triangle sits beneath dry land.
       for(var row=0;row<rows.length-1;row++){
         var u=rows[row],v=rows[row+1],mid=(u+v)/2;
@@ -381,6 +386,6 @@
     {id:"tide-cape-surf",kind:"water",x:549,y:.1,z:3230,radius:345,gain:.34},
     {id:"tide-cape-seabirds",kind:"birds",x:590,y:19,z:3015,radius:160,gain:.32}
   ]);
-  return Object.freeze({author:author,draw:draw,heightAt:heightAt,SEA:SEA,WATERLINE:WATERLINE,MAP_SURFACES:MAP_SURFACES,
+  return Object.freeze({author:author,tideline:function(b){authorSea(b,true);},draw:draw,heightAt:heightAt,SEA:SEA,WATERLINE:WATERLINE,MAP_SURFACES:MAP_SURFACES,
     ROUTE:ROUTE,MARK:MARK,SPAWN:SPAWN,DISTRICT:DISTRICT,WALKS:WALKS,SOCIAL:SOCIAL,AMBIENT:AMBIENT});
 });

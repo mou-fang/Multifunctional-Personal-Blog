@@ -732,7 +732,7 @@
       }
     };
   }
-  function vault(b,loops){
+  function vault(b,loops,interiorOnly){
     const line=loops.LINES.find(l=>l.id==="L2");if(!line)return;
     const below=line.stations.filter(s=>caves.includes(s.id));
     const rock=aperture(b,station("crystal"));
@@ -769,8 +769,17 @@
       return {p,points,open,id,accent:themes[id][2]};
     }
     b.site("deep-loop-shell","下潜光井和地心熔洞",0,0,"沿线路断面连续放大，车站外是横跨二百多米的穹窿。",()=>{
-      let a=section(rings[0],0);
-      for(let i=1;i<rings.length;i++){
+      // Keep the entrance bay in the static site. Only the following
+      // rock skin and unlit/low-emission trims belong in the visual run.
+      // Compute the shared boundary with its original ring index so the
+      // opening and seam-clipped crystal wall remain bit-identical.
+      const start=interiorOnly?1:0;
+      let a=section(rings[start],start);
+      for(let i=start+1;i<rings.length;i++){
+        if(i===2&&!interiorOnly&&b.paintRuns){
+          b.paintRuns.push({surface:"vault",at:b.objects.length});
+          return;
+        }
         const c=section(rings[i],i),id="bay-"+i+"-",shift=caves.indexOf(c.id);
         for(let k=0;k<7;k++){
           const j=(k+1)%7;
@@ -1468,5 +1477,5 @@
       b.site("loop-run-"+s.id,"地心急行",s.x,s.z,"实景分轨冲刺",()=>drawRide(frame(b,s),encounter,t));
     }
   }
-  return Object.freeze({author,draw,anchor,route,access,transport,dash,fountain,labArrival});
+  return Object.freeze({author,vaultInterior:b=>vault(b,getLoops(),true),draw,anchor,route,access,transport,dash,fountain,labArrival});
 });

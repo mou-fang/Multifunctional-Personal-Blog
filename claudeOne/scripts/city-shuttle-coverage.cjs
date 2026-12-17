@@ -17,6 +17,7 @@ const Court=require('./city-shuttle-court-coverage.cjs');
 const Express=require('./city-shuttle-express-coverage.cjs');
 const Link=require('./city-shuttle-link-coverage.cjs');
 const R=C.SIDE/2,SPAN=128;
+const QUAY='metro/city-ground/port-crane-quay',APRON='metro/block-port-crane-yard/quay';
 const digest=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const plates=new Map(City.MAP.surfaces.map(s=>['metro/city-ground/'+s.id,s]));
 const side=b=>Math.min(b[2]-b[0],b[3]-b[1]);
@@ -54,7 +55,32 @@ function plateMatches(s,m){
     v[0]===Math.fround(m.x)&&v[2]===Math.fround(m.z)&&v[3]===Math.fround(m.width/2)&&
     v[5]===Math.fround(m.depth/2)&&v[10]===(m.water?3:7)&&v[17]===(m.water?0:1);
 }
-function scanPlate(index,r){
+// This map-only plate is authored as a port site rather than as a
+// city-ground mesh. Resolve that one alias explicitly. The previously
+// checked eastern half lies over water and must not serve twice.
+function craneQuay(index,r,used){
+  const missing=proof=>({domain:r,state:'unknown',proof});
+  const m=plates.get(QUAY),s=index.lookup.get('metro/city-ground/north-east-land');
+  const o=index.lookup.get(APRON);
+  if(!s||s.id!=='metro/city-ground/north-east-land'||!plateMatches(s,plates.get(s.id))||
+     s.v[17]!==1||s.v[10]!==7||Math.abs(s.a[5]+.1)>.001||!C.envelope(s.v).every((v,i)=>v===s.a[i])||
+     !o||!Water.validPaving(o)||o.id!==APRON||!m||m.water||
+     r.layer!=='ground'||r.note.ref!==QUAY||r.id!=='index/'+QUAY+'/0'||
+     ![m.x,m.z,m.width/2,m.depth/2].every((n,j)=>o.v[[0,2,3,5][j]]===Math.fround(n))||
+     !r.bounds.every((x,i)=>x===o.a[i]))return missing('unverified-quay-bounds');
+  const game=require('../js/city-shuttle-toxic-fishing');
+  const access=City.MAP.fishingWalk;
+  if(access!==game.ACCESS)return missing('unverified-quay-walk');
+  const zone=access.points.map(([x,,z])=>({x,z})).concat(game.TABLE,game.SPAWN,game.PEGS,game.PEGS.map(p=>p.cast));
+  const xs=zone.map(p=>p.x),zs=zone.map(p=>p.z);
+  const fishing=C.expand([Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)],game.RAMP_WIDTH);
+  const extra=[{id:access.id,rect:fishing},...used.map(rect=>({id:'earlier-witness',rect}))];
+  const hit=Water.pavedWindow(index,r,s,o,extra);
+  if(!hit)return missing('unverified-landside-paving');
+  return {...hit,proof:'mapped-landside-paving',landIndex:s.index,landY:s.a[5],fishing};
+}
+function scanPlate(index,r,used=[]){
+  if(r.note.ref===QUAY)return craneQuay(index,r,used);
   const ref=r.note.ref,m=plates.get(ref),s=index.lookup.get(ref);
   const base={domain:r,surfaceIndex:s?.index};
   const unknown=proof=>({...base,state:'unknown',proof});
@@ -115,11 +141,11 @@ function expandSurvey(scene=Scene.build({render:true})){
   const regions=manifests.voids.regions.filter(r=>r.note);
   const plateRegions=regions.filter(r=>['surface','cross-boundary-centres'].includes(r.note.kind));
   const lower=regions.filter(r=>r.layer==='underpass').map(r=>[r,Under.deckWindows(r)]);
-  const views=plateRegions.map(r=>({bounds:r.note.includeHalo||C.expand(r.bounds,R),surface:r.note.ref}));
+  const views=plateRegions.map(r=>({bounds:r.note.includeHalo||C.expand(r.bounds,R),surface:r.note.ref===QUAY?APRON:r.note.ref}));
   const shores=regions.filter(r=>r.layer==='coast'&&r.note.ref===Terrain.MAP);
   for(const r of shores)views.push({bounds:C.expand(r.bounds,R+Terrain.MARGIN)});
   const index=V.indexScene(scene,views.concat(lower.flatMap(([,windows])=>windows)));
-  for(const r of plateRegions)recordProof(packet,scanPlate(index,r));
+  for(const r of plateRegions)recordProof(packet,scanPlate(index,r,packet.evidence.voids.records.flatMap(o=>o.emptyRects)));
   let engine;
   const getEngine=()=>engine??=require('./city-shuttle-civic-seams.cjs').loadPhysics(scene);
   const catalogue=Width.catalogue(scene,r=>r.lanes>0);
@@ -135,9 +161,9 @@ function expandSurvey(scene=Scene.build({render:true})){
     recordProof(packet,Under.lowerProof(index,r,windows,packet.evidence.voids.records.flatMap(o=>o.emptyRects)));
   for(const r of shores)
     recordProof(packet,Terrain.scan(index,r,packet.evidence.voids.records.flatMap(o=>o.emptyRects),tileSweep));
-  packet.version=16;
+  packet.version=17;
   packet.audit=Audit.report(packet).voids;
-  scope.method='halo-centre-sweep-v16';
+  scope.method='halo-centre-sweep-v17';
   scope.observedWitnesses=packet.audit.observedEmpty.length;
   scope.pending=packet.audit.missing.slice();
   scope.limits.push('Network proofs concern the road surface only. Ground, coast and lower layers are not excluded by the road envelope.',
@@ -147,6 +173,7 @@ function expandSurvey(scene=Scene.build({render:true})){
     'A raised court witness requires the real traffic table and same-lane asphalt directly below it. Sloping table entries are not used as guards.',
     'The north link uses two separate 60Hz drives from and back to ring pavement with the initial traffic snapshot; no assumption about congestion or underpass clearance.',
     'Station proofs include all asphalt aprons; diagnostic drivers are not additional cars and do not certify adjacent pavements.',
+    'The mapped crane apron is checked over the land plate only, outside the full fishing approach. A static opening is not a construction permit.',
     'Over-water positives concern only proven static concrete paving above the waterline. Dock operations still need separate review.',
     'A horizontal triangle-sheet witness is local. It neither covers all coastal land nor certifies neighboring grades.',
     'Underpass templates only propose windows for a continuous positive proof; ramps and water crossings may have no candidates.',

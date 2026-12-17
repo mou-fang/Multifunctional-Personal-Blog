@@ -40,11 +40,13 @@ test('tiled and global existence agree over 150 deterministic scenes, including 
 test('manifest remains independent, pending includes all inconclusive attempts, no complete-city claim',()=>{
   const {planned,pending}=V.planIndex(scene,V.defaultPlan());
   assert.deepEqual(m.regions,[...planned,...pending]);
-  // The now-mapped crane quay is a new unresolved land obligation.
+  // The mapped quay remains a distinct land obligation after verification.
   const quay='index/metro/city-ground/port-crane-quay/0';
   assert.equal(m.ids.length,129);
   assert.equal(m.ids.filter(id=>id===quay).length,1);
-  assert.ok(p.scope.pending.includes(quay));
+  const land=Object.values(p.proofs).find(r=>r.domain.id===quay);
+  assert.equal(land.proof,'mapped-landside-paving');
+  assert.equal(land.claim,'existence-only');assert.equal(land.domain.layer,'ground');
   assert.equal(p.worldKey,hash(scene.packed));
   assert.deepEqual(Audit.report(p).voids,p.audit);
   assert.deepEqual(p.scope.pending,p.audit.missing);
@@ -104,6 +106,13 @@ test('every retained existence example is supported, non-overlapping, and replay
       const water=scene.packed.subarray(26*q.waterIndex,26*q.waterIndex+26);
       assert.ok(support[17]===1&&water[17]===0&&water[10]===3);
       assert.ok(C.flatContains(support,C.expand(rect,.30))&&C.flatContains(water,C.expand(rect,.30)));
+    }else if(q.proof==='mapped-landside-paving'){
+      assert.equal(q.material,2);assert.ok(q.floorY>q.landY&&q.margin>=.3);
+      const support=scene.packed.subarray(26*q.surfaceIndex,26*q.surfaceIndex+26);
+      const land=scene.packed.subarray(26*q.landIndex,26*q.landIndex+26);
+      assert.ok(support[17]===1&&land[17]===1&&land[10]===7);
+      assert.ok(C.flatContains(support,C.expand(rect,.30))&&C.flatContains(land,C.expand(rect,.30)));
+      assert.ok(!C.overlap(C.expand(rect,.30),q.fishing));
     }else if(q.proof==='welded-terrain-witness'){
       assert.equal(row.layer,'coast');assert.equal(q.material,7);assert.ok(q.margin>.3);
       assert.ok(q.replay.footing.length>0);
@@ -812,4 +821,31 @@ test('the school side street includes its west turning strip and the widened cro
     v[17]=0;
     assert.ok(!Width.catalogue(scene,r=>r.id===id).has(id));
   }finally{v[17]=support;}
+});
+
+test('the mapped port apron is real elevated paving and cannot reuse the water or fishing approach',()=>{
+  const proof=Object.values(p.proofs).find(q=>q.proof==='mapped-landside-paving');
+  const quay=proof.domain,apron='metro/block-port-crane-yard/quay',land='metro/city-ground/north-east-land';
+  const idx=V.indexScene(scene,[apron,land].map(surface=>({surface,bounds:C.expand(quay.bounds,1)})));
+  const prior=Object.values(p.proofs).find(q=>q.proof==='paving-over-water'&&q.surfaceIndex===proof.surfaceIndex);
+  assert.ok(prior&&prior.emptyRects[0][0]>2810&&proof.emptyRects[0][2]<2810);
+  assert.ok(!C.overlap(prior.emptyRects[0],proof.emptyRects[0]));
+  const game=require('../js/city-shuttle-toxic-fishing');
+  for(const [x,,z] of City.MAP.fishingWalk.points)
+    assert.ok(C.inside(proof.fishing,[x,z,x,z]));
+  for(const q of game.PEGS)for(const {x,z} of [q,q.cast])
+    assert.ok(C.inside(proof.fishing,[x,z,x,z]));
+  assert.equal(X.scanPlate(idx,quay,[quay.bounds]).state,'unknown');
+  assert.equal(X.scanPlate(idx,{...quay,bounds:C.expand(quay.bounds,.01)}).state,'unknown');
+  for(const id of [apron,land]){
+    const orig=idx.lookup.get(id);
+    idx.lookup.delete(id);assert.equal(X.scanPlate(idx,quay).state,'unknown');
+    for(const k of [0,1,2,3,4,5,6,10,16,17,24,25]){
+      const v=orig.v.slice();v[k]+=.1;idx.lookup.set(id,{...orig,v});
+      assert.equal(X.scanPlate(idx,quay).state,'unknown');
+    }
+    idx.lookup.set(id,orig);
+  }
+  const clear=C.expand(proof.emptyRects[0],.3);
+  assert.ok(idx.query(clear).every(o=>o.id===apron||o.a[5]+C.PAD<proof.floorY));
 });

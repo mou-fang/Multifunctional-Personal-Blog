@@ -12,9 +12,10 @@ async function load(){
   const root=path.join(__dirname,"..");
   const wasm=fs.readFileSync(path.join(root,"js/city-shuttle-engine-url.js"),"utf8").match(/"([^"]+\.wasm)"/)[1];
   const {instance:{exports:engine}}=await WebAssembly.instantiate(fs.readFileSync(path.join(root,wasm)));
-  const scene=Scene.build(),base=engine.scene_buffer(scene.objects.length);
-  new Float32Array(engine.memory.buffer,base,scene.packed.length).set(scene.packed);
-  assert.equal(engine.scene_commit(scene.objects.length),scene.objects.length);
+  // Water is a render-only surface. Inspect the actual authored sea,
+  // and commit exactly the collision records used by the Worker.
+  const scene=Scene.build({render:true});
+  require("../scripts/city-shuttle-audit-physics.cjs").upload(engine,scene);
   return {scene,engine};
 }
 let loaded;

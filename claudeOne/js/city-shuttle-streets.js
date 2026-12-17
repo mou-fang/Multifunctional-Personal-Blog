@@ -4,9 +4,11 @@
   var api=factory(node?require("./city-shuttle-geometry.js"):root.CityShuttleGeometry,
     node?require("./city-shuttle-lighting.js"):root.CityShuttleLighting,
     // The page loads the guideway module after this file, unlike the Worker.
-    function(){return node?require("./city-shuttle-rail-loops.js"):root.CityShuttleRailLoops;});
+    function(){return node?require("./city-shuttle-rail-loops.js"):root.CityShuttleRailLoops;},
+    function(){return node?require("./city-shuttle-rail-world.js"):root.CityShuttleRailWorld;},
+    function(){return node?require("./city-shuttle-south-shore.js"):root.CityShuttleSouthShore;});
   if(node)module.exports=api;if(root)root.CityShuttleStreets=api;
-})(typeof window!=="undefined"?window:globalThis,function(G,Lighting,railLoops){
+})(typeof window!=="undefined"?window:globalThis,function(G,Lighting,railLoops,railWorld,southShore){
   "use strict";
   function quadratic(a,b,c,count){var out=[];for(var i=1;i<=count;i++){var t=i/count,s=1-t;out.push(a.map(function(v,j){return s*s*v+2*s*t*b[j]+t*t*c[j];}));}return out;}
   function gradeCorners(points,radius){var out=[points[0]];for(var i=1;i<points.length-1;i++){var p=points[i-1],q=points[i],r=points[i+1],a=p.map(function(v,j){return v-q[j];}),c=r.map(function(v,j){return v-q[j];}),la=Math.hypot.apply(Math,a),lc=Math.hypot.apply(Math,c),cut=Math.min(radius,la*.25,lc*.25),start=q.map(function(v,j){return v+a[j]/la*cut;}),end=q.map(function(v,j){return v+c[j]/lc*cut;});out.push(start);out=out.concat(quadratic(start,q,end,8));}out.push(points[points.length-1]);return out;}
@@ -677,7 +679,20 @@
       if(!Number.isInteger(run.at)||at<previous||at>packed.length)
         throw new Error("Invalid road paint / guideway offset: "+run.at);
       spans.push({paint:false,start:previous,end:at});
-      if(run.rail!=null){
+      if(run.surface!=null){
+        var draw=run.surface==="tideline"?southShore()?.tideline:
+          run.surface==="vault"?railWorld()?.vaultInterior:null;
+        if(run.road!=null||run.rail!=null||!draw)throw new Error("Invalid surface run: "+run.surface);
+        var first=b.objects.length;
+        draw(b);
+        // A future physical/illuminating addition must stay in the base
+        // packet, where the Worker, map, light list and skyline read it.
+        if(b.objects.length===first)throw new Error("Empty surface run: "+run.surface);
+        for(var n=first;n<b.objects.length;n++){
+          var v=b.objects[n].values;
+          if(v[17]||v[16]!==3&&v[12]>=1.8)throw new Error("Not visual only: "+b.objects[n].id);
+        }
+      }else if(run.rail!=null){
         var loops=railLoops();
         if(run.road!=null||!loops||!loops.LINES.some(function(l){return l.id===run.rail;}))
           throw new Error("Invalid guideway run: "+run.rail);

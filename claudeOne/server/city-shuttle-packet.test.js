@@ -38,7 +38,7 @@ test("streaming still rejects duplicate ids and invalid numbers after delayed ed
   assert.throws(()=>late.writeTo(new Float32Array(G.STRIDE),0),/Invalid/);
 });
 
-test("road and guideway recipes restore the renderer packet in place order with no impact on physical, map or skyline records",()=>{
+test("road, guideway and distant surface recipes restore the renderer packet in place order with no impact on physical, map or skyline records",()=>{
   const Streets=require("../js/city-shuttle-streets.js");
   const Survey=require("../js/city-shuttle-survey.js");
   const Skyline=require("../js/city-shuttle-skyline.js");
@@ -49,15 +49,23 @@ test("road and guideway recipes restore the renderer packet in place order with 
   assert.ok(full.length-packed.length>=14000*Scene.STRIDE);
   assert.ok(JSON.stringify(paintRuns).length<4096);
   const recipe=Streets.paintLayers(packed,paintRuns);
-  let paint=0,guideway=0;
+  let paint=0,guideway=0,sea=0,vault=0;
   const spans=recipe.spans.filter(span=>span.paint);
   assert.equal(spans.length,paintRuns.length);
   for(const [n,span] of spans.entries()){
     const run=paintRuns[n];
     for(let i=span.start;i<span.end;i+=Scene.STRIDE){
       assert.equal(recipe.packed[i+17],0);
-      assert.ok(recipe.packed[i+12]<1.8);
-      if(run.road){
+      const triangle=recipe.packed[i+16]===3;
+      assert.ok(recipe.packed[i+(triangle?14:12)]<1.8);
+      if(run.surface==="tideline"){
+        assert.ok(triangle&&recipe.packed[i+12]===3);
+        sea++;
+      }else if(run.surface==="vault"){
+        const material=recipe.packed[i+(triangle?12:10)];
+        assert.ok(triangle?material===51:[6,21].includes(material));
+        vault++;
+      }else if(run.road){
         assert.equal(recipe.packed[i+10],6);
         paint++;
       }else{
@@ -68,10 +76,11 @@ test("road and guideway recipes restore the renderer packet in place order with 
     }
   }
   assert.ok(paint>=14000);assert.equal(guideway,10664);
+  assert.deepEqual([sea,vault],[3412,3266]);
   assert.deepEqual(Survey.footprints(packed,Scene.STRIDE),Survey.footprints(full,Scene.STRIDE));
   assert.deepEqual(Skyline.heightField(packed),Skyline.heightField(full));
   assert.equal(Streets.expandPaint(full,[]),full);
-  assert.throws(()=>Streets.expandPaint(packed,[{road:paintRuns[0].road,at:-1}]),/Invalid road paint/);
+  assert.throws(()=>Streets.expandPaint(packed,[{road:paintRuns.find(r=>r.road).road,at:-1}]),/Invalid road paint/);
   assert.throws(()=>Streets.expandPaint(packed,[{road:"unknown-road",at:0}]),/Invalid road paint/);
 });
 
@@ -101,4 +110,50 @@ test("both original guideways keep labels, trestles, termini and legacy paint-on
   assert.equal(hash(Streets.expandPaint(original,[line])),hash(Streets.expandPaint(head,[line,...compact.paintRuns])));
   for(const run of [{rail:"L3",at:0},{...line,rail:"L1"}])
     assert.throws(()=>Streets.expandPaint(head,[run]),/Invalid guideway/);
+});
+
+test("sea and vault replay original owner IDs, complete triangles and pre-cull video buffers",()=>{
+  const Streets=require("../js/city-shuttle-streets.js"),Upload=require("../scripts/city-shuttle-street-upload.cjs");
+  const hash=b=>require("node:crypto").createHash("sha256").update(b).digest("hex");
+  // Fingerprints of the original two sites before the render split.
+  const surfaces=[
+    [require("../js/city-shuttle-south-shore.js"),"south-open-water","tideline",3,3415,
+      "2e4d717f9462f61b40b637a9d64927fe7c6a599b9e128a916fd499482c2ba460",
+      "16ab131d4468750fbab85ee07239d81ff3bb98adcbeb0dd0feb5c01477219f99"],
+    [require("../js/city-shuttle-rail-world.js"),"deep-loop-shell","vault",18,3284,
+      "989e50fb914984b5da0cb073d4f9baa075172666c5ecb99d33a6962147930ad0",
+      "baa19dcc40c48ed8af0d375593632438ce38d3c9d5a3e5d94d866a7f2c17014e"]
+  ];
+  const source=new G.Builder("metro"),compact=new G.Builder("metro");
+  compact.paintRuns=[];
+  for(const [mod,site,surface,prefix,total,key,ids] of surfaces){
+    const at=compact.objects.length;
+    for(const builder of [source,compact]){
+      const include=builder.site.bind(builder);
+      builder.site=(id,...rest)=>id===site?include(id,...rest):{};
+      mod.author(builder);
+      delete builder.site;
+    }
+    const tail=new G.Builder("metro");
+    if(surface==="vault")mod.vaultInterior(tail);else mod.tideline(tail);
+    assert.equal(source.sites.at(-1).count,total);
+    assert.equal(compact.sites.at(-1).count,prefix);
+    assert.deepEqual(compact.paintRuns.at(-1),{surface,at:at+prefix});
+    const selected=compact.objects.slice(at).concat(tail.objects);
+    assert.equal(selected.length,total);
+    assert.ok(selected.every(o=>o.owner==="metro/"+site));
+    assert.equal(hash(selected.map(o=>o.id).join("\n")),ids);
+    assert.equal(hash(new Float32Array(selected.flatMap(o=>o.values))),key);
+  }
+  const full=source.finish(),packet={...compact.finish(),paintRuns:compact.paintRuns};
+  assert.equal(hash(Streets.expandPaint(packet.packed,packet.paintRuns)),hash(full.packed));
+  const original=Upload.compile(full),replay=Upload.compile(packet);
+  assert.equal(hash(replay.data),hash(original.data));
+  assert.equal(hash(JSON.stringify(replay.batches)),hash(JSON.stringify(original.batches)));
+  // Captures from before the split already embed both surfaces in the base.
+  const line={at:0,road:"oldtown-north"},rail={at:0,rail:"L1"};
+  assert.equal(hash(Streets.expandPaint(full.packed,[line,rail])),
+    hash(Streets.expandPaint(packet.packed,[line,rail,...packet.paintRuns])));
+  for(const invalid of [{at:0,surface:"unknown"},{...line,surface:"vault"},{...rail,surface:"tideline"}])
+    assert.throws(()=>Streets.expandPaint(packet.packed,[invalid]),/Invalid surface/);
 });

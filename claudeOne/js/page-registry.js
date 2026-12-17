@@ -156,7 +156,7 @@ return Object.freeze({
       "js/city-shuttle-lighting.js?v=20261202-market-hall-shift",
       "js/city-shuttle-weather.js?v=20261203-city-thunder",
       "js/city-shuttle-weather-visual.js?v=20261203-city-tornado",
-      "js/city-shuttle-streets.js?v=20261217-pta-north-grade",
+      "js/city-shuttle-streets.js?v=20261217-pta-pack-deepring",
       "js/city-shuttle-goose-sites.js?v=20261201-flower-geese",
       "js/city-shuttle-airport.js?v=20261128-airport-scenic-fit",
       "js/city-shuttle-longlight-mart.js?v=20261217-pta-mart-return",
@@ -247,7 +247,7 @@ return Object.freeze({
       "js/city-shuttle-icey-arrow-swap.js?v=20261202-icey-arrow-market-r3",
       "js/city-shuttle-icey-arrow-market.js?v=20261202-icey-arrow-market-r3",
       "js/city-shuttle-icey-exhibit.js?v=20261202-icey-arrow-market",
-      "js/city-shuttle-south-shore.js?v=20261128-south-shore-waterline",
+      "js/city-shuttle-south-shore.js?v=20261217-pta-pack-deepring",
       "js/city-shuttle-market-routine.js?v=20261202-market-hall-shift",
       "js/city-shuttle-traffic-routine.js?v=20261202-city-routines-r2",
       "js/city-shuttle-snow-sites.js?v=20261202-city-snow-r3",
@@ -315,7 +315,7 @@ return Object.freeze({
     developerJs: [
       "js/city-shuttle-engine-url.js?v=20261202-shikan-irrigation",
       "js/city-shuttle-rail-loops.js?v=20261217-pta-rail-ribbon",
-      "js/city-shuttle-rail-world.js?v=20261217-pta-kowloon-arcade",
+      "js/city-shuttle-rail-world.js?v=20261217-pta-pack-deepring",
       "js/city-shuttle-map.js?v=20261217-pta-longlight-live",
       "js/city-shuttle-city-audit.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-atlas.js?v=20261216-pta-v3-91cea60",
@@ -332,7 +332,7 @@ return Object.freeze({
       "js/city-shuttle-toxic-fishing-ui.js?v=20261217-pta-fishing-live",
       "js/city-shuttle-longlight-mart-ui.js?v=20261217-pta-mart",
       "js/city-shuttle-barber-ui.js?v=20261217-pta-shiqu-cut",
-      "js/city-shuttle.js?v=20261217-pta-shiqu-current"
+      "js/city-shuttle.js?v=20261217-pta-pack-deepring"
     ]
   },
   "anomaly-bureau": {
