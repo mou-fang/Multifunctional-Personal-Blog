@@ -28,7 +28,7 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.equal(checked.worldKey,worldKey);
   const {audit,byKind,pending,disputed,intersections}=checked;
   assert.deepEqual([audit.status,audit.share,checked.evidence.buildings.coverage],['incomplete',null,'partial']);
-  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2066,306]);
+  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2066,342]);
   assert.deepEqual(new Set(audit.missing),new Set(pending.map(p=>p.id)));
   assert.equal(pending.length,95);
   assert.equal(intersections.length,3);
@@ -36,13 +36,21 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.ok(disputed.every(r=>audit.missing.includes(r.id)));
   assert.equal(disputed.filter(r=>Audit.outline(r.firstFloor).nonRectangular).length,3);
   assert.deepEqual(byKind.elm,{expected:42,verified:42,nonRectangular:42});
-  assert.deepEqual(byKind.stepped,{expected:262,verified:262,nonRectangular:262});
+  assert.deepEqual(byKind.stepped,{expected:298,verified:298,nonRectangular:298});
   assert.equal(byKind.prism.nonRectangular,2);
   assert.equal(byKind.litchi.verified,172);
   for(const kind of ['village','podium','box','litchi'])assert.equal(byKind[kind].nonRectangular,0);
   const records=checked.evidence.buildings.records;
+  // Check every rendered component too, including the 255 non-solid
+  // surface records restored from the compact worker packet.
+  const bankFirst=scene.objects.filter(o=>o.id.startsWith('metro/financial-south-blocks/')&&
+    /side-alley-(0-|1-[0-2]$|1-[0-2]-)|parcel-(0-|1-0-)/.test(o.id));
+  assert.equal(bankFirst.length,2504);
+  const frozen=createHash('sha256').update(JSON.stringify(bankFirst.map(o=>[o.id,...o.values]))).digest('hex');
+  assert.equal(frozen.slice(0,24),'ae2837edde90e71a88f64191');
   const bank=records.filter(r=>r.id.startsWith('metro/financial-south-blocks/')&&Audit.outline(r.firstFloor).nonRectangular);
-  const expected=[[0,0,8],[0,1,8],[1,0,4]].flatMap(([row,strip,n])=>
+  const expected=[[0,0,8],[0,1,8],[1,0,4],[1,1,4],[2,0,7],[3,0,4],
+    [3,1,3],[4,0,4],[4,1,3],[5,0,5],[5,1,6]].flatMap(([row,strip,n])=>
     Array.from({length:n},(_,i)=>'metro/financial-south-blocks/parcel-'+row+'-'+strip+'-'+i));
   assert.deepEqual(bank.map(r=>r.id).sort(),expected.sort());
   const {classify}=require('../scripts/city-shuttle-footprint-review.cjs');

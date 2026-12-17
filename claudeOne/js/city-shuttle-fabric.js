@@ -596,14 +596,12 @@
         var west=row.lots[i],id=district.id+"-side-alley-"+index+"-"+i;
         var road=roads.find(r=>r.id===id);
         if(!road)return; // separate strips, not a shared inland boundary
-        // At the south bank, the broad north row and the four shops
-        // facing its west service court share a wider glazier's lane.
         var southBank=district.id==="financial-south-blocks";
-        if(southBank&&index!==0&&!(index===1&&east.right<=-1284+.001))return;
+        var arcade=southBank&&(index===0||index===1&&east.right<=-1284+.001);
         var walker=walks.find(w=>w.id===id);
         var span=row.south-row.north,x=road.cross,half=road.width/2;
         var left=west.right+.06,right=east.left-.06;
-        if(!walker||half<4.4||half>(southBank?5.6:5.1)||span<31)throw new Error("Unsupported court: "+id);
+        if(!walker||half<4.4||half>(southBank?7.51:5.1)||span<31)throw new Error("Unsupported court: "+id);
         var sign=east.h>west.h||east.h===west.h&&i%2===0?1:-1;
         var load=sign>0?east:west;
         var fold=(load.address+Math.abs(east.h-west.h))%5;
@@ -619,7 +617,16 @@
           // below the bank displays. The wider recessed court is opposite.
           a=.097+.009*fold;b=.407+.003*fold;c=.525-.003*fold;d=.587-.0025*fold;
           advance+=.18+.085*(load.address%3);
-          retreat=Math.max(load.w*.166,half+1.38+.20*(4-fold));
+          retreat=Math.max(load.w*(arcade ? .166 : .18),half+1.38+.20*(4-fold));
+          if(!arcade){
+            // The south courtyard opens at the wider end beside the mall.
+            // Use the same door stations but a deeper mixed-use bay.
+            a=.092+.008*fold;c=.504+.004*fold;d=.582+.002*fold;
+            if(half>7){
+              a=.09;b=.418;c=.521;d=.594;
+              advance+=.2;retreat+=.25;
+            }
+          }
           west.bankWindows=east.bankWindows=true;
         }else if(district.id==="east-river-blocks"){
           a=.082+.008*fold;b=.401+.004*fold;c=.495+.004*fold;
@@ -649,6 +656,16 @@
         var throat=(c+d)/2,offset=advance/2;
         var motion=[[0,0],[lead,0],[.371,2.24+fold*.095],[(b+c)/2,deep],
           [throat-.042,offset+1.45],[throat+.042,offset-1.45],[.94,0],[1,0]];
+        // A short mall frontage has less run-up to the first corner.
+        // Start the bend early enough for two shoulders, with the door
+        // still facing its neighbour's actual walking path.
+        if(southBank&&!arcade&&half<=7)motion[2]=[.359,2.55+fold*.05];
+        if(southBank&&half>7){
+          // This is the public stair court. Bow to the east entrance
+          // before circling the glass room. The east side door and its
+          // opposite resident path remain within the original 8 m reach.
+          motion.splice(2,0,[.224,-1.20],[.353,.10]);
+        }
         if(sign<0)motion.reverse();
         road.points=motion.map(([t,dx])=>[x+dx*sign,.3775,z(t)]);
         var path=walker.points,first=path[0][0]===x?1:3,last=path[path.length-1][0]===x?1:3;

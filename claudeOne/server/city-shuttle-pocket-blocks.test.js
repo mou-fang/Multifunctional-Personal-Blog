@@ -11,7 +11,7 @@ const {pedestrian,hooks}=require('../scripts/city-shuttle-corridor-probes.cjs');
 // plus each walk's two endpoints, speed, phase, identity and head count.
 const blocks=[
   // All 224 thresholds and 99 route descriptors frozen at d720b5f.
-  ['financial-south-blocks',17,224,'a678d6a49e4fc71e3b6b399d',99,289,'cab39995cc3a5e5b300ac7db'],
+  ['financial-south-blocks',46,224,'a678d6a49e4fc71e3b6b399d',99,289,'cab39995cc3a5e5b300ac7db'],
   ['oldtown-midrise',58,256,'26e7c6753a3ae189e7245b58',84,282,'505308b80397e3f9d9cc358c'],
   ['port-mixed',40,200,'518372f13843f5da0d791be4',81,241,'3f0bd1f989500800ab47d6be'],
   ['east-river-blocks',75,336,'fde9c4c10a7128f3a4e7c09c',114,405,'b960513533d00b3907188797'],
@@ -66,6 +66,16 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
     const sills=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&o.id.endsWith('-threshold'));
     assert.equal(lanes.length,n);
     if(id==='financial-south-blocks'){
+      // Freeze the first phase as well as the four original thresholds
+      // per address. Extending the south court must not move its bank row.
+      const first=i=>/side-alley-(0-|1-[0-2]$|1-[0-2]-)|parcel-(0-|1-0-)/.test(i);
+      const fixed=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&first(o.id)&&o.values[17]);
+      assert.equal(fixed.length,2017);
+      assert.equal(digest(fixed.map(o=>[o.id,...o.values])),'185452606c40a8a63d0c8400');
+      assert.equal(digest(lanes.filter(q=>first(q.id))),'fa38dd3a8cfc7c605354486b');
+      assert.equal(digest(walks.filter(q=>first(q.id))),'c5e6c1b4583aa854cf799d98');
+      // The end door once stepped directly from .389 m to bare ground.
+      assert.ok(e.floor_height(-913.902,-535.2556,1,1.6)>.35);
       const glass=new Map(scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&o.id.includes('-workshop-')).map(o=>[o.id,o]));
       const rooms=[...glass.values()].filter(o=>o.id.endsWith('-marquee'));
       assert.equal(rooms.length,n);
@@ -118,7 +128,9 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
       for(const h of [.9,1.48,3.30])for(const z of [wing.from+.31,middle,wing.to-.31])
         assert.equal(e.static_space_clear(cross,h,z,.18),0,id+' missing room');
       const path={points,smoothLane:true},segments=Streets.segments(path);path._path=segments;
-      for(const offset of [-.85,0,.85]){
+      const offsets=[-.85,0,.85];
+      if(id.startsWith('financial-south-blocks-'))offsets.push(-1.34,1.34);
+      for(const offset of offsets){
         const trace=segments.segments.map(s=>{const p=Streets.sample(path,s.start,offset);return [p.x,p.z];});
         trace.push([cross+offset,end]);
         through(e,player,trace);through(e,player,trace.reverse());
@@ -126,17 +138,14 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
           const {x,z}=Streets.sample(path,d,offset),y=e.floor_height(x,z,1,1.6);
           assert.ok(Math.abs(y-.3775)<.001,id+' bad floor '+[x,y,z]);
           assert.equal(e.floor_material(x,z,1,1.6),24);
-          for(const [h,r] of [[1,.34],[1.91,.28]])
+          const body=Math.abs(offset)>1?[[1,.24],[1.91,.24]]:[[1,.34],[1.91,.28]];
+          for(const [h,r] of body)
             assert.equal(e.static_space_clear(x,h,z,r),1,id+' blocked '+[x,h,z]);
           walkSamples++;
         }
       }
     }
-    // The retained outer strips are still unchanged. Walk all four
-    // sides of each of the 16 bank-front and four service-court shops.
-    const active=id==='financial-south-blocks'?sills.filter(o=>/parcel-(0-|1-0-)/.test(o.id)):sills;
-    if(id==='financial-south-blocks')assert.equal(active.length,80);
-    for(const sill of active){
+    for(const sill of sills){
       const path=residentAccess(sill,walks),[[x,z],[u,v]]=path;
       for(let i=0;i<=30;i++){
         const a=x+(u-x)*i/30,b=z+(v-z)*i/30,y=e.floor_height(a,b,1,1.6);
