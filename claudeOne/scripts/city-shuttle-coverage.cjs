@@ -8,6 +8,7 @@ const Audit=require('../js/city-shuttle-city-audit');
 const V=require('./city-shuttle-vacancy.cjs'),C=require('./city-shuttle-clearance.cjs');
 const Roads=require('./city-shuttle-road-coverage.cjs');
 const Under=require('./city-shuttle-under-coverage.cjs');
+const Water=require('./city-shuttle-water-coverage.cjs');
 const R=C.SIDE/2,SPAN=128;
 const digest=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const plates=new Map(City.MAP.surfaces.map(s=>['metro/city-ground/'+s.id,s]));
@@ -51,13 +52,8 @@ function scanPlate(index,r){
   const base={domain:r,surfaceIndex:s?.index};
   const unknown=proof=>({...base,state:'unknown',proof});
   if(!plateMatches(s,m))return unknown('missing-or-changed-plate');
-  // Whole water layer only if the real, flat, render-only water surface and
-  // an unmixed waterline contain even the halo. Shoreline edges stay open.
   const halo=r.note.includeHalo||C.expand(r.bounds,R);
-  if(m.water){
-    const proof=V.inspect(index,{...r,bounds:halo,surface:ref,layer:'water'});
-    return {...proof,domain:r,checkedBounds:halo};
-  }
+  if(m.water)return Water.overlay(index,s,Water.certifyWater(r,s,index));
   if(r.layer!=='ground'&&r.layer!=='seam')return unknown('wrong-layer');
   const y=s.a[5],safe=C.expand(s.a,-(R+2*C.PAD));
   const all=intersect(r.bounds,safe),inner=intersect(C.expand(r.bounds,-R),safe);
@@ -119,12 +115,13 @@ function expandSurvey(scene=Scene.build({render:true})){
   for(const r of regions.filter(r=>r.layer==='network'))recordProof(packet,Roads.inspectAxis(physical,r,confirm));
   for(const [r,windows] of lower)
     recordProof(packet,Under.lowerProof(index,r,windows,packet.evidence.voids.records.flatMap(o=>o.emptyRects)));
-  packet.version=5;
+  packet.version=7;
   packet.audit=Audit.report(packet).voids;
-  scope.method='halo-centre-sweep-v5';
+  scope.method='halo-centre-sweep-v7';
   scope.observedWitnesses=packet.audit.observedEmpty.length;
   scope.pending=packet.audit.missing.slice();
   scope.limits.push('Network proofs concern the road surface only. Ground, coast and lower layers are not excluded by the road envelope.',
+    'Over-water positives concern only proven static concrete paving above the waterline. Dock operations still need separate review.',
     'Underpass templates only propose windows for a continuous positive proof; ramps and water crossings may have no candidates.',
     'Pending includes attempted but inconclusive sweeps. Opening tiles can overlap; never sum them as lots.',
     'Positive records certify one rectangle, not the rest of its parent plate. High road projections are reserved for separate lower-layer checks.');

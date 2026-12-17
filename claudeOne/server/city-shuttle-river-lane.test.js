@@ -180,3 +180,32 @@ test('no rotated 15 m square fits the new south-side quay aprons without a groun
   assert.ok(columns>3100&&fixtures.length>95);
   t.diagnostic(JSON.stringify({columns,grounded:fixtures.length,worst,localOnly:true}));
 });
+
+test('six waterfront crossings take a walker off the cycleway and back past both sides of the counter',t=>{
+  const e=physics(),pose=new Float32Array(e.memory.buffer,e.state_ptr(),8);
+  let distance=0,worstStep=0,frames=0;
+  function walk(x,z){
+    for(let i=0;i<1500;i++){
+      const [px,py,pz,yaw]=pose,delta=Math.hypot(x-px,z-pz);
+      if(delta<.035)return;
+      const turn=Math.atan2(x-px,pz-z)-yaw,dt=Math.min(1/60,delta/2.12);
+      e.player_tick(dt,1,Math.atan2(Math.sin(turn),Math.cos(turn))/(dt*1.7),0);
+      const step=Math.hypot(pose[0]-px,pose[2]-pz);
+      assert.ok(step<.055&&pose[1]>.24&&pose[1]<.46,'left walkway '+[px,py,pz,step]);
+      distance+=step;frames++;worstStep=Math.max(worstStep,Math.abs(pose[1]-py));
+    }
+    assert.fail('blocked crossing to '+[x,z]+' at '+pose.slice(0,3));
+  }
+  for(const {x,z,bank} of Streets.RIVER_COVES){
+    for(const side of [-1.7,0,1.7])for(let d=1055.5;d<bank-9.9;d+=.02){
+      const h=e.floor_height(x+side,d,1,1.5);
+      assert.ok(h>.366&&h<.436,'unbridged mud '+[x+side,d,h]);
+    }
+    assert.equal(e.reset_player(x,.37,1050,0,0),1);
+    assert.ok(Math.hypot(pose[0]-x,pose[2]-1050)<.001);
+    walk(x,z-1.9);walk(x-2,z-1.9);walk(x-2,z+1.26);walk(x,z+1.26);walk(x,1100);
+    walk(x,z+1.26);walk(x+2,z+1.26);walk(x+2,z-1.9);walk(x,z-1.9);walk(x,1050);
+  }
+  assert.ok(distance>620&&worstStep<.17);
+  t.diagnostic(JSON.stringify({distance,frames,worstStep}));
+});

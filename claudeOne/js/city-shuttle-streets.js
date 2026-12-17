@@ -731,12 +731,27 @@
       }
     }
   }
+  function coveCrossing(b,c){
+    // The greenway finishes at 1056, while the curved north curb is at
+    // bank - 11. Bridge this varying strip with the real 6 cm rise, not
+    // a paint-only crossing over the low river mud.
+    var start=1055.92,end=c.bank-10.76,rise=QUAY_FLOOR-.37;
+    var angle=Math.atan2(rise,end-start),halfDepth=.23;
+    b.part("greenway-ramp",0,(.37+QUAY_FLOOR)*.5-halfDepth*Math.cos(angle),
+      (start+end)*.5-c.z+halfDepth*Math.sin(angle),4.2,halfDepth*2,Math.hypot(end-start,rise),
+      "stone",{material:24,wx:1.74,wy:.98,pitch:-angle});
+    for(var i=-6;i<=6;i++){
+      b.part("zebra-"+i,0,.281,c.bank-c.z+i,3.8,.012,.46,
+        "ivory",{material:6,solid:false,emission:.04});
+    }
+  }
   function riverArcades(b){
     var bank=ROADS.find(function(r){return r.id==="oldtown-riverlane";}).points;
     // Place a varying sequence of seating, shade and supplies only where
     // the actual apron widens. The two original shop walks stay at z=1100.
     RIVER_COVES.forEach(function(c,index){
       b.site(c.id,"滨江生活街 · "+c.name,c.x,c.z,"江湾小铺、榕树座椅与骑楼之间的街坊停留点",function(b){
+        coveCrossing(b,c);
         coveCounter(b,c);
         for(var side of [-1,1])for(var k=1;k<=15;k++){
           var x=c.x+side*k*8,seg=bank.findIndex(function(p){return p[0]>=x;});

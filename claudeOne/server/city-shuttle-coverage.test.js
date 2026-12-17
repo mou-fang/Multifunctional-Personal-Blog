@@ -93,7 +93,14 @@ test('every retained existence example is supported, non-overlapping, and replay
   for(const {id,rect} of list){
     const row=p.evidence.voids.records.find(r=>r.id===id),q=p.proofs[row.scanRef];
     const plate=City.MAP.surfaces.find(s=>'metro/city-ground/'+s.id===q.replay.domain.surface);
-    assert.ok(plate&&!plate.water&&C.inside(row.bounds,rect));
+    assert.ok(C.inside(row.bounds,rect));
+    if(q.proof==='paving-over-water'){
+      assert.equal(q.material,2);assert.ok(q.floorY>q.waterY&&q.margin>=.3);
+      const support=scene.packed.subarray(26*q.surfaceIndex,26*q.surfaceIndex+26);
+      const water=scene.packed.subarray(26*q.waterIndex,26*q.waterIndex+26);
+      assert.ok(support[17]===1&&water[17]===0&&water[10]===3);
+      assert.ok(C.flatContains(support,C.expand(rect,.30))&&C.flatContains(water,C.expand(rect,.30)));
+    }else assert.ok(plate&&!plate.water);
     assert.equal(q.replay.proof,'clear-prism');assert.deepEqual(q.replay.candidateMeshes,[]);
     assert.deepEqual(q.replay.reservations,[]);
     if(row.layer==='seam')assert.ok(!C.inside(q.domain.note.inner,rect)&&C.overlap(q.domain.note.inner,rect));
@@ -118,7 +125,7 @@ test('every retained existence example is supported, non-overlapping, and replay
     for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){
       const x=x0+.27+(x1-x0-.54)*i/nx,z=z0+.27+(z1-z0-.54)*j/nz;
       assert.ok(Math.abs(e.floor_height(x,z,.56,1.2)-q.floorY)<.001,id);
-      assert.equal(e.floor_material(x,z,.56,1.2),7,id);
+      assert.equal(e.floor_material(x,z,.56,1.2),q.material??7,id);
       for(const h of [.3,.7,1.1,1.55]){assert.equal(e.static_space_clear(x,q.floorY+h,z,.24),1,id);probes++;}
     }
   }
@@ -236,4 +243,65 @@ test('graded decks need the actual welded faces and an independent physical chec
     assert.equal(Roads.inspectAxis(index,r,()=>q.grade).state,'scanned');
     assert.ok(p.scope.pending.includes('under/'+r.note.ref));
   }
+});
+
+const Water=require('../scripts/city-shuttle-water-coverage.cjs');
+test('the water complement preserves needle overlaps, merged supports, and an unknown exterior',()=>{
+  const b=[0,0,40,40];
+  const cells=Water.waterCells(b,[[20,-1,21,7],[20,7,21,23],[20,23.0001,21,47],[3,3,4,4]]);
+  assert.ok(cells.some(q=>q[0]===20&&q[2]===21&&q[1]===23&&q[3]===23.0001));
+  const v=Array(26).fill(0);v[10]=3;
+  const plate={index:0,v,a:[0,0,40,40,-1.3,-1]};
+  const r={bounds:b,note:{includeHalo:C.expand(b,7.5)}};
+  const check=boxes=>Water.certifyWater(r,plate,{query:()=>boxes.map((rect,i)=>{
+    const v=Array(26).fill(0);v[17]=1;
+    return {id:'support/'+i,index:i+1,v,a:[...rect,100,105]};
+  })});
+  assert.equal(check([]).state,'excluded');
+  // Exterior is not presumed to be water. Even a terminal five-and-a-
+  // half metre strip can hide the inscribed portion of an edge case.
+  assert.equal(check([[0,0,5.5,40]]).state,'unknown');
+  assert.equal(check([[0,0,4.5,40]]).state,'excluded');
+  assert.equal(check([[11,12,18,32],[18,12,25,32]]).state,'unknown');
+  assert.equal(check([[11,12,28,32]]).state,'unknown');
+  assert.equal(Water.certifyWater({...r,bounds:C.expand(b,1)},plate,{query:()=>[]}).state,'unknown');
+});
+
+test('water claims survive actual halo checks; quays and elevated decks cannot be excluded as water',()=>{
+  const water=Object.values(p.proofs).filter(q=>q.proof==='water-intersects-every-centre');
+  assert.ok(water.length>=4);
+  const index=V.indexScene(scene,water.map(q=>({surface:q.domain.note.ref,bounds:q.halo})));
+  for(const q of water){
+    assert.equal(q.state,'excluded');assert.equal(q.reason,'water');
+    assert.ok(C.inside(q.centres,q.domain.bounds));
+    assert.ok(q.inset<7.5/Math.SQRT2);
+    assert.equal(C.gap(q.centres,q.cells,0,q.inset),null);
+    const s=index.lookup.get(q.domain.note.ref);
+    assert.equal(s.v[10],3);assert.equal(s.v[17],0);
+    for(const cell of q.cells){
+      assert.ok(C.flatContains(s.v,cell));
+      for(const o of index.query(cell)){
+        if(o.v[17]&&o.a[5]>=q.floorY)assert.ok(!C.overlap(cell,o.a),o.id);
+      }
+    }
+  }
+  const oldQuay=Object.values(p.proofs).find(q=>q.domain.id==='index/metro/city-ground/north-canal/3');
+  assert.notEqual(oldQuay.state,'excluded');assert.equal(oldQuay.waterConflict,'ground/east-quay');
+});
+
+test('mixed water positives need a vetted physical quay and cannot be made from floating visual geometry',()=>{
+  const list=Object.values(p.proofs).filter(q=>q.proof==='paving-over-water');
+  assert.ok(list.length>=4);
+  const idx=V.indexScene(scene,list.map(q=>({bounds:C.expand(q.emptyRects[0],.5),surface:q.replay.domain.surface})));
+  for(const q of list){
+    const o=idx.lookup.get(q.replay.domain.surface);
+    assert.ok(Water.validPaving(o));
+    for(const k of [0,1,2,3,4,5,6,10,16,17,24,25]){
+      const v=o.v.slice();v[k]+=.1;
+      assert.equal(Water.validPaving({...o,v}),false);
+    }
+    assert.equal(Water.validPaving({...o,site:{id:'unregistered',kind:'dock'}}),false);
+    assert.ok(idx.query(C.expand(q.emptyRects[0],.30)).every(t=>t===o||t.a[5]+C.PAD<q.floorY));
+  }
+  assert.ok(p.scope.pending.includes('index/metro/city-ground/main-river/0'));
 });
