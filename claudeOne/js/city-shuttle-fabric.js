@@ -578,6 +578,7 @@
   // single survey drives both plots, floor drains, routing and occupancy.
   // Door centres, four-way approaches and all existing court turns stay put.
   function pocketBlocks(plan){
+    var village=plan.district.id==="tangxi",lip=village?0:.06;
     var district=plan.district,roads=plan.network.roads,walks=plan.network.walks;
     function flank(lot,side,wall,face,from,to){
       if(!lot.steps)lot.steps=[];
@@ -598,6 +599,9 @@
         if(!road)return; // separate strips, not a shared inland boundary
         var southBank=district.id==="financial-south-blocks",river=district.id==="west-river-blocks";
         var elm=district.id==="oldtown-east-courts";
+        // At the appliance workshops keep the 7 m gallery spine and all
+        // original water, mail, laundry and repair rooms on their own axes.
+        if(village&&(index!==5||i<9))return;
         // Keep the central north-south arcade, all nine Wind Bowl lanes
         // and their court entries. The adjoining strips bend separately.
         if(elm&&(index===2||road.width>9))return;
@@ -608,8 +612,11 @@
         var arcade=southBank&&(index===0||index===1&&east.right<=-1284+.001);
         var walker=walks.find(w=>w.id===id);
         var span=row.south-row.north,x=road.cross,half=road.width/2;
-        var left=west.right+.06,right=east.left-.06;
-        if(!walker||half<(elm?3.99:4.4)||half>(southBank?7.51:5.1)||span<(river?29.79:elm?25:31))throw new Error("Unsupported court: "+id);
+        var left=west.right+lip,right=east.left-lip;
+        var fits=village?Math.abs(half-1.70)<.001&&span>=23&&
+          ![west,east].some(l=>l.sideRoom||l.court||l.utility||l.lowerHallHeight):
+          half>=(elm?3.99:4.4)&&half<=(southBank?7.51:5.1)&&span>=(river?29.79:elm?25:31);
+        if(!walker||!fits)throw new Error("Unsupported court: "+id);
         var sign=east.h>west.h||east.h===west.h&&i%2===0?1:-1;
         var load=sign>0?east:west;
         var fold=(load.address+Math.abs(east.h-west.h))%5;
@@ -620,7 +627,13 @@
         var a=.105+.011*fold,b=.410+.004*fold,c=.490+.005*fold,d=.574+.004*fold;
         // On the financial quay a longer glass shop faces a deeper
         // square-cut court. Older neighbourhoods keep shallower shutters.
-        if(southBank){
+        if(village){
+          // These are short, 3.4 m passages. The deeper side yields a
+          // loading apron; the opposite address retains a shuttered counter.
+          // Neither notch covers the meter beside a recessed side door.
+          a=.120+.003*fold;b=.406+.001*fold;c=.467+.0005*fold;d=.599-.0005*fold;
+          advance=half+.72+.019*fold;retreat=2.61+.11*fold;
+        }else if(southBank){
           // Leave room for the projecting canopy and two people abreast
           // below the bank displays. The wider recessed court is opposite.
           a=.097+.009*fold;b=.407+.003*fold;c=.525-.003*fold;d=.587-.0025*fold;
@@ -696,6 +709,13 @@
             motion[4]=[throat-.045,offset+.98];motion[5]=[throat+.045,offset-.91];
           }
         }
+        if(village){
+          // Cross to the loading apron before passing the first service
+          // door. Leave both courtyard turns on the original alignment.
+          offset+=.012;
+          motion=[[0,0],[.075,0],[.165,.48],[.225,1.62],[.394,2.29+.02*fold],
+            [.456,deep],[throat-.04,offset+1.05],[throat+.04,offset-1.05],[.647,0],[1,0]];
+        }
         if(river)motion[2]=[.350,2.38+fold*.055];
         if(southBank&&half>7){
           // This is the public stair court. Bow to the east entrance
@@ -718,7 +738,7 @@
           if(district.id==="west-river-blocks")lot.doorLandings=true;
           continue;
         }
-        var w=lot.left-.06,e=lot.right+.06,n=lot.north-.06,s=lot.south+.06;
+        var w=lot.left-lip,e=lot.right+lip,n=lot.north-lip,s=lot.south+lip;
         var outline=[[w,n],[e,n]];
         for(var side of [1,-1]){
           var step=lot.steps.find(t=>t.side===side);
@@ -729,6 +749,7 @@
           if(side>0)outline.push([e,s],[w,s]);
         }
         lot.steppedOutline=outline;
+        if(village)continue; // Village cross streets have no podium service boxes.
         // Keep the entire door landing out of the utility-box run as
         // well as each new alley mouth (including existing conflicts).
         for(var side of [-1,1]){
@@ -739,6 +760,7 @@
     });
     return plan;
   }
+  pocketBlocks(LAYOUTS.find(p=>p.district.id==="tangxi"));
   var INFILL=BLOCKS.map(function(block){
     var rows=Alley.parcels(block,STYLES);
     if(block.id==="west-river-blocks")rows[2].lots.forEach(function(lot){lot.riverTerrace=Object.hasOwn(RiverTerrace.RIVER_FORMS,lot.id);});

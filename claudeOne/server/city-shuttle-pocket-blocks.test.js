@@ -12,6 +12,8 @@ const {pedestrian,hooks}=require('../scripts/city-shuttle-corridor-probes.cjs');
 const blocks=[
   // Old Elm at 4a44855, including the service spine and the Wind Bowl.
   ['oldtown-east-courts',54,300,'a3a4b2c6a0a606904802c608',122,302,'ebf48217e2dbc38d9c097599'],
+  // Both floor recesses, both side doors and every route at 4d3fcc3.
+  ['tangxi',10,636,'56cbba65a15c3f3f83a389a8',159,368,'8b820d6690c3498345b5a172'],
   // Silver bay: preserve every old threshold and the protected dogleg at 4a44855.
   ['west-river-blocks',42,200,'6ae2da67f558c13a86097721',75,233,'63f779da8f4694aaf1c095ea'],
   // All 224 thresholds and 99 route descriptors frozen at d720b5f.
@@ -38,10 +40,10 @@ function through(e,player,path){
   assert.equal(e.reset_player(x,y,z,Math.atan2(u-x,z-v),0),1);
   for(const [x,z] of path.slice(1))player.walk(x,z);
 }
-function residentAccess(sill,walks){
+function residentAccess(sill,walks,outward){
   const [x,,z,w,,d]=sill.values;
   const face=sill.id.includes('-side-')?0:2,along=2-face;
-  const sign=sill.id.endsWith('--1-threshold')?-1:1;
+  const sign=outward??(sill.id.endsWith('--1-threshold')?-1:1);
   const edge=(face?d:w),point=[x,0,z];
   const landings=[];
   for(const walk of walks)for(let i=1;i<walk.points.length;i++){
@@ -67,8 +69,45 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
   for(const [id,n,doors,doorHash,routes,people,routeHash] of blocks){
     const lanes=Fabric.LANES.filter(l=>l.id.startsWith(id+'-side-alley-')&&l.bays);
     const walks=Life.WALK_PATHS.filter(w=>w.id.startsWith(id+'-'));
-    const sills=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&o.id.endsWith('-threshold'));
+    const village=id==='tangxi';
+    const sills=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&
+      (village?o.id.includes('/parcel-')&&/(recess-floor|threshold)$/.test(o.id):o.id.endsWith('-threshold')));
     assert.equal(lanes.length,n);
+    if(village){
+      const routeId=/tangxi-side-alley-5-(9|1[0-8])$/;
+      const initial=walks.filter(r=>routeId.test(r.id)).map(w=>[w.id,w.points.slice(0,3),w.points.slice(-3)]);
+      assert.equal(initial.length,10);
+      assert.equal(digest(initial),'77be2bfde843b18e43b3f212');
+      assert.equal(digest(walks.filter(w=>!routeId.test(w.id))),'ae337aa71be6151695685d60');
+      assert.equal(digest(Fabric.SPAWNS.filter(s=>s.id.startsWith('tangxi-'))),'affef91e87845af83181ef85');
+      const objects=scene.objects.filter(o=>o.owner==='metro/tangxi');
+      const freeze=a=>[a.length,digest(a.map(o=>[o.id,...o.values]))];
+      const locked=objects.filter(o=>o.values[17]&&!/parcel-5-1-\d+-ground-wall-|parcel-5-1-\d+-winding-|side-alley-5-(9|1[0-8])-/.test(o.id));
+      assert.deepEqual(freeze(locked),[17479,'bc583874d8747533018f8207']);
+      assert.deepEqual(freeze(objects.filter(o=>o.values[16]!==3&&o.values[12]>=1.8)),[496,'2aa5ee42e00442149c568938']);
+      assert.deepEqual(freeze(objects.filter(o=>o.id.includes('-side-')&&/-meter$|-storm-pipe$/.test(o.id))),[632,'0cc769e75f00ac6f0e0d8bdb']);
+      // The opposite door outlines were 2.694 mm apart in x; losing the
+      // thin slice opened the first 83 cm of the rear wall at number 7.
+      const l=-655.1950684931509,r=-655.192374429224;
+      for(let i=1;i<=4;i++)for(let j=1;j<=16;j++)for(let k=1;k<=9;k++)
+        assert.equal(e.static_space_clear(l+(r-l)*i/5,.36+k*.35,2328+j*.05,.00021),0,'open back wall');
+      // The original slit was far smaller than the player. A body must
+      // still stop on both masonry probes and reach the real recessed sill
+      // beside them, not pass through the closed door into the building.
+      for(const [x,atDoor] of [[(l+r)/2,false],[-655.615,false],[-654.4023744,true]]){
+        const y=e.floor_height(x,2327.35,1,1.6);
+        assert.equal(e.reset_player(x,y,2327.35,Math.PI,0),1);
+        for(let i=0;i<100;i++)e.player_tick(1/60,1,0,0);
+        const [u,h,z]=player.pose;
+        assert.ok(Math.abs(u-x)<.005);
+        if(atDoor)assert.ok(z>2328.4&&z<2328.5&&Math.abs(h-.398)<.002);
+        else assert.ok(z>2327.7&&z<2327.79&&Math.abs(h-.3775)<.002);
+      }
+      assert.equal(objects.filter(o=>o.id.endsWith('-case')&&o.id.includes('-winding-')).length,10);
+      const retained=keepRoutes(e,walks);
+      assert.ok(retained.distance>1100&&retained.checks===50&&retained.worst<.13);
+      t.diagnostic(JSON.stringify({tangxi:retained}));
+    }
     if(id==='oldtown-east-courts'){
       // Freeze the first 22 shop passages, their 22 walkers, and the
       // glass at the published starting window. Do not move any older wall.
@@ -251,10 +290,16 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
     }
     // The old nine irregular Wind Bowl lanes have slanted door frames
     // and a separate continuous walk in the East Elm test.
-    const entries=id==='oldtown-east-courts'?sills.filter(o=>/parcel-[01345]-/.test(o.id)):sills;
+    const entries=village?sills.filter(o=>o.id.includes('/parcel-5-1-')):
+      id==='oldtown-east-courts'?sills.filter(o=>/parcel-[01345]-/.test(o.id)):sills;
+    const front=village&&new Map(scene.objects.filter(o=>/^metro\/tangxi\/parcel-5-1-\d+-wall$/.test(o.id))
+      .map(o=>[o.id.slice(0,-5),o.values[2]]));
+    if(village){assert.equal(entries.length,44);assert.equal(front.size,11);}
     if(id==='oldtown-east-courts')assert.equal(entries.length,256);
     for(const sill of entries){
-      const path=residentAccess(sill,walks),[[x,z],[u,v]]=path;
+      const face=village&&!sill.id.includes('-side-');
+      const sign=face?Math.sign(sill.values[2]-front.get(sill.id.replace(/-(rear-entry-threshold|recess-floor)$/,''))):undefined;
+      const path=residentAccess(sill,walks,sign),[[x,z],[u,v]]=path;
       for(let i=0;i<=30;i++){
         const a=x+(u-x)*i/30,b=z+(v-z)*i/30,y=e.floor_height(a,b,1,1.6);
         assert.ok(y>.30&&y<.45,sill.id+' bad landing '+[a,y,b]);
@@ -274,3 +319,31 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
   assert.ok(summary.lengthShare>.8);
   t.diagnostic(JSON.stringify({objects:scene.objects.length,solids,walkSamples,doorSamples,doorCount,doorsWalked:doorSamples/31,minTravel,summary,...player.report()}));
 });
+
+function keepRoutes(e,walks){
+  const pose=new Float32Array(e.memory.buffer,e.state_ptr(),8);
+  let distance=0,frames=0,worst=0,checks=0;
+  for(const r of walks.filter(v=>/-(workshops|terrace|roof-link-walk|(?:repair|mail|water|laundry)-bay-visit)$/.test(v.id))){
+    for(const line of [r.points,r.points.slice().reverse()]){
+      const [[x,y,z],[u,,v]]=line,h=e.floor_height(x,z,y+.74,1.6);
+      assert.ok(Math.abs(h-y)<.16,'missing ground '+r.id+[h,y]);
+      assert.ok(e.reset_player(x,h,z,Math.atan2(u-x,z-v),0),r.id);
+      for(const [x,y,z] of line.slice(1)){
+        let count=0;
+        const limit=Math.ceil(Math.hypot(x-pose[0],z-pose[2])*39)+80;
+        for(;count<limit;count++){
+          const [px,py,pz,yaw]=pose,d=Math.hypot(x-px,z-pz);
+          if(d<.047)break;
+          const turn=Math.atan2(x-px,pz-z)-yaw,t=Math.min(1/60,d/2.12);
+          e.player_tick(t,1,Math.atan2(Math.sin(turn),Math.cos(turn))/(t*1.7),0);
+          const step=Math.hypot(pose[0]-px,pose[2]-pz),rise=Math.abs(pose[1]-py);
+          assert.ok(step<.062&&rise<.345,'unexpected step '+r.id+[step,rise]);
+          distance+=step;frames++;worst=Math.max(worst,rise);
+        }
+        assert.ok(count<limit&&Math.abs(y-pose[1])<.27,'lost access '+r.id+' '+[x,y,z]+' at '+pose.slice(0,3));
+        checks++;
+      }
+    }
+  }
+  return {distance,frames,worst,checks};
+}

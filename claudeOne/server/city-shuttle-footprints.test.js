@@ -28,15 +28,16 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.equal(checked.worldKey,worldKey);
   const {audit,byKind,pending,disputed,intersections}=checked;
   assert.deepEqual([audit.status,audit.share,checked.evidence.buildings.coverage],['incomplete',null,'partial']);
-  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2066,455]);
+  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2067,466]);
   assert.deepEqual(new Set(audit.missing),new Set(pending.map(p=>p.id)));
-  assert.equal(pending.length,95);
+  assert.equal(pending.length,94);
   assert.equal(intersections.length,3);
   assert.equal(disputed.length,6);
   assert.ok(disputed.every(r=>audit.missing.includes(r.id)));
   assert.equal(disputed.filter(r=>Audit.outline(r.firstFloor).nonRectangular).length,3);
   assert.deepEqual(byKind.elm,{expected:42,verified:42,nonRectangular:42});
   assert.deepEqual(byKind.stepped,{expected:411,verified:411,nonRectangular:411});
+  assert.deepEqual(byKind.workshop,{expected:11,verified:11,nonRectangular:11});
   assert.equal(byKind.prism.nonRectangular,2);
   assert.equal(byKind.litchi.verified,172);
   for(const kind of ['village','podium','box','litchi'])assert.equal(byKind[kind].nonRectangular,0);
@@ -48,12 +49,15 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.equal(bankFirst.length,2504);
   const frozen=createHash('sha256').update(JSON.stringify(bankFirst.map(o=>[o.id,...o.values]))).digest('hex');
   assert.equal(frozen.slice(0,24),'ae2837edde90e71a88f64191');
+  const tangxi=records.filter(r=>plans.get(r.id).kind==='workshop');
+  assert.deepEqual(tangxi.map(r=>r.id).sort(),Array.from({length:11},(_,i)=>'metro/tangxi/parcel-5-1-'+i).sort());
   const bank=records.filter(r=>r.id.startsWith('metro/financial-south-blocks/')&&Audit.outline(r.firstFloor).nonRectangular);
   const expected=[[0,0,8],[0,1,8],[1,0,4],[1,1,4],[2,0,7],[3,0,4],
     [3,1,3],[4,0,4],[4,1,3],[5,0,5],[5,1,6]].flatMap(([row,strip,n])=>
     Array.from({length:n},(_,i)=>'metro/financial-south-blocks/parcel-'+row+'-'+strip+'-'+i));
   assert.deepEqual(bank.map(r=>r.id).sort(),expected.sort());
   const {classify}=require('../scripts/city-shuttle-footprint-review.cjs');
+  for(const r of tangxi)assert.ok(classify(r.firstFloor).ratio>.055,r.id+' has no real folded bay');
   for(const r of bank)assert.ok(classify(r.firstFloor).ratio>.07,r.id+' has no substantial ground recess');
   // One end building beside Silver Bay's flight route intentionally
   // keeps its rectangular walls. No shading panel counts as a footprint.
@@ -83,7 +87,7 @@ test('source roster is independent; real packed collision walls, not doors or de
   // Deleting interior masonry, not just a corner, must invalidate a square.
   const find=kind=>records.find(r=>plans.get(r.id).kind===kind).id;
   const rejected=(id,parts)=>assert.throws(()=>Census.verify(plans.get(id),parts));
-  for(const kind of ['village','podium','stepped','litchi','elm','prism','box']){
+  for(const kind of ['village','podium','stepped','workshop','litchi','elm','prism','box']){
     const id=find(kind),parts=groups.get(id);
     rejected(id,[]);
     for(let i=0;i<parts.length;i++)rejected(id,parts.filter((_,j)=>j!==i));
@@ -92,6 +96,11 @@ test('source roster is independent; real packed collision walls, not doors or de
     altered[0].v[17]=1;
     altered[0].v[1]+=7;rejected(id,altered);
   }
+  const back='metro/tangxi/parcel-5-1-7',thin=groups.get(back).map(({id,v})=>({id,v:v.slice()}));
+  thin[0].v[4]-=.1;thin[0].v[1]-=.1;
+  rejected(back,thin);
+  // A rotated box or four measured doors alone cannot replace a wing.
+  assert.throws(()=>Census.verify({...plans.get(back),envelope:[]},groups.get(back)));
   const id=find('village'),plan=plans.get(id);
   assert.equal(plan.cuts.length,4);
   assert.throws(()=>Census.verify({...plan,cuts:[]},groups.get(id)));

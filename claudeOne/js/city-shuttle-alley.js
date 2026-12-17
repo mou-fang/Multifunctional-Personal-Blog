@@ -308,7 +308,7 @@
       // nearest perimeter walk even at a free end without a service court.
       var from=bay.from-(i===0?.60:.006),to=bay.to+(i===last?.60:.006);
       b.part(id+"-walkable-slab"+(i?"-"+i:""),(bay.left+bay.right)/2,.365,(from+to)/2,
-        bay.right-bay.left+.012,.025,to-from,finish.lane,tile);
+        bay.right-bay.left+.012,.025,to-from,finish?finish.lane:DAMP,tile);
       for(var side of [-1,1]){
         var edge=side<0?"left":"right",inset=bay[edge]-side*.19;
         // Both down-street runs meet the inset transverse grate, rather
@@ -476,7 +476,14 @@
       b.beam(id+"-roof-rack",[dx-1.75,top+1.45,dz-1.2],[dx+.31,top+1.45,dz-1.2],.057,PIPE,STEEL);
     }
   }
-  function subtract(plan,opening){
+  function subtract(plan,opening,byRow){
+    // A front and rear recess can project to within a few millimetres
+    // of one another across x. Split each end along z before the jambs,
+    // rather than synthesising a fragile sliver between opposite doors.
+    if(byRow){
+      function transpose(p){return [p[2],p[3],p[0],p[1]];}
+      return subtract(transpose(plan),transpose(opening)).map(transpose);
+    }
     var left=Math.max(plan[0],opening[0]),right=Math.min(plan[1],opening[1]);
     var north=Math.max(plan[2],opening[2]),south=Math.min(plan[3],opening[3]);
     if(left>=right||north>=south)return [plan];
@@ -738,8 +745,25 @@
       if(!lot.utility)b.indexDoor(lot,rear.cut);
     }
     var volume=[[lot.left,lot.right,lot.north,lot.south]];
-    for(var cut of [frontOpening,west,east])volume=volume.flatMap(function(plan){return subtract(plan,cut);});
-    if(!lot.utility)volume=volume.flatMap(function(plan){return subtract(plan,rear.cut);});
+    for(var step of lot.steps||[]){
+      var bayBox=[Math.min(step.wall,step.face),Math.max(step.wall,step.face),step.from,step.to];
+      if(step.side*(step.face-step.wall)<0){
+        volume=volume.flatMap(function(plan){return subtract(plan,bayBox);});
+      }else{
+        volume.push(bayBox);
+        var stem=id+"-winding-"+step.side,mid=(step.from+step.to)/2,span=step.to-step.from;
+        b.part(stem+"-cap",(step.wall+step.face)/2,FLOOR+ground+.03,mid,
+          bayBox[1]-bayBox[0]+.135,.085,span+.15,style.trim,STEEL);
+        b.part(stem+"-case",step.face+step.side*.018,FLOOR+1.485,mid,
+          .048,1.61,span-.21,[.21,.34,.31],{material:16,emission:.14,trim:style.trim,glyph:"["});
+        b.part(stem+"-blind",step.face+step.side*.032,FLOOR+2.39,mid,
+          .076,.61,span-.19,style.trim,{material:22,wx:.17,wy:.13,glyph:"="});
+      }
+    }
+    for(var cut of [frontOpening,west,east])volume=volume.flatMap(function(plan){
+      return subtract(plan,cut,lot.steps&&cut===frontOpening);
+    });
+    if(!lot.utility)volume=volume.flatMap(function(plan){return subtract(plan,rear.cut,lot.steps);});
     var type=lot.type==="r"?1:lot.type==="c"||lot.type==="j"?2:0;
     var finish=Object.assign({detail:type},COAT);
     volume.forEach(function(p,i){

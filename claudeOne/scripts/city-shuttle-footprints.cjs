@@ -30,12 +30,12 @@ function inventory(){
     const id=this.current.id+'/'+lot.id;
     const skip=lot.lowerHallHeight?'special-hall':lot.sideRoom?'annex':
       lot.court?'open-court':lot.utility?'through-passage':null;
-    const kind=lot.elmGround?'elm':lot.steppedOutline?'stepped':village?'village':'podium';
+    const kind=lot.elmGround?'elm':lot.steppedOutline?(village?'workshop':'stepped'):village?'village':'podium';
     const plan={id,kind,skip,floorY:this.elevation+base,cuts:[],
       bounds:asWorld(this,[lot.left-offset,lot.right+offset,lot.north-offset,lot.south+offset])};
     if(lot.steppedOutline){
       plan.envelope=lot.steppedOutline.map(([x,z])=>[x+this.current.x,z+this.current.z]);
-      plan.top=plan.floorY+(lot.type==='s'?4.65:3.55);
+      plan.top=plan.floorY+(village?3.50:lot.type==='s'?4.65:3.55);
     }
     if(lot.elmGround){
       const world=([x,z])=>[x+this.current.x,z+this.current.z];
@@ -95,7 +95,8 @@ function collect(scene,plans){
         suffix.startsWith('-ground')?'village':
         suffix.startsWith('-elm')?'elm':suffix.startsWith('-exterior')?'prism':
         suffix.startsWith('-0-')?'loft':'podium';
-      if(kind!==plan.kind&&!(kind==='podium'&&plan.kind==='stepped'))continue;
+      if(kind!==plan.kind&&!(kind==='podium'&&plan.kind==='stepped')&&
+         !(kind==='village'&&plan.kind==='workshop'))continue;
     }
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push({id,v,index:i});
@@ -128,14 +129,19 @@ function walls(plan,parts){
     return [rect(left)[0],rect(right)[1],rect(right)[2],rect(left)[3]];
   }
   check(cuts.length===4,'unregistered-opening');
-  const outline=plan.kind==='stepped'?plan.envelope:rect(bounds);
-  if(plan.kind==='stepped'){
+  const folded=plan.kind==='stepped'||plan.kind==='workshop';
+  const outline=folded?plan.envelope:rect(bounds);
+  if(folded){
     check(outline?.length>=8&&Audit.outline(outline)?.nonRectangular,'unregistered-bay');
     check(outline.every(([x,z],i)=>{
       const [a,b]=outline[(i+1)%outline.length];
       return (x===a)!==(z===b);
     }),'diagonal-step');
-    for(const {id,v} of parts)if(/-podium-core-\d+$/.test(id))check(near(v[1]+v[4],plan.top),'short-podium');
+    for(const {id,v} of parts){
+      if(plan.kind==='workshop'){
+        check(/-ground-wall-\d+$/.test(id)&&near(v[1]+v[4],plan.top),'short-workshop');
+      }else if(/-podium-core-\d+$/.test(id))check(near(v[1]+v[4],plan.top),'short-podium');
+    }
   }
   // Resolve every cell boundary from the actual solid boxes AND declared
   // sides. Neither an unbuilt notch nor an extra internal wall can pass.
