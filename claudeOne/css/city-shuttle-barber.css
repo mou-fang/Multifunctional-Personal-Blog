@@ -1,0 +1,15 @@
+@font-face{font-family:ZineDisplay;src:url("../libs/city-shuttle-zine-20261216/ZineDisplayBarber.woff2") format("woff2");font-weight:700;font-display:swap;unicode-range:U+6458,U+6562,U+6897,U+7EEB}
+.cs-root[data-cs-root] .cs-stage .cs-barber{
+  border-left:4px solid #f4b966;pointer-events:none;
+}
+.cs-root[data-cs-root] .cs-stage .cs-barber .cs-streetpulse__rank{color:#f4b966}
+.cs-root[data-cs-root] .cs-stage .cs-barber .cs-barber__choice{
+  color:var(--z-yellow);font:650 11px/1.35 var(--z-display);
+}
+.cs-root[data-cs-root] .cs-stage .cs-barber button{
+  pointer-events:auto;white-space:normal;min-width:44px;min-height:44px;
+}
+.cs-root[data-cs-root] .cs-stage .cs-barber [hidden]{display:none}
+.cs-root[data-cs-root] .cs-stage .cs-barber button[data-barber-key=F]{background:var(--z-cyan)}
+.cs-root[data-cs-root] .cs-stage .cs-barber button[data-barber-key=photo]{background:#f4b966}
+.cs-root[data-cs-root] .cs-stage:has(.cs-barber:not([hidden]) [data-barber-key=E]:not([hidden])) .cs-interact{display:none}

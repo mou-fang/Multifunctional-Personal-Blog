@@ -3,10 +3,11 @@
   var node=typeof module==="object"&&module.exports;
   var api=factory(node?require("./city-shuttle-alley.js"):root.CityShuttleAlley,
     node?require("./city-shuttle-amenities.js"):root.CityShuttleAmenities,
-    node?require("./city-shuttle-fish-sign.js"):root.CityShuttleFishSign);
+    node?require("./city-shuttle-fish-sign.js"):root.CityShuttleFishSign,
+    node?require("./city-shuttle-barber-lot.js"):root.CityShuttleBarberLot);
   if(node)module.exports=api;
   if(root)root.CityShuttleStepsQuarter=api;
-})(typeof window!=="undefined"?window:globalThis,function(Alley,Amenities,FishSign){
+})(typeof window!=="undefined"?window:globalThis,function(Alley,Amenities,FishSign,BarberLot){
   "use strict";
   var ID="shiqu-quarter",NAME="石渠坊",FLOOR=.3775,DECK=6.18,MIDDLE_LANDING=3.28;
   var MARKET_Z=1695.55,REAR_Z=1721.92,BRIDGE_X=610.64;
@@ -158,7 +159,7 @@
     spawns.push(...FishSign.SPAWNS);
     return Object.freeze({author:function(b,building){author(b,plans,building);FishSign.author(b);},district:{
       id:ID,name:NAME,regions:TERRACES.map(function(d){return d.bounds;})
-    },rooms:rooms,walks:walks,passages:passages,spawns:spawns,vendors:vendors,lanes:lanes});
+    },rooms:rooms,walks:walks,passages:passages,spawns:spawns,vendors:vendors,lanes:lanes,barberMark:BarberLot.MARK});
   }
 
   function stair(b,s){
@@ -291,6 +292,7 @@
         });
         retainingDetails(b,plan);
       }
+      BarberLot.art(b);
       for(var flight of STAIRS)stair(b,flight);
       authorBridge(b);
       strip(b,"west-entry",573.93,584.21,1730.53,1732.77,FLOOR,.51,CONCRETE,DECKING);

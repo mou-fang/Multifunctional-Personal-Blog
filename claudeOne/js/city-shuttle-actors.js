@@ -1,5 +1,5 @@
 /* Articulated first-party people and hollow vehicles. All parts are real 3D geometry. */
-(function(root,factory){var node=typeof module==="object"&&module.exports,api=factory(node?require("./city-shuttle-geometry.js"):root.CityShuttleGeometry,node?require("./city-shuttle-wardrobe.js"):root.CityShuttleWardrobe);if(node)module.exports=api;if(root)root.CityShuttleActors=api;})(typeof window!=="undefined"?window:globalThis,function(G,Wardrobe){
+(function(root,factory){var node=typeof module==="object"&&module.exports,api=factory(node?require("./city-shuttle-geometry.js"):root.CityShuttleGeometry,node?require("./city-shuttle-wardrobe.js"):root.CityShuttleWardrobe,node?require("./city-shuttle-barber-lot.js"):root.CityShuttleBarberLot);if(node)module.exports=api;if(root)root.CityShuttleActors=api;})(typeof window!=="undefined"?window:globalThis,function(G,Wardrobe,BarberLot){
   "use strict";
   var PROFILES=Object.freeze([
     {id:"linen-coat",skin:[.72,.51,.36],hair:[.10,.07,.06],top:[.65,.54,.38],bottom:[.19,.24,.29],height:1.77,bag:true},
@@ -46,8 +46,10 @@
       };
     }
     var skin=profile.skin,headSize=profile.child?1.15:1,rx=.093*scale*headSize,ry=.132*scale*headSize,rz=.096*scale*headSize;
-    e.ball(id+"head",centre,[rx,ry,rz],skin,{glyph:"o",material:28,detail:detail?8:0});
-    e.ball(id+"hair",[centre[0],centre[1]+ry*.64,centre[2]-rz*.16],[rx*1.04,ry*.49,rz*.99],profile.hair,HAIR);
+    if(!profile.headStyle||!BarberLot?.head(e,id,centre,[rx,ry,rz],profile,time)){
+      e.ball(id+"head",centre,[rx,ry,rz],skin,{glyph:"o",material:28,detail:detail?8:0});
+      e.ball(id+"hair",[centre[0],centre[1]+ry*.64,centre[2]-rz*.16],[rx*1.04,ry*.49,rz*.99],profile.hair,HAIR);
+    }
     if(profile.longHair)e.ball(id+"hair-back",[centre[0],centre[1]-.073*scale,centre[2]-rz*.88],[rx*.94,.170*scale,.055*scale],profile.hair,HAIR);
     if(profile.hat){e.ball(id+"cap",[centre[0],centre[1]+ry*.87,centre[2]],[rx*1.14,.055*scale,rz*1.22],profile.hat);e.part(id+"cap-brim",[centre[0],centre[1]+ry*.73,centre[2]+rz*.81],[rx*2.2,.024*scale,.12*scale],profile.hat);}
     if(profile.firefighter){
@@ -68,7 +70,7 @@
         face("lining",[[x-rx*.34,y+ry*.12,z+rz*.36],[tip[0],tip[1]-ry*.21,z+rz*.10],[x+rx*.34,y+ry*.12,z+rz*.36]],[.53,.33,.28]);
       }
     }
-    if(detail){
+    if(detail&&profile.headStyle!=="gold-block"){
       for(var side of [-1,1]){
         var eye=[centre[0]+side*rx*.375,centre[1]+ry*.17,centre[2]+rz*.90];
         e.ball(id+"ear-"+side,[centre[0]+side*rx*.958,centre[1]-ry*.13,centre[2]-rz*.13],[.015*scale,.029*scale,.018*scale],skin,SKIN);
@@ -205,7 +207,7 @@
       nod+=raisedArm*(.236+Math.sin(browse.progress*14)*.106);
     }
     var first=e.b.objects.length,anchors=null;
-    if(detail&&e.b.skinPoses&&!profile.headModel){
+    if(detail&&e.b.skinPoses&&!profile.headModel&&!profile.headStyle){
       var centre=worldPoint(e,p(0,.865-sit,0)),eye=e.b.skinEye;
       if(Math.hypot(centre[0]-eye[0],centre[1]-eye[1],centre[2]-eye[2])<40){
         // Pelvis, waist, collar and skull precede the paired arm and leg joints.

@@ -11,7 +11,7 @@
   var MAX_IMAGE_WIDTH=1104,MAX_IMAGE_HEIGHT=1400;
 
   function shotName(shot){return shot?.selection==="portrait"?"特写":"全景";}
-  function filename(shot){return "艾希城-自由补丁像-"+shotName(shot)+".png";}
+  function filename(shot){return (shot?.kind==="barber"?"石渠坊-榕桥理髮":"艾希城-自由补丁像")+"-"+shotName(shot)+".png";}
 
   function captionLines(ctx,text,width){
     var lines=[],line="";
@@ -63,7 +63,7 @@
     ctx.textBaseline="middle";
     ctx.fillStyle=INK;
     ctx.font="700 "+Math.round(25*unit)+"px "+FONT;
-    ctx.fillText("艾希城 · 创作广场",pad,header*.48,width*.67);
+    ctx.fillText(shot?.kind==="barber"?"石渠坊 · 榕桥理髮":"艾希城 · 创作广场",pad,header*.48,width*.67);
     ctx.textAlign="right";
     ctx.fillStyle=BLUE;
     ctx.font="600 "+Math.round(22*unit)+"px "+FONT;

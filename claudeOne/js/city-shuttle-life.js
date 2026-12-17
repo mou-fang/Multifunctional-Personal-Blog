@@ -832,6 +832,10 @@
       if(shift&&player.carry===shift.CARRY_ID)pose.handTargets=shift.carryHands(player);
       if(player.carry&&player.carry===this.plant?.carryId)pose.handTargets=this.plant.carryHands(player);
       var playerProfile=IceyExhibit.contains(pose.x,pose.z)?IceyVisitors.dress(PLAYER_PROFILE,"controlled-player"):PLAYER_PROFILE;
+      if(controls?.barberLook&&globalThis.CityShuttleBarber){
+        playerProfile=globalThis.CityShuttleBarber.wear(controls.barberLook,playerProfile);
+        if(controls.reducedMotion&&playerProfile.headStyle)playerProfile={...playerProfile,stillHead:true};
+      }
       if(controls?.martApron&&!player.transport)playerProfile={...playerProfile,apron:true};
       if(controls?.martGrip&&!player.carry&&!player.traversal&&!player.transport)
         pose.handTargets=[null,controls.martGrip];
@@ -1152,6 +1156,10 @@
     if(original&&controls?.eastPort)controls.eastPort(b,audio);
     if(original&&controls?.fishing?.(b,audio)){
       metrics.people++;metrics.visiblePeople++;
+    }
+    if(original&&controls?.barber){
+      const guests=controls.barber(b,audio)||0;
+      metrics.people+=guests;metrics.visiblePeople+=guests;
     }
     if(original&&controls?.mart){
       const staff=controls.mart(b,audio)||0;

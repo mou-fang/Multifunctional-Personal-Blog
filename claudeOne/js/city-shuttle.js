@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var Core=window.CityShuttleCore,Scene=window.CityShuttleScene,Lighting=window.CityShuttleLighting,Weather=window.CityShuttleWeather;
-  var workerUrl=new URL("city-shuttle-worker.js?v=20261217-pta-south-court-market-scale",document.currentScript.src).href;
+  var workerUrl=new URL("city-shuttle-worker.js?v=20261217-pta-shiqu-current",document.currentScript.src).href;
   var root=null,canvas=null,stage=null,worker=null,renderer=null,audio=null,controller=null,observer=null,touch=null;
   var ready=false,active=false,paused=false,busy=false,raf=0,lastTime=0,serial=0,ticket=0;
   var keys=Object.create(null),pressedFlags=0,look={x:0,y:0},detailed=false,hudVisible=true,sensitivity=1;
@@ -165,6 +165,14 @@
     requestFrame(0);
     return true;
   }
+  function barberAction(key){
+    const cue=lastFrame?.barber;
+    if(!cue||!ready||!active||paused||modal||photoView||duelActive||tsunamiFeedOpen||vehicle||lastFrame.interaction?.dialogue||lastFrame.marketScale||lastFrame.nightStreet||lastFrame.fishing||lastFrame.mart||
+      (key==="photo"?!cue.photo:key==="E"?!cue.e:!cue.f))return;
+    worker.postMessage({type:"shiqu-barber",key,at:cue.at,serial:cue.serial});
+    canvas.focus({preventScroll:true});
+    requestFrame(0);
+  }
   function setupStreetPulse(){
     var card=document.createElement("aside");card.className="cs-streetpulse";card.hidden=true;card.setAttribute("aria-label","城市动静");
     var badge=document.createElement("header");badge.className="cs-streetpulse__badge";
@@ -196,11 +204,13 @@
     const scale=lastFrame?.marketScale;
     if(scale&&!ui.scale)ui.scale=window.CityShuttleMarketScale?.mount({stage,listen,act:scaleAction});
     const scaleVisible=ui.scale?.update(scale,enabled&&!vehicle&&!nightVisible&&!fishVisible&&!martVisible,touch?.enabled());
+    if(lastFrame?.barber&&!ui.barber)ui.barber=window.CityShuttleBarberCard?.mount({stage,listen,act:barberAction});
+    const barberVisible=ui.barber?.update(lastFrame,enabled&&!vehicle&&!nightVisible&&!fishVisible&&!martVisible&&!scaleVisible&&!lastFrame?.interaction?.dialogue,touch?.enabled());
     var view=ui.streetPulse;if(!view)return;
     // The court and street activity share the one top-centre notice slot.
     // Keep the street event alive; lend the slot only while a shot is active.
     const round=lastFrame?.eastCourt;
-    var hidden=nightVisible||fishVisible||martVisible||scaleVisible||!now||!active||paused||duelActive||photoView||tsunamiFeedOpen||!!modal||
+    var hidden=nightVisible||fishVisible||martVisible||scaleVisible||barberVisible||!now||!active||paused||duelActive||photoView||tsunamiFeedOpen||!!modal||
       round?.kind==="throw"||round?.kind==="flight";
     view.card.hidden=hidden;if(hidden)return;
     var quiet=!now.active&&!now.wanted;
@@ -370,7 +380,7 @@
   function mapMarker(){
     var task=interaction?.task;
     const tracked=task?.status==="active"||task?.id===interaction?.trackedTaskId?task?.target:null;
-    return waypoint||golf?.marker||tracked||lastFrame?.nightStreet?.marker||lastFrame?.fishing?.marker||(lastFrame?.mart?.active?lastFrame.mart.marker:null);
+    return waypoint||golf?.marker||tracked||lastFrame?.nightStreet?.marker||lastFrame?.fishing?.marker||(lastFrame?.mart?.active?lastFrame.mart.marker:null)||lastFrame?.barber?.marker;
   }
   function showPanel(panel){
     if(modal||photoView||!panel||!ready)return false;
@@ -864,6 +874,7 @@
     if(lastFrame?.eastCourt?.command)return {action:"bank-shot",...lastFrame.eastCourt.command};
     if(golf?.near)return {action:"golf",label:golf.near.label,id:golf.near.id};
     if(golf?.locked)return null;
+    if(lastFrame?.barber?.e)return {action:"shiqu-barber",label:lastFrame.barber.e};
     if(vehicleNearby&&(!interaction?.nearby||vehicleNearby.distance<interaction.nearby.distance)){
       var label=vehicleNearby.label;
       var passenger=vehicleNearby.kind==="ferry"||TOUR_RIDES[vehicleNearby.kind];
@@ -887,6 +898,7 @@
     if(target.action==="street-scale")return scaleAction("E");
     if(target.action==="toxic-fishing")return fishingAction("E");
     if(target.action==="longlight-mart")return martAction("E");
+    if(target.action==="shiqu-barber")return barberAction("E");
     if(target.action==="bank-shot"){
       worker.postMessage({type:"east-court",id:target.id,kind:target.kind,nonce:target.nonce});
       return;
@@ -999,6 +1011,7 @@
     ui.neon?.dispose();ui.neon=null;ui.scale?.dispose();ui.scale=null;
     ui.fishing?.dispose();ui.fishing=null;
     ui.mart?.dispose();ui.mart=null;
+    ui.barber?.dispose();ui.barber=null;
     ui.carriage?.dispose();ui.carriage=null;ui.zine?.dispose();ui.zine=null;
     phone?.dispose();phone=null;sandboxAction=null;touch?.dispose();touch=null;clearInput();delete canvas.dataset.lighting;if(document.pointerLockElement===canvas&&document.exitPointerLock)document.exitPointerLock();
     if(worker){worker.terminate();worker=null;}if(observer){observer.disconnect();observer=null;}if(renderer){renderer.dispose();renderer=null;}if(audio){audio.dispose();audio=null;}syncSound();syncView();showOverlay("城市暂时无法启动",message,true);ui.start.disabled=true;
@@ -1242,7 +1255,7 @@
       renderer.prepareOriginal();
     }catch(error){fail(error.message);return;}
     showOverlay("城市正在载入","正在准备街道、立面和三维画面…",true);
-    try{worker=new Worker(workerUrl);worker.postMessage({type:"init",martLedger:onFoot?window.CityShuttleLonglightMartCard?.load():null,fishLedger:onFoot?window.CityShuttleToxicFishingCard?.load():null,nightLedger:onFoot?window.CityShuttleNightCard?.load():null,railLedger:ui.carriage?.ledger?.(),arenaState:ui.arena?.state(),wasmUrl:new URL(window.CityShuttleEngineUrl,document.baseURI).href,stride:Scene.STRIDE,spawn:starts[0],
+    try{worker=new Worker(workerUrl);worker.postMessage({type:"init",barberLedger:onFoot?window.CityShuttleBarberCard?.load():null,martLedger:onFoot?window.CityShuttleLonglightMartCard?.load():null,fishLedger:onFoot?window.CityShuttleToxicFishingCard?.load():null,nightLedger:onFoot?window.CityShuttleNightCard?.load():null,railLedger:ui.carriage?.ledger?.(),arenaState:ui.arena?.state(),wasmUrl:new URL(window.CityShuttleEngineUrl,document.baseURI).href,stride:Scene.STRIDE,spawn:starts[0],
       control:onFoot?"walk":"flight"});}
     catch(error){fail(error.message);return;}
     var cityAuditLogged=false;
@@ -1275,12 +1288,18 @@
         if(item)ui.zine?.supply?.(item.health,item.energy);
         requestFrame(0);
       }
+      else if(message.type==="barber-ledger"){window.CityShuttleBarberCard?.save(message.ledger);}
       else if(message.type==="mart-ledger"){window.CityShuttleLonglightMartCard?.save(message.ledger);}
       else if(message.type==="night-ledger"){window.CityShuttleNightCard?.save(message.ledger);}
       else if(message.type==="frame"){busy=false;
         if(message.nightLedger)window.CityShuttleNightCard?.save(message.nightLedger);
         if(message.view!=="original"){fail("城市渲染组件版本不一致，请刷新页面。");return;}
-        try{renderer.draw(message);updatePhoto(message.photo);}
+        try{
+          renderer.draw(message);updatePhoto(message.photo);
+          if(message.barberPhoto)window.CityShuttlePhoto.capture(canvas,message.barberPhoto,function(blob){
+            if(root&&current===ticket&&!modal&&!photoView)showPhotoResult(message.barberPhoto,blob);
+          });
+        }
         catch(error){fail(error.message);return;}
         var firstFrame=!lastFrame&&!active;
         if(firstFrame&&!options?.autoStart)showOverlay("进入城市",touch?.enabled()?"用方向按钮移动，拖动画面转向。":onFoot?"用 W A S D 行走，按住 Shift 快跑。用鼠标或方向键转向，V 切换视角。":"按 W 前行，鼠标或方向键转向。",true);
@@ -1479,6 +1498,12 @@
           active&&!paused&&!modal&&!photoView&&!tsunamiFeedOpen&&!vehicle&&!duelActive){
         event.preventDefault();if(!event.repeat)scaleAction("F");return;
       }
+      if(onFoot&&!duelActive&&active&&!paused&&!modal&&!photoView&&!tsunamiFeedOpen&&!vehicle&&
+          ((event.code==="KeyF"&&!event.shiftKey&&lastFrame?.barber)||(event.code==="KeyL"&&lastFrame?.barber?.photo))){
+        event.preventDefault();
+        if(!event.repeat)barberAction(event.code==="KeyL"?"photo":"F");
+        return;
+      }
       if(event.code==="KeyE"&&onFoot){
         event.preventDefault();
         if(!event.repeat){
@@ -1547,6 +1572,7 @@
     ui.neon?.dispose();ui.neon=null;ui.scale?.dispose();ui.scale=null;
     ui.fishing?.dispose();ui.fishing=null;
     ui.mart?.dispose();ui.mart=null;
+    ui.barber?.dispose();ui.barber=null;
     ui.carriage?.dispose();ui.carriage=null;ui.zine?.dispose();ui.zine=null;
     phone?.dispose();phone=null;sandboxAction=null;touch?.dispose();touch=null;
     if(duelActive)setDuelMode(false);
