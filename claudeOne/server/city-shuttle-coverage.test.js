@@ -148,7 +148,7 @@ test('real lane decks or exact narrow dimensions only, no blanket exclusion of e
     }
     assert.equal(q.state,'scanned');
     assert.ok(!q.reason);
-    if(q.proof==='thin-projective-union'){
+    if(q.proof==='thin-projective-union'||q.proof==='active-route-or-exterior'){
       assert.equal(q.claim,'own-carriageway-layer-only');
       assert.equal(q.counts.slabs,r.note.segments);
       assert.ok(q.cert.upper<7.5);
@@ -387,7 +387,12 @@ function outside(v,x,z){
   return Math.min(...tangents)<-.004&&Math.max(...tangents)>.004;
 }
 test('replay every dyadic road cell against the full physical union, including opposing legs and closure',t=>{
-  const list=Object.values(p.proofs).filter(q=>q.proof==='thin-projective-union');
+  const list=Object.values(p.proofs).filter(q=>['thin-projective-union','active-route-or-exterior'].includes(q.proof));
+  const engine=require('../scripts/city-shuttle-civic-seams.cjs').loadPhysics(scene);
+  const world=new (require('../js/city-shuttle-life').World)();
+  const routes=new Map(world.routes.map(r=>[r.id,r])),Streets=require('../js/city-shuttle-streets');
+  for(const id of ['woodland-east-link','woodland-return','woodland-west-link','rain-west-detour'])
+    assert.ok(list.some(q=>q.road===id&&q.cert.traffic?.length));
   for(const id of ['south-ramp-east','north-ramp-west','port-ramp','airport-service','oldtown-riverlane'])
     assert.ok(list.some(q=>q.road===id));
   let total=0;
@@ -404,10 +409,10 @@ test('replay every dyadic road cell against the full physical union, including o
       if(v[17]===1&&(v[v[16]===3?12:10]===11||scene.objects[i].id.includes('/box-girder-')))all.push(i);
     }
     assert.deepEqual(q.indices,all);
-    let offset=0,empty=0,external=0,worst=0;
+    let offset=0,empty=0,external=0,worst=0,active=0;
     function visit(b){
       const code=codes[offset++], [l,n,r,s]=b,x=(l+r)/2,z=(n+s)/2;
-      assert.ok(code>=0&&code<=33);
+      assert.ok(code>=0&&code<=34);
       if(code===0){
         assert.ok(!supports.some(a=>C.overlap(a,b)));
         empty++;return;
@@ -416,6 +421,36 @@ test('replay every dyadic road cell against the full physical union, including o
         if(r-l>=s-n){visit([l,n,x,s]);visit([x,n,r,s]);}
         else{visit([l,n,r,z]);visit([l,z,r,s]);}
         return;
+      }
+      if(code===34){
+        const g=cert.traffic[active++],route=routes.get(g.route);
+        const trip=q.journeys.find(o=>o.route===g.route),actor=world.vehicles.find(v=>v.id===trip.vehicle);
+        assert.ok(route.closed&&actor.route===route&&actor.spec.type==='bus'&&actor.speed>0);
+        const pose=Streets.sample(route,g.d,route.lane);
+        assert.equal(pose.x,g.x);assert.equal(pose.z,g.z);assert.ok(q.indices.includes(g.index));
+        assert.equal(engine.floor_material(g.x,g.z,pose.y+.79,2),11);
+        assert.equal(engine.floor_height(g.x,g.z,pose.y+.79,2),g.y);
+        assert.equal(engine.static_space_clear(g.x,pose.y+1.5,g.z,.9),1);
+        function physical(i,y){
+          const v=scene.packed.subarray(i*26,i*26+26),a=g.x-v[0],h=g.z-v[2];
+          assert.equal(v[17],1);assert.equal(v[10],11);
+          if(v[16]===2){
+            assert.ok(Math.hypot(a,h)<v[3]&&Math.abs(y-v[1]-v[4])<.002);
+          }else{
+            assert.equal(v[16],0);
+            // Rotate the world point back to the slab's local frame.
+            const y0=y-v[1],z0=Math.sin(v[6])*a+Math.cos(v[6])*h;
+            assert.ok(Math.abs(Math.cos(v[6])*a-Math.sin(v[6])*h)<v[3]);
+            assert.ok(Math.abs(Math.cos(v[24])*z0-Math.sin(v[24])*y0)<v[5]);
+            assert.ok(Math.abs(Math.cos(v[24])*y0+Math.sin(v[24])*z0-v[4])<.002);
+          }
+        }
+        if(g.overlap!==undefined){
+          assert.equal(scene.objects[g.overlap].id,'streets/market-cross');
+          physical(g.overlap,g.y);physical(g.index,g.y-.01);
+        }else physical(g.index,g.y);
+        for(const [cx,cz] of C.corners(b))worst=Math.max(worst,Math.hypot(cx-g.x,cz-g.z));
+        assert.ok(worst<7.495);return;
       }
       const d=7.49-Math.hypot(r-l,s-n)/2;
       assert.ok(d>0);
@@ -430,6 +465,7 @@ test('replay every dyadic road cell against the full physical union, including o
       external++;
     }
     visit(cert.domain);
+    assert.equal(active,cert.traffic?.length||0);
     assert.equal(codes.length,offset);assert.equal(empty,cert.empty);assert.equal(external,cert.external);
     assert.ok(Math.abs(worst-cert.upper)<1e-9);
     total+=external;
@@ -448,4 +484,23 @@ test('the physical catalogue rejects substituted cap, girder, raised skin and no
     assert.ok(!Width.catalogue({...scene,packed:backup}).has(ref.road.id),name);
     backup[26*obj.index+17]=1;
   }
+});
+
+test('a map-only, disconnected or obstructed loop cannot support a traffic proof',()=>{
+  const Flow=require('../scripts/city-shuttle-traffic-coverage.cjs');
+  const Life=require('../js/city-shuttle-life'),W=new Life.World();
+  const name='woodland-bus',c=Life.CIRCUITS.find(o=>o.id===name);
+  const road=City.ROADS.find(o=>o.id==='woodland-east-link');
+  const domain=m.regions.find(o=>o.id==='network/'+road.id);
+  assert.ok(Flow.linked(road,c));
+  assert.equal(Flow.linked(road,{...c,points:c.points.slice(2)}),false);
+  assert.equal(Flow.drive({...W,vehicles:[]},name,{}),null);
+  const catalogue=Width.catalogue(scene,Flow.eligible),base={domain,state:'unknown'};
+  const closed=Flow.verifier(scene,()=>({static_space_clear:()=>0}));
+  assert.equal(closed(catalogue,base).state,'unknown');
+  const onlyPaint=Flow.verifier(scene,()=>({static_space_clear:()=>1,floor_height:()=>.30,floor_material:()=>2}));
+  assert.equal(onlyPaint(catalogue,base).state,'unknown');
+  const rain=Object.values(p.proofs).find(q=>q.road==='rain-west-detour');
+  assert.ok(rain.cert.traffic.some(g=>g.overlap===Flow.marketCross(scene).index));
+  for(const journey of rain.journeys)assert.equal(journey.tyres,4*journey.samples);
 });

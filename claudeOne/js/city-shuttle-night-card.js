@@ -53,8 +53,7 @@
       const target=arrow?arrow+" "+q.name+" "+Math.ceil(distance)+"m":"";
       write(title,s.title||(w.event&&name?"今夜 · "+name+"在招手":"霓虹不夜街"));
       write(hint,target||String(f.clock?.text||"").slice(0,5));
-      const intro=waiting&&s.live?"巨幕找小檀，茶摊听副歌。脚下亮框可以加入。":
-        waiting?"白天试音，18:00 开场。可先找小檀，也可等到入夜。":"";
+      const intro=!waiting||here||w.stage?"":s.live?"穿过舞圈找小檀，左巷茶摊听副歌。":"穿过舞圈，到巨幕试音。18:00 开场。";
       write(line,s.line||intro);line.hidden=!line.textContent;
       for(const key of Object.keys(buttons)){
         const text=key==="wait"?waiting?s.live?"歇到中午":"候场到21时":"":key==="E"?s.e:s.f;

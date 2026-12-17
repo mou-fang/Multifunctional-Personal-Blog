@@ -79,6 +79,47 @@
       c.restore();
     }
     c.globalAlpha=1;
+    // A hand-drawn record, goldfish and alarm clock identify the three
+    // facing towers even when the text is foreshortened across the plaza.
+    if(i===1||i===2||i===5){
+      const shadow="#170e2b";
+      c.save();c.translate(63,59);c.rotate(-.23);
+      c.fillStyle=shadow;dot(3,4,48);
+      if(i===1){
+        c.fillStyle="#ffad30";
+        c.beginPath();c.moveTo(-11,-3);c.quadraticCurveTo(-35,-35,-46,-24);
+        c.quadraticCurveTo(-30,-3,-44,22);c.quadraticCurveTo(-21,28,-11,-3);c.fill();
+        c.beginPath();c.moveTo(-16,-11);c.quadraticCurveTo(-17,-37,16,-36);
+        c.lineTo(13,-13);c.fill();
+        c.fillStyle="#fa4b38";dot(8,0,28);
+        c.fillStyle="#ffdb6a";dot(19,-5,9);
+        c.fillStyle=shadow;dot(21,-5,4);
+        c.strokeStyle="#ffe98e";c.lineWidth=2.5;
+        for(let j=0;j<3;j++){c.beginPath();c.arc(5+j*5,1,13,2.27,3.99);c.stroke();}
+        c.fillStyle=fg;dot(42,-17,4);dot(47,-30,2.5);
+      }else if(i===2){
+        c.fillStyle=fg;dot(0,0,41);c.fillStyle=shadow;
+        for(let j=0;j<12;j++){c.rotate(PI/6);c.fillRect(-1.6,-37,3.2,6);}
+        c.fillRect(-2.6,-27,5.2,31);c.rotate(PI/3);c.fillRect(-3,-21,6,24);
+        c.fillStyle=bg;dot(0,0,5.1);
+      }else{
+        c.strokeStyle="#80153b";c.lineWidth=2.5;
+        for(let j=0;j<6;j++){c.beginPath();c.arc(0,0,21+j*4,.65,6.18);c.stroke();}
+        c.fillStyle=fg;dot(0,0,16);c.fillStyle=shadow;dot(0,0,4);
+        c.fillStyle="#5befeb";c.fillRect(31,-26,5,49);c.fillRect(23,17,9,7);
+      }
+      c.restore();
+      c.textAlign="center";c.textBaseline="middle";
+      c.save();c.translate(178,0);c.transform(1,0,-.07,1,4,0);
+      for(const [j,label] of [title.slice(0,2),title.slice(2)].entries()){
+        c.font="900 "+(label.length===2?43:36)+"px 'Noto Sans CJK SC','Microsoft YaHei',sans-serif";
+        c.fillStyle=shadow;c.fillText(label,3,31+43*j,119);
+        c.fillStyle=fg;c.fillText(label,0,28+43*j,119);
+      }
+      c.restore();c.fillStyle=fg;c.fillRect(98,98,150,23);
+      c.fillStyle=shadow;c.font="900 15px monospace";c.fillText(sub,173,110,138);
+      c.restore();return;
+    }
     c.lineWidth=2;c.strokeRect(6,6,244,116);
     c.fillStyle="#110a1c";c.fillRect(9,87,238,30);
     c.fillStyle=fg;dot(22,102,5);dot(234,102,5);

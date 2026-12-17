@@ -31,12 +31,12 @@ function topPolygon(v){
   });
 }
 const eq=(a,b)=>a===Math.fround(b);
-function confirmGrades(scene){
+function confirmGrades(scene,getEngine=()=>require('./city-shuttle-civic-seams.cjs').loadPhysics(scene)){
   let engine;
   return road=>{
     const planes=require('./city-shuttle-bridge-faces.cjs').relief(road,scene);
     if(!(planes.least>.01))return null;
-    engine??=require('./city-shuttle-civic-seams.cjs').loadPhysics(scene);
+    engine??=getEngine();
     const native=require('./city-shuttle-bridge-grades.cjs').bridgeGrade(engine,road);
     return native.probes>0&&!native.errors&&!native.missingFloor&&native.maxJump<.001?{planes,native}:null;
   };

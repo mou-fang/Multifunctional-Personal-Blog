@@ -59,8 +59,8 @@
   // Two outbound and inbound routes separated by a kerb's width. Visitors
   // arrive from the real office lane as well as the station side of the lot.
   const LANES=[
-    [[29,-29],[28.4,-21],[28.8,-13],[27.9,-7],[19,-2.4],[15.65,3.4],[14.3,9.5]],
-    [[15.4,9],[16.8,3.58],[19.6,-1.5],[29.2,-6.43],[30.1,-13],[29.7,-21],[30.27,-29]],
+    [[29,-29],[28.4,-21],[28.8,-13],[27.9,-7],[19,-2.4],[13.55,3.4],[12.73,9.5]],
+    [[13.87,9],[14.87,3.58],[19.6,-1.5],[29.2,-6.43],[30.1,-13],[29.7,-21],[30.27,-29]],
     [[34.5,23.78],[30.8,23.66],[29.9,19],[30.7,12.1],[33.2,9.3],[33.1,1.5]],
     [[34.43,1.8],[34.4,10],[32.12,12.67],[31.3,18.63],[32.29,22.35],[35.3,22.53]],
     [[-16.35,-17.46],[-16.3,-10.89],[-15.48,-7.55],[-9.44,-6.71],[-4.3,-6.8],[.45,-5.63],[.51,1.4],[.75,6.76]],
@@ -91,6 +91,8 @@
     const guest=dark&&w.singer==="guest"&&w.focus!=="mic"&&w.event!=="mic"&&shelter<.5;
     const lateSet=guest&&w.show==="square",lantern=guest&&w.show==="lanes";
     const leadRed=w.dancer?w.dancer==="red":Math.floor(t/27)%2===0;
+    const fade=t<27||w.dancer?1:soft((t%27)/1.64);
+    const redShare=leadRed?fade:1-fade;
     const song=lateSet?[8,-7.24]:lantern?[-10.15,16.52]:[-5,12.8];
     const juggle=[23+5.6*shelter,5];
     const perform={ring:juggle,mic:song,dance:[8,-5]};
@@ -103,11 +105,11 @@
       add(id,x,z,yaw,mode,profile,{role:"perform",place:id,handTargets:hands,...opts});
     }
     function dance(id,x,z,red){
-      const main=red===leadRed,phase=period+(red?0:PI);
-      const sway=sin(phase)*.43,flourish=dark&&main?1:.48;
+      const share=red?redShare:1-redShare,phase=period+(red?0:PI);
+      const sway=sin(phase)*.43,flourish=dark?.48+.52*share:.48;
       const arms=[-1,1].map(k=>[k*(.39+.095*sin(phase)),1.35+flourish*(.39*k*cos(phase*2)+.081),.18+.15*sin(phase+k)]);
       const dress={...A.PROFILES[red?1:2],hat:red?RED:CYAN,top:red?PINK:CYAN,bottom:INK};
-      artist(id,x+sway*flourish,z+(main?.57:-.82)+.21*sin(phase),.51*sin(phase*.5)+(red?.42:-.42),dress,
+      artist(id,x+sway*flourish,z+1.39*share-.82+.21*sin(phase),.51*sin(phase*.5)+(red?.42:-.42),dress,
         "walk",arms,{speed:.52,gaitCycles:phase/TAU*2,crouch:(.16+.14*sin(phase*2))*flourish});
     }
     const hum=sin(period)*.15;
@@ -155,7 +157,7 @@
         if(Math.floor(j*seats/count)===Math.floor((j+1)*seats/count))continue;
         let [x,z]=anchor.slots[j];
         if(danceCluster){
-          const angle=(leadRed?1:-1)*.071;
+          const angle=(redShare*2-1)*.071;
           [x,z]=[8+cos(angle)*(x-8)-sin(angle)*(z+5),-5+sin(angle)*(x-8)+cos(angle)*(z+5)];
         }
         if(circus){
@@ -249,15 +251,60 @@
     const dt=reduced?0:t,beat=dt*TAU/1.8,power=p.neon;
     b.site("neon-stage","霓虹不夜街 · 今夜节目",X,Z,"亮拍、道具和应援都跟随舞台上的真实演出。",()=>{
       const stage=frame(b,"show",0,0),[x,z]=c.perform.ring,[sx,sz]=c.perform.mic;
-      const led=(id,x,y,z,col,radius,gain=1)=>b.light(id,x,F+y,z,col,radius,{emission:2.24*gain});
-      if(p.neon>.015){
-        // Local light lenses brighten clothing, paving, steam and wet roads.
-        for(const [id,u,h,v,col,r] of [["mirror",1.2,4.9,-15.2,PINK,18],["radio",-7,4.5,-15.2,CYAN,14],
-          ["bar",-4,3.54,15.4,CYAN,13],["circus",28.6,4.5,5,GOLD,14],["club",20,4.5,19,RED,14],
-          ["tea",-15.8,2.8,13.1,GOLD,9],["wok",-21.8,3,-5,RED,14],["rain",11.6,4.2,21.3,PINK,10],
-          ["dance-l",3.1,2.6,-8.51,c.leadRed?RED:CYAN,15],["dance-r",12.6,2.56,-8.51,c.leadRed?CYAN:RED,15]]){
-          led("lens-"+id,u,h,v,col,r,power*(1.17+.07*sin(beat*.5+u)));
+      // Thin cable and hanging lamps across the square. Its two ends attach
+      // to the bar and the original east-side retail wall. Spare light slots
+      // illuminate the artists from the front, not just the back of the stage.
+      const wire=u=>{
+        const q=(u+13)/50.48;
+        return [u,F+6.97-5.27*q*(1-q),-1.36+q*.97];
+      };
+      const cueTint=w.light==="gold"?GOLD:w.light==="cyan"?CYAN:null;
+      const warm=[1,.58,.35];
+      const bulbs=[["azure",1.2,CYAN,18],["vocal",7.03,cueTint||warm,15],
+        ["fuchsia",14.91,PINK,18],["arc",23.6,GOLD,16]];
+      const emit=(id,u,h,v,col,r,level=1)=>{
+        if(power<.015)return;
+        const flux=power*level*(1+.056*sin(beat*.5+u));
+        // The lit lens also contributes to the native fourteen-light array.
+        // Its radius and falloff are local; no change to sky/exposure.
+        b.ball("lens-"+id,u,F+h,v,.091,.078,.091,col,
+          {material:6,emission:12.1*flux,parameter:r,solid:false});
+      };
+      const pole=(id,a,b2,w=.035)=>b.beam(id,a,b2,w,INK,steel);
+      let last=wire(-13);
+      for(let j=1;j<=28;j++){
+        const u=-13+j*50.48/28,pos=wire(u),[x,y,v]=pos;
+        pole("wire"+j,last,pos);last=pos;
+        if(j%3&&bulbs.every(q=>abs(q[1]-x)>.62)){
+          const tone=[PINK,GOLD,CYAN][Math.floor(j/3)%3];
+          b.ball("bead"+j,x,y-.085,v,.089,.116,.089,tone,{...glow,emission:power*1.35});
         }
+      }
+      for(const [id,u,tint,r] of bulbs){
+        const top=wire(u),[x,y,v]=top;
+        pole(id+"-hook",top,[x,y-.55,v],.034);
+        b.cylinder(id+"-rim",x,y-.59,v,.19,.127,.19,"silver",steel);
+        b.cylinder(id+"-gel",x,y-.68,v,.153,.068,.153,tint,{...glow,emission:power*1.39});
+        emit(id,x,y-F-.749,v,tint,r,1.19);
+      }
+      // Every accent is tied to an actual cabinet, canopy or façade. A
+      // half-metre floating lightbox used to cover parts of the shop names.
+      const lamps=[
+        ["mirror",1.2,4.9,-15.2,PINK,18,1.2,4.9,-17.7],
+        ["radio",-7,4.5,-15.2,CYAN,17,-7,4.5,-17.7],
+        ["bar",-4,3.54,15.4,CYAN,13,-4,4.41,15.4],
+        ["circus",28.6,4.5,5,GOLD,14,28.6,5.45,5],
+        ["club",20,4.5,19,RED,14,20,4.5,18],
+        ["tea",-15.8,2.8,13.1,GOLD,9,-15.8,3,13.1],
+        ["wok",-21.8,3,-5,RED,14,-24,3,-5],
+        ["rain",11.6,4.2,21.3,PINK,10,11.6,4.81,21.3],
+        ["dance-l",3.21,2.72,-8.54,c.leadRed?RED:CYAN,15,3.21,1.27,-8.54],
+        ["dance-r",12.6,2.72,-8.54,c.leadRed?CYAN:RED,15,12.6,1.27,-8.54]
+      ];
+      for(const [id,u,h,v,col,r,ax,ay,az] of lamps){
+        pole(id+"-stem",[ax,F+ay,az],[u,F+h,v],.058);
+        b.cylinder(id+"-socket",u,F+h+.09,v,.125,.093,.125,INK,steel);
+        emit(id,u,h,v,col,r,r<=10?.38:h<3?.63:.93);
       }
       if(p.service){
         const title=w.show==="lanes"?"唱遍整条街":w.show==="square"?"整座城合唱":

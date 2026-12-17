@@ -110,3 +110,41 @@ test("only a current, nearby, on-foot ticket can change the clock or story; both
   assert.equal(update(N.NODES.screen,1260,true),null);
   assert.equal(update(N.PT(-200,-200),1260),null);
 });
+
+test("the front row changes leaders smoothly without walkers cutting across the entry lens",t=>{
+  let poses=0,closest=Infinity,step=0;
+  for(const rain of [0,.65]){
+    let previous=new Map();
+    for(let tick=0;tick<=560;tick++){
+      const {cast}=scene(1270,{time:tick*.1,rain,observer:N.SPAWN});
+      const frame=new Map();
+      for(const {id,pose:{x,z}} of cast.people){
+        frame.set(id,[x,z]);poses++;
+        const d=Math.hypot(x-N.SPAWN.x,z-N.SPAWN.z);
+        closest=Math.min(closest,d);
+        if(previous.has(id)){
+          const [a,b]=previous.get(id);
+          step=Math.max(step,Math.hypot(a-x,b-z));
+        }
+      }
+      assert.equal(cast.people.filter(a=>a.role==="passing").length,42);
+      previous=frame;
+    }
+  }
+  assert.ok(closest>2&&step<.245);
+  t.diagnostic(JSON.stringify({poses,closest,step}));
+});
+
+test("night lamps are small, local, respect the light limit and leave motion reduction steady",()=>{
+  const lamps=(m,time,reduced)=>render(scene(m,{time,reduced})).b.objects
+    .filter(o=>o.id.includes("/lens-")).map(o=>o.values);
+  assert.equal(lamps(720,1,false).length,0);
+  const a=lamps(1270,1,true),b=lamps(1270,1.8,true);
+  assert.equal(a.length,14);
+  assert.deepEqual(a,b);
+  assert.notDeepEqual(a,lamps(1270,1.8,false));
+  for(const f of a){
+    assert.equal(f[10],6);
+    assert.ok(f[12]>1.8&&f[23]<=18&&f[17]===0&&Math.max(f[3],f[4],f[5])<.1);
+  }
+});

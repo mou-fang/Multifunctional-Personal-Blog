@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var Core=window.CityShuttleCore,Scene=window.CityShuttleScene,Lighting=window.CityShuttleLighting,Weather=window.CityShuttleWeather;
-  var workerUrl=new URL("city-shuttle-worker.js?v=20261217-pta-four-stations",document.currentScript.src).href;
+  var workerUrl=new URL("city-shuttle-worker.js?v=20261217-pta-neon-lights",document.currentScript.src).href;
   var root=null,canvas=null,stage=null,worker=null,renderer=null,audio=null,controller=null,observer=null,touch=null;
   var ready=false,active=false,paused=false,busy=false,raf=0,lastTime=0,serial=0,ticket=0;
   var keys=Object.create(null),pressedFlags=0,look={x:0,y:0},detailed=false,hudVisible=true,sensitivity=1;
@@ -162,7 +162,8 @@
     const street=lastFrame?.nightStreet;
     const enabled=active&&!paused&&!duelActive&&!photoView&&!tsunamiFeedOpen&&!modal;
     if(street&&!ui.neon)ui.neon=window.CityShuttleNightCard?.mount({stage,listen,act:nightAction});
-    const nightVisible=ui.neon?.update(lastFrame,enabled,touch?.enabled());
+    const major=now?.active||now?.wanted;
+    const nightVisible=ui.neon?.update(lastFrame,enabled&&(!major||!!street?.at||street?.wait!=null),touch?.enabled());
     var view=ui.streetPulse;if(!view)return;
     // The court and street activity share the one top-centre notice slot.
     // Keep the street event alive; lend the slot only while a shot is active.
@@ -336,7 +337,8 @@
   }
   function mapMarker(){
     var task=interaction?.task;
-    return waypoint||golf?.marker||lastFrame?.nightStreet?.marker||(task?.status==="active"||task?.id===interaction?.trackedTaskId?task?.target:null);
+    const tracked=task?.status==="active"||task?.id===interaction?.trackedTaskId?task?.target:null;
+    return waypoint||golf?.marker||tracked||lastFrame?.nightStreet?.marker;
   }
   function showPanel(panel){
     if(modal||photoView||!panel||!ready)return false;

@@ -11,6 +11,7 @@ const Under=require('./city-shuttle-under-coverage.cjs');
 const Water=require('./city-shuttle-water-coverage.cjs');
 const Terrain=require('./city-shuttle-terrain-coverage.cjs');
 const Width=require('./city-shuttle-corridor-width.cjs');
+const Flow=require('./city-shuttle-traffic-coverage.cjs');
 const R=C.SIDE/2,SPAN=128;
 const digest=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const plates=new Map(City.MAP.surfaces.map(s=>['metro/city-ground/'+s.id,s]));
@@ -115,21 +116,26 @@ function expandSurvey(scene=Scene.build({render:true})){
   for(const r of shores)views.push({bounds:C.expand(r.bounds,R+Terrain.MARGIN)});
   const index=V.indexScene(scene,views.concat(lower.flatMap(([,windows])=>windows)));
   for(const r of plateRegions)recordProof(packet,scanPlate(index,r));
-  const physical=Roads.roadIndex(scene),confirm=Roads.confirmGrades(scene);
-  const catalogue=Width.catalogue(scene);
-  for(const r of regions.filter(r=>r.layer==='network'))
-    recordProof(packet,Width.proveWidth(catalogue,Roads.inspectAxis(physical,r,confirm)));
+  let engine;
+  const getEngine=()=>engine??=require('./city-shuttle-civic-seams.cjs').loadPhysics(scene);
+  const physical=Roads.roadIndex(scene),confirm=Roads.confirmGrades(scene,getEngine);
+  const catalogue=Width.catalogue(scene,Flow.eligible),traffic=Flow.verifier(scene,getEngine);
+  for(const r of regions.filter(r=>r.layer==='network')){
+    const axis=Roads.inspectAxis(physical,r,confirm);
+    recordProof(packet,traffic(catalogue,Width.proveWidth(catalogue,axis)));
+  }
   for(const [r,windows] of lower)
     recordProof(packet,Under.lowerProof(index,r,windows,packet.evidence.voids.records.flatMap(o=>o.emptyRects)));
   for(const r of shores)
     recordProof(packet,Terrain.scan(index,r,packet.evidence.voids.records.flatMap(o=>o.emptyRects),tileSweep));
-  packet.version=9;
+  packet.version=10;
   packet.audit=Audit.report(packet).voids;
-  scope.method='halo-centre-sweep-v9';
+  scope.method='halo-centre-sweep-v10';
   scope.observedWitnesses=packet.audit.observedEmpty.length;
   scope.pending=packet.audit.missing.slice();
   scope.limits.push('Network proofs concern the road surface only. Ground, coast and lower layers are not excluded by the road envelope.',
     'A thin union is the carriageway of one route only. Crossings between routes and all footways must be reviewed separately.',
+    'A traffic witness uses an actual sampled bus position, never the interpolated space between positions.',
     'Over-water positives concern only proven static concrete paving above the waterline. Dock operations still need separate review.',
     'A horizontal triangle-sheet witness is local. It neither covers all coastal land nor certifies neighboring grades.',
     'Underpass templates only propose windows for a continuous positive proof; ramps and water crossings may have no candidates.',

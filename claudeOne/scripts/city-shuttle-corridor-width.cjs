@@ -41,14 +41,14 @@ function bisect([a,b,c,d]){
   const x=(a+c)/2,z=(b+d)/2;
   return c-a>=d-b?[[a,b,x,d],[x,b,c,d]]:[[a,b,c,z],[a,z,c,d]];
 }
-function certificate(parts){
+function certificate(parts,guards=[]){
   if(!parts?.length||parts.some(p=>!p||!C.bounds(p.bounds)))return null;
   const boxes=parts.map(p=>p.bounds);
   const domain=[Math.min(...boxes.map(b=>b[0])),Math.min(...boxes.map(b=>b[1])),
     Math.max(...boxes.map(b=>b[2])),Math.max(...boxes.map(b=>b[3]))];
-  const tree=[];
+  const tree=[],traffic=[];
   let empty=0,external=0,maxDepth=0,upper=0;
-  function prove(b,near,depth){
+  function prove(b,near,trafficPoints,depth){
     if(depth>40||tree.length>1000000)return false;
     maxDepth=Math.max(maxDepth,depth);
     const cells=near.filter(o=>C.overlap(o.bounds,b));
@@ -59,7 +59,15 @@ function certificate(parts){
     // Includes all other bends, opposite legs and caps within reach,
     // including primitives that do NOT intersect the cell itself.
     const reachable=near.filter(o=>C.overlap(o.bounds,halo));
+    const local=trafficPoints.filter(p=>p.x>=halo[0]&&p.x<=halo[2]&&p.z>=halo[1]&&p.z<=halo[3]);
     if(radius>0){
+      // A second kind of witness, an independently checked point on an
+      // active driving path. The same point must serve this entire cell.
+      for(const p of local){
+        const bound=Math.hypot(Math.max(p.x-a,c-p.x),Math.max(p.z-t,u-p.z));
+        if(!(bound<R))continue;
+        tree.push(DIR+2);traffic.push(p);upper=Math.max(upper,bound);return true;
+      }
       for(let i=0;i<rays.length;i++){
         const [dx,dz]=rays[i],s=x+dx*radius,q=z+dz*radius;
         if(reachable.some(o=>o.covers(s,q)))continue;
@@ -69,10 +77,10 @@ function certificate(parts){
       }
     }
     tree.push(1);
-    return bisect(b).every(child=>prove(child,reachable,depth+1));
+    return bisect(b).every(child=>prove(child,reachable,local,depth+1));
   }
-  if(!prove(domain,parts,0))return null;
-  return {domain,empty,external,maxDepth,upper,buffer:BUFFER,tree:Buffer.from(tree).toString('base64')};
+  if(!prove(domain,parts,guards,0))return null;
+  return {domain,empty,external,maxDepth,upper,buffer:BUFFER,...(traffic.length?{traffic}:{}),tree:Buffer.from(tree).toString('base64')};
 }
 function candidate(road){
   return road.lanes>0&&road.width<C.SIDE&&road.points.length>2;
@@ -80,11 +88,11 @@ function candidate(road){
 // Independently re-author the route and compare all physical records,
 // including material, shape, end caps and solid flags. The ID list is
 // derived before the geometric search and is never pruned for success.
-function catalogue(scene){
+function catalogue(scene,extra=()=>false){
   const builder=new G.Builder('metro');
   Streets.author(builder);
   const expected=builder.finish(),catalog=new Map();
-  for(const road of Streets.ROADS.filter(candidate)){
+  for(const road of Streets.ROADS.filter(r=>candidate(r)||extra(r))){
     const owner='metro/road-'+road.id;
     const site=s=>s.sites.find(o=>o.id===owner&&o.kind==='road'&&o.roadId===road.id);
     const base=site(expected),actual=site(scene);
@@ -108,16 +116,20 @@ function catalogue(scene){
   }
   return catalog;
 }
-function proveWidth(catalog,prior){
+function match(catalog,prior){
   const r=prior.domain,item=catalog.get(r.note.ref);
   if(!item||r.layer!=='network'||r.id!=='network/'+item.road.id||
-      r.note.segments!==item.counts.slabs||prior.state!=='unknown')return prior;
+      r.note.segments!==item.counts.slabs||prior.state!=='unknown')return null;
   const pts=item.road.points,x=pts.map(p=>p[0]),z=pts.map(p=>p[2]);
   const box=C.expand([Math.min(...x),Math.min(...z),Math.max(...x),Math.max(...z)],item.road.width/2);
-  if(!box.every((n,i)=>n===r.bounds[i]))return prior;
+  return box.every((n,i)=>n===r.bounds[i])?item:null;
+}
+function proveWidth(catalog,prior){
+  const r=prior.domain,item=match(catalog,prior);
+  if(!item||!candidate(item.road))return prior;
   const cert=certificate(item.objects.map(o=>projection(o.v)));
   if(!cert)return prior;
   return {domain:r,state:'scanned',proof:'thin-projective-union',emptyRects:[],
     claim:'own-carriageway-layer-only',road:item.road.id,indices:item.objects.map(o=>o.index),counts:item.counts,cert};
 }
-module.exports={BUFFER,R,rays,bisect,projection,certificate,catalogue,proveWidth};
+module.exports={BUFFER,R,rays,bisect,projection,certificate,catalogue,match,proveWidth};
