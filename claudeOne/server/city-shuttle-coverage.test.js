@@ -148,7 +148,7 @@ test('real lane decks or exact narrow dimensions only, no blanket exclusion of e
     }
     assert.equal(q.state,'scanned');
     assert.ok(!q.reason);
-    if(['thin-projective-union','active-route-or-exterior','station-drive-or-exterior'].includes(q.proof)){
+    if(['thin-projective-union','active-route-or-exterior','station-drive-or-exterior','court-drive-or-exterior'].includes(q.proof)){
       assert.equal(q.claim,'own-carriageway-layer-only');
       assert.equal(q.counts.slabs,r.note.segments);
       assert.ok(q.cert.upper<7.5);
@@ -162,8 +162,15 @@ test('real lane decks or exact narrow dimensions only, no blanket exclusion of e
     }
     through++;
     assert.equal(q.proof,'every-centre-on-traffic-deck');assert.ok(q.route.lanes>0);
-    const bounds=C.expand(r.bounds,-7.5);
+    const bounds=C.expand(q.support.envelope,-7.5);
     assert.deepEqual(bounds,q.centres);
+    const site=scene.sites.find(s=>s.kind==='road'&&s.roadId===q.route.id),all=[];
+    for(let i=site.start;i<site.start+site.count;i++){
+      const v=scene.packed.subarray(i*26,i*26+26);
+      if(v[17]!==1||!(v[v[16]===3?12:10]===11||scene.objects[i].id.includes('/box-girder-')))continue;
+      all.push(i);assert.ok(C.inside(q.support.envelope,C.envelope(v)));
+    }
+    assert.deepEqual(q.support.indices,all);
     // Compare the union with the whole centre domain, not a count of
     // successful endpoint inspections. Any open strip must fail.
     const pieces=[...q.route.slabs,...q.route.caps];
@@ -388,7 +395,7 @@ function outside(v,x,z){
   return Math.min(...tangents)<-.004&&Math.max(...tangents)>.004;
 }
 test('replay every dyadic road cell against the full physical union, including opposing legs and closure',t=>{
-  const list=Object.values(p.proofs).filter(q=>['thin-projective-union','active-route-or-exterior','station-drive-or-exterior'].includes(q.proof));
+  const list=Object.values(p.proofs).filter(q=>['thin-projective-union','active-route-or-exterior','station-drive-or-exterior','court-drive-or-exterior'].includes(q.proof));
   const engine=require('../scripts/city-shuttle-civic-seams.cjs').loadPhysics(scene);
   const world=new (require('../js/city-shuttle-life').World)();
   const routes=new Map(world.routes.map(r=>[r.id,r])),Streets=require('../js/city-shuttle-streets');
@@ -414,13 +421,22 @@ test('replay every dyadic road cell against the full physical union, including o
     }
     assert.deepEqual(q.indices,all);
     const ticks=new Map();
-    if(q.proof==='station-drive-or-exterior'){
-      const r=stations.find(r=>r.id===q.road);
-      assert.ok(r&&q.cert.traffic?.length&&q.counts.aprons>=2);
-      assert.equal(q.counts.aprons,faces.filter(v=>v[16]===3).length);
-      assert.deepEqual(q.parked.map(c=>c.id),r.station.stop.cars.map(c=>c.id));
-      assert.equal(q.hosts.host,r.station.host);assert.equal(q.hosts.probes,231*7);
-      assert.equal(q.hosts.links.length,2);
+    if(q.proof==='station-drive-or-exterior'||q.proof==='court-drive-or-exterior'){
+      const r=Streets.ROADS.find(r=>r.id===q.road);
+      assert.ok(r&&q.cert.traffic?.length);
+      if(q.proof==='station-drive-or-exterior'){
+        assert.ok(q.counts.aprons>=2);
+        assert.equal(q.counts.aprons,faces.filter(v=>v[16]===3).length);
+        assert.deepEqual(q.parked.map(c=>c.id),r.station.stop.cars.map(c=>c.id));
+        assert.equal(q.hosts.host,r.station.host);assert.equal(q.hosts.probes,231*7);
+        assert.equal(q.hosts.links.length,2);
+      }else{
+        assert.equal(q.junctions.length,r.aprons.length+2);
+        assert.ok(q.junctions.every(g=>g.arms.length&&g.probes>0));
+        const sills=q.indices.filter(i=>scene.objects[i].id.endsWith('-sill'));
+        assert.equal(q.counts.courtSills,sills.length);
+        assert.deepEqual(q.junctions.flatMap(g=>g.sills).sort((a,b)=>a-b),sills);
+      }
       const runs=[];
       for(const sign of [-1,1]){
         const trip=Station.drive(r,sign,engine,world);
@@ -447,7 +463,7 @@ test('replay every dyadic road cell against the full physical union, including o
       if(code===34){
         const g=cert.traffic[active++];
         assert.ok(q.indices.includes(g.index));
-        if(q.proof==='station-drive-or-exterior'){
+        if(q.proof==='station-drive-or-exterior'||q.proof==='court-drive-or-exterior'){
           const o=ticks.get(g.direction+'/'+g.tick);
           assert.ok(o&&o.x===g.x&&o.z===g.z&&o.y===g.y);
           assert.equal(engine.floor_material(g.x,g.z,1,1.6),11);
@@ -555,4 +571,65 @@ test('a missing apron, disconnected approach or blocked driver cannot be inferre
   assert.equal(Station.drive(r,1,blocked,new Life.World()),null);
   const q=Object.values(p.proofs).find(v=>v.road===r.id),fake=q.parked.map(o=>q.parked[0]);
   assert.equal(Station.approach(base,prior,e,new Life.World(),graph,fake).state,'unknown');
+});
+
+test('every extended arcade corner expands the physical centre strip and needs a native open crossing',()=>{
+  const engine=require('../scripts/city-shuttle-civic-seams.cjs').loadPhysics(scene);
+  const catalogue=Width.catalogue(scene,r=>r.lanes>0),index=Roads.roadIndex(scene,catalogue);
+  const sills=[];
+  for(const id of ['oldtown-spine','oldtown-east']){
+    const item=catalogue.get(id),extra=item.objects.filter(o=>o.kind==='sills');
+    const domain=m.regions.find(r=>r.id==='network/'+id);
+    const proof=Object.values(p.proofs).find(q=>q.domain.id===domain.id);
+    assert.equal(proof.state,'scanned');
+    assert.equal(proof.crossings.groups.length,id==='oldtown-spine'?4:2);
+    assert.ok(proof.crossings.worst<.003&&proof.crossings.probes>30000);
+    const centreWidth=proof.centres[2]-proof.centres[0];
+    assert.ok(Math.abs(centreWidth-13)<.001&&centreWidth>domain.bounds[2]-domain.bounds[0]-15);
+    assert.deepEqual(proof.crossings.groups.flatMap(g=>g.indices),extra.map(o=>o.index));
+    assert.equal(Roads.inspectAxis(index,domain).state,'unknown');
+    const blocked={...engine,static_space_clear:()=>0};
+    assert.equal(Roads.inspectAxis(index,domain,null,()=>blocked).state,'unknown');
+    const changed={...item,objects:item.objects.filter(o=>o!==extra[0])};
+    assert.equal(Roads.junctions(changed,engine),null);
+    sills.push(...extra);
+  }
+  assert.equal(sills.length,24);
+  const backup=scene.packed.slice();
+  for(const slab of sills)backup[slab.index*26+17]=0;
+  const cut=Roads.roadIndex({...scene,packed:backup});
+  for(const id of ['oldtown-spine','oldtown-east']){
+    const domain=m.regions.find(r=>r.id==='network/'+id);
+    assert.equal(Roads.inspectAxis(cut,domain,null,()=>engine).state,'unknown');
+  }
+});
+
+test('court crossings include the lowered sidewalks and report a native blocked branch rather than skipping it',()=>{
+  const Court=require('../scripts/city-shuttle-court-coverage.cjs'),Atlas=require('../js/city-shuttle-atlas');
+  const Streets=require('../js/city-shuttle-streets'),registry=new Atlas.WorldMetadataRegistry();
+  registry.setRoads('city',Streets.ROADS);
+  const graph=registry.graph('drive'),e=require('../scripts/city-shuttle-civic-seams.cjs').loadPhysics(scene);
+  const catalogue=Width.catalogue(scene,Court.eligible);
+  for(const id of ['oldtown-market-local','oldtown-east-local']){
+    const item=catalogue.get(id),q=Object.values(p.proofs).find(v=>v.domain.id==='network/'+id);
+    assert.equal(Width.certificate(item.objects.map(o=>Width.projection(o.v))),null);
+    assert.ok(item.counts.courtSills>=8);
+    if(q.state==='scanned'){
+      assert.equal(q.proof,'court-drive-or-exterior');
+      assert.ok(q.cert.traffic.length>0&&q.cert.external>0);
+    }else{
+      assert.equal(id,'oldtown-east-local');
+      assert.ok(p.scope.pending.includes(q.domain.id));
+      assert.equal(q.proof,'unverified-court-connection');
+      const {host,x,z,y,material}=q.obstruction;
+      assert.ok(['oldtown-centre-local','oldtown-south-local'].includes(host));
+      assert.equal(e.floor_material(x,z,1,1.6),material);
+      assert.equal(e.floor_height(x,z,1,1.6),y);
+      assert.equal(material,2);assert.ok(Math.abs(y-.36)<.001);
+    }
+    const cut={...item,objects:item.objects.filter(o=>o.kind!=='courtSills')};
+    assert.equal(Court.crossings(graph,cut,e),null);
+    assert.equal(Court.crossings({edges:[]},item,e),null);
+    assert.equal(Court.crossings(graph,item,{...e,static_space_clear:()=>0}),null);
+  }
 });

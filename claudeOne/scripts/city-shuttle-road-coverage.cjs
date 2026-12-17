@@ -2,8 +2,9 @@
  * entire bounding box on the strength of a route name. Offline only. */
 'use strict';
 const C=require('./city-shuttle-clearance.cjs'),City=require('../js/city-shuttle-city');
+const Width=require('./city-shuttle-corridor-width.cjs'),Streets=require('../js/city-shuttle-streets');
 const R=C.SIDE/2,roads=new Map(City.ROADS.map(r=>[r.id,r]));
-function roadIndex(scene){
+function roadIndex(scene,catalogue=Width.catalogue(scene,r=>r.lanes>0)){
   const owners=new Map(scene.sites.filter(s=>s.kind==='road').map(s=>[s.id,s]));
   const pieces=new Map();
   for(let i=0;i<scene.objects.length;i++){
@@ -12,6 +13,9 @@ function roadIndex(scene){
     if(pieces.has(id))throw Error('Duplicate physical deck: '+id);
     pieces.set(id,{id,index:i,roadId:s.roadId,v:scene.packed.subarray(i*26,i*26+26)});
   }
+  // Axis checks need the complete solid catalogue too. A wide crossing
+  // can grow without adding a new segment or changing the map polyline.
+  pieces.pavements=catalogue;
   return pieces;
 }
 function topAt(v,x,z){
@@ -53,7 +57,63 @@ function wearingCourse(index,road,prefix,i,p,q){
   // are verified in render precision; adjacent chords share exact ends.
   return {triangles:[a.index,b.index],corners};
 }
-function inspectAxis(index,r,confirm){
+// Measure the full physical support, not just named slabs or the nominal
+// width. Include any jutting girder and the exact yaw in the render packet.
+function extent(item,nominal){
+  const envelope=nominal.slice(),indices=[];
+  for(const o of item.objects){
+    const bounds=C.envelope(o.v);
+    if(!C.bounds(bounds.slice(0,4)))return null;
+    for(let k=0;k<4;k++)envelope[k]=(k<2?Math.min:Math.max)(bounds[k],envelope[k]);
+    indices.push(o.index);
+  }
+  return {envelope,indices};
+}
+function junctions(item,e){
+  const {road}=item,x=road.points[0][0],half=road.width/2,groups=new Map();
+  if(!road.points.every(p=>p[0]===x&&p[1]===.08))return null;
+  for(const o of item.objects.filter(o=>o.kind==='sills')){
+    const a=/^arcade-sill-(\d+)-(-?1)-(-?1)$/.exec(o.id);
+    if(!a)return null;
+    const [,z,dx,dz]=a.map(Number),v=o.v;
+    const cross=Streets.ROADS.find(r=>r.lanes&&r!==road&&r.points.every(p=>p[2]===z&&p[1]===.08)&&
+      Math.min(...r.points.map(p=>p[0]))<x&&Math.max(...r.points.map(p=>p[0]))>x);
+    if(!cross||v[16]!==0||v[17]!==1||v[10]!==11||v[24]||v[25]||
+       ![x+dx*(half+1.98),.19,z+dz*(cross.width/2+1.98),2.02,.078,2.02,0].every((n,i)=>eq(v[i],n)))return null;
+    if(!groups.has(z))groups.set(z,{x,z,across:cross.id,width:cross.width,indices:[]});
+    groups.get(z).indices.push(o.index);
+  }
+  if(!groups.size)return null;
+  let probes=0,worst=0;
+  for(const g of groups.values()){
+    if(g.indices.length!==4)return null;
+    const table=Streets.JUNCTIONS.find(j=>j.x===x&&j.z===g.z);
+    // Compare both arms with the intended raised table + approaches.
+    // Bare asphalt below a misplaced kerb must not hide the failure.
+    function probe(dx,dz){
+      const a=Math.abs(dx),b=Math.abs(dz);
+      if(a>half-.25&&b>g.width/2-.25)return true;
+      let y=.27;
+      if(table&&Math.min(a,b)<table.width/2)
+        y+=Math.min(.14,Math.max(0,.028*(table.width/2+8.5-Math.max(a,b))));
+      const u=x+dx,w=g.z+dz;
+      const error=Math.abs(e.floor_height(u,w,1,1.6)-y);
+      if(!(error<.003)||e.floor_material(u,w,1,1.6)!==11||!e.static_space_clear(u,y+.85,w,.18))return false;
+      probes++;worst=Math.max(worst,error);return true;
+    }
+    for(let i=-84;i<=84;i++)for(let j=-84;j<=84;j++)
+      if(!probe(i*.25,j*.25))return null;
+    // A uniform 14 cm sweep missed full-width breaks at the exact
+    // positive slab edge and just after it. Recheck both axes and signs.
+    if(table)for(const sign of [-1,1])for(const inset of [3.5,8.5])
+      for(const delta of [-.005,-.001,-.000125,0,.000125,.001,.005]){
+        const h=sign*(table.width/2+inset+delta);
+        for(let k=-40;k<=40;k++)if(!probe(h,k*.25)||!probe(k*.25,h))return null;
+      }
+  }
+  return {groups:[...groups.values()],probes,worst};
+}
+function inspectAxis(index,r,confirm,getEngine){
   const base={domain:r};
   const unknown=proof=>({...base,state:'unknown',proof});
   const road=roads.get(r.note.ref);
@@ -66,7 +126,14 @@ function inspectAxis(index,r,confirm){
   if(!sign||pts.slice(1).some((p,i)=>(p[run]-pts[i][run])*sign<=0))return unknown('reversed-segment');
   const envelope=C.expand([Math.min(a[0],b[0]),Math.min(a[2],b[2]),Math.max(a[0],b[0]),Math.max(a[2],b[2])],w);
   if(!envelope.every((x,i)=>x===r.bounds[i]))return unknown('changed-route-envelope');
-  const zone=C.expand(r.bounds,-R),narrow=!C.bounds(zone),walk=road.type==='walk';
+  const walk=road.type==='walk';
+  if(!walk){
+    const item=index.pavements?.get(road.id);
+    if(!item||!(base.support=extent(item,envelope)))return unknown('unverified-carriageway-union');
+    if(item.counts.sills&&(!getEngine||!(base.crossings=junctions(item,getEngine()))))
+      return unknown('unverified-junction-sills');
+  }
+  const zone=C.expand(base.support?.envelope||r.bounds,-R),narrow=!C.bounds(zone);
   if((walk&&road.lanes!==0)||(!walk&&(!Number.isInteger(road.lanes)||road.lanes<=0)))return unknown('invalid-route-lanes');
   const prefix='metro/road-'+road.id+'/',height=walk?.12:.19;
   const drop=road.gradeSkin?.045:0;
@@ -124,4 +191,4 @@ function inspectAxis(index,r,confirm){
   // actual protected top. The ground and lower layer are separate records.
   return {...base,state:'scanned',emptyRects:[],proof:'every-centre-on-traffic-deck',centres:zone};
 }
-module.exports={roadIndex,inspectAxis,topAt,topPolygon,confirmGrades};
+module.exports={roadIndex,inspectAxis,topAt,topPolygon,confirmGrades,extent,junctions};

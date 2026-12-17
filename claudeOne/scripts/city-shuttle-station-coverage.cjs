@@ -31,6 +31,7 @@ function connected(graph,r,e){
 }
 function drive(r,direction,e,world){
   const length=Streets.segments(r).length,lane=direction*r.width*.25;
+  const maxTicks=Math.max(3500,Math.ceil(length*18));
   const guide=d=>Streets.sample(r,Math.min(length-.01,Math.max(.01,direction>0?d:length-d)),lane);
   const p=guide(3);
   // A labelled diagnostic car, never an extra entry in Life.PARKED.
@@ -43,7 +44,7 @@ function drive(r,direction,e,world){
   if(!driver.board(car.id,entry,h))return null;
   const spots=[];
   let v=driver.vehicle(),d=3,worst=0,tick=0;
-  while(tick<3500){
+  while(tick<maxTicks){
     const remain=length-3-d,target=guide(d+4),last=v.pose;
     const raw=Math.atan2(target.x-last.x,target.z-last.z)-last.yaw;
     const turn=Math.atan2(Math.sin(raw),Math.cos(raw));
@@ -63,7 +64,7 @@ function drive(r,direction,e,world){
     if(throttle===32&&v.speed===0)break;
   }
   const exit=driver.leave(h);
-  if(tick>=3500||v.speed!==0||d<=length-4||v.travel<=length-12||!exit||!driver.board(car.id,exit,h))return null;
+  if(tick>=maxTicks||v.speed!==0||d<=length-4||v.travel<=length-12||!exit||!driver.board(car.id,exit,h))return null;
   return {summary:{direction,diagnostic:car.id,ticks:tick,distance:v.travel,maxOffset:worst,entry,exit},spots};
 }
 function approach(item,prior,e,world,graph,parked){

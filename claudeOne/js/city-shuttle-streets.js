@@ -235,6 +235,24 @@
     p.push([-160.5,.08,2155.7],[-160.5,.08,2170]);
     return p;
   }
+  // Old Banyan Lane winds through the open brick yards in the north.
+  // The much tighter southern bends follow the two existing village
+  // fronts. Keep a straight landing at the occupied Nancang market gate.
+  function banyanLane(){
+    var south=[0,0,1],p=[[-1060,.08,1200],[-1060,.08,1214.78],[-1060,.08,1220]];
+    contour(p,south,south,[[-1087,.08,1278],[-1048,.08,1347],[-1070,.08,1398],[-1060,.08,1429]]);
+    p.push([-1060,.08,1435.2],[-1060,.08,1444],[-1060,.08,1452.8],[-1060,.08,1460]);
+    contour(p,south,south,[[-1071,.08,1488],[-1060,.08,1534]]);
+    p.push([-1060,.08,1543.2],[-1060,.08,1552],[-1060,.08,1560.8],[-1060,.08,1572]);
+    contour(p,south,south,[[-1078,.08,1613],[-1060,.08,1658]]);
+    p.push([-1060,.08,1679]);
+    contour(p,south,south,[[-1081,.08,1728],[-1058.2,.08,1797],[-1075.8,.08,1870],[-1060,.08,1933]]);
+    p.push([-1060,.08,1941.2],[-1060,.08,1950],[-1060,.08,1958.8],[-1060,.08,1965]);
+    contour(p,south,south,[[-1064.7,.08,1997],[-1055.75,.08,2031],[-1064.1,.08,2075],
+      [-1055.85,.08,2110],[-1060,.08,2144]]);
+    p.push([-1060,.08,2155.7],[-1060,.08,2170]);
+    return p;
+  }
   var ROADS=Object.freeze([
     {id:"ring-express",name:"都市环城高速",type:"express",width:ringWidth,lanes:6,closed:true,smoothLane:true,points:ring,bay:ringBay,description:"北岬沿海、东港外绕、南岸观潮、西山抬升的连续六车道环线"},
     {id:"north-link",name:"北城高速联络线",type:"express",width:26,lanes:4,smoothLane:true,points:northLink(),description:"空港、北城与东港之间的高架联络线"},
@@ -276,15 +294,15 @@
     {id:"port-west",name:"东港西侧路",type:"arterial",width:28,lanes:4,sidewalkGaps:[[1740,-2010,30,-1,0],[1740,-2010,32,1,0]],points:[[1740,.08,-2010],[1740,.08,552]],pedestrianCuts:[[1740,-1730,8.4]],driveways:[{x:1740,z:-1730,side:-1,width:8.4}],description:"连接仓储、修造区、文化横街及滨江住区"},
     {id:"port-repair",name:"东港修造街",type:"street",width:22,lanes:2,points:[[1740,.08,-1190],[2380,.08,-1190]],pedestrianCuts:[[1965,-1190,8.4]],driveways:[{x:1965,z:-1190,side:-1,width:8.4}],description:"修造厂房和物流班车连接港区的两条干道"},
     {id:"port-waterfront",name:"东港滨江社区路",type:"street",width:22,lanes:2,points:[[1740,.08,254],[2380,.08,254]],description:"连接东港工人住宅、沿江市场和物流大道"},
-    {id:"oldtown-north",name:"骑楼北街",type:"street",width:22,lanes:2,sidewalkGaps:[[-1450,1200,10,-1],[-170,1200,10,-1]],points:[[-1450,.08,1200],[560,.08,1200]],description:"两岸桥头、传统街市与骑楼店面的主要街道"},
-    {id:"oldtown-south",name:"骑楼南街",type:"street",width:21,lanes:2,sidewalkGaps:[[-160.5,2170,10,1]],points:[[-1450,.08,2170],[470,.08,2170]],
+    {id:"oldtown-north",name:"骑楼北街",type:"street",width:22,lanes:2,sidewalkGaps:[[-1450,1200,10,-1],[-1060,1200,10,-1],[-170,1200,10,-1]],points:[[-1450,.08,1200],[560,.08,1200]],description:"两岸桥头、传统街市与骑楼店面的主要街道"},
+    {id:"oldtown-south",name:"骑楼南街",type:"street",width:21,lanes:2,sidewalkGaps:[[-1060,2170,10,1],[-160.5,2170,10,1]],points:[[-1450,.08,2170],[470,.08,2170]],
       pedestrianCuts:[[430.71,2170,4.2]],driveways:[{x:430.71,z:2170,side:1,width:4.2},{x:430.71,z:2170,side:-1,width:4.2}],
       description:"老城住宅、学校与社区公园之间的南侧街道"},
-    {id:"oldtown-west-local",name:"榕树巷",type:"street",width:10,lanes:2,sidewalkGaps:[[-1060,1444,10]],points:[[-1060,.08,1213],[-1060,.08,2156]],description:"住宅院落与旧厂房之间的社区巷道"},
+    {id:"oldtown-west-local",name:"榕树巷",type:"street",width:10,lanes:2,smoothLane:true,aprons:[[-1060,1444,8.8],[-1060,1552,8.8],[-1060,1950,8.8]],points:banyanLane(),description:"住宅院落与旧厂房之间的社区巷道"},
     {id:"oldtown-east-local",name:"书铺巷",type:"street",width:10,lanes:2,smoothLane:true,aprons:[[-170,1552,8.8],[-162,1950,8.8]],points:bookLane(),description:"骑楼院落、书店与社区诊所之间的慢速生活巷"},
     {id:"oldtown-market-local",name:"菜市横巷",type:"street",width:10,lanes:2,smoothLane:true,aprons:[[-1060,1444,8.8]],points:marketLane(),description:"从骑楼北街西口绕过砖院，穿榕树巷通往菜市和骑楼中街"},
-    {id:"oldtown-centre-local",name:"老城中横巷",type:"street",width:10,lanes:2,sidewalkGaps:[[-170,1552,10]],points:[[-1440,.08,1552],[337,.08,1552]],description:"中部住宅、茶馆与市场之间的连续社区街道"},
-    {id:"oldtown-south-local",name:"小学横街",type:"street",width:10,lanes:2,sidewalkGaps:[[-162,1950,10]],points:[[-1440,.08,1950],[337,.08,1950]],
+    {id:"oldtown-centre-local",name:"老城中横巷",type:"street",width:10,lanes:2,sidewalkGaps:[[-1060,1552,10],[-170,1552,10]],points:[[-1440,.08,1552],[337,.08,1552]],description:"中部住宅、茶馆与市场之间的连续社区街道"},
+    {id:"oldtown-south-local",name:"小学横街",type:"street",width:10,lanes:2,sidewalkGaps:[[-1060,1950,10],[-162,1950,10]],points:[[-1440,.08,1950],[337,.08,1950]],
       pedestrianCuts:[[-991.65,1950,4.05],[-609.6,1950,4.2]],
       driveways:[{x:-609.6,z:1950,side:-1,width:4.2},{x:-609.6,z:1950,side:1,width:4.2}],
       description:"小学校园、诊所、街角公园与沿街店铺所在的横街"},
@@ -679,27 +697,37 @@
     a[1]-=.08;c[1]-=.08;
     b.beam("court-rim-"+i+"-"+side,a,c,.16,"ivory",{material:23});
   }
-  function bookCourtEntries(b,road,path){
-    // Six courtyard paths and six frontage walks end at different x's.
+  function arcadeEntries(b,road,path,side,key,courts){
     // Follow the actual miter at both corners so the 2.4 m stone links
     // reach the shop balconies without making a ledge on the through walk.
     function shoulder(z){
       for(var seg of path.segments){
-        var a=section(seg.a,seg.incoming,road.width*.5+2.9,.32);
-        var c=section(seg.b,seg.outgoing,road.width*.5+2.9,.32);
+        var a=section(seg.a,seg.incoming,side*(road.width*.5+2.9),.32);
+        var c=section(seg.b,seg.outgoing,side*(road.width*.5+2.9),.32);
         if(a[2]<=z&&c[2]>=z)return [a[0]+(c[0]-a[0])*(z-a[2])/(c[2]-a[2]),.40,z];
       }
-      throw new Error("Book Lane lost its eastern court at "+z);
+      throw new Error(road.id+" lost court "+z);
     }
-    var courts=[[1462.35,-147.05],[1497.3,-146.49],[1508.7,-146.49],[1542.65,-147.05],
-      [1563.35,-147.05],[1601.3,-146.49],[1612.7,-146.49],[1649.65,-148.05],
-      [1960.35,-147.05],[1998.3,-145.49],[2008.7,-145.49],[2050.65,-146.05]];
     courts.forEach(function(q,i){
       var north=q[0]-1.2,south=q[0]+1.2,a=shoulder(north),c=shoulder(south);
       var u=[q[1],.338,north],v=[q[1],.338,south],tile={material:24,wx:1.23,wy:.8};
-      b.triangle("book-passage-"+i+"-a",[a,c,v],"stone",tile);
-      b.triangle("book-passage-"+i+"-b",[a,v,u],"stone",tile);
+      b.triangle(key+"-"+i+"-a",[a,c,v],"stone",tile);
+      b.triangle(key+"-"+i+"-b",[a,v,u],"stone",tile);
     });
+  }
+  function bookCourtEntries(b,road,path){
+    arcadeEntries(b,road,path,1,"book-passage",[[1462.35,-147.05],[1497.3,-146.49],[1508.7,-146.49],[1542.65,-147.05],
+      [1563.35,-147.05],[1601.3,-146.49],[1612.7,-146.49],[1649.65,-148.05],
+      [1960.35,-147.05],[1998.3,-145.49],[2008.7,-145.49],[2050.65,-146.05]]);
+  }
+  function banyanCourtEntries(b,road,path){
+    // The first and fifth loom alleys already join the outer curve.
+    // The southern cut crosses the original cobbler's market instead.
+    arcadeEntries(b,road,path,-1,"loom-link",
+      [2012.6,2033.15,2054.15,2094.1,2116.9,2136.2].map(function(z){return [z,-1072.55];}));
+    arcadeEntries(b,road,path,1,"nancang-link",
+      [1600.2,1632.55,1703.5,1736.75,1778.4,1815.9,1854.1,1895.15,2002.45,2042.6,2081.1,2118.6]
+        .map(function(z){return [z,-1047.43];}));
   }
   function stationStop(b,road){
     var stop=road.station.stop,x=stop.x+stop.side*(road.width*.5+stop.depth+2.53),z=stop.z;
@@ -785,6 +813,14 @@
     }
     if(road.station)stationStop(b,road);
     if(road.id==="oldtown-east-local")bookCourtEntries(b,road,path);
+    if(road.id==="oldtown-west-local"){
+      banyanCourtEntries(b,road,path);
+      for(var u of [-1,1])for(var v of [-1,1]){
+        b.part("market-corner-"+u+"-"+v,-1060+u*6.925,.34,1444+v*6.925,3.85,.14,3.85,"stone",
+          {material:24,wx:.94,wy:1.42});
+      }
+      b.part("nancang-gate-landing",-1051.64,.34,1669,1.02,.14,4.7,"stone",{material:24});
+    }
     var amber=/^(oldtown|old-west|port)-/.test(road.id);
     var lampTint=amber?[.99,.65,.31]:isRaised||road.id.startsWith("financial-")?[.72,.83,.96]:[.92,.84,.69];
     road.points.forEach(function(p,i){if(i===road.points.length-1&&road.closed)return;

@@ -13,6 +13,7 @@ const Terrain=require('./city-shuttle-terrain-coverage.cjs');
 const Width=require('./city-shuttle-corridor-width.cjs');
 const Flow=require('./city-shuttle-traffic-coverage.cjs');
 const Station=require('./city-shuttle-station-coverage.cjs');
+const Court=require('./city-shuttle-court-coverage.cjs');
 const R=C.SIDE/2,SPAN=128;
 const digest=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const plates=new Map(City.MAP.surfaces.map(s=>['metro/city-ground/'+s.id,s]));
@@ -119,20 +120,21 @@ function expandSurvey(scene=Scene.build({render:true})){
   for(const r of plateRegions)recordProof(packet,scanPlate(index,r));
   let engine;
   const getEngine=()=>engine??=require('./city-shuttle-civic-seams.cjs').loadPhysics(scene);
-  const physical=Roads.roadIndex(scene),confirm=Roads.confirmGrades(scene,getEngine);
-  const catalogue=Width.catalogue(scene,r=>Flow.eligible(r)||Station.eligible(r));
-  const traffic=Flow.verifier(scene,getEngine),station=Station.verifier(scene,getEngine);
+  const catalogue=Width.catalogue(scene,r=>r.lanes>0);
+  const physical=Roads.roadIndex(scene,catalogue),confirm=Roads.confirmGrades(scene,getEngine);
+  const traffic=Flow.verifier(scene,getEngine),station=Station.verifier(scene,getEngine),court=Court.verifier(getEngine);
   for(const r of regions.filter(r=>r.layer==='network')){
-    const axis=Roads.inspectAxis(physical,r,confirm);
-    recordProof(packet,station(catalogue,traffic(catalogue,Width.proveWidth(catalogue,axis))));
+    const axis=Roads.inspectAxis(physical,r,confirm,getEngine);
+    const through=traffic(catalogue,Width.proveWidth(catalogue,axis));
+    recordProof(packet,court(catalogue,station(catalogue,through)));
   }
   for(const [r,windows] of lower)
     recordProof(packet,Under.lowerProof(index,r,windows,packet.evidence.voids.records.flatMap(o=>o.emptyRects)));
   for(const r of shores)
     recordProof(packet,Terrain.scan(index,r,packet.evidence.voids.records.flatMap(o=>o.emptyRects),tileSweep));
-  packet.version=11;
+  packet.version=13;
   packet.audit=Audit.report(packet).voids;
-  scope.method='halo-centre-sweep-v11';
+  scope.method='halo-centre-sweep-v13';
   scope.observedWitnesses=packet.audit.observedEmpty.length;
   scope.pending=packet.audit.missing.slice();
   scope.limits.push('Network proofs concern the road surface only. Ground, coast and lower layers are not excluded by the road envelope.',

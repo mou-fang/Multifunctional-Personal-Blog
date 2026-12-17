@@ -108,11 +108,13 @@ function catalogue(scene,extra=()=>false){
       const id=obj.id.slice(owner.length+1);
       const kind=/^surface-\d+$/.test(id)?'slabs':/^deck-join-\d+$/.test(id)?'caps':
         /^wearing-course-\d+[ab]$/.test(id)?'faces':/^box-girder-\d+$/.test(id)?'girders':
-        road.station&&/^sidewalk-\d+--?1-bay-[ab]$/.test(id)?'aprons':null;
+        road.station&&/^sidewalk-\d+--?1-bay-[ab]$/.test(id)?'aprons':
+        /^arcade-sill-/.test(id)?'sills':
+        road.aprons&&/^court-walk-\d+--?1-sill$/.test(id)?'courtSills':null;
       const pavement=v[17]===1&&v[v[16]===3?12:10]===11;
       if(!kind){if(pavement)ok=false;continue;}
       if((kind!=='girders'&&!pavement)||!projection(v)){ok=false;break;}
-      counts[kind]++;objects.push({index:i,v});
+      counts[kind]=(counts[kind]||0)+1;objects.push({index:i,id,v,kind});
     }
     if(ok&&counts.slabs===road.points.length-1)catalog.set(road.id,{road,objects,counts});
   }
@@ -128,7 +130,7 @@ function match(catalog,prior){
 }
 function proveWidth(catalog,prior){
   const r=prior.domain,item=match(catalog,prior);
-  if(!item||item.road.station||!candidate(item.road))return prior;
+  if(!item||item.road.station||item.road.aprons||!candidate(item.road))return prior;
   const cert=certificate(item.objects.map(o=>projection(o.v)));
   if(!cert)return prior;
   return {domain:r,state:'scanned',proof:'thin-projective-union',emptyRects:[],

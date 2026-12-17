@@ -5,6 +5,8 @@ const Audit=require('../js/city-shuttle-city-audit'),Atlas=require('../js/city-s
 const {physics,driveBothWays,pedestrian}=require('../scripts/city-shuttle-corridor-probes.cjs');
 const lanes=Streets.ROADS.filter(r=>r.aprons);
 const junctions={
+  'oldtown-west-local':[[-1060,1200,'oldtown-north'],[-1060,1444,'oldtown-market-local'],
+    [-1060,1552,'oldtown-centre-local'],[-1060,1950,'oldtown-south-local'],[-1060,2170,'oldtown-south']],
   'oldtown-east-local':[[-170,1200,'oldtown-north'],[-170,1552,'oldtown-centre-local'],
     [-162,1950,'oldtown-south-local'],[-160.5,2170,'oldtown-south']],
   'oldtown-market-local':[[-1450,1200,'oldtown-north'],[-1060,1444,'oldtown-west-local'],[-530,1450,'oldtown-spine']]
@@ -114,5 +116,30 @@ test('all twelve inhabited west mouths of the old midrise courts can reach the n
   }
   const {distance,worstStep,frames}=report();
   assert.ok(distance>100&&worstStep<.11);
+  t.diagnostic(JSON.stringify({mouths:mouths.length,checks,distance,worstStep,frames}));
+});
+
+test('Banyan Lane joins 21 real aisle ends on both sides, including the occupied market west ramp',t=>{
+  const Life=require('../js/city-shuttle-life');
+  const mouths=Life.WALK_PATHS.filter(p=>/^(nancang-(cross-street-|tailor-row|south-row|market-through)|loom-(court-cross-street-|market-east))/.test(p.id));
+  assert.equal(mouths.length,21);assert.equal(mouths.reduce((n,q)=>n+q.people,0),110);
+  const road=lanes.find(r=>r.id==='oldtown-west-local'),{segments}=Streets.segments(road);
+  const e=physics(),{walk,report}=pedestrian(e);let checks=0;
+  for(const p of mouths){
+    const dir=p.id.startsWith('nancang')?1:-1;
+    const [x,,z]=dir>0?p.points[0]:p.points.at(-1);
+    const seg=segments.find(s=>s.a[2]<=z&&s.b[2]>=z);
+    const shoulder=seg.a[0]+(z-seg.a[2])*seg.delta[0]/seg.delta[2]+dir*7.35;
+    const end=p.id==='nancang-market-through'?-1046.25:x;
+    for(const off of [-.49,0,.49])for(let u=shoulder;dir*(end-u)>=0;u+=dir*.05){
+      const y=e.floor_height(u,z+off,1,1.6);
+      if(y<.30||y>.44||!e.static_space_clear(u,y+.64,z+off,.28))assert.fail(p.id+' gap '+[u,z+off,y]);
+      checks++;
+    }
+    assert.equal(e.reset_player(end,e.floor_height(end,z,1,1.6),z,0,0),1);
+    walk(shoulder,z);walk(end,z);
+  }
+  const {distance,worstStep,frames}=report();
+  assert.ok(distance>250&&worstStep<.12);
   t.diagnostic(JSON.stringify({mouths:mouths.length,checks,distance,worstStep,frames}));
 });
