@@ -1,0 +1,9 @@
+.cs-root[data-cs-root] .cs-stage .cs-drift-table{
+  border-left:4px solid var(--z-yellow);
+  pointer-events:none;
+  max-width:min(calc(100% - 26px),252px)
+}
+.cs-root[data-cs-root] .cs-stage .cs-drift-table[data-drift-mode="rain"],
+.cs-root[data-cs-root] .cs-stage .cs-drift-table[data-drift-phase="rival"]{border-left-color:var(--z-cyan)}
+.cs-root[data-cs-root] .cs-stage .cs-drift-table [data-drift-key="F"]{background:var(--z-cyan)}
+.cs-root[data-cs-root] .cs-stage:has(.cs-drift-table:not([hidden])) .cs-interact{display:none}

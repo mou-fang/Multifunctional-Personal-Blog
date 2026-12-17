@@ -237,3 +237,29 @@ test('Sail Light items keep physical feet on the old quay; overhead frames and r
   assert.ok(!report.cadence.some(q=>q.owner===owner));
   t.diagnostic(JSON.stringify({owner,fixtures:local.length,slots:slots.size,census}));
 });
+
+test('the shift table excludes its playable pieces and fixed roof from the street fixture ledger',t=>{
+  const owner='port-shift-table/drift-board',C=require('../scripts/city-shuttle-clearance.cjs');
+  const local=records.filter(r=>r.id.startsWith(owner+'/')),census={},slots=new Set();
+  for(const r of local){
+    const q=report.proofs.find(o=>o.id===r.id);
+    assert.equal(r.kind,'street-prop');assert.equal(q.evidence.level,'eye');
+    assert.equal(q.evidence.centres,q.indices.length);
+    const row=census[r.fixture]||=[0,0];
+    row[0]++;row[1]+=q.evidence.centres;
+    const bases=[];
+    for(const [n,i] of q.indices.entries()){
+      const obj=scene.objects[i],v=value(i),[material,y]=q.ground.samples[n],a=C.envelope(v);
+      assert.equal(obj.owner,owner);assert.equal(obj.id,r.instanceRefs[n]);
+      assert.ok(material===2&&Math.abs(y-.36)<.002&&a[4]>=y-.002&&a[5]<=y+4,obj.id);
+      if(v[17]===1&&Math.abs(a[4]-y)<.002)bases.push(obj.id.slice(r.id.length));
+      if(r.fixture==='shift-lamp'&&obj.id.endsWith('-foot'))assert.ok(Math.abs(r.y-v[1])<.002);
+      assert.ok(!slots.has(q.slots[n]));slots.add(q.slots[n]);
+    }
+    assert.deepEqual(bases,{'shift-lamp':['-foot','-post'],'work-break-seat':['-shoe-1','-shoe1'],'shift-box':['-body']}[r.fixture]);
+  }
+  assert.deepEqual(census,{'shift-lamp':[4,20],'work-break-seat':[4,16],'shift-box':[4,29]});
+  assert.equal(local.length,12);assert.equal(slots.size,65);
+  assert.ok(!report.scope.unindexedSites.includes(owner)&&!report.cadence.some(q=>q.owner===owner));
+  t.diagnostic(JSON.stringify({owner,fixtures:local.length,slots:slots.size,census}));
+});
