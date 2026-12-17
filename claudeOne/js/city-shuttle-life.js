@@ -59,7 +59,7 @@
     return i;
   }
   var westernArc=expressPoints.slice(interchange(southRamp)+1,interchange(northRamp));
-  var CITY_LINK=[[1145,.08,2110]].concat(rampTurn(southRamp,westernArc[0]),westernArc,northRamp,[[-1750,.08,610]],S.ROADS.find(function(r){return r.id==="oldtown-bridge";}).points,[[825,.08,1200],[825,.08,2110]]);
+  var CITY_LINK=[[1145,.08,2110]].concat(rampTurn(southRamp,westernArc[0]),westernArc,northRamp,S.bankSpan("financial-west",-1735,610),[[-1750,.08,610]],S.ROADS.find(function(r){return r.id==="oldtown-bridge";}).points,[[825,.08,1200],[825,.08,2110]]);
   var northCanalBridge=S.ROADS.find(function(r){return r.id==="civic-north-bridge";}).points;
   var southCanalBridge=S.ROADS.find(function(r){return r.id==="civic-south-bridge";}).points.slice().reverse();
   // Departure spacing is measured from the original woodland crossing, not
@@ -74,7 +74,8 @@
   var eastBank=S.ROADS.find(function(r){return r.id==="wetland-east-link";}).points;
   var CIRCUITS=Object.freeze([
     {id:"flower",points:[[1145,.08,1630],[1145,.08,2110],[825,.08,2110],[825,.08,1630]],lane:3.75,speed:10.2,units:22,bus:3,busStops:[{id:"tower",x:1145,z:1745.6,direction:-1}].concat(FlowerBusSites.STOPS)},
-    {id:"financial",points:[[-1750,.08,-1380],[-890,.08,-1380],[-890,.08,-710],[-1750,.08,-710]],lane:3.5,speed:11.5,units:20,bus:4,busStops:[{id:"financial",x:-890,z:-829,direction:1}]},
+    {id:"financial",points:[[-1750,.08,-1380],...S.bankSpan("financial-north",-1750,-890),
+      [-890,.08,-1380],[-890,.08,-710],[-1750,.08,-710],...S.bankSpan("financial-west",-710,-1380)],smoothLane:true,lane:3.5,speed:11.5,units:20,bus:4,busStops:[{id:"financial",x:-890,z:-829,direction:1}]},
     {id:"cultural",points:[[900,.08,-1390],[1440,.08,-1390],[1440,.08,-410],[900,.08,-410]],lane:3.5,speed:11.0,units:18,bus:2},
     {id:"oldtown",points:[[-530,.08,1200],[350,.08,1200],[350,.08,2170],[-530,.08,2170]],lane:2.5,speed:8.3,units:15,bus:3},
     {id:"port",points:[[1740,.08,-2010],...S.dockSpan(-2010,-860,true),[2380,.08,-860],[1740,.08,-860],...S.dockSpan(-860,-2010)],smoothLane:true,lane:4.0,speed:10.5,units:13,freight:true},

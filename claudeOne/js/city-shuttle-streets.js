@@ -97,6 +97,36 @@
     });
     return end<start?part.reverse():part;
   }
+  // The bank between the old factories and the river rises along the
+  // green corridor, then settles before the apartment alleys. Fixed
+  // tangents retain the underground road, expressway ramp and signals.
+  function westCrescent(){
+    var south=[0,0,1],r=[[-1750,.08,-2040],[-1750,.08,-1710]];
+    contour(r,south,south,[[-1763,.08,-1655],[-1741,.08,-1545],[-1764,.08,-1473],[-1750,.08,-1421]]);
+    r.push([-1750,.08,-1339]);
+    contour(r,south,south,[[-1772,.08,-1265],[-1749,.08,-1140],[-1774,.08,-990],
+      [-1746,.08,-855],[-1750,.08,-743]]);
+    r.push([-1750,.08,-595]);
+    contour(r,south,south,[[-1769,.08,-517],[-1743,.36,-382],[-1772,1.64,-228],
+      [-1738,3.18,-61],[-1752,3.64,87],[-1782,1.76,213],[-1750,.43,374],[-1763,.08,482],[-1750,.08,577]]);
+    r.push([-1750,.08,615]);
+    // The park rises from a flat tangent. Hermite overshoot below that
+    // datum left a short, slightly tilted joint 9 cm above the substrate.
+    for(var point of r)point[1]=Math.max(.08,point[1]);
+    return r;
+  }
+  function bankAvenue(){
+    var east=[1,0,0],r=[[-1800,.08,-1380],[-1716,.08,-1380]];
+    contour(r,east,east,[[-1648,.08,-1397],[-1542,.08,-1363],[-1395,.08,-1408],
+      [-1229,.08,-1358],[-1091,.08,-1398],[-990,.08,-1372],[-928,.08,-1380]]);
+    r.push([-810,.08,-1380]);
+    return r;
+  }
+  function bankSpan(id,start,end){
+    var road=ROADS.find(function(r){return r.id===id;}),axis=road.frontStreet.axis;
+    var part=road.points.filter(function(p){return p[axis]>Math.min(start,end)&&p[axis]<Math.max(start,end);});
+    return end<start?part.reverse():part;
+  }
   function ringRoad(){
     var east=[1,0,0],south=[0,0,1],west=[-1,0,0],north=[0,0,-1];
     // The fixed span over the FM 03 listening post is station zero. Keep its
@@ -388,11 +418,13 @@
     {id:"cultural-cross",sidewalkGaps:[[1740,-410,28]],name:"金融文化横街",type:"arterial",width:28,lanes:4,points:[[470,.08,-410],[1760,.08,-410]],description:"连接旧城滨水、办公裙房与文化轴的横向街道"},
     {id:"cultural-bridge",gradeSkin:true,name:"花城跨江大桥",type:"bridge",width:31,lanes:4,points:[[1000,.08,555],[1000,24,725],[1000,24,1000],[1000,.08,1140],[1145,.08,1180]],description:"文化轴跨越主江，桥下保持完整航道与飞行空间"},
     {id:"cultural-bridge-approach",name:"花城桥北接线",type:"street",width:22,lanes:2,points:[[900,.08,555],[1000,.08,555]],description:"文化轴西大道与花城跨江桥的地面接线"},
-    {id:"financial-west",name:"金融区西大道",type:"arterial",width:28,lanes:4,points:[[-1750,.08,-2040],[-1750,.08,615]],description:"金融街区西缘的公交与机动车主干道"},
-    {id:"financial-east",name:"金融区东大道",type:"arterial",width:26,lanes:4,points:[[-890,.08,-1900],[-890,.08,625]],description:"三座高层与滨江商圈之间的街道"},
-    {id:"financial-north",name:"陆家嘴北街",type:"street",width:22,lanes:2,points:[[-1800,.08,-1380],[-810,.08,-1380]],description:"三件套北侧的总部入口与店面街"},
-    {id:"financial-south",name:"陆家嘴南街",type:"street",width:22,lanes:2,points:[[-1800,.08,-710],[-810,.08,-710]],description:"塔群南侧的街角咖啡、酒店落客与小广场"},
-    {id:"west-connector",name:"西城联络横街",type:"arterial",width:26,lanes:4,points:[[-2450,.08,-630],[-720,.08,-630]],
+    {id:"financial-west",name:"金融区西大道",type:"arterial",width:28,lanes:4,points:westCrescent(),smoothLane:true,
+      frontStreet:{bank:true,axis:2,mouths:[[-2010,30],[-1735,12,-1],[-1380,22],[-710,22],[-630,26],[610,22,1]]},description:"金融街区西缘的公交与机动车主干道"},
+    {id:"financial-east",sidewalkGaps:[[-890,-1380,22],[-890,-1050,18,1],[-890,-710,22]],name:"金融区东大道",type:"arterial",width:26,lanes:4,points:[[-890,.08,-1900],[-890,.08,625]],description:"三座高层与滨江商圈之间的街道"},
+    {id:"financial-north",name:"陆家嘴北街",type:"street",width:22,lanes:2,points:bankAvenue(),smoothLane:true,
+      frontStreet:{axis:0,mouths:[[-1750,28],[-890,26],[-810,22,-1]]},description:"三件套北侧的总部入口与店面街"},
+    {id:"financial-south",sidewalkGaps:[[-1750,-710,28],[-890,-710,26]],name:"陆家嘴南街",type:"street",width:22,lanes:2,points:[[-1800,.08,-710],[-810,.08,-710]],description:"塔群南侧的街角咖啡、酒店落客与小广场"},
+    {id:"west-connector",sidewalkGaps:[[-1750,-630,28]],lampSetouts:{712:{at:729,base:.41}},name:"西城联络横街",type:"arterial",width:26,lanes:4,points:[[-2450,.08,-630],[-720,.08,-630]],
       pedestrianCuts:[[WOODLAND_CROSSING.x,WOODLAND_CROSSING.z,WOODLAND_CROSSING.span]],description:"山地公园、金融街区与旧工坊之间的横街"},
     {id:"woodland-east-link",name:"湖畔公交 · 东侧接线",type:"street",width:19,lanes:2,points:woodEast,description:"沿东侧开阔林缘斜转到公交回程道，接回西城联络横街"},
     {id:"woodland-return",name:"山海绿廊 · 公园服务道",type:"street",width:18,lanes:2,points:woodReturn,description:"顺林地南缘折转，避开原访客步道与球场使用面"},
@@ -400,7 +432,7 @@
     {id:"old-west-extension",name:"旧城北延路",type:"street",width:19,lanes:2,points:[[-215,.08,-586],[-215,.08,-2170]],description:"接续旧工坊原有窄巷，经科创区和媒体区抵达车站"},
     {id:"rain-west-detour",name:"折环总部西侧街",type:"street",width:18,lanes:2,points:[[-215,.04,-140],[-236,.04,-125],[-241,.04,-95],[-241,.04,-60],[-236,.04,-27],[-215,.04,-12]],description:"绕开折环总部基座，衔接旧城区南北生活街的实际支路"},
     {id:"rain-river-approach",name:"雨巷滨江街",type:"street",width:18,lanes:2,points:[[0,.08,410],[0,.08,610]],description:"将雨巷大道的街巷、滨江小市和北岸步道接在一起"},
-    {id:"civic-north-west",name:"北城大道 · 西岸",type:"arterial",width:30,lanes:4,points:[[-2475,.08,-2010],[220,.08,-2010]],description:"西城终点站、金融区、体育场和媒体区的北部街道"},
+    {id:"civic-north-west",sidewalkGaps:[[-1750,-2010,28]],lampSetouts:{712:{at:697,base:.41}},name:"北城大道 · 西岸",type:"arterial",width:30,lanes:4,points:[[-2475,.08,-2010],[220,.08,-2010]],description:"西城终点站、金融区、体育场和媒体区的北部街道"},
     {id:"civic-north-bridge",gradeSkin:true,name:"北城大道 · 运河桥",type:"bridge",width:30,lanes:4,points:[[220,.08,-2010],[248,.08,-2010],[295,8.2,-2010],[474,8.2,-2010],[530,.08,-2010],[560,.08,-2010]],description:"北城公交沿带桥台和防护栏的桥面跨越运河"},
     {id:"civic-north",name:"北城公共服务大道",type:"arterial",width:30,lanes:4,sidewalkGaps:[[1740,-2010,28,-1,0]],points:[[560,.08,-2010],[1740,.08,-2010]],description:"连接东岸桥头、学校、医院和公共交通枢纽"},
     {id:"civic-south",sidewalkGaps:[[1740,-1390,28]],name:"北城南横街",type:"street",width:22,lanes:2,points:[[547,.08,-1390],[1770,.08,-1390]],description:"中国尊、社区服务与文化区相连的横街"},
@@ -444,13 +476,13 @@
     {id:"south-riverwalk",name:"南岸滨江绿道",type:"walk",width:12,lanes:0,points:[[-2300,.25,1050],[500,.25,1050],[1600,.25,1050],[2550,.25,1050]],description:"连接老城、广州塔片区、来福士与公共码头的步行骑行绿道"},
     // The regular 332 m light would stand inside the returning coach's
     // swept roof. Anchor it just beyond the signal on the east sidewalk.
-    {id:"science-west",name:"科创街西路",type:"street",width:22,lanes:2,lampSetouts:{332:{at:350,base:.41}},points:[[-810,.08,-1380],[-810,.08,-630]],description:"金融区、鸟巢南侧社区与旧城之间的实际连接"},
+    {id:"science-west",sidewalkGaps:[[-810,-1380,22,-1]],name:"科创街西路",type:"street",width:22,lanes:2,lampSetouts:{332:{at:350,base:.41}},points:[[-810,.08,-1380],[-810,.08,-630]],description:"金融区、鸟巢南侧社区与旧城之间的实际连接"},
     {id:"science-east",name:"科创街东路",type:"street",width:18,lanes:2,points:[[-270,.08,-1390],[-270,.08,-630]],description:"媒体住区与科创街南北生活路"},
-    {id:"science-cross",name:"科创生活横街",type:"street",width:18,lanes:2,points:[[-890,.08,-1050],[-215,.08,-1050]],description:"商店、书院和城市院落组成紧凑街道"},
+    {id:"science-cross",sidewalkGaps:[[-890,-1050,26]],name:"科创生活横街",type:"street",width:18,lanes:2,points:[[-890,.08,-1050],[-215,.08,-1050]],description:"商店、书院和城市院落组成紧凑街道"},
     {id:"science-north",name:"体育场南街",type:"street",width:18,lanes:2,points:[[-810,.08,-1340],[-215,.08,-1340]],description:"体育场活动区与日常住区的街边联系"},
     {id:"canal-city-cross",gradeSkin:true,name:"运河社区桥",type:"bridge",width:20,lanes:2,points:[[-215,.08,-1120],[248,.08,-1120],[298,11,-1120],[446,11,-1120],[506,.08,-1120],[900,.08,-1120]],description:"两岸生活街跨过真实运河，桥下保留船行与飞行空间"},
     {id:"canal-east-local",name:"运河东岸生活路",type:"street",width:18,lanes:2,points:[[810,.08,-1390],[810,.08,-410]],description:"北城、科技办公和旧港区之间的生活街"},
-    {id:"west-bridge-approach",name:"西湾桥北接线",type:"street",width:22,lanes:2,points:[[-1750,.08,610],[-1400,.08,610]],description:"金融大道与跨江桥相接，长途公交实际通行"},
+    {id:"west-bridge-approach",sidewalkGaps:[[-1750,610,28,1],[-1400,610,24,-1]],name:"西湾桥北接线",type:"street",width:22,lanes:2,points:[[-1750,.08,610],[-1400,.08,610]],description:"金融大道与跨江桥相接，长途公交实际通行"},
     {id:"oldtown-flower-link",name:"南岸社区连接",type:"street",width:20,lanes:2,points:[[550,.08,1200],[825,.08,1200]],
       sidewalkGaps:[[807.48,1200,4.44]],pedestrianCuts:[[807.48,1200,4.44]],description:"骑楼北街接通广州塔西街，补齐两片城区之间的道路"},
     {id:"oldtown-riverlane",name:"滨江生活街",type:"street",width:14,lanes:2,smoothLane:true,points:riverLane(),description:"从西湾桥脚顺江湾穿行，到骑楼中街与观景临停位"},
@@ -589,11 +621,24 @@
   function section(p,normal,offset,height){
     return [p[0]+normal.x*offset,p[1]+height,p[2]+normal.z*offset];
   }
-  function topSkin(b,i,seg,width){
+  function topSkin(b,i,seg,width,sliced){
     // One continuous wearing course, with shared vertices at the miters.
     // A tilted slab end just .5 mm higher than its neighbour can intercept
     // a vertical tyre probe and hide the asphalt underneath at the seam.
     var w=width*.5,options={material:11,wx:3.1,wy:3.5};
+    // With two bends in a sloping four-lane segment the miter is a
+    // twisted quadrilateral. Share the centre ridge so neither pair
+    // of lanes dissolves into a single long diagonal through the hill.
+    if(sliced){
+      for(var side of [-1,1]){
+        var l=side<0?-w:0,r=side<0?0:w,base="wearing-course-"+i+"-"+side;
+        var p=section(seg.a,seg.incoming,l,.19),q=section(seg.b,seg.outgoing,l,.19);
+        var f=section(seg.b,seg.outgoing,r,.19),g=section(seg.a,seg.incoming,r,.19);
+        b.triangle(base+"a",[p,q,f],"asphalt",options);
+        b.triangle(base+"b",[p,f,g],"asphalt",options);
+      }
+      return;
+    }
     var a=section(seg.a,seg.incoming,-w,.19),c=section(seg.b,seg.outgoing,-w,.19);
     var d=section(seg.b,seg.outgoing,w,.19),e=section(seg.a,seg.incoming,w,.19);
     b.triangle("wearing-course-"+i+"a",[a,c,d],"asphalt",options);
@@ -911,6 +956,71 @@
     }
     tile(tag,a,c,start,end);
   }
+  // The three apartment footways beside the bridge sit at .389 m.
+  // Join their west flank to the bank without laying a rectangular
+  // podium across its bends. Tuck the stone below the doors (.36 m)
+  // and below the existing sloped grass, then feather it into the park.
+  function courtApron(b,key,u,v){
+    var start=Math.max(457,u[2]),end=Math.min(595.22,v[2]);
+    if(end<=start)return;
+    function edge(z){
+      var along=(z-u[2])/(v[2]-u[2]);
+      var y=-.10+Math.min(1,(z-457)/6)*.456;
+      return [[u[0]+along*(v[0]-u[0])-.12,y,z],[-1725.65,y,z]];
+    }
+    function strip(label,a,c){
+      if(c<=a)return;
+      var p=edge(a),q=edge(c),opts={material:24,wx:1.6,wy:1.8};
+      b.triangle(key+"-court-"+label+"-a",[p[0],q[0],q[1]],"stone",opts);
+      b.triangle(key+"-court-"+label+"-b",[p[0],q[1],p[1]],"stone",opts);
+    }
+    strip("fall",start,Math.min(end,463));
+    strip("land",Math.max(start,463),end);
+  }
+
+  function bankWalk(b,road,seg,i,side){
+    var street=road.frontStreet,axis=street.axis,across=2-axis;
+    var flat=axis?{x:1,z:0}:{x:0,z:-1},edge=side*road.width*.5,out=edge+4*side;
+    var key="bank-walk-"+i+"-"+side+"-",pieces=0,stone={material:24,wx:1.7,wy:.88};
+    function tile(a,c,from,to){
+      if(c[axis]-a[axis]<.001)return;
+      var label=key+pieces++,p=section(a,from,edge,.35),q=section(c,to,edge,.35);
+      var u=section(a,from,out,.35),v=section(c,to,out,.35);
+      if(a[across]===c[across]&&from.x===flat.x&&to.x===flat.x&&from.z===flat.z&&to.z===flat.z){
+        // The old cut-and-cover tunnel is a single long, level slab.
+        // Avoid a thin strip triangle at its north entrance.
+        var length=c[axis]-a[axis];
+        b.part(label+"-slab",(p[0]+v[0])*.5,p[1]-.14,(p[2]+v[2])*.5,axis?4:length,.28,axis?length:4,"stone",stone);
+      }else{
+        b.triangle(label+"-a",[p,q,v],"stone",stone);
+        b.triangle(label+"-b",[p,v,u],"stone",stone);
+      }
+      b.beam(label+"-lip",section(a,from,edge+side*.08,.27),section(c,to,edge+side*.08,.27),
+        .16,"ivory",{material:23});
+      if(street.bank&&side===1)courtApron(b,label,u,v);
+      if(street.bank&&a[2]>=-595&&c[2]<=577){
+        // The green shoulder is a walkable fill down to the old ground,
+        // not an open side to the suspended road deck.
+        // A 1:6 fall also clears the swept heel at the two seams.
+        // Steeper grades can pass every floor ray but catch a walker.
+        var heel=function(t,n){
+          return section(t,n,out+side*(t[1]+.45)*6,-.10-t[1]);
+        };
+        var left=heel(a,from),right=heel(c,to),soil={material:7,wx:2.2,wy:3.4};
+        b.triangle(label+"-berm-a",[u,v,right],"leaf",soil);
+        b.triangle(label+"-berm-b",[u,right,left],"green",soil);
+      }
+    }
+    var p=seg.a,n=seg.incoming;
+    if(!seg.delta[across])for(var cut of street.mouths){
+      if(cut[2]&&side!==cut[2])continue;
+      var start=cut[0]-cut[1]*.5,end=cut[0]+cut[1]*.5;
+      if(end<=p[axis]||start>=seg.b[axis])continue;
+      var t=p.slice();t[axis]=start;
+      tile(p,t,n,flat);t[axis]=end;p=t;n=flat;
+    }
+    tile(p,seg.b,n,seg.outgoing);
+  }
   function eastBankWalk(b,road,seg,i,side){
     // Open both through lanes of the boulevard and the inner side of
     // the southern bend. Keep the outer walk around its original tip.
@@ -1151,6 +1261,7 @@
       // Rectangles with tiny longitudinal overlap leave wedges at bends.
       var before=road.points[Math.max(0,i-1)],after=road.points[Math.min(road.points.length-1,i+1)];
       if(isRaised&&(Math.abs(before[1]-p[1])>.001||Math.abs(after[1]-p[1])>.001))return;
+      if(road.frontStreet?.bank&&(before[1]!==p[1]||after[1]!==p[1]))return;
       b.cylinder("deck-join-"+i,p[0],p[1],p[2],road.width/2,walk?.24:.38,road.width/2,walk?"stone":"asphalt",{material:walk?2:11});
     });
     path.segments.forEach(function(seg,i){var a=seg.a,c=seg.b,centre=a.map(function(v,j){return (v+c[j])/2;}),yaw=Math.atan2(seg.delta[0],seg.delta[2]),pitch=-Math.asin(seg.delta[1]/seg.length);
@@ -1173,11 +1284,12 @@
       // while keeping the underside at -.19 and the driving face at +.19.
       if(gradePath&&(Math.hypot(surfaceFrame.incoming.x,surfaceFrame.incoming.z)>1.000001||
                      Math.hypot(surfaceFrame.outgoing.x,surfaceFrame.outgoing.z)>1.000001))skin=.34;
-      if(skin)topSkin(b,i,surfaceFrame,road.width);
+      if(skin)topSkin(b,i,surfaceFrame,road.width,road.frontStreet?.bank);
       b.part("surface-"+i,centre[0],centre[1]-skin*.5,centre[2],road.width,walk?.24:.38-skin,deckLength+.4,walk?"stone":"asphalt",{material:walk?2:11,wx:3.1,wy:3.5,yaw:yaw,pitch:pitch});
       if(isRaised){b.part("box-girder-"+i,centre[0],centre[1]-1.10,centre[2],road.width-1.2,1.9,deckLength+.6,"stone",{yaw:yaw,pitch:pitch});
         if(road.type==="express")raisedEdge(b,"central-barrier-"+i,seg,road,0,.64,.52,"ivory",gaps);}
       [-1,1].forEach(function(side){var dx=Math.cos(yaw)*road.width/2*side,dz=-Math.sin(yaw)*road.width/2*side;
+        if(road.frontStreet){bankWalk(b,road,seg,i,side);return;}
         if(road.dockOpenings){dockWalk(b,road,seg,i,side);return;}
         if(road.station){stationWalk(b,road,seg,i,side);return;}
         if(road.id==="wetland-east-link"){eastBankWalk(b,road,seg,i,side);return;}
@@ -1250,9 +1362,15 @@
         if(Math.abs(p.z-cut[0])<clear)
           p=sample(survey,d+cut[0]-p.z+(p.z<cut[0]?-clear:clear),road.width*.5+1.1);
       }
+      if(road.frontStreet)for(var mouth of road.frontStreet.mouths){
+        if(mouth[2]===-1)continue;
+        var at=road.frontStreet.axis?p.z:p.x,half=mouth[1]*.5+7;
+        if(Math.abs(at-mouth[0])<half)
+          p=sample(survey,d+mouth[0]-at+(at<mouth[0]?-half:half),road.width*.5+1.1);
+      }
       var setout=road.lampSetouts&&road.lampSetouts[d];
       if(setout)p=sample(survey,setout.at,road.width/2+1.1);
-      var lift=setout?setout.base-p.y:0;
+      var lift=setout?setout.base-p.y:(road.frontStreet ? .35 : 0);
       if(road.dockOpenings)lift=road.id==="port-gate"&&d<580?.33:.35;
       b.cylinder("lamp-post-"+Math.round(d),p.x,p.y+4.8+lift*.5,p.z,.17,9.6-lift,.17,"silver");
       b.part("lamp-head-"+Math.round(d),p.x-1.3*Math.cos(p.yaw),p.y+9.6,p.z+1.3*Math.sin(p.yaw),.73,.125,.28,lampTint,
@@ -1297,7 +1415,7 @@
     // ramp under a transverse walkway, a missing arm or a culture plaza.
     var exposed=j.id.startsWith("oldtown-")?"xz":({
       "flower-east-cross":"z","flower-west-cross":"xz","flower-pedestrian-cross":"x",
-      "flower-east-south":"z","financial-west-north":"z","financial-east-south":"z",
+      "flower-east-south":"z","financial-west-north":"xz","financial-east-south":"xz",
       "civic-services":"x","port-cross":"xz","science-west-cross":"z",
       "science-east-cross":"xz","flower-local-cross":"x"
     })[j.id]||"";
@@ -1310,8 +1428,8 @@
       b.part("north-south-crossing-"+sign+"-"+i,sign*edge,.43,i*2.25,5.0,.04,1.0,"ivory",{material:6,emission:.05,solid:false});
     }});
     [[-edge,-edge],[edge,-edge],[edge,edge],[-edge,edge]].forEach(function(p,i){b.cylinder("signal-pole-"+i,p[0],2.5,p[1],.14,5,.14,"silver");b.part("signal-housing-"+i,p[0],4.5,p[1],.52,1.7,.32,"ink",{yaw:i*Math.PI/2});});
-    // Beside the post, not across the continuous west-side dock walk.
-    var cabinet=j.id==="port-cross"?-edge+1:-edge-1.4;
+    // Beside the post, not across the continuous outer through walk.
+    var cabinet=j.id==="port-cross"||j.id==="financial-west-north"?-edge+1:-edge-1.4;
     b.part("signal-control-box",cabinet,.7,-edge,1.1,1.4,.7,"stone");
   },{kind:"junction",junctionId:j.id});}
   var QUAY_FLOOR=.43;
@@ -1632,5 +1750,5 @@
   };
   YieldCrossing.prototype.release=function(){this.waiting=false;this.age=0;this.pass.clear();this.stopped=0;};
   return Object.freeze({DOCK_YARDS:DOCK_YARDS,STATION_CARS:STATION_CARS,RIVER_COVES:Object.freeze(RIVER_COVES),ROADS:ROADS,JUNCTIONS:JUNCTIONS,WOODLAND_CROSSING:WOODLAND_CROSSING,WOODLAND_ROUTE:WOODLAND_ROUTE,GOOSE_CROSSING:GOOSE_CROSSING,
-    author:author,yardRim:yardRim,dockSpan:dockSpan,paintLayers:paintLayers,expandPaint:expandPaint,segments:segments,sample:sample,YieldCrossing:YieldCrossing});
+    author:author,yardRim:yardRim,dockSpan:dockSpan,bankSpan:bankSpan,paintLayers:paintLayers,expandPaint:expandPaint,segments:segments,sample:sample,YieldCrossing:YieldCrossing});
 });

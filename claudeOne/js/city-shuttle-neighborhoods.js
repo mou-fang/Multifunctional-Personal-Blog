@@ -459,7 +459,10 @@
       balconies(b,"north-front",-14,-91.5,6.5,[-31,-10,11,32],[8,18,28,38],1);balconies(b,"south-front",-5,127.5,6.2,[-32,-10,12,34],[7,15,23,31],1);pitchedRoof(b,"south-roof",-5,108,111,44,33.1,5.1,"roof");roofService(b,"middle-roof",-31,-6,57.1,[7,8]);paving(b,"river-path",69,0,12,310);bench(b,"river-seat",69,27,Math.PI/2);plant(b,"river-willow",55,-68,11.2,5.7,5.3,1.1);
     });
     site(b,"civic-birdnest","北京国家体育场 · 鸟巢",-664,-1650,"椭圆看台、开放球场与交织钢梁形成鸟巢轮廓，外围公共环廊与城市公园相连",function(b){
-      paving(b,"stadium-plinth",0,0,411,523,"ivory");var count=48;
+      // Only the 59.5 m × 2.5 m corner protruded into the last lane
+      // before Science West. Keep the ring, paths and entire east apron.
+      paving(b,"stadium-plinth",0,-1.25,411,520.5,"ivory");
+      paving(b,"stadium-plinth-return",29.75,260.25,351.5,2.5,"ivory");var count=48;
       for(var ring=0;ring<8;ring++){var innerX=63+ring*9,innerZ=105+ring*11,outerX=innerX+9,outerZ=innerZ+11,y=2+ring*4.8;for(var i=0;i<count;i++){var a=i*2*Math.PI/count,c=(i+1)*2*Math.PI/count;b.triangle("stand-"+ring+"-"+i+"a",[[Math.cos(a)*innerX,y,Math.sin(a)*innerZ],[Math.cos(c)*innerX,y,Math.sin(c)*innerZ],[Math.cos(c)*outerX,y+4,Math.sin(c)*outerZ]],"red",{material:5,glyph:"="});b.triangle("stand-"+ring+"-"+i+"b",[[Math.cos(a)*innerX,y,Math.sin(a)*innerZ],[Math.cos(c)*outerX,y+4,Math.sin(c)*outerZ],[Math.cos(a)*outerX,y+4,Math.sin(a)*outerZ]],"red",{material:5,glyph:"="});}}
       for(var i=0;i<24;i++){var a=i*2*Math.PI/24,h=48+Math.cos(a*2)*10,foot=[Math.cos(a)*154,.36,Math.sin(a)*215],top=[Math.cos(a+.085)*149,h,Math.sin(a+.085)*208],other=[Math.cos(a+.48)*150,40+Math.cos((a+.48)*2)*10,Math.sin(a+.48)*211];b.beam("main-column-"+i,foot,top,2.5,"silver");b.beam("woven-diagonal-"+i,foot,other,2.1,"silver");b.beam("top-weave-"+i,top,[Math.cos(a+.70)*142,44+Math.cos((a+.7)*2)*10,Math.sin(a+.70)*202],2.4,"ivory");b.beam("upper-inward-strut-"+i,top,[Math.cos(a+.10)*91,39,Math.sin(a+.1)*141],1.6,"silver");}
       [17,31,43].forEach(function(y,index){b.ring("outer-ring-"+index,G.polygon(153-index*2,214-index*3,48).map(function(p){return [p[0],y+Math.cos(Math.atan2(p[1],p[0])*2)*5,p[1]];}),1.8,"silver");});
