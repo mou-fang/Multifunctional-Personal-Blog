@@ -464,12 +464,12 @@
     {id:"oldtown-bridge",gradeSkin:true,name:"西湾跨江桥",type:"bridge",width:24,lanes:2,points:[[-1400,.08,610],[-1400,.08,638],[-1400,20,770],[-1400,20,975],[-1400,.08,1140],[-1400,.08,1200]],description:"西城与南岸骑楼城区之间的开放桥梁，平顺桥头接通骑楼北街"},
     {id:"airport-link",name:"西湾空港大道",type:"arterial",width:34,lanes:4,points:[[-2450,.08,1200],[-1650,.08,1200],[-1580,.08,1650],[-1560,.08,2240]],description:"航站楼、接驳公交、出租车与高速道路相接的空港大道"},
     {id:"airport-service",name:"空港接驳环路",type:"street",width:10,lanes:2,closed:true,points:[[-2085,.08,1419],[-1715,.08,1419],[-1715,.08,2210],[-2085,.08,2210],[-2085,.08,1419]],description:"航站楼、停车落客与接驳公交之间的慢速服务环路"},
-    {id:"raffles-gate",name:"朝天门滨江路",type:"arterial",width:28,lanes:4,sidewalkGaps:[[2560,1890,26.88,-1,1]],points:[[1740,.08,1070],[1740,.08,1890],[2600,.08,1890]],description:"来福士的公交落客、江边商业与东岸社区街道"},
+    {id:"raffles-gate",name:"朝天门滨江路",type:"arterial",width:28,lanes:4,sidewalkGaps:[[2560,1890,26.88,-1,1],[1740,1180,20,-1,0],[1740,1890,28,1,0],[1740,1890,28,1,1],[1740,1890,19,-1,1]],points:[[1740,.08,1070],[1740,.08,1890],[2600,.08,1890]],description:"来福士的公交落客、江边商业与东岸社区街道"},
     {id:"wetland-road",name:"湿地社区路",type:"street",width:19,lanes:2,sidewalkGaps:[[2560,2200,26.88,1]],points:[[1730,.08,2200],[2560,.08,2200]],
       pedestrianCuts:[[2095,2200,8.9]],driveways:[{x:2095,z:2200,side:-1,width:8.9},{x:2095,z:2200,side:1,width:8.9}],
       description:"住宅与湿地公园入口之间的慢速社区道路，南北两侧有不设台阶的斑马线坡口"},
     {id:"wetland-east-link",name:"东岸社区东路",type:"street",width:19,lanes:2,smoothLane:true,points:eastBankLane(),description:"滨江路与湿地入口之间的住宅社区连接"},
-    {id:"wetland-west-link",name:"东岸社区西路",type:"street",width:19,lanes:2,points:[[1740,.08,1890],[1740,.08,2200]],description:"朝天门落客区和湿地公园之间的生活街"},
+    {id:"wetland-west-link",name:"东岸社区西路",type:"street",width:19,lanes:2,sidewalkGaps:[[1740,1890,28,1,0]],points:[[1740,.08,1890],[1740,.08,2200]],description:"朝天门落客区和湿地公园之间的生活街"},
     {id:"tower-walk",name:"花城步行轴",type:"walk",width:14,lanes:0,points:[[1000,.25,1400],[1000,.25,2030]],description:"围绕地标的步行、休憩、餐饮和广场活动轴线"},
     {id:"north-riverwalk",name:"北岸滨江西步道",type:"walk",width:12,lanes:0,points:[[-2250,.25,652],[267,.25,652]],description:"公园和旧城经运河口步桥接往文化轴"},
     {id:"north-riverwalk-east",name:"北岸滨江东步道",type:"walk",width:12,lanes:0,points:[[496,.25,652],[2650,.25,652]],description:"运河口步桥、剧院广场与东港滨水相连"},
@@ -491,7 +491,7 @@
     westTerminal,
     eastAccess,
     {id:"science-south",name:"科创南侧街",type:"street",width:18,lanes:2,points:[[-810,.08,-630],[-215,.08,-630]],description:"金融区联络横街与科创生活街的完整连接"},
-    {id:"flower-local-north",name:"东岸邻里北街",type:"street",width:20,lanes:2,points:[[1145,.08,1180],[1740,.08,1180]],description:"广州塔东路、邻里商业与朝天门水岸相接"},
+    {id:"flower-local-north",name:"东岸邻里北街",type:"street",width:20,lanes:2,sidewalkGaps:[[1740,1180,28]],points:[[1145,.08,1180],[1740,.08,1180]],description:"广州塔东路、邻里商业与朝天门水岸相接"},
     eastTerminal,
   ]);
   ROADS.forEach(function(r){if(["ramp","bridge"].includes(r.type))r.points=gradeCorners(r.points,r.type==="bridge"?38:28);if(r.type==="ramp")r.smoothLane=true;});
