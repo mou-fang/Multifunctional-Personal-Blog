@@ -412,7 +412,7 @@ test('replay every dyadic road cell against the full physical union, including o
   const engine=require('../scripts/city-shuttle-civic-seams.cjs').loadPhysics(scene);
   const world=new (require('../js/city-shuttle-life').World)();
   const routes=new Map(world.routes.map(r=>[r.id,r])),Streets=require('../js/city-shuttle-streets');
-  for(const id of ['woodland-east-link','woodland-return','woodland-west-link','rain-west-detour'])
+  for(const id of ['woodland-east-link','woodland-return','woodland-west-link','rain-west-detour','wetland-east-link'])
     assert.ok(list.some(q=>q.road===id&&q.cert.traffic?.length));
   for(const id of ['south-ramp-east','north-ramp-west','port-ramp','airport-service','oldtown-riverlane'])
     assert.ok(list.some(q=>q.road===id));
@@ -848,4 +848,44 @@ test('the mapped port apron is real elevated paving and cannot reuse the water o
   }
   const clear=C.expand(proof.emptyRects[0],.3);
   assert.ok(idx.query(clear).every(o=>o.id===apron||o.a[5]+C.PAD<proof.floorY));
+});
+
+test('East Bank uses actual coach axles, not a raised west sidewalk or the southern runoff verge',()=>{
+  const Life=require('../js/city-shuttle-life'),Flow=require('../scripts/city-shuttle-traffic-coverage.cjs');
+  const {BOARDABLE}=require('../js/city-shuttle-actors'),Streets=require('../js/city-shuttle-streets');
+  const W=new Life.World(),road=City.ROADS.find(r=>r.id==='wetland-east-link');
+  const c=Life.CIRCUITS.find(o=>o.id==='waterfront');
+  assert.ok(Flow.linked(road,c));
+  const removed=c.points.filter(p=>p!==road.points[10]&&!p.every((a,k)=>a===road.points[10][k]));
+  assert.equal(Flow.linked(road,{...c,points:removed}),false);
+  const q=Object.values(p.proofs).find(r=>r.road===road.id);
+  assert.equal(q.proof,'active-route-or-exterior');
+  assert.equal(q.counts.slabs,road.points.length-1);
+  assert.ok(q.counts.caps>2&&q.cert.external>0&&q.cert.traffic.length>0);
+  const engine=require('../scripts/city-shuttle-civic-seams.cjs').loadPhysics(scene);
+  for(const direction of [-1,1]){
+    const route=W.routes.find(r=>r.id===c.id+'-'+direction);
+    const trip=q.journeys.find(r=>r.route===route.id);
+    assert.ok(trip&&trip.tyres===trip.samples*4&&trip.samples>4000&&trip.supportOnly>=0);
+    const selected=q.cert.traffic.filter(t=>t.route===route.id);
+    assert.ok(selected.length>0);
+    for(const g of selected){
+      const u=Streets.sample(route,g.d,route.lane),s=Math.sin(u.yaw),c=Math.cos(u.yaw);
+      for(const a of [-BOARDABLE.track,BOARDABLE.track])for(const d of [BOARDABLE.frontAxle,BOARDABLE.rearAxle]){
+        const x=u.x+a*c+d*s*Math.cos(u.pitch),z=u.z-a*s+d*c*Math.cos(u.pitch),y=u.y+.19-d*Math.sin(u.pitch);
+        assert.equal(engine.floor_material(x,z,y+.6,2),11);
+        assert.ok(Math.abs(engine.floor_height(x,z,y+.6,2)-y)<.01);
+      }
+    }
+    const g=selected[0],u=Streets.sample(route,g.d,route.lane);
+    // The centre remains in the road; only the actual right front tyre is on a kerb.
+    const x=u.x+BOARDABLE.track*Math.cos(u.yaw)+BOARDABLE.frontAxle*Math.sin(u.yaw)*Math.cos(u.pitch);
+    const z=u.z-BOARDABLE.track*Math.sin(u.yaw)+BOARDABLE.frontAxle*Math.cos(u.yaw)*Math.cos(u.pitch);
+    const atTyre=(a,b)=>Math.hypot(a-x,b-z)<.001;
+    const fake={static_space_clear:()=>1,floor_height:(a,b)=>atTyre(a,b)?.41:.27,
+      floor_material:(a,b)=>atTyre(a,b)?2:11};
+    const off=Flow.wheelProbe(fake,route,g.d,BOARDABLE);
+    assert.ok(off&&!off.allRoad);
+    assert.ok(Flow.wheelProbe(fake,route,g.d).allRoad);
+  }
 });

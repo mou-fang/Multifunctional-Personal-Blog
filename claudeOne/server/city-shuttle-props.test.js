@@ -177,3 +177,33 @@ test('four actual market blade signs each have two matching faces above the old 
   }
   assert.ok(sizes.size>1);
 });
+
+test('Crane Seven counts grounded fixtures rather than a moving tug, rails, shelter or painted letters',t=>{
+  const owner='port-repair/crane-seven',C=require('../scripts/city-shuttle-clearance.cjs');
+  const local=records.filter(r=>r.id.startsWith(owner+'/'));
+  const census={},slots=new Set();
+  for(const r of local){
+    const q=report.proofs.find(o=>o.id===r.id);
+    assert.equal(r.kind,'street-prop');assert.equal(q.evidence.level,'eye');
+    assert.equal(q.evidence.centres,q.indices.length);
+    const row=census[r.fixture]||=[0,0];
+    row[0]++;row[1]+=q.evidence.centres;
+    let feet=0;
+    for(const [n,i] of q.indices.entries()){
+      const obj=scene.objects[i],v=value(i),[material,y]=q.ground.samples[n];
+      assert.equal(obj.owner,owner);assert.equal(obj.id,r.instanceRefs[n]);
+      assert.ok([2,24].includes(material)&&Math.abs(y-.36)<.067);
+      if(v[17]===1&&Math.abs(C.envelope(v)[4]-.36)<.002)feet++;
+      if(r.fixture==='dry-lamp'&&obj.id.endsWith('-base'))
+        assert.ok(Math.abs(r.y-v[1])<.002&&Math.abs(r.groundY-.36)<.002);
+      assert.ok(!slots.has(q.slots[n]));slots.add(q.slots[n]);
+    }
+    assert.ok(feet>0,'suspended fixture: '+r.id);
+  }
+  assert.deepEqual(census,{'cargo-stores':[4,24],'cargo-manifest':[1,11],'dry-lamp':[11,55],
+    'cargo-box':[10,107],'rope-spool':[10,50],'canteen-bench':[4,16],'switch-stand':[3,20]});
+  assert.equal(local.length,43);assert.equal(slots.size,283);
+  assert.ok(!report.scope.unindexedSites.includes(owner));
+  assert.ok(!report.cadence.some(q=>q.owner===owner));
+  t.diagnostic(JSON.stringify({owner,fixtures:local.length,slots:slots.size,census}));
+});

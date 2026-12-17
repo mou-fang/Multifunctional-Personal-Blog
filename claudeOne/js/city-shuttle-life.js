@@ -1157,6 +1157,10 @@
     if(original&&controls?.bridgeRadio)controls.bridgeRadio(b,audio);
     if(original&&controls?.dailyStreet)controls.dailyStreet(b,audio);
     if(original&&controls?.eastPort)controls.eastPort(b,audio);
+    if(original&&controls?.portRepair){
+      const repair=controls.portRepair(b,audio);
+      metrics.portRepair=repair;metrics.people+=repair.people;metrics.visiblePeople+=repair.visible;
+    }
     if(original&&controls?.fishing?.(b,audio)){
       metrics.people++;metrics.visiblePeople++;
     }

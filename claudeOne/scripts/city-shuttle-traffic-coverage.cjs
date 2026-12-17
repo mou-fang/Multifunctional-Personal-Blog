@@ -2,9 +2,11 @@
  * live, closed, both-direction bus circuits with native clearance checks. */
 'use strict';
 const Life=require('../js/city-shuttle-life'),Streets=require('../js/city-shuttle-streets');
+const {BOARDABLE}=require('../js/city-shuttle-actors');
 const Width=require('./city-shuttle-corridor-width.cjs'),Roads=require('./city-shuttle-road-coverage.cjs');
 const bindings=new Map([['rain-west-detour','rain-avenue'],['woodland-east-link','woodland-bus'],
-  ['woodland-return','woodland-bus'],['woodland-west-link','woodland-bus']]);
+  ['woodland-return','woodland-bus'],['woodland-west-link','woodland-bus'],
+  ['wetland-east-link','waterfront']]);
 const eligible=r=>bindings.has(r.id);
 const same=(a,b)=>a.every((x,i)=>x===b[i]);
 function linked(road,circuit){
@@ -13,19 +15,20 @@ function linked(road,circuit){
   return p.some((a,k)=>same(a,road.points[0])&&[-1,1].some(d=>
     road.points.every((q,i)=>same(q,p[(k+i*d+p.length)%p.length]))));
 }
-function wheelProbe(e,r,d){
+function wheelProbe(e,r,d,axles={track:1.15,frontAxle:4.3,rearAxle:-4.3}){
   const p=Streets.sample(r,d,r.lane),s=Math.sin(p.yaw),c=Math.cos(p.yaw);
   if(e.static_space_clear(p.x,p.y+1.5,p.z,.9)!==1)return null;
-  let worst=0;
-  for(const side of [-1.15,1.15])for(const along of [-4.3,4.3]){
+  let worst=0,allRoad=true;
+  for(const side of [-axles.track,axles.track])for(const along of [axles.frontAxle,axles.rearAxle]){
     const x=p.x+side*c+along*s*Math.cos(p.pitch),z=p.z-side*s+along*c*Math.cos(p.pitch);
     const y=p.y+.19-along*Math.sin(p.pitch);
     const actual=e.floor_height(x,z,y+.6,2),m=e.floor_material(x,z,y+.6,2);
     if(!Number.isFinite(actual)||![2,5,11].includes(m)||Math.abs(actual-y)>=.16||
        e.static_space_clear(x,y+1.4,z,.1)!==1)return null;
+    if(m!==11||Math.abs(actual-y)>=.01)allRoad=false;
     worst=Math.max(worst,Math.abs(actual-y));
   }
-  return {p,worst};
+  return {p,worst,allRoad};
 }
 function drive(world,id,e){
   const journeys=[],spots=[];
@@ -34,10 +37,15 @@ function drive(world,id,e){
     const bus=world.vehicles.find(v=>v.route===r&&v.spec.type==='bus'&&v.speed>0);
     if(!r?.closed||!(r._path?.length>0)||!bus)return null;
     const trip={route:r.id,vehicle:bus.id,length:r._path.length,samples:0,tyres:0,maxError:0};
+    // A native bus can stay supported on intersecting pavement. Do not
+    // let that become affirmative evidence for this 19m curved road.
+    const strict=id==='waterfront';
+    if(strict)trip.supportOnly=0;
     for(let d=.125;d<r._path.length-.01;d+=.5){
-      const state=wheelProbe(e,r,d);
+      const state=wheelProbe(e,r,d,strict?BOARDABLE:undefined);
       if(!state)return null;
       trip.samples++;trip.tyres+=4;trip.maxError=Math.max(trip.maxError,state.worst);
+      if(strict&&!state.allRoad){trip.supportOnly++;continue;}
       const {x,y,z}=state.p;
       if(e.floor_material(x,z,y+.79,2)!==11)continue;
       const h=e.floor_height(x,z,y+.79,2);
@@ -84,6 +92,8 @@ function activeProof(item,prior,track,market){
   if(!track.journeys.every(t=>points.some(p=>p.route===t.route)))return {...prior,proof:'incomplete-directions'};
   const cert=Width.certificate(item.objects.map(o=>Width.projection(o.v)),points);
   if(!cert?.traffic?.length)return {...prior,proof:'unresolved-intersection'};
+  if(track.journeys.some(t=>t.supportOnly!==undefined&&!cert.traffic.some(p=>p.route===t.route)))
+    return {...prior,proof:'one-sided-coach-evidence'};
   return {domain:r,state:'scanned',proof:'active-route-or-exterior',emptyRects:[],
     claim:'own-carriageway-layer-only',road:item.road.id,indices:item.objects.map(o=>o.index),
     counts:item.counts,journeys:track.journeys,cert};

@@ -1,0 +1,9 @@
+.cs-root[data-cs-root] .cs-stage .cs-port-repair{
+  border-left:4px solid var(--z-yellow);pointer-events:none;
+  --port-pulse:var(--z-yellow)
+}
+.cs-root[data-cs-root] .cs-stage .cs-port-repair[data-port-mode="night"]{--port-pulse:var(--z-cyan)}
+.cs-root[data-cs-root] .cs-stage .cs-port-repair[data-port-mode="rain"]{--port-pulse:var(--z-cyan);border-color:var(--z-cyan)}
+.cs-root[data-cs-root] .cs-stage .cs-port-repair[data-port-phase="dwell"]{border-color:var(--z-cyan)}
+.cs-root[data-cs-root] .cs-stage .cs-port-repair [data-port-key="F"]{background:var(--port-pulse)}
+.cs-root[data-cs-root] .cs-stage:has(.cs-port-repair:not([hidden])) .cs-interact{display:none}

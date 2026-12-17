@@ -292,7 +292,9 @@ return Object.freeze({
       "js/city-shuttle-night-lot.js?v=20261217-pta-neon-lights",
       "js/city-shuttle-daily-street.js?v=20261217-pta-market-scale",
       "js/city-shuttle-market-scale.js?v=20261217-pta-market-scale",
-      "js/city-shuttle-scene.js?v=20261217-pta-market-scale",
+      "js/city-shuttle-port-repair-lot.js?v=20261217-pta-crane-seven",
+      "js/city-shuttle-port-repair.js?v=20261217-pta-crane-seven",
+      "js/city-shuttle-scene.js?v=20261217-pta-east-bank-crane-seven",
       "js/city-shuttle-people.js?v=20261202-icey-cut-lanes",
       "js/city-shuttle-skyline.js?v=20261118-village-frontage",
       "js/city-shuttle-original.js?v=20261217-pta-neon-integrated",
@@ -311,7 +313,7 @@ return Object.freeze({
       "js/city-shuttle-trailer-scene.js?v=20261211-trailer-tour"
     ],
     developerCss: ["css/city-shuttle-arena.css?v=20261216-pta-v3-91cea60","css/city-shuttle.css?v=20261216-pta-v3-91cea60", "css/city-shuttle-meteor.css?v=20261203-city-meteor-impact-r2", "css/city-shuttle-touch.css?v=20261216-pta-v3-91cea60", "css/city-shuttle-atlas.css?v=20261216-pta-v3-91cea60", "css/city-shuttle-phone.css?v=20261216-pta-v3-91cea60", "css/city-shuttle-sandbox-ui.css?v=20261216-pta-v3-91cea60",
-      "css/city-shuttle-zine.css?v=20261217-pta-south-court-market-scale", "css/city-shuttle-rail-event.css?v=20261216-pta-v3-91cea60", "css/city-shuttle-toxic-fishing.css?v=20261217-pta-fishing-live","css/city-shuttle-longlight-mart.css?v=20261217-pta-mart","css/city-shuttle-barber.css?v=20261217-pta-shiqu-cut"],
+      "css/city-shuttle-zine.css?v=20261217-pta-south-court-market-scale", "css/city-shuttle-rail-event.css?v=20261216-pta-v3-91cea60", "css/city-shuttle-toxic-fishing.css?v=20261217-pta-fishing-live","css/city-shuttle-longlight-mart.css?v=20261217-pta-mart","css/city-shuttle-barber.css?v=20261217-pta-shiqu-cut","css/city-shuttle-port-repair.css?v=20261217-pta-crane-seven"],
     developerJs: [
       "js/city-shuttle-engine-url.js?v=20261202-shikan-irrigation",
       "js/city-shuttle-rail-loops.js?v=20261217-pta-rail-ribbon",
@@ -332,7 +334,7 @@ return Object.freeze({
       "js/city-shuttle-toxic-fishing-ui.js?v=20261217-pta-fishing-live",
       "js/city-shuttle-longlight-mart-ui.js?v=20261217-pta-mart",
       "js/city-shuttle-barber-ui.js?v=20261217-pta-shiqu-cut",
-      "js/city-shuttle.js?v=20261217-pta-east-bank"
+      "js/city-shuttle.js?v=20261217-pta-east-bank-crane-seven"
     ]
   },
   "anomaly-bureau": {
