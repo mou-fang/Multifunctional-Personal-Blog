@@ -1021,7 +1021,20 @@
       storefront(b,"north-mart",-3,-99,57,"MART / DAILY","teal");storefront(b,"south-food",-3,191,64,"FAMILY TABLE","gold");roofService(b,"north-roof",-11,-160,105.4,[8,8]);roofPlant(b,"L-garden",0,42,58.4,71,19);plant(b,"court-tree",15,85,10.2,4.6,4.8,-.5);bench(b,"court-seat",14,101,0);
     },"urban-block");
     site(b,"fabric-flower-east-outer","东岸邻里路 · 长街公寓",1654,1702,"北端退台酒店、转角街屋、两栋公寓和沿街食肆构成连续街墙",function(b){
-      paving(b,"block",0,0,130,977);volume(b,"north-hotel",4,-399,83,119,.36,94,"silver");volume(b,"hotel-upper",13,-413,57,83,94.36,22,"glass");volume(b,"north-home",-9,-236,71,101,.36,54,"ivory");volume(b,"middle-home",5,-81,78,102,.36,71,"brick");volume(b,"south-home",-6,130,83,117,.36,82,"stone");volume(b,"south-step",-13,123,53,83,82.36,16,"blue");volume(b,"southern-shops",0,310,86,109,.36,32,"teal");volume(b,"south-terminal",5,455,97,63,.36,19,"ivory");
+      // The eastern arm used to disappear underneath the apartment forecourt.
+      // Keep the outer edges at .36; stop the carriageway cut at its real end.
+      function forecourt(id,x0,z0,x1,z1){
+        paving(b,id,(x0+x1)*.5-1654,(z0+z1)*.5-1702,x1-x0,z1-z0);
+      }
+      forecourt("block",1589,1213.5,1719,1617);
+      forecourt("block-by-bakery",1610.2,1617,1719,1643);
+      forecourt("block-south",1589,1643,1719,2190.5);
+      // The last 1.5m is an apron, not extra asphalt. Return it to the
+      // old slab at 6% so the pedestrian capsule cannot catch a cut edge.
+      var toe={material:2,wx:2.8,wy:3.1};
+      b.triangle("block-return-a",[[-45.3,.27,-85],[-45.3,.27,-59],[-43.8,.36,-59]],"stone",toe);
+      b.triangle("block-return-b",[[-45.3,.27,-85],[-43.8,.36,-59],[-43.8,.36,-85]],"stone",toe);
+      volume(b,"north-hotel",4,-399,83,119,.36,94,"silver");volume(b,"hotel-upper",13,-413,57,83,94.36,22,"glass");volume(b,"north-home",-9,-236,71,101,.36,54,"ivory");volume(b,"middle-home",5,-81,78,102,.36,71,"brick");volume(b,"south-home",-6,130,83,117,.36,82,"stone");volume(b,"south-step",-13,123,53,83,82.36,16,"blue");volume(b,"southern-shops",0,310,86,109,.36,32,"teal");volume(b,"south-terminal",5,455,97,63,.36,19,"ivory");
       balconies(b,"north-porches",-9,-185.5,7.2,[-22,0,22],[8,20,32,44,52],1);balconies(b,"middle-porches",5,-30,7.3,[-26,0,26],[9,22,35,48,61,69],1);balconies(b,"south-porches",-6,188.5,7.3,[-28,0,28],[9,23,37,51,65,79],1);pitchedRoof(b,"shop-roof",0,310,92,115,32.8,7,"roof");storefront(b,"hotel-food",4,-338,57,"RIVER HOTEL","gold");storefront(b,"middle-food",5,-28,53,"BAKERY","teal");storefront(b,"south-shop",5,487,71,"WETLAND MART","gold");roofService(b,"south-roof",-13,123,98.4,[8,9]);
       plant(b,"street-plane",-36,29,11.6,5.2,4.7,.4);plant(b,"south-tree",29,221,10.5,4.8,5,-.4);bench(b,"street-seat",-31,48,Math.PI/2);bin(b,"street-bin",-32,53);
     },"urban-block");

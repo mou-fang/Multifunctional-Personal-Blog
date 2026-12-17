@@ -417,7 +417,7 @@
       sidewalkGaps:[[825,1630,26.1],[825,1353.4,4.88],GOOSE_CUT],pedestrianCuts:[[825,1353.4,4.88],GOOSE_CUT],
       description:"塔西住宅、咖啡馆与骑行街相连"},
     {id:"flower-cross",name:"花城生活横街",type:"arterial",width:26,lanes:4,points:[[500,.08,1630],[1610,.08,1630]],
-      sidewalkGaps:[[825,1630,20.1]],description:"步行轴、东西商业街与社区公交的主要交叉街"},
+      sidewalkGaps:[[825,1630,20.1],[1570,1630,20]],description:"步行轴、东西商业街与社区公交的主要交叉街"},
     {id:"flower-south",name:"南岸社区路",type:"street",width:20,lanes:2,points:[[500,.08,2110],[1740,.08,2110]],description:"住宅社区、菜市场与东岸社区相接的南岸横街"},
     {id:"cultural-west",name:"文化轴西大道",type:"arterial",width:28,lanes:4,points:[[900,.08,-2010],[900,.08,590]],description:"接通北城公共服务大道、办公、文化设施与滨江公园的林荫主干道"},
     {id:"cultural-east",name:"文化轴东大道",type:"arterial",width:28,lanes:4,points:[[1440,.08,-1450],[1440,.08,640]],description:"总部商圈、歌剧院和滨江空间由连续街道串联"},
@@ -615,7 +615,20 @@
     // side streets. A signal list is not a complete map of road connections.
     ROADS.forEach(function(other){if(other===road||other.type==="walk")return;authoredPaths.get(other).segments.forEach(function(s){var ex=s.delta[0],ez=s.delta[2],cross=dx*ez-dz*ex;if(Math.abs(cross)<.001)return;var ax=s.a[0]-a[0],az=s.a[2]-a[2],t=(ax*ez-az*ex)/cross,u=(ax*dz-az*dx)/cross;if(t<-.01||t>1.01||u<-.01||u>1.01)return;var y=a[1]+(c[1]-a[1])*t,oy=s.a[1]+s.delta[1]*u;if(Math.abs(y-oy)>.55)return;var half=(other.width/2+6)/(length*Math.max(.25,Math.abs(cross)/(length*Math.hypot(ex,ez))));cuts.push([Math.max(0,t-half),Math.min(1,t+half)]);});});
     cuts.sort(function(a,c){return a[0]-c[0];});cuts.push([1,1]);var cursor=0,index=0,yaw=Math.atan2(dx,dz),offset=road.width/2*side;
-    cuts.forEach(function(cut){if(cut[0]-cursor>.0001){var p=a.map(function(v,i){return v+(c[i]-v)*cursor;}),q=a.map(function(v,i){return v+(c[i]-v)*cut[0];});b.beam(id+"-"+index++,[p[0]+Math.cos(yaw)*offset,p[1]+.25,p[2]-Math.sin(yaw)*offset],[q[0]+Math.cos(yaw)*offset,q[1]+.25,q[2]-Math.sin(yaw)*offset],.28,"ivory");}cursor=Math.max(cursor,cut[1]);});
+    cuts.forEach(function(cut){
+      if(cut[0]-cursor>.0001){
+        var p=a.map(function(v,i){return v+(c[i]-v)*cursor;});
+        var q=a.map(function(v,i){return v+(c[i]-v)*cut[0];});
+        // Keep the two bakery-side drain kerbs solid. With the old court
+        // out of the roadway their crown must stand 16cm above asphalt
+        // and 2cm above the walk, not 20cm above the crossing approach.
+        var bakery=road.id==="flower-cross"&&Math.abs(p[0]-1587)<.001&&q[0]===1610;
+        var lift=bakery ? .21 : .25;
+        b.beam(id+"-"+index++,[p[0]+Math.cos(yaw)*offset,p[1]+lift,p[2]-Math.sin(yaw)*offset],
+          [q[0]+Math.cos(yaw)*offset,q[1]+lift,q[2]-Math.sin(yaw)*offset],.28,"ivory");
+      }
+      cursor=Math.max(cursor,cut[1]);
+    });
   }
   function raisedGaps(road,path){var gaps=[];
     if(road.type==="ramp")gaps.push([0,75],[path.length-90,path.length]);
@@ -1456,7 +1469,7 @@
       "flower-east-cross":"z","flower-west-cross":"xz","flower-pedestrian-cross":"x",
       "flower-east-south":"z","financial-west-north":"xz","financial-east-south":"xz",
       "civic-services":"x","port-cross":"xz","science-west-cross":"z",
-      "science-east-cross":"xz","flower-local-cross":"x"
+      "science-east-cross":"xz","flower-local-cross":"xz"
     })[j.id]||"";
     [-1,1].forEach(function(s){
       b.part("east-west-approach-"+s,s*(j.width/2+6),.27,0,exposed.includes("x")?5.08:5,.14,j.width,"asphalt",{material:11,roll:-s*.028});

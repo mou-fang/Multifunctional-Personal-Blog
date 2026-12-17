@@ -29,12 +29,16 @@ test('actual drivable width and both lips, never the pedestrian crossing or the 
   // Both bank avenues now have full bus-width openings. The pavement
   // no longer masks the transverse seams at either signalised approach.
   const bankArm=a=>a.axis==='x'&&['financial-west-north','financial-east-south'].includes(a.id);
-  assert.equal(failed.filter(a=>!portArm(a)&&!bankArm(a)).length,26);
+  // The apartment crossing is only 20m wide. Its two old shoulders
+  // specifically masked the north/south table lips within that strip.
+  const flowerArm=a=>a.id==='flower-local-cross'&&a.axis==='z';
+  assert.equal(failed.filter(a=>!portArm(a)&&!bankArm(a)&&!flowerArm(a)).length,26);
+  assert.deepEqual(failed.filter(flowerArm).map(key),['flower-local-cross/z/-1','flower-local-cross/z/1']);
   assert.deepEqual(failed.filter(bankArm).map(key),[
     'financial-west-north/x/-1','financial-west-north/x/1',
     'financial-east-south/x/-1','financial-east-south/x/1']);
   assert.deepEqual(failed.filter(portArm).map(key),['port-cross/x/-1','port-cross/x/1']);
-  assert.equal(failed.length,32);
+  assert.equal(failed.length,34);
   assert.deepEqual(after.arms.filter(selected).map(key),failed.map(key));
   assert.equal(before.total.samples,after.total.samples);
   // The old 2.94 mm break exposes the entire width of every failed
@@ -83,7 +87,7 @@ test('physical first tick at each formerly exposed lip, both axles through, brak
   const blockedAfter=real.filter(a=>a.lip.blocked);
   assert.ok(blockedBefore.length>0);
   for(const a of blockedBefore){
-    assert.ok(a.stats.drops>0&&failed.some(f=>key(f)===key(a)),key(a)+' outside the 32 measured breaks');
+    assert.ok(a.stats.drops>0&&failed.some(f=>key(f)===key(a)),key(a)+' outside the 34 measured breaks');
     assert.ok(patched.some(p=>key(p)===key(a)&&p.lip.atEdge&&!p.lip.blocked),key(a)+' not recovered');
   }
   assert.deepEqual(blockedAfter.map(key),[]);
@@ -119,14 +123,9 @@ test('retain full-length drive and pedestrian approaches; report separate overla
     }
   }
   assert.ok(drives>=50&&walks>=51);
-  for(const [id,d] of failures){
-    assert.equal(id,'flower-local-cross/x/1');
-    // A 36cm neighbouring court still begins midway down the ramp.
-    // The properly supported high lip is 1.9m away from this collision.
-    assert.equal(d.failure,'body');assert.ok(d.x>=1588.4&&d.x<=1589.1);
-    assert.equal(e.floor_material(1591.5,d.z,1,1.6),2);
-    assert.ok(Math.abs(e.floor_height(1591.5,d.z,1,1.6)-.36)<.001);
-  }
+  // The old east-arm court impact is retained in the dedicated landing replay.
+  assert.deepEqual(failures,[]);
+  assert.equal(drives,2*patched.length);
   for(const [id,w] of walkFailures){
     assert.equal(id,'flower-west-cross/z/-1');
     const index=scene.objects.findIndex(o=>o.id==='metro/road-flower-cross/lamp-post-332');
