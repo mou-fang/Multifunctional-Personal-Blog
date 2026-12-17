@@ -573,10 +573,98 @@
   var tea=LAYOUTS[0].rows[4].lots.find(function(lot){return lot.court;});
   var teaEntry=Alley.entrance(tea),teaSide=tea.right+VILLAGES[0].gap/2;
   var TEA_WALK=[[teaEntry,.3775,2303.8],[teaEntry,.425,tea.south-3.48],[teaSide,.425,tea.south-3.48],[teaSide,.3775,tea.south-6.35]];
+  // Paired party walls: the low shop extends a room across the straight
+  // alley and its taller neighbour yields a full-height loading court. A
+  // single survey drives both plots, floor drains, routing and occupancy.
+  // Door centres, four-way approaches and all existing court turns stay put.
+  function pocketBlocks(plan){
+    var district=plan.district,roads=plan.network.roads,walks=plan.network.walks;
+    function flank(lot,side,wall,face,from,to){
+      if(!lot.steps)lot.steps=[];
+      if(lot.steps.some(s=>s.side===side))throw new Error("Reused party wall: "+lot.id);
+      lot.steps.push({side,wall,face,from,to});
+    }
+    function reserve(row,side,left,right){
+      var face=side>0?row.north:row.south,x=(left+right)/2;
+      var court=roads.find(r=>r.kind==="court"&&r.start<x&&r.end>x&&Math.abs(r.cross+r.width*.5*side-face)<.001);
+      if(!court)return;
+      if(!court.serviceMouths)court.serviceMouths=[];
+      court.serviceMouths.push({side,left,right});
+    }
+    plan.rows.forEach(function(row,index){
+      row.lots.slice(1).forEach(function(east,i){
+        var west=row.lots[i],id=district.id+"-side-alley-"+index+"-"+i;
+        var road=roads.find(r=>r.id===id);
+        if(!road)return; // separate strips, not a shared inland boundary
+        var walker=walks.find(w=>w.id===id);
+        var span=row.south-row.north,x=road.cross,half=road.width/2;
+        var left=west.right+.06,right=east.left-.06;
+        if(!walker||half<4.4||half>5.1||span<31)throw new Error("Unsupported court: "+id);
+        var sign=east.h>west.h||east.h===west.h&&i%2===0?1:-1;
+        var load=sign>0?east:west;
+        var fold=(load.address+Math.abs(east.h-west.h))%5;
+        var advance=half+.76+fold*.16;
+        var retreat=Math.max(half+1.25+(4-fold)*.19,load.w*.14);
+        // Normalised from the door at 32% depth. Keep the meter and
+        // downpipe at either jamb outside both moving ends of the notch.
+        var a=.105+.011*fold,b=.410+.004*fold,c=.490+.005*fold,d=.574+.004*fold;
+        // On the financial quay a longer glass shop faces a deeper
+        // square-cut court. Older neighbourhoods keep shallower shutters.
+        if(district.id==="east-river-blocks"){
+          a=.082+.008*fold;b=.401+.004*fold;c=.495+.004*fold;
+          advance+=.14;retreat=Math.max(retreat,6.30+.17*fold);
+        }
+        function z(t){return row.north+span*(sign>0?t:1-t);}
+        var cuts=[z(0),z(a),z(b),z(c),z(d),z(1)].sort((u,v)=>u-v);
+        var inner=left+(sign>0?advance:-retreat),outer=right+(sign>0?retreat:-advance);
+        flank(west,1,left,inner,cuts[sign>0?2:1],cuts[sign>0?3:4]);
+        flank(east,-1,right,outer,cuts[sign>0?1:2],cuts[sign>0?4:3]);
+        road.bays=cuts.slice(1).map(function(to,k){
+          var bay=k===2,pocket=k>0&&k<4;
+          return {from:cuts[k],to,left:(sign>0?bay:pocket)?inner:left,right:(sign>0?pocket:bay)?outer:right};
+        });
+        var lead=.054+.004*fold,deep=(advance+retreat)/2;
+        // Bisect the two facing masonry corners. Steering straight from
+        // the deep bay to a door would scrape a shoulder on the return.
+        var throat=(c+d)/2,offset=advance/2;
+        var motion=[[0,0],[lead,0],[.371,2.24+fold*.095],[(b+c)/2,deep],
+          [throat-.042,offset+1.45],[throat+.042,offset-1.45],[.94,0],[1,0]];
+        if(sign<0)motion.reverse();
+        road.points=motion.map(([t,dx])=>[x+dx*sign,.3775,z(t)]);
+        var path=walker.points,first=path[0][0]===x?1:3,last=path[path.length-1][0]===x?1:3;
+        if(first+last!==path.length)throw new Error("Unrecognised pedestrian turn: "+id);
+        walker.points=path.slice(0,first).concat(road.points.slice(1,-1),path.slice(-last));
+        walker.miterOffset=true;
+        for(var side of [-1,1])reserve(row,side,left,right);
+      });
+      for(var lot of row.lots){
+        if(!lot.steps)continue;
+        var w=lot.left-.06,e=lot.right+.06,n=lot.north-.06,s=lot.south+.06;
+        var outline=[[w,n],[e,n]];
+        for(var side of [1,-1]){
+          var step=lot.steps.find(t=>t.side===side);
+          if(step){
+            var start=side>0?step.from:step.to,end=side>0?step.to:step.from;
+            outline.push([step.wall,start],[step.face,start],[step.face,end],[step.wall,end]);
+          }
+          if(side>0)outline.push([e,s],[w,s]);
+        }
+        lot.steppedOutline=outline;
+        // Keep the entire door landing out of the utility-box run as
+        // well as each new alley mouth (including existing conflicts).
+        for(var side of [-1,1]){
+          var centre=Alley.podiumEntrance(lot,side>0);
+          reserve(row,side,centre-2.26,centre+2.26);
+        }
+      }
+    });
+    return plan;
+  }
   var INFILL=BLOCKS.map(function(block){
     var rows=Alley.parcels(block,STYLES);
     if(block.id==="west-river-blocks")rows[2].lots.forEach(function(lot){lot.riverTerrace=Object.hasOwn(RiverTerrace.RIVER_FORMS,lot.id);});
     var plan=layout(block,rows);
+    if(["north-courts","east-river-blocks"].includes(block.id))return pocketBlocks(plan);
     if(block.id==="oldtown-courts")return arcadePartition(plan);
     return block.id==="oldtown-east-courts"?eastElmPartition(plan):plan;
   });
@@ -596,8 +684,8 @@
   })(INFILL.find(p=>p.district.id==="oldtown-east-courts"));
   var GROUND_OUTLINES=Object.freeze(INFILL.flatMap(function(plan){
     return plan.rows.flatMap(function(row){
-      return row.lots.filter(function(lot){return lot.elmGround;}).map(function(lot){
-        return Object.freeze({id:"metro/"+plan.district.id+"/"+lot.id,points:lot.elmGround.contour});
+      return row.lots.filter(function(lot){return lot.elmGround||lot.steppedOutline;}).map(function(lot){
+        return Object.freeze({id:"metro/"+plan.district.id+"/"+lot.id,points:lot.steppedOutline||lot.elmGround.contour});
       });
     });
   }));
@@ -891,8 +979,20 @@
     }
     var podium=lot.type==="s"?4.65:3.55;
     if(lot.elmGround){elmBuilding(b,lot,base,podium,finish);return;}
+    var upper=lot;
+    if(lot.steps){
+      // The upper storeys and roof stand on the narrowest solid section.
+      // Existing doorway and display kits remain on the original parcel.
+      var left=lot.left,right=lot.right;
+      for(var step of lot.steps){
+        if(step.side<0)left=Math.max(left,step.face);
+        else right=Math.min(right,step.face);
+      }
+      x=(left+right)/2;w=right-left-.74;
+      upper=Object.assign({},lot,{x:x,w:w,left:x-w/2,right:x+w/2});
+    }
     if(lot.riverTerrace)RiverTerrace.office(b,lot,base,podium);
-    else if(finish)BlockBuildings.draw(b,lot,base,podium,finish);
+    else if(finish)BlockBuildings.draw(b,upper,base,podium,finish);
     else{
       roof(b,id,x,z,w,d,top,style,false);
       b.part(id+"-wall",x,base+podium+(h-podium)/2,z,w,h-podium,d,style.wall,Alley.windowOptions(lot));

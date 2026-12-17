@@ -297,8 +297,42 @@
     if(road.axis==="z")b.part(id,side,y,along,width,height,length,tint,options);
     else b.part(id,along,y,side,length,height,width,tint,options);
   }
+  function pocketPaving(b,road,finish){
+    var id=road.id,drain={material:21,glyph:"-",solid:false};
+    var tile=pavingPattern(finish,2.35,1.55),last=road.bays.length-1;
+    road.bays.forEach(function(bay,i){
+      // 6 mm lap across internal slab seams; the landing reaches the
+      // nearest perimeter walk even at a free end without a service court.
+      var from=bay.from-(i===0?.60:.006),to=bay.to+(i===last?.60:.006);
+      b.part(id+"-walkable-slab"+(i?"-"+i:""),(bay.left+bay.right)/2,.365,(from+to)/2,
+        bay.right-bay.left+.012,.025,to-from,finish.lane,tile);
+      for(var side of [-1,1]){
+        var edge=side<0?"left":"right",inset=bay[edge]-side*.19;
+        // Both down-street runs meet the inset transverse grate, rather
+        // than ending 19 cm short of it on the side of an opening.
+        var start=bay.from+(i?.19*Math.sign((bay[edge]-road.bays[i-1][edge])*side):0);
+        var end=bay.to+(i<last?.19*Math.sign((road.bays[i+1][edge]-bay[edge])*side):0);
+        b.part(id+"-gutter-"+side+"-"+i,inset,.379,(start+end)/2,
+          .16,.012,end-start,SOOT,drain);
+        if(i&&road.bays[i-1][edge]!==bay[edge]){
+          var before=road.bays[i-1][edge]-side*.19;
+          var retreat=(inset-before)*side>0;
+          b.part(id+"-gutter-return-"+i,(before+inset)/2,.379,bay.from+(retreat?.19:-.19),
+            Math.abs(inset-before)+.16,.012,.16,SOOT,drain);
+        }
+      }
+    });
+    var gate=road.bays[0],window=road.bays[2];
+    b.part(id+"-inspection-grate",gate.right-.31,.387,gate.from+2.25,.38,.016,.64,
+      [.24,.29,.28],{material:21,wx:.075,wy:.075,glyph:"=",solid:false});
+    // Cabinets go on the opposite masonry, never across a shutter or
+    // the glazing of the projecting workshop.
+    var service=window.left>road.cross?window.right-.076:window.left+.076;
+    b.part(id+"-wall-junction-box",service,1.54,(window.from+window.to)/2,.16,.48,.37,PIPE,STEEL);
+  }
   function pavement(b,roads,finish){
     roads.forEach(function(road){
+      if(road.bays){pocketPaving(b,road,finish);return;}
       if(road.kind==="court"){courtPavement(b,road,finish);return;}
       if(road.kind==="frontage"){
         var span=road.end-road.start,centre=(road.start+road.end)/2;
@@ -561,12 +595,38 @@
     var coreNorth=north+depth,coreSouth=south-backDepth;
     if(!facesOnly){
       var full=[[west,east,coreNorth,coreSouth]],cutDepth=.94,cutWidth=civic?2.06:1.57;
+      for(var step of lot.steps||[]){
+        var bay=[Math.min(step.wall,step.face),Math.max(step.wall,step.face),step.from,step.to];
+        if(step.side*(step.face-step.wall)<0)full=full.flatMap(p=>subtract(p,bay));
+        else{
+          full.push(bay);
+          var zMid=(step.from+step.to)/2,span=step.to-step.from;
+          var room=id+"-workshop-"+step.side;
+          b.part(room+"-coping",(step.wall+step.face)/2,FLOOR+height+.032,zMid,
+            bay[1]-bay[0]+.18,.10,span+.18,style.trim,STEEL);
+          if(streetFinish.window===1){
+            b.part(room+"-display",step.face+step.side*.036,FLOOR+1.51,zMid,
+              .072,2.08,span-.39,[.19,.31,.36],{material:16,trim:streetFinish.frame,glyph:"["});
+            b.part(room+"-marquee",step.face+step.side*.42,FLOOR+2.95,zMid,
+              .96,.13,span+.07,streetFinish.frame,STEEL);
+            var directory=[44,16,40,38,47,27,49];
+            var tenant=directory[(lot.address*3+lot.h+step.side)%directory.length];
+            chineseSign(b,room+"-glass-label",step.face+step.side*.085,1.85,zMid,span*.61,.47,
+              step.side*Math.PI/2,tenant,[.81,.72,.57]);
+          }else b.part(room+"-shutter",step.face+step.side*.027,FLOOR+1.28,zMid,
+            .054,2.54,span-.46,style.trim,{material:22,wx:.11,wy:.16,glyph:"="});
+          b.part(room+"-striplight",step.face+step.side*.058,FLOOR+2.86,zMid,
+            .12,.09,span*.64,[.95,.78,.47],{material:6,emission:1.47,parameter:3.5,glyph:"-",solid:false});
+        }
+      }
       for(var side of [-1,1]){
         var z=coreNorth+(coreSouth-coreNorth)*(side<0?.67:.32),wall=side<0?west:east;
         var opening=[side<0?wall:wall-cutDepth,side<0?wall+cutDepth:wall,z-cutWidth/2,z+cutWidth/2];
         if(b.indexDoor)b.indexDoor(lot,opening);
         full=full.flatMap(function(plan){return subtract(plan,opening);});
         sideEntry(b,lot,opening,side);
+        if(lot.steps&&!lot.steps.some(step=>step.side===side))
+          b.part(id+"-side-"+side+"-landing",wall+side*.26,.355,z,.56,.07,cutWidth,CONCRETE,COAT);
         b.part(id+"-side-lintel-"+side,wall-side*cutDepth/2,FLOOR+(height+2.82)/2,z,cutDepth,height-2.82,cutWidth,plinth,finish);
       }
       full.forEach(function(p,i){
@@ -587,6 +647,7 @@
         else b.part(pier,(sidewall[0]+sidewall[1])/2,FLOOR+height/2,middle,sidewall[1]-sidewall[0],height,run,plinth,finish);
       }
       podiumDoor(b,lot,height,primary,outer,inner,plinth,finish);
+      if(lot.steps)b.part(tag+"-landing",center,.355,outer+side*.26,width,.07,.56,CONCRETE,COAT);
     }
   }
   function recess(b,lot,side,bay,depth){

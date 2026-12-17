@@ -30,9 +30,13 @@ function inventory(){
     const id=this.current.id+'/'+lot.id;
     const skip=lot.lowerHallHeight?'special-hall':lot.sideRoom?'annex':
       lot.court?'open-court':lot.utility?'through-passage':null;
-    const kind=lot.elmGround?'elm':village?'village':'podium';
+    const kind=lot.elmGround?'elm':lot.steppedOutline?'stepped':village?'village':'podium';
     const plan={id,kind,skip,floorY:this.elevation+base,cuts:[],
       bounds:asWorld(this,[lot.left-offset,lot.right+offset,lot.north-offset,lot.south+offset])};
+    if(lot.steppedOutline){
+      plan.envelope=lot.steppedOutline.map(([x,z])=>[x+this.current.x,z+this.current.z]);
+      plan.top=plan.floorY+(lot.type==='s'?4.65:3.55);
+    }
     if(lot.elmGround){
       const world=([x,z])=>[x+this.current.x,z+this.current.z];
       plan.envelope=lot.elmGround.envelope.map(world);
@@ -91,7 +95,7 @@ function collect(scene,plans){
         suffix.startsWith('-ground')?'village':
         suffix.startsWith('-elm')?'elm':suffix.startsWith('-exterior')?'prism':
         suffix.startsWith('-0-')?'loft':'podium';
-      if(kind!==plan.kind)continue;
+      if(kind!==plan.kind&&!(kind==='podium'&&plan.kind==='stepped'))continue;
     }
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push({id,v,index:i});
@@ -124,7 +128,18 @@ function walls(plan,parts){
     return [rect(left)[0],rect(right)[1],rect(right)[2],rect(left)[3]];
   }
   check(cuts.length===4,'unregistered-opening');
-  const all=[bounds,...boxes,...cuts];
+  const outline=plan.kind==='stepped'?plan.envelope:rect(bounds);
+  if(plan.kind==='stepped'){
+    check(outline?.length>=8&&Audit.outline(outline)?.nonRectangular,'unregistered-bay');
+    check(outline.every(([x,z],i)=>{
+      const [a,b]=outline[(i+1)%outline.length];
+      return (x===a)!==(z===b);
+    }),'diagonal-step');
+    for(const {id,v} of parts)if(/-podium-core-\d+$/.test(id))check(near(v[1]+v[4],plan.top),'short-podium');
+  }
+  // Resolve every cell boundary from the actual solid boxes AND declared
+  // sides. Neither an unbuilt notch nor an extra internal wall can pass.
+  const all=[bounds,...boxes,...cuts,...outline.map(([x,z])=>[x,x,z,z])];
   const endpoints=k=>all.flatMap(r=>r.slice(k,k+2)).sort((a,b)=>a-b)
     .filter((n,i,s)=>!i||!near(n,s[i-1]));
   const xs=endpoints(0),zs=endpoints(2);
@@ -132,13 +147,18 @@ function walls(plan,parts){
     const x=(xs[i-1]+xs[i])/2,z=(zs[j-1]+zs[j])/2;
     const occupied=boxes.filter(r=>at(r,x,z)).length;
     const door=cuts.some(r=>at(r,x,z));
-    check(!door||at(bounds,x,z),'out-of-bounds-opening');
-    check(occupied===Number(at(bounds,x,z)&&!door),'mesh-gap-or-overlap');
+    let inside=false;
+    for(let k=0;k<outline.length;k++){
+      const [edge,from]=outline[k],to=outline[(k+1)%outline.length][1];
+      if(edge>x&&(from>z)!==(to>z))inside=!inside;
+    }
+    check(!door||inside,'out-of-bounds-opening');
+    check(occupied===Number(inside&&!door),'mesh-gap-or-overlap');
   }
-  // Having proved all cells and openings, derive the four real corner
+  // Having proved all cells and openings, derive the real corner
   // witnesses from packed masonry. No invented corners or lot AABBs.
   const corners=boxes.flatMap(rect);
-  return rect(bounds).map(p=>{
+  return outline.map(p=>{
     const corner=corners.find(q=>same(q,p));
     check(corner,'missing-corner');return corner;
   });

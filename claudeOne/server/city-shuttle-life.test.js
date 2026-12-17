@@ -437,6 +437,37 @@ test("the passages between adjacent blocks have physical paving, drainage, servi
           assert.ok(Math.abs(e.floor_height(x,z,y+.34,1)-y)<.012,lane.id+" wrong floor height on section "+i);
         }
       }
+    }else if(lane.bays){
+      assert.equal(lane.bays.length,5);
+      const cabinet=part("wall-junction-box"),central=lane.bays[2];
+      const service=central.left>lane.cross?central.right-.076:central.left+.076;
+      assert.ok(Math.abs(service-cabinet[0])<.001&&Math.abs(cabinet[2]-(central.from+central.to)/2)<.001);
+      for(const [i,bay] of lane.bays.entries()){
+        const slab=part("walkable-slab"+(i?"-"+i:""));
+        assert.deepEqual([slab[10],slab[16],slab[17]],[24,0,1]);
+        assert.ok(Math.abs(slab[0]-slab[3]-bay.left+.006)<.001&&Math.abs(slab[0]+slab[3]-bay.right-.006)<.001);
+        assert.ok(slab[2]-slab[5]<bay.from&&slab[2]+slab[5]>bay.to);
+        for(const sign of [-1,1]){
+          const edge=sign<0?bay.left:bay.right,v=part("gutter-"+sign+"-"+i);
+          assert.equal(v[10],21);
+          assert.ok(Math.abs(v[0]-edge+sign*.19)<.001);
+          if(i){
+            const prev=part("gutter-"+sign+"-"+(i-1));
+            assert.ok(Math.abs(prev[2]+prev[5]-v[2]+v[5])<.001);
+            if(Math.abs(v[0]-prev[0])>.1){
+              const across=part("gutter-return-"+i);
+              assert.ok(Math.abs(across[2]-v[2]+v[5])<.001);
+              assert.ok([prev,v].every(end=>Math.abs(end[0]-across[0])<across[3]));
+            }
+          }
+        }
+        if(i)assert.equal(part("gutter-return-"+i)[10],21);
+        for(const f of [.1,.5,.9])for(const x of [bay.left+.48,(bay.left+bay.right)*.5,bay.right-.48]){
+          const z=bay.from+(bay.to-bay.from)*f;
+          assert.equal(e.floor_material(x,z,1.1,1),24,lane.id+" lacks physical tile in bay "+i);
+          assert.ok(Math.abs(e.floor_height(x,z,1.1,1)-.3775)<.001,lane.id+" missing bay floor "+i);
+        }
+      }
     }else{
       for(const suffix of ["walkable-slab","gutter--1","gutter-1"])part(suffix);
       for(const fraction of [.1,.5,.9]){

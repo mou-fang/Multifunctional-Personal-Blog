@@ -28,7 +28,7 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.equal(checked.worldKey,worldKey);
   const {audit,byKind,pending,disputed,intersections}=checked;
   assert.deepEqual([audit.status,audit.share,checked.evidence.buildings.coverage],['incomplete',null,'partial']);
-  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2066,44]);
+  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2066,172]);
   assert.deepEqual(new Set(audit.missing),new Set(pending.map(p=>p.id)));
   assert.equal(pending.length,95);
   assert.equal(intersections.length,3);
@@ -36,6 +36,7 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.ok(disputed.every(r=>audit.missing.includes(r.id)));
   assert.equal(disputed.filter(r=>Audit.outline(r.firstFloor).nonRectangular).length,3);
   assert.deepEqual(byKind.elm,{expected:42,verified:42,nonRectangular:42});
+  assert.deepEqual(byKind.stepped,{expected:128,verified:128,nonRectangular:128});
   assert.equal(byKind.prism.nonRectangular,2);
   assert.equal(byKind.litchi.verified,172);
   for(const kind of ['village','podium','box','litchi'])assert.equal(byKind[kind].nonRectangular,0);
@@ -56,7 +57,7 @@ test('source roster is independent; real packed collision walls, not doors or de
   // Deleting interior masonry, not just a corner, must invalidate a square.
   const find=kind=>records.find(r=>plans.get(r.id).kind===kind).id;
   const rejected=(id,parts)=>assert.throws(()=>Census.verify(plans.get(id),parts));
-  for(const kind of ['village','podium','litchi','elm','prism','box']){
+  for(const kind of ['village','podium','stepped','litchi','elm','prism','box']){
     const id=find(kind),parts=groups.get(id);
     rejected(id,[]);
     for(let i=0;i<parts.length;i++)rejected(id,parts.filter((_,j)=>j!==i));
@@ -68,6 +69,14 @@ test('source roster is independent; real packed collision walls, not doors or de
   const id=find('village'),plan=plans.get(id);
   assert.equal(plan.cuts.length,4);
   assert.throws(()=>Census.verify({...plan,cuts:[]},groups.get(id)));
+  const pocket=find('stepped'),registered=plans.get(pocket);
+  const altered=registered.envelope.map(p=>p.slice());
+  altered[3][0]+=.15;altered[4][0]+=.15;
+  assert.throws(()=>Census.verify({...registered,envelope:altered},groups.get(pocket)));
+  const short=groups.get(pocket).map(({id,v})=>({id,v:v.slice()}));
+  const core=short.find(p=>p.id.includes('podium-core')).v;
+  core[4]-=.5;core[1]-=.5;
+  rejected(pocket,short);
   const bent=find('elm'),fake=groups.get(bent).map(({id,v})=>({id,v:v.slice()}));
   fake[1].v[3]+=.05;rejected(bent,fake);
   assert.equal(Census.inventory().size,2161);

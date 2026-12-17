@@ -1,0 +1,123 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),{createHash}=require('node:crypto');
+const fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'..');
+const Scene=require('../js/city-shuttle-scene'),Streets=require('../js/city-shuttle-streets');
+const Fabric=require('../js/city-shuttle-fabric'),Life=require('../js/city-shuttle-life');
+const Audit=require('../js/city-shuttle-city-audit'),Maps=require('../js/city-shuttle-map');
+const {upload}=require('../scripts/city-shuttle-audit-physics.cjs');
+const {pedestrian,hooks}=require('../scripts/city-shuttle-corridor-probes.cjs');
+
+// Frozen from the uncut street blocks at 0285071: all threshold geometry,
+// plus each walk's two endpoints, speed, phase, identity and head count.
+const blocks=[
+  ['east-river-blocks',75,336,'fde9c4c10a7128f3a4e7c09c',114,405,'b960513533d00b3907188797'],
+  ['north-courts',36,176,'e7d4d4eba04b038e3c1f9e79',69,201,'b8c75ea359ea731414dc5f0b']
+];
+const digest=rows=>createHash('sha256').update(JSON.stringify(rows)).digest('hex').slice(0,24);
+function survey(){
+  const saved=global.Path2D;
+  global.Path2D=class{moveTo(){}lineTo(){}rect(){}ellipse(){}closePath(){}addPath(){}};
+  try{
+    let map;
+    Maps.create({getContext:()=>({})},{atlas:{attachWorld:g=>{map=g.roads;}}});
+    return map;
+  }finally{global.Path2D=saved;}
+}
+function through(e,player,path){
+  const [[x,z],[u,v]]=path;
+  const y=e.floor_height(x,z,1,1.6);
+  assert.ok(y>.3&&y<.45,'bad departure '+[x,y,z]);
+  assert.equal(e.reset_player(x,y,z,Math.atan2(u-x,z-v),0),1);
+  for(const [x,z] of path.slice(1))player.walk(x,z);
+}
+function residentAccess(sill,walks){
+  const [x,,z,w,,d]=sill.values;
+  const face=sill.id.includes('-side-')?0:2,along=2-face;
+  const sign=sill.id.endsWith('--1-threshold')?-1:1;
+  const edge=(face?d:w),point=[x,0,z];
+  const landings=[];
+  for(const walk of walks)for(let i=1;i<walk.points.length;i++){
+    const a=walk.points[i-1],b=walk.points[i],span=b[along]-a[along],delta=b[face]-a[face];
+    if(Math.abs(span)<=Math.max(3,Math.abs(delta)*3))continue;
+    const t=(point[along]-a[along])/span;
+    if(t<0||t>1)continue;
+    const gap=(a[face]+t*delta-point[face])*sign-edge;
+    if(gap>.38&&gap<8)landings.push(gap);
+  }
+  assert.ok(landings.length,'no occupied street outside '+sill.id);
+  const at=n=>face?[x,z+n*sign]:[x+n*sign,z];
+  return [at(.12),at(edge+Math.min(...landings))];
+}
+test('each pocket block keeps four real doorways, opens new passages and reroutes the original neighbours',t=>{
+  const scene=Scene.build(),asset=fs.readFileSync(path.join(root,'js/city-shuttle-engine-url.js'),'utf8').match(/"([^"]+\.wasm)"/)[1];
+  assert.ok(scene.objects.length<=460000);
+  const e=new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(root,asset)))).exports;
+  const solids=upload(e,scene),map=survey(),player=pedestrian(e);
+  const world=new Life.World(),native=hooks(e);
+  const changed=new Set();
+  let walkSamples=0,doorSamples=0,doorCount=0;
+  for(const [id,n,doors,doorHash,routes,people,routeHash] of blocks){
+    const lanes=Fabric.LANES.filter(l=>l.id.startsWith(id+'-side-alley-')&&l.bays);
+    const walks=Life.WALK_PATHS.filter(w=>w.id.startsWith(id+'-'));
+    const sills=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&o.id.endsWith('-threshold'));
+    assert.equal(lanes.length,n);
+    if(id==='east-river-blocks'){
+      const signs=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&o.id.endsWith('-glass-label'));
+      assert.equal(signs.length,75);assert.equal(new Set(signs.map(o=>o.values[18])).size,7);
+      assert.ok(signs.every(o=>o.values[10]===20&&o.values[17]===0&&o.values[12]>0));
+    }
+    assert.equal(sills.length,doors);doorCount+=doors;
+    assert.equal(digest(sills.map(o=>[o.id,...o.values])),doorHash);
+    assert.equal(walks.length,routes);
+    assert.equal(walks.reduce((sum,w)=>sum+w.people,0),people);
+    assert.equal(digest(walks.map(({points,miterOffset,...original})=>[original,points[0],points.at(-1)])),routeHash);
+    for(const lane of lanes){
+      const {id,cross,start,end,points,bays}=lane;
+      const resident=walks.find(w=>w.id===id),roads=map.filter(r=>r.id===id);
+      assert.equal(roads.length,1);assert.equal(roads[0].points,points);
+      assert.deepEqual(points[0],[cross,.3775,start]);
+      assert.deepEqual(points.at(-1),[cross,.3775,end]);
+      assert.ok(resident.miterOffset&&resident.people===1);
+      assert.ok(points.slice(1,-1).every(p=>resident.points.includes(p)));
+      changed.add(id+'-0');
+      // The obsolete route runs into solid workshop rooms, not a bollard.
+      const wing=bays[2],middle=(wing.from+wing.to)/2;
+      assert.ok(wing.left-cross>.7||cross-wing.right>.7);
+      for(const h of [.9,1.48,3.30])for(const z of [wing.from+.31,middle,wing.to-.31])
+        assert.equal(e.static_space_clear(cross,h,z,.18),0,id+' missing room');
+      const path={points,smoothLane:true},segments=Streets.segments(path);path._path=segments;
+      for(const offset of [-.85,0,.85]){
+        const trace=segments.segments.map(s=>{const p=Streets.sample(path,s.start,offset);return [p.x,p.z];});
+        trace.push([cross+offset,end]);
+        through(e,player,trace);through(e,player,trace.reverse());
+        for(let d=.02;d<segments.length;d+=.16){
+          const {x,z}=Streets.sample(path,d,offset),y=e.floor_height(x,z,1,1.6);
+          assert.ok(Math.abs(y-.3775)<.001,id+' bad floor '+[x,y,z]);
+          assert.equal(e.floor_material(x,z,1,1.6),24);
+          for(const [h,r] of [[1,.34],[1.91,.28]])
+            assert.equal(e.static_space_clear(x,h,z,r),1,id+' blocked '+[x,h,z]);
+          walkSamples++;
+        }
+      }
+    }
+    for(const sill of sills){
+      const path=residentAccess(sill,walks),[[x,z],[u,v]]=path;
+      for(let i=0;i<=30;i++){
+        const a=x+(u-x)*i/30,b=z+(v-z)*i/30,y=e.floor_height(a,b,1,1.6);
+        assert.ok(y>.30&&y<.45,sill.id+' bad landing '+[a,y,b]);
+        assert.equal(e.static_space_clear(a,1.32,b,.24),1,sill.id+' blocked access '+[a,b]);
+        doorSamples++;
+      }
+      through(e,player,path);through(e,player,path.reverse());
+    }
+  }
+  world.people=world.people.filter(p=>changed.has(p.id));world.routes=[];world.vehicles=[];
+  assert.equal(world.people.length,changed.size);
+  for(let i=0;i<=1300;i++)world.update(i/20,native);
+  const minTravel=Math.min(...world.people.map(p=>p.routeTravel));
+  assert.ok(minTravel>60,'a resident did not clear both entrances: '+minTravel);
+  const summary=Audit.roadAudit(Streets.ROADS,Fabric.LANES.filter(l=>l.bays)).fabric;
+  assert.equal(summary.nonOrthogonalRoutes,changed.size);
+  assert.ok(summary.lengthShare>.8);
+  t.diagnostic(JSON.stringify({objects:scene.objects.length,solids,walkSamples,doorSamples,doorCount,minTravel,summary,...player.report()}));
+});
