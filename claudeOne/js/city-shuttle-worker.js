@@ -37,7 +37,7 @@ importScripts("city-shuttle-street-actors.js?v=20261216-pta-v3-91cea60","city-sh
 importScripts("city-shuttle-rail-cast.js?v=20261216-pta-v3-91cea60","city-shuttle-rail-events.js?v=20261216-pta-v3-91cea60");
 importScripts("city-shuttle-night-story.js?v=20261217-pta-neon-integrated","city-shuttle-night-cast.js?v=20261217-pta-rail-ribbon",
   "city-shuttle-night-street.js?v=20261217-pta-neon-integrated");
-importScripts("city-shuttle-port-repair-live.js?v=20261217-pta-crane-freight-yield","city-shuttle-sail-light-live.js?v=20261217-pta-sail-light","city-shuttle-drift-table-live.js?v=20261217-pta-drift-table-r2","city-shuttle-shift-photo-live.js?v=20261217-pta-shift-portrait");
+importScripts("city-shuttle-port-repair-live.js?v=20261217-pta-crane-freight-yield","city-shuttle-sail-light-live.js?v=20261217-pta-sail-light","city-shuttle-drift-table-live.js?v=20261217-pta-drift-table-r2","city-shuttle-shift-photo-live.js?v=20261217-pta-shift-portrait-fill");
 var nightStreet=null,fishing=null,mart=null,marketScale=null,barber=null,barberShot=null,portRepair=null,portCast=null,sailLight=null,sailCast=null,vending=null,driftTable=null,driftCast=null,moon=null,shiftPhoto=null,shiftCast=null,paper=null;
 var railEvents=null,labView=null,cart=null;
 var railReplaced=false,eastCourt=null;

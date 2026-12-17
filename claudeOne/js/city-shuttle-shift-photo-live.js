@@ -21,6 +21,10 @@
     ["night-returner",19,"talk",1.06,"night",[[2783.2,-1657.7],[2778.9,-1655.0],[2771.18,-1651.75],[2771.15,-1643.72]]]
   ];
   const HOST={id:"darkroom-keeper",x:2777.37,y:Y+.136,z:-1642.44,yaw:-Math.PI*.5,profile:8,mode:"vendor",travel:0};
+  const FILL=Object.freeze([
+    Object.freeze({id:"west",x:2749.10,z:-1655.14,color:Object.freeze([1,.876,.656]),power:16.2,reach:17.8}),
+    Object.freeze({id:"east",x:2758.80,z:-1655.35,color:Object.freeze([.826,.914,1]),power:13.9,reach:17.6})
+  ]);
   const clean=[.811,.799,.675],metal=[.397,.431,.431],warm=[1,.639,.335],paper=[.935,.887,.749],leaf=[.273,.616,.621];
   const eyeLed={material:6,solid:false,emission:.54},phosphor={...eyeLed,emission:1.32,parameter:8},ink={material:21,solid:false},col={material:6,emission:.16,solid:false};
   function path(route){
@@ -101,11 +105,30 @@
       }
     }
   }
+  function portraitFill(b,w){
+    const armed=w.mode==="crew"&&w.weather.includes("night")&&
+      ["framing","exposure","await"].includes(w.phase);
+    for(const q of FILL){
+      const p="portrait-fill-"+q.id;
+      // Both real lamp stands are off the reserved spine. They do not
+      // flash: preparing, exposing and encoding use exactly the same value.
+      for(const s of [-1,1]){
+        b.part(p+"-pad"+s,q.x+s*.13,Y+.029,q.z,.089,.058,.37,metal,ink);
+        b.beam(p+"-brace"+s,[q.x+s*.13,Y+.056,q.z],[q.x,Y+.81,q.z],.039,metal,ink);
+      }
+      b.cylinder(p+"-pole",q.x,Y+1.208,q.z,.034,2.35,.034,metal,ink);
+      b.part(p+"-head",q.x,Y+2.355,q.z,.261,.183,.201,metal,ink);
+      b.part(p+"-shade",q.x,Y+2.451,q.z+.05,.289,.105,.306,leaf,ink);
+      b.part(p+"-lamp",q.x,Y+2.352,q.z+.112,.194,.134,.026,q.color,
+        armed?{material:6,emission:q.power,parameter:q.reach,solid:false}:ink);
+    }
+  }
   function draw(b,audio,g,live,eye,reduced){
     if(!eye||Math.hypot(eye[0]-ABS[0],eye[2]-ABS[1])>96)return {people:0,visible:0};
     const w=g.snapshot(),night=w.weather.includes("night"),rain=w.weather.startsWith("rain");
     b.site(ID,"北岸交班相纸与晚灯",0,0,"只改这一条岸边的收工队列和相纸。",()=>{
       printed(b,w,eye);
+      if(Math.hypot(eye[0]-PLATE.x,eye[2]-PLATE.z)<36)portraitFill(b,w);
       if(night)for(const [i,z] of [-1644.89,-1638.01].entries())
         b.part("porch-lit-"+i,2775.995,Y+2.648,z,.129,.024,.162,warm,phosphor);
       if(rain&&!reduced){
@@ -128,5 +151,5 @@
       gain:.48,pitch:cue.kind==="await"?1.62:.86,radius:24,oneShot:true,event:cue.event});
     return {people:list.length,visible};
   }
-  return Object.freeze({create,draw,PREFIX:ID,ROUTES:Object.freeze(SET.map(q=>Object.freeze({id:q[0],path:Object.freeze(q[5].map(a=>Object.freeze(a.slice())))})))});
+  return Object.freeze({create,draw,FILL,PREFIX:ID,ROUTES:Object.freeze(SET.map(q=>Object.freeze({id:q[0],path:Object.freeze(q[5].map(a=>Object.freeze(a.slice())))})))});
 });

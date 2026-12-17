@@ -61,3 +61,36 @@ test("a locally captured colour strip creates exactly the physical clipped pixel
   assert.ok(records[0][2]<records[12][2]);
   assert.ok(records.every(v=>Math.abs(v[7]-0x3a/255)<1e-5&&Math.abs(v[8]-0x8b/255)<1e-5&&Math.abs(v[9]-0x93/255)<1e-5));
 });
+
+test("steady real portrait fill is local, leaves the shooting spine clear, and never plays a strobe",()=>{
+  const C=require("../scripts/city-shuttle-clearance.cjs"),cast=Cast.create(),eye=[P.PLATE.x,P.Y+1.64,P.PLATE.z];
+  function sample(weather,mode,phase,reduced=false){
+    const b=new G.Builder("test");
+    Cast.draw(b,[],{snapshot:()=>({weather,mode,phase,printed:{}})},cast,eye,reduced);
+    const s=b.finish();
+    return s.objects.flatMap((o,i)=>o.id.includes("/portrait-fill-")?
+      [{id:o.id,data:Array.from(s.packed.subarray(i*26,(i+1)*26))}]:[]);
+  }
+  const normal=sample("rain-night","crew","framing"),lights=normal.filter(s=>s.data[10]===6&&s.data[12]>=1.8);
+  assert.equal(normal.length,16);
+  assert.equal(lights.length,2);
+  for(const q of normal){
+    const box=C.envelope(q.data);
+    assert.ok(!C.overlap(P.SPINE,box)&&C.inside(P.BOUNDS,box)&&q.data[17]===0,q.id);
+    assert.ok(box[4]>=P.Y-.001&&box[5]<P.RIM.high,q.id);
+  }
+  const teeth=P.CREW.map(p=>lights.reduce((acc,t)=>{
+    const [x,y,z]=t.data,d=Math.hypot(x-p.x,y-p.y-1.5,z-p.z),reach=t.data[23],cos=Math.max(0,(p.z-z)/d);
+    return acc+t.data[12]*.82*Math.max(0,1-d/reach)**2/(.90+d*d*.37)*cos;
+  },0));
+  assert.ok(teeth.every(lux=>lux>.105&&lux<.40),teeth);
+  for(const phase of ["exposure","await"]){
+    assert.deepEqual(sample("rain-night","crew",phase,true),normal);
+    assert.deepEqual(sample("rain-night","crew",phase,false),normal);
+  }
+  for(const [weather,mode,phase] of [["rain-day","crew","framing"],["night","hoist","framing"],["night","crew","return"],["night","","idle"]]){
+    const rest=sample(weather,mode,phase);
+    assert.equal(rest.length,16);
+    assert.ok(rest.every(q=>q.data[12]<1.8));
+  }
+});

@@ -353,7 +353,7 @@ return Object.freeze({
       "js/city-shuttle-moon-ui.js?v=20261217-pta-shallow-moon",
       "js/city-shuttle-shift-photo-ui.js?v=20261217-pta-shift-portrait",
       "js/city-shuttle-paper-ui.js?v=20261217-pta-paper-dragon",
-      "js/city-shuttle.js?v=20261217-pta-shift-paper"
+      "js/city-shuttle.js?v=20261217-pta-paper-dragon-portrait-fill"
     ]
   },
   "anomaly-bureau": {
