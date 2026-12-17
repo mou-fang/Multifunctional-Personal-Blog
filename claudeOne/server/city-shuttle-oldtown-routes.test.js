@@ -5,6 +5,8 @@ const Audit=require('../js/city-shuttle-city-audit'),Atlas=require('../js/city-s
 const {physics,driveBothWays,pedestrian}=require('../scripts/city-shuttle-corridor-probes.cjs');
 const lanes=Streets.ROADS.filter(r=>r.aprons);
 const junctions={
+  'oldtown-south-local':[[-1464,1950,'oldtown-centre-local'],[-1060,1950,'oldtown-west-local'],
+    [-530,1950,'oldtown-spine'],[-162,1950,'oldtown-east-local'],[350,1950,'oldtown-east']],
   'oldtown-centre-local':[[-1450,2170,'oldtown-south'],[-1464,1950,'oldtown-south-local'],
     [-1060,1552,'oldtown-west-local'],[-530,1552,'oldtown-spine'],[-170,1552,'oldtown-east-local'],[350,1552,'oldtown-east']],
   'oldtown-west-local':[[-1060,1200,'oldtown-north'],[-1060,1444,'oldtown-market-local'],
@@ -57,7 +59,7 @@ test('continuous two-way 10.96m coach clearance and three foot lines per side th
       }
     }
   }
-  assert.ok(wheels>220000&&feet>42000);
+  assert.ok(wheels>1400000&&feet>280000);
   t.diagnostic(JSON.stringify({wheels,feet}));
 });
 
@@ -94,7 +96,7 @@ test('original WASM walker follows both raised footways and crosses intersecting
     }
   }
   const {distance,frames,worstStep}=report();
-  assert.ok(distance>2380&&worstStep<.17);
+  assert.ok(distance>15000&&worstStep<.17);
   t.diagnostic(JSON.stringify({distance,frames,worstStep}));
 });
 
@@ -145,4 +147,35 @@ test('Banyan Lane joins 21 real aisle ends on both sides, including the occupied
   const {distance,worstStep,frames}=report();
   assert.ok(distance>250&&worstStep<.12);
   t.diagnostic(JSON.stringify({mouths:mouths.length,checks,distance,worstStep,frames}));
+});
+
+test('four school approaches cross at grade, and the market slope also clears passing pedestrians',t=>{
+  const e=physics(),{walk,report}=pedestrian(e);
+  let probes=0;
+  function roundTrip(x,z,gx,gz){
+    assert.equal(e.reset_player(x,e.floor_height(x,z,1,1.6),z,0,0),1);
+    walk(gx,gz);walk(x,z);
+  }
+  for(const [cx,n,s] of [[-1443,1942,1957],[-1100.55,1944,1959],
+    [-991.65,1939.35,1961.95],[-609.6,1936.65,1968.28]]){
+    for(let i=-24;i<=24;i++){
+      const x=cx+i*.05;
+      roundTrip(x,n,x,s);
+      for(let z=n;z<=s;z+=.02){
+        const y=e.floor_height(x,z,.9,1.4);
+        if(y<.26||y>.45||!e.static_space_clear(x,y+.66,z,.28))assert.fail('gate '+[x,y,z]);
+        probes++;
+      }
+    }
+  }
+  // A 3.9 m tilted pavement used to meet Shidong's shorter ramp
+  // with a perpendicular ledge, snagging walkers at 1.65 m in.
+  for(const side of [-1,1]){
+    const z=1950+side*6.75;
+    assert.ok(Math.abs(e.floor_height(-609.6,z,1,1.6)-.41)<.001);
+    for(const off of [1.65,2.02,2.45])roundTrip(-616,1950+side*(5+off),-603,1950+side*(5+off));
+  }
+  const {distance,frames,worstStep}=report();
+  assert.ok(distance>8300&&probes>200000&&worstStep<.17);
+  t.diagnostic(JSON.stringify({probes,distance,frames,worstStep}));
 });

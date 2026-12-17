@@ -110,6 +110,7 @@ function catalogue(scene,extra=()=>false){
         /^wearing-course-\d+[ab]$/.test(id)?'faces':/^box-girder-\d+$/.test(id)?'girders':
         road.station&&/^sidewalk-\d+--?1-bay-[ab]$/.test(id)?'aprons':
         road.bay&&/^bay-paving-(west|east)$/.test(id)?'pullout':
+        road.id==='oldtown-south-local'&&id==='west-turning-strip'?'turnout':
         /^arcade-sill-/.test(id)?'sills':
         road.aprons&&/^court-walk-\d+--?1-sill$/.test(id)?'courtSills':null;
       const pavement=v[17]===1&&v[v[16]===3?12:10]===11;

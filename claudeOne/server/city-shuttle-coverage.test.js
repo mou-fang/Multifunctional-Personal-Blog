@@ -744,3 +744,25 @@ test('the centre lane guards the raised intersection on both real plates, not on
     finally{top.v[slot]=old;}
   }
 });
+
+test('the school side street includes its west turning strip and the widened crossings',()=>{
+  const id='oldtown-south-local',road=require('../js/city-shuttle-streets').ROADS.find(r=>r.id===id);
+  const q=Object.values(p.proofs).find(o=>o.domain.id==='network/'+id);
+  assert.equal(q.proof,'court-drive-or-exterior');
+  assert.equal(q.counts.turnout,1);assert.equal(q.counts.courtSills,16);
+  assert.equal(q.junctions.length,5);
+  assert.deepEqual(q.runs.map(o=>o.direction),[-1,1]);
+  assert.ok(q.runs.every(o=>o.distance>1850&&o.ticks>13000));
+  const index=q.indices.find(i=>scene.objects[i].id==='metro/road-'+id+'/west-turning-strip');
+  assert.ok(index>=0);
+  const v=scene.packed.subarray(26*index,26*index+26);
+  assert.ok([-1469.43,.19,1950,.44,.08,5,0].every((n,k)=>v[k]===Math.fround(n)));
+  assert.ok(v[16]===0&&v[17]===1&&v[10]===11);
+  assert.ok(C.inside(q.cert.domain,C.envelope(v)));
+  assert.ok(Roads.tangent(road.points,-530,1950));
+  const support=v[17];
+  try{
+    v[17]=0;
+    assert.ok(!Width.catalogue(scene,r=>r.id===id).has(id));
+  }finally{v[17]=support;}
+});

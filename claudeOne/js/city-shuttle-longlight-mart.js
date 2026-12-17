@@ -121,7 +121,7 @@
     }
     function begin(){
       active={index:0,phase:"brief",age:0,guestAge:0,remaining:0,basket:"",attempts:0,cases:[],variant:chooseVariant(ORDERS[0]),read:false,oven:0};
-      shown=null;returning=null;returnDelay=0;chosen=null;retail=false;
+      shown=null;returnDelay=0;chosen=null;retail=false;
       say("");beep("door",NODES.guest);
     }
     function advance(phase){
@@ -155,12 +155,13 @@
       return true;
     }
     function tickReturn(dt,inside){
-      if(active||!inside)return;
+      if(active)return;
       if(returning){
         returning.age+=dt;
         if(returning.depart&&returning.age>=outTime){returning=null;returnDelay=0;}
         return;
       }
+      if(!inside)return;
       const index=data.receipts.findIndex(r=>!r.seen);
       if(index<0)return;
       returnDelay+=dt;
@@ -227,8 +228,14 @@
           v.phase="returning";v.customer=back.name;
           v.line=back.name+"又从玻璃门进来了，停在柜台外。";
           if(at==="till"||at==="guest")v.f="听回访";
+          if(at==="till")v.e="请客人先让个位";
         }else if(at==="till"){
-          v.e="客串收银";if(chosen)v.phase="result";
+          if(returning){
+            if(!returning.depart)v.line=back.name+"正沿货架走过来。等到柜台，可听他说完或请他让位。";
+            else v.line=(hold>0?notice+" ":"")+"等客人走出玻璃门，再接班。";
+          }else{
+            v.e="客串收银";if(chosen)v.phase="result";
+          }
         }else if(at==="guest"){
           v.e="买饮品";v.marker=NODES.guest;
         }
@@ -300,14 +307,18 @@
           const sku=k==="E"?"citrus":"soy";
           pending={id:++transaction,sku};outbox={...pending};
         }else if(k==="E"&&q.id==="guest")retail=true;
-        else if(k==="E"&&q.id==="till")begin();
+        else if(k==="E"&&q.id==="till"&&!returning)begin();
         else{
           const row=returnRow(),def=oFor(row?.id);
           if(!row||returning.age<visitTime)return false;
-          row.seen=true;returning.age=0;returning.depart=true;
-          returning.item=row.item;returning.row={...row};
-          say(row.state==="missed"?def.name+"是回来找失物的。他没抄近路，照原来的门进来的。":def[row.state]);
-          commit();beep("return",NODES.guest);
+          const heard=k==="F";
+          returning.age=0;returning.depart=true;returning.heard=heard;
+          if(heard){
+            row.seen=true;
+            say(row.state==="missed"?def.name+"是回来找失物的。他没抄近路，照原来的门进来的。":def[row.state]);
+            commit();beep("return",NODES.guest);
+          }else say(def.name+"点点头，沿原路折回门口。小票还没读，下回可再聊。");
+          returning.row={...row};
         }
       }else if(phase==="brief"){
         if(k==="F")say(o.body[active.variant]);
@@ -361,7 +372,7 @@
         const def=oFor(row?.id);
         if(def){
           const p=sample(returning.depart?OUT:QUEUE,returning.age*(returning.depart?SPEED.leave:SPEED.return));
-          guest={...p,id:def.id,profile:def.profile,visit:true,gift:returning.depart?row.state:"",travel:returning.age*(returning.depart?SPEED.leave:SPEED.return)};
+          guest={...p,id:def.id,profile:def.profile,visit:true,gift:returning.heard?row.state:"",travel:returning.age*(returning.depart?SPEED.leave:SPEED.return)};
         }
       }else if(order()){
         const o=order(),dist=active.guestAge*SPEED.arrive;

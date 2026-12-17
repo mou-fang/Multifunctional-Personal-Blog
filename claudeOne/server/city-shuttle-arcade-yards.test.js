@@ -20,8 +20,12 @@ test('six residential and school aprons no longer overwrite the two original thr
     const [a,b]=points[i-1],[c,d]=points[i];
     return b+(x-a)*(d-b)/(c-a);
   }
-  for(const [a,c] of [[-1450,-1130],[-981.5,-646.5],[-500,-176]]){
-    const rim=side=>Streets.yardRim('oldtown-centre-local',side,a,c);
+  const footprints={
+    'oldtown-centre-local':[[-1450,-1130],[-981.5,-646.5],[-500,-176]],
+    'oldtown-south-local':[[-1450,-1130],[-981.5,-642.5],[-500,-169],[-79.5,279.5]]
+  };
+  for(const [road,ranges] of Object.entries(footprints))for(const [a,c] of ranges){
+    const rim=side=>Streets.yardRim(road,side,a,c);
     const north=rim(1),south=rim(-1);
     for(let x=a;x<=c;x+=.25){
       const u=boundary(north,x),v=boundary(south,x);
@@ -34,13 +38,10 @@ test('six residential and school aprons no longer overwrite the two original thr
       }
     }
   }
-  for(const [a,c] of [[-1448,-1130],[-981.5,-642.5],[-500,-169]]){
-    for(let x=a;x<=c;x+=.25)for(let dz=-4.5;dz<=4.5;dz+=.25)check(x,1950+dz);
-  }
   for(const [x,z] of [[-170,1552],[-162,1950]]){
     for(let dx=-21;dx<=21;dx+=.25)for(let dz=-4.5;dz<=4.5;dz+=.25)check(x+dx,z+dz);
   }
-  assert.ok(tires>300000);
+  assert.ok(tires>350000);
   t.diagnostic(JSON.stringify({tires}));
 });
 

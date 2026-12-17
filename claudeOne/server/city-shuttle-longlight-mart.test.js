@@ -260,3 +260,46 @@ test('a bought bottle physically follows the shared drink rig, and leaving remov
   assert.ok(visible&&visible.values[1]-observer.y>1.20);
   r.at(SPAWN);assert.equal(L.grip(game.world(),false),null);
 });
+
+test('starting another shift waits for a returning guest to physically exit, whether heard or deferred',()=>{
+  const ledger={v:M.V,shifts:1,best:4,rev:4,receipts:[{id:'bag',item:'bag041',state:'proper',seen:false}]};
+  function scenario(key){
+    const g=M.create({ledger}),p=N.till;
+    let v=g.update(p,0,false,1340);
+    const old={key:'E',serial:v.serial,at:v.at};
+    for(let i=0;i<73;i++)v=g.update(p,.1,false,1340);
+    assert.equal(g.world().guest.id,'bag');
+    assert.equal(g.world().guest.visit,true);
+    assert.equal(g.world().guest.mode,'walk');
+    assert.equal(v.e,'');
+    assert.equal(g.act({key:'E',serial:v.serial,at:v.at},p),false);
+    assert.equal(g.act(old,p),false);
+    for(let i=0;i<100&&!v.f;i++)v=g.update(p,.1,false,1340);
+    assert.equal(v.f,'听回访');
+    const atCounter=g.world().guest;
+    assert.equal(v.e,'请客人先让个位');
+    assert.ok(Math.hypot(atCounter.x-N.guest.x,atCounter.z-N.guest.z)<.01);
+    assert.equal(g.act({key,serial:v.serial,at:v.at},p),true);
+    const justLeft=g.world().guest;
+    assert.ok(Math.hypot(justLeft.x-atCounter.x,justLeft.z-atCounter.z)<.01);
+    assert.equal(!!g.takeLedger(),key==='F');
+    assert.equal(g.record().receipts[0].seen,key==='F');
+    let lastGuest=justLeft;
+    for(let i=0;i<Math.ceil(M.LANE.out/M.SPEED.leave/.1)+2;i++){
+      v=g.update(p,.1,false,1340);
+      const next=g.world().guest;
+      if(!next)break;
+      assert.equal(next.id,'bag');
+      assert.ok(Math.hypot(next.x-lastGuest.x,next.z-lastGuest.z)<=.221);
+      assert.equal(v.e,'');
+      lastGuest=next;
+    }
+    assert.ok(Math.hypot(lastGuest.x-M.OUT.at(-1).x,lastGuest.z-M.OUT.at(-1).z)<=.221);
+    assert.equal(g.world().guest,null,'returning guest completed the physical outbound path');
+    assert.equal(v.e,'客串收银');
+    assert.equal(g.act({key:'E',serial:v.serial,at:v.at},p),true);
+    assert.equal(g.world().guest.visit,false);
+    assert.equal(g.world().guest.id,'soda');
+  }
+  scenario('F');scenario('E');
+});

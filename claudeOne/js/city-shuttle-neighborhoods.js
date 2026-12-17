@@ -9,8 +9,8 @@
   // The six original yard slabs met under a 10 m through street, nine
   // centimetres above its actual wearing course. Retain every frontage
   // and door pad, trimming only the carriageway strips between the curbs.
-  function arcadeYard(b,id,width,depth){
-    var z=b.current.z,north=z-depth*.5,south=z+depth*.5;
+  function arcadeYard(b,id,width,depth,offset){
+    var z=b.current.z,north=z+(offset||0)-depth*.5,south=north+depth;
     // A one millimetre overlap keeps a vertical Float32 ray on the top,
     // rather than exactly on the outside wall of a neighbouring solid.
     function band(label,a,c){paving(b,label,0,(a+c)*.5-z,width+.002,c-a);}
@@ -20,7 +20,7 @@
       var tile={material:2,wx:2.8,wy:3.1};
       // The station stair has a real landing on the north side. Keep
       // its material on top when the lane and station surfaces meet.
-      var y=id==="market-square"&&side>0?.3598:.36;
+      var y=id==="market-square"&&road==="oldtown-centre-local"&&side>0?.3598:.36;
       for(var i=1;i<edge.length;i++){
         var a=edge[i-1],c=edge[i],u=[a[0]-x,y,a[1]-z],v=[c[0]-x,y,c[1]-z];
         var label=id+"-edge-"+suffix+"-"+i;
@@ -29,17 +29,26 @@
       }
       return flat;
     }
-    if(north<1552){
+    var school="oldtown-south-local";
+    if(id==="north-courtyard"){
+      band(id,north,rim(school,1,"stage"));
+    }else if(north<1552){
       var back=rim("oldtown-centre-local",-1,"south"),front=rim("oldtown-centre-local",1,"north");
-      band(id,back,1945);
+      band(id,back,rim(school,1,"school"));
       band(id+"-frontage",north,front);
     }else{
-      band(id,1955,south);
-      // The southern yards begin north of the school street and are
-      // wider than their neighbours. Keep the entire original shoulder
-      // there, sitting two tenths of a millimetre under any shared pad.
-      b.part(id+"-northern-lip",0,.1799,(north+1945)*.5-z,width,.3598,1945-north,
-        "stone",{material:2,wx:2.8,wy:3.1});
+      band(id,rim(school,-1,"school"),south);
+      // These two building faces had opened directly onto the former
+      // straighter pavement. Keep that raised threshold at the wall.
+      if(id==="school-ground")b.part("school-drop-off",-10,.27,1957-z,205,.28,3.85,
+        "stone",{material:2,wx:2.7,wy:3});
+      if(id==="housing-court")b.part("east-home-landing",94,.27,1958-z,69,.28,1.9,
+        "stone",{material:2,wx:2.7,wy:3});
+      // The last few metres of the southern yards continue past their
+      // northern neighbours on straight approaches to the crossings.
+      var overhang=id==="clinic-block"?7:id==="housing-court"?4:0;
+      if(overhang)b.part(id+"-northern-lip",(width-overhang)*.5,.1799,(north+1945)*.5-z,
+        overhang+.002,.3598,1945-north,"stone",{material:2,wx:2.8,wy:3.1});
     }
   }
   function volume(b,id,x,z,w,d,base,height,tint,options){b.glass(id,x,base+height/2,z,w,height,d,tint,Object.assign({wx:3.7,wy:3.3,trim:"ivory",emission:.12},options));}
@@ -361,7 +370,7 @@
       b.part("clinic-canopy",4,5.2,73,111,.4,18,"gold");b.text("clinic-title","CLINIC",4,6.4,76,"warm",2);balconies(b,"north-front",-38,-34.5,7.4,[-54,-27,0,27,54],[9,21,33,45,57],1);pitchedRoof(b,"old-home-roof",106,-4,52,132,33,5.4,"roof");roofService(b,"north-roof",-23,-54,62.1,[8,9]);b.light("clinic-light",4,5,39,"warm",26);plant(b,"clinic-oak",-65,48,10.1,5.2,4.8,.6);bench(b,"waiting-seat",-38,73,0);
     },"health");
     site(b,"oldtown-east-south","老城东街 · 院落公寓与小剧场",100,1900,"开放院落、转角小剧场和高低错开的住居连接老城与南岸生活街",function(b){
-      paving(b,"north-courtyard",0,-95,359,271);paving(b,"south-courtyard",0,134,359,144);volume(b,"north-home",-39,-161,157,47,.36,44,"ivory");volume(b,"east-home",125,-49,39,120,.36,55,"stone");volume(b,"south-home",5,184,206,39,.36,34,"brick");
+      arcadeYard(b,"north-courtyard",359,271,-95);paving(b,"south-courtyard",0,134,359,144);volume(b,"north-home",-39,-161,157,47,.36,44,"ivory");volume(b,"east-home",125,-49,39,120,.36,55,"stone");volume(b,"south-home",5,184,206,39,.36,34,"brick");
       balconies(b,"north-home-balconies",-39,-137.5,6.9,[-50,-25,0,25,50],[8,18,28,38],1);balconies(b,"south-home-balconies",5,203.5,6.8,[-71,-43,-15,13,41,69],[7,16,25,33],1);volume(b,"little-theatre",-76,-33,107,116,.36,23,"ivory",{wx:9,wy:6});b.loft("theatre-fold-roof",[{y:23.36,points:[[-130,-91],[-22,-91],[-22,25],[-130,25]]},{y:37,points:[[-113,-76],[-40,-76],[-33,8],[-122,8]]}],"gold");
       storefront(b,"theatre-entry",-76,26,64,"THEATRE","violet");roofService(b,"east-services",126,-26,56.1,[7,10]);plant(b,"court-elm",24,-23,13.1,7.2,6.4,-.9);bench(b,"theatre-seat",-49,35,0);bin(b,"theatre-bin",-34,32);
     });
