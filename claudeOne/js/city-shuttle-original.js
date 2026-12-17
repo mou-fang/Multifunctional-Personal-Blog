@@ -1752,6 +1752,12 @@
     }
     return {data:data,batches:out};
   }
+  function skyMeteor(cue){
+    // World incidents supply a notice (sometimes with an exposure opacity).
+    // Only the trailer's pair of finite world points belongs in the sky shader.
+    const point=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
+    return cue&&Number.isFinite(cue.opacity)&&cue.opacity>0&&point(cue.head)&&point(cue.tail)?cue:null;
+  }
   function camera(state,aspect,lens){
     var yaw=state[3],pitch=state[4],roll=state[5];
     var sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch),sr=Math.sin(roll),cr=Math.cos(roll);
@@ -2227,7 +2233,7 @@
         gl.uniform1i(s.blackSky,frame.skyOnly||frame.portrait?1:0);
         gl.uniform1f(s.nightGamma,1+(nightGamma-1)*light.weights[2]);
         gl.uniform1f(s.trailerSkyLight,frame.skyLight??1);
-        var meteor=frame.meteor;
+        var meteor=skyMeteor(frame.meteor);
         gl.uniform1f(s.trailerMeteorOpacity,meteor?.opacity||0);
         if(meteor){
           // Both endpoints are world positions. The sky pass projects them with the same view as the city.
@@ -2360,5 +2366,5 @@
     var pixelCap=FRAME_SAMPLE_BUDGET/4;
     return Math.min(1.5,Math.max(1,Math.sqrt(pixelCap/Math.max(1,width*height))));
   }
-  window.CityShuttleOriginal=Object.freeze({create:create,detailScale:detailScale});
+  window.CityShuttleOriginal=Object.freeze({create:create,detailScale:detailScale,skyMeteor:skyMeteor});
 })();
