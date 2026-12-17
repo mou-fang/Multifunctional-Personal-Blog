@@ -9,7 +9,7 @@
   const X=1051,Z=-334,F=.36,PI=Math.PI;
   const BOUNDS=[1018,-365,1088.49,-299];
   const PT=(u,v,y=F)=>({x:X+u,y,z:Z+v});
-  const SPAWN=Object.freeze({id:"neon-court",siteId:"neon/night-street",name:"霓虹不夜街 · 巨幕广场",...PT(19,-11),yaw:-1.28,pitch:.105});
+  const SPAWN=Object.freeze({id:"neon-court",siteId:"neon/night-street",name:"霓虹不夜街 · 巨幕广场",...PT(16.6,5.7),yaw:-.8059,pitch:.195});
   const NODES=Object.freeze({
     screen:{...PT(-2,-12.15),name:"巨幕"},
     dance:{...PT(8,-1.55),name:"舞圈"},
@@ -190,21 +190,30 @@
       backstage.sign("revue","热辣夜场",0,8,.22,9.8,5.9);
       const sideStage=frame(b,"side-stage",-2,19,PI);
       sideStage.sign("song","末班副歌",0,7,.31,6.4,4.12,-.08);
+      // [wall U, wall V, outward yaw, depth to panel centre, title, colour].
+      // The two eastern shopfronts sit on the pre-existing retail hall. End
+      // their brackets 15 mm shy of its face to avoid overlap on Float32.
       const signposts=[
-        [-8.15,-16.64,0,"金鱼电台",CYAN],[18.2,-18.5,0,"凌晨两点",GOLD],
-        [35.91,-4,-PI/2,"反拍俱乐部",PINK],[35.91,11,-PI/2,"热辣夜场",RED],
-        [-22.5,-14.1,PI/2,"鸳鸯火",RED],[-23.53,13.3,PI/2,"梅嬢茶摊",GOLD],
-        [-11.5,-2,PI/2,"纸杯酒馆",CYAN],[23,19.38,0,"热辣夜场",PINK]
+        [-8.15,-18,0,1.36,"金鱼电台",CYAN],[18.2,-20,0,1.5,"凌晨两点",GOLD],
+        [37.5,-4,-PI/2,1.59,"反拍俱乐部",PINK],[37.5,11,-PI/2,1.59,"热辣夜场",RED],
+        [-24,-14.1,PI/2,1.5,"鸳鸯火",RED],[-25,13.3,PI/2,1.47,"梅嬢茶摊",GOLD],
+        [-13,-2,PI/2,1.5,"纸杯酒馆",CYAN],[23,18,0,1.38,"热辣夜场",PINK]
       ];
-      for(const [i,[x,z,a,title,tint]] of signposts.entries()){
+      for(const [i,[u,v,a,depth,title,tint]] of signposts.entries()){
+        const n=b.objects.length,normal=[Math.sin(a),Math.cos(a)],wall=[X+u,Z+v];
+        const x=u+normal[0]*depth,z=v+normal[1]*depth;
         const f=frame(b,"blade"+i,x,z,a+PI/2);
-        for(let j=0;j<2;j++)f.box("arm"+j,.84,4.53+j*2.67,0,1.43,.129,.109,"ink");
+        const arm=depth-(u===37.5?.015:0);
+        for(let j=0;j<2;j++)f.box("arm"+j,arm*.5,4.53+j*2.67,0,arm,.129,.109,"ink");
         f.box("loop",0,5.88,0,1.55,4.52,.35,tint,glow);
-        for(const [j,g] of Array.from(title).entries()){
+        for(let j=0;j<title.length;j++){
           const h=3.99/title.length;
           f.box("char"+j,0,5.88+((title.length-1)/2-j)*h,0,1.29,h-.023,.40,"white",
             {material:56,detail:index[title],parameter:j+1,phase:title.length,solid:false});
         }
+        fixtures.push({id:"neon/night-street/blade"+i,kind:"sign",mount:"projecting",
+          ...PT(x,z,F+5.88),groundY:F,wall,normal,projection:depth+.775,
+          render:"native-webgl2-instanced",instanceRefs:b.objects.slice(n).map(o=>o.id)});
       }
       // Individual fixed perches around bamboo-topped tables; their tops are
       // hinged. The cast opens the leaves and sets the bowls at service time.
@@ -255,6 +264,20 @@
       // The mixer is reachable from both stage wings. The tea house
       // neighbours gather around a hand-wound tabletop record player.
       cabinet("monitor",18.1,-7.6,1.28,CYAN);
+      // The small group at the eastern gate shares a standing snack table.
+      // Keep it behind the starting camera, not in the sightline to the stage.
+      fixture("welcome","street-table",22,-10,()=>{
+        const f=frame(b,"welcome",22,-10);
+        f.post("base",0,.044,0,.305,.088,INK);
+        f.post("leg",0,.53,0,.076,1,"silver");
+        f.post("table",0,1.044,0,.452,.076,"brick",timber);
+        f.post("trim",0,1.029,0,.458,.024,RED,glow);
+        for(const j of [-1,1]){
+          f.post("bowl"+j,j*.194,1.14,.03,.131,.119,"ivory");
+          f.post("ice"+j,j*.194,1.204,.03,.113,.013,j===1?"gold":"red",paint);
+          f.box("stick"+j,j*.204,1.295,.085,.023,.208,.024,"ivory",{...paint,roll:j*.32});
+        }
+      });
       fixture("turntable","record-player",6.46,11.4,()=>{
         const f=frame(b,"record",6.46,11.4);
         f.box("foot",0,.494,0,.46,.988,.47,"ink",timber);

@@ -40,8 +40,27 @@ test("the old business court, promenade and CBD stair remain intact; all new add
   const posters=objects.filter(o=>o.values[10]===55),blades=objects.filter(o=>o.values[10]===56);
   assert.ok(posters.length>=24&&blades.length>24);
   for(const o of [...posters,...blades])assert.ok(o.values[18]>=0&&o.values[18]<N.labels);
-  t.diagnostic(JSON.stringify({scene:s.objects.length,solids,added:objects.length,props:lot.streetObjects.length,
+  t.diagnostic(JSON.stringify({scene:s.objects.length,solids,added:objects.length,props:lot.streetObjects.filter(r=>r.kind==="street-prop").length,
     solid:objects.filter(o=>o.values[17]).length,posters:posters.length,blades:new Set(blades.map(o=>o.id.split("-char")[0])).size}));
+});
+
+test("one perpendicular blade per set of brackets, attached to a real wall at both heights",()=>{
+  const labels=lot.streetObjects.filter(p=>p.kind==="sign");
+  assert.equal(labels.length,8);
+  for(const s of labels){
+    const {normal:[nx,nz],wall:[x,z],projection,instanceRefs:refs}=s;
+    const id=s.id;
+    assert.equal(s.mount,"projecting");
+    assert.ok(Math.abs(nx*nx+nz*nz-1)<.0001);
+    assert.equal(refs.filter(r=>r.startsWith(id+"-arm")).length,2);
+    const panel=envelope(objects.find(o=>o.id===id+"-loop"));
+    const tip=Math.max(nx*(panel[0]-x),nx*(panel[2]-x))+Math.max(nz*(panel[1]-z),nz*(panel[3]-z));
+    assert.ok(Math.abs(tip-projection)<.001,id);
+    for(const h of [4.53,7.2]){
+      assert.equal(e.static_space_clear(x-.16*nx,N.F+h,z-.16*nz,.04),0,id+" wall");
+      assert.equal(e.static_space_clear(x+.22*nx,N.F+h,z+.22*nz,.04),0,id+" bracket");
+    }
+  }
 });
 
 test("six distinct cues require line of sight and the correct floor",()=>{
@@ -81,4 +100,23 @@ test("walk both directions between the metro platform, six cues, tea lane, origi
   for(const p of [approach,route,lane]){run(p);run(p.slice().reverse());}
   assert.ok(dist>855);
   t.diagnostic(JSON.stringify({steps:count,metres:+dist.toFixed(3)}));
+});
+
+test("holding forward from the new entry passes the dance circle and reaches the marquee with no camera correction",()=>{
+  const p=N.SPAWN;
+  for(const flags of [1,17]){
+    assert.equal(e.reset_player(p.x,p.y,p.z,p.yaw,p.pitch),1);
+    const trace=[];
+    let nearest=Infinity;
+    for(let i=0;i<1300;i++){
+      e.player_tick(1/60,flags,0,0);
+      const [x,y,z]=new Float32Array(e.memory.buffer,e.state_ptr(),3);
+      const at=N.nearby({x,y,z},clear);
+      nearest=Math.min(nearest,Math.hypot(x-n.screen.x,z-n.screen.z));
+      if(at&&trace.at(-1)!==at)trace.push(at);
+      if(nearest<.09)break;
+    }
+    assert.deepEqual(trace,["dance","screen"]);
+    assert.ok(nearest<.09,"screen miss "+nearest);
+  }
 });

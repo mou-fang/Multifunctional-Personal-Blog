@@ -230,7 +230,8 @@
     emit("call","voice",-19.4,-14.38,.35*power,20,{pitch:1.32});
     emit("drum",w.lead==="drum"?"neon-break":"neon-drum",sx,sz+1.2,(w.backing!=null?.14+.21*w.backing:w.lead==="drum"?.72:.41)*power,31);
     emit("dance","neon-bass",8,-5,.59*power,34);
-    emit("singer",w.lead==="voice"?"neon-solo":"neon-voice",sx,sz,(w.audition!=null?.12+.23*w.audition:w.lead==="voice"?.77:.56)*power,48,{pitch:w.mix==="rain"?1.125:1});
+    emit("singer",w.lead==="voice"?"neon-solo":"neon-voice",sx,sz,(w.audition!=null?.12+.23*w.audition:w.lead==="voice"?.77:.56)*power,48);
+    if(w.mix)emit("mix",w.mix==="rain"?"neon-eaves":"neon-tea",sx+.53,sz,.58*power,24);
     for(const [id,u,v] of [["tea",-14.2,14],["balcony",11,22.3]]){
       if(w.response===id||w.lead==="crowd"||w.show==="lanes")
         emit("reply-"+id,w.lead==="crowd"?"neon-outro":"neon-chorus",u,v,w.response===id?.68:.37,31);

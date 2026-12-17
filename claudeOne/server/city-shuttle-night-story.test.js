@@ -431,3 +431,42 @@ test("one-shot note IDs separate repeated pitches but not paused frames, rerende
   }
   assert.ok(repeats>10);
 });
+
+test("a shared microphone serves both jobs, in either order, without a random takeover",()=>{
+  for(const cupFirst of [true,false]){
+    const p=play(91),keys=pickCup(p);
+    learn(p,keys);p.go("screen",2,560);p.press("E");
+    const v=p.go("mic",.1,1240);
+    assert.equal(v.e,"排演出");assert.equal(v.f,"听纸杯");
+    assert.notEqual(v.world.event,"mic");
+    p.press(cupFirst?"F":"E");
+    for(const cup of [cupFirst,!cupFirst]){
+      if(cup)duet(p,keys,"E","F");
+      else{
+        assert.equal(p.s.view().e,"调台");
+        for(const key of ["E","F","E","E"])p.press(key);
+      }
+      assert.equal(p.s.view().e,"知道了");p.press("E");
+    }
+    const saved=p.save();assert.equal(saved.cup,5);assert.equal(saved.marks,4);
+    assert.equal(saved.singer,"corner");
+    const resume=play(12,saved);
+    assert.equal(resume.go("",.5,1290).target,"dance");
+  }
+});
+
+test("a wet night favours the covered mic; turnout and proximity weight the other acts",()=>{
+  function draw(at,rain,crowd){
+    const counts={ring:0,dance:0,mic:0};
+    for(let seed=1;seed<=512;seed++){
+      const p=play(seed),name=p.go(at,1,1120,{rain,crowd}).world.event;
+      counts[name]++;
+    }
+    assert.ok(Object.values(counts).every(n=>n>0));
+    return counts;
+  }
+  const dry=draw("",0,8);
+  assert.ok(draw("",.7,8).mic>dry.mic);
+  assert.ok(draw("",0,18).dance>dry.dance);
+  assert.ok(draw("ring",0,8).ring>dry.ring);
+});

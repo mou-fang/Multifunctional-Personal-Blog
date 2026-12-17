@@ -283,7 +283,7 @@ return Object.freeze({
       "js/city-shuttle-bridge-radio.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-east-port-row.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-east-court.js?v=20261216-pta-v3-east-pair",
-      "js/city-shuttle-night-lot.js?v=20261217-pta-neon-integrated",
+      "js/city-shuttle-night-lot.js?v=20261217-pta-neon-walkup",
       "js/city-shuttle-scene.js?v=20261217-pta-neon-integrated",
       "js/city-shuttle-people.js?v=20261202-icey-cut-lanes",
       "js/city-shuttle-skyline.js?v=20261118-village-frontage",
@@ -311,7 +311,7 @@ return Object.freeze({
       "js/city-shuttle-map.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-city-audit.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-atlas.js?v=20261216-pta-v3-91cea60",
-      "js/city-shuttle-audio.js?v=20261217-pta-neon-integrated",
+      "js/city-shuttle-audio.js?v=20261217-pta-neon-walkup",
       "js/city-shuttle-photo.js?v=20261202-icey-photo",
       "js/city-shuttle-touch.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-phone.js?v=20261216-pta-v3-91cea60",
@@ -321,7 +321,7 @@ return Object.freeze({
       "js/city-shuttle-rail-event-ui.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-zine.js?v=20261216-pta-v3-east-pair",
       "js/city-shuttle-night-card.js?v=20261217-pta-neon-integrated",
-      "js/city-shuttle.js?v=20261217-pta-neon-integrated"
+      "js/city-shuttle.js?v=20261217-pta-neon-walkup"
     ]
   },
   "anomaly-bureau": {

@@ -19,3 +19,32 @@ test("pause, mute, removal and disposal stop audio and release every source and 
 test("a footfall or ball impact occurs once per movement event, and departed loop voices are removed",async()=>{
   const s=new Audio.Sound({Context});await s.start();const event={id:"walker",kind:"footsteps",x:1,y:1,z:1,gain:.4,oneShot:true,event:7};s.update(frame([event]));const first=s.effects.size;s.update(frame([event]));assert.equal(s.effects.size,first);s.update(frame([{...event,event:8}]));assert.equal(s.effects.size,first+1);s.update(frame([{id:"car",kind:"car",x:1,y:2,z:3}]));assert.equal(s.voices.size,2);s.update(frame([]));assert.equal(s.voices.size,1,"only the local wind loop remains");s.dispose();
 });
+
+test("the two night mixes and late-entering musicians use one audio beat even after a slow-rendered frame",async()=>{
+  class MusicContext extends Context{
+    createBufferSource(){
+      const node=super.createBufferSource();
+      node.start=(_,offset)=>{node.started=true;node.offset=offset;};
+      return node;
+    }
+  }
+  const sound=new Audio.Sound({Context:MusicContext});
+  await sound.start();
+  const part=(id,kind,offset)=>({id,kind,offset,x:1,y:2,z:-3,gain:.56,radius:24});
+  const drum=part("drum","neon-drum",2.25);
+  sound.update(frame([drum]));
+  sound.context.currentTime=1.26;
+  sound.update(frame([{...drum,offset:2.35},part("mix","neon-tea",2.35)]));
+  const tea=sound.voices.get("mix/neon-tea");
+  assert.ok(Math.abs(tea.source.offset-3.51)<.0001);
+  assert.equal(tea.source.playbackRate.value,1);
+  sound.context.currentTime=5.4;
+  sound.update(frame([drum,part("mix","neon-eaves",2.95)]));
+  const wet=sound.voices.get("mix/neon-eaves");
+  assert.ok(tea.source.stopped&&Math.abs(wet.source.offset-.45)<.0001);
+  assert.equal(wet.source.playbackRate.value,1);
+  assert.notDeepEqual(tea.source.buffer.getChannelData(0).slice(0,100),wet.source.buffer.getChannelData(0).slice(0,100));
+  sound.update(frame([]));
+  assert.equal(sound.nightStart,null);
+  sound.dispose();
+});

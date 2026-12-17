@@ -148,6 +148,12 @@ test('real lane decks or exact narrow dimensions only, no blanket exclusion of e
     }
     assert.equal(q.state,'scanned');
     assert.ok(!q.reason);
+    if(q.proof==='thin-projective-union'){
+      assert.equal(q.claim,'own-carriageway-layer-only');
+      assert.equal(q.counts.slabs,r.note.segments);
+      assert.ok(q.cert.upper<7.5);
+      continue;
+    }
     assert.equal(q.route.slabs.length,r.note.segments);
     assert.equal(q.route.caps.length,2);
     if(q.proof==='strict-threshold-not-reached'){
@@ -347,4 +353,99 @@ test('south coast witness requires actual horizontal solid terrain, verified by 
   assert.ok(Math.abs(area-(b[2]-b[0])*(b[3]-b[1]))<1e-6);
   assert.equal(V.reservations({bounds:b},q.floorY,local).length,0);
   assert.ok(p.scope.pending.includes('coastal/south-coast-high-ground'));
+});
+
+const Width=require('../scripts/city-shuttle-corridor-width.cjs');
+test('nominal widths prove nothing when two thin decks cross, or a bulbous end cap is present',()=>{
+  function body(w,d,shape,yaw=0){
+    const v=new Float32Array(26);
+    v[3]=w;v[4]=.2;v[5]=d;v[6]=yaw;v[16]=shape;v[17]=1;v[23]=1;
+    return Width.projection(v);
+  }
+  const a=body(6,80,0),b=body(6,80,0,Math.PI/2);
+  assert.ok(Width.certificate([a])&&Width.certificate([b]));
+  assert.equal(Width.certificate([a,b]),null);
+  assert.equal(Width.certificate([a,body(8,8,2)]),null);
+  assert.equal(Width.certificate([a,null]),null);
+});
+
+// Independent verifier: do not re-run the solver, its broad phase or its
+// covers predicates. Test the supplied exterior point against every
+// original projection. For inclined boxes project the eight vertices.
+function outside(v,x,z){
+  if(v[16]===2)return Math.hypot(x-v[0],z-v[2])>v[3]+.004;
+  let poly;
+  if(v[16]===3)poly=[0,3,6].map(i=>[v[i],v[i+2]]);
+  else{
+    const c=Math.cos(v[6]),s=Math.sin(v[6]),depths=[];
+    for(const a of [-v[4],v[4]])for(const b of [-v[5],v[5]])
+      depths.push(Math.sin(v[24])*a+Math.cos(v[24])*b);
+    poly=C.corners([-v[3],Math.min(...depths),v[3],Math.max(...depths)])
+      .map(([a,b])=>[v[0]+a*c+b*s,v[2]+b*c-a*s]);
+  }
+  const tangents=Terrain.edges(poly).map(([[a,b],[c,d]])=>((c-a)*(z-b)-(d-b)*(x-a))/Math.hypot(c-a,d-b));
+  return Math.min(...tangents)<-.004&&Math.max(...tangents)>.004;
+}
+test('replay every dyadic road cell against the full physical union, including opposing legs and closure',t=>{
+  const list=Object.values(p.proofs).filter(q=>q.proof==='thin-projective-union');
+  for(const id of ['south-ramp-east','north-ramp-west','port-ramp','airport-service','oldtown-riverlane'])
+    assert.ok(list.some(q=>q.road===id));
+  let total=0;
+  for(const q of list){
+    const {cert}=q,codes=Buffer.from(cert.tree,'base64');
+    const faces=q.indices.map(i=>scene.packed.subarray(26*i,26*i+26));
+    const supports=faces.map(v=>C.envelope(v));
+    assert.equal(new Set(q.indices).size,faces.length);
+    assert.ok(supports.every(a=>C.inside(cert.domain,a)));
+    const site=scene.sites.find(o=>o.roadId===q.road&&o.kind==='road');
+    const all=[];
+    for(let i=site.start;i<site.start+site.count;i++){
+      const v=scene.packed.subarray(26*i,26*i+26);
+      if(v[17]===1&&(v[v[16]===3?12:10]===11||scene.objects[i].id.includes('/box-girder-')))all.push(i);
+    }
+    assert.deepEqual(q.indices,all);
+    let offset=0,empty=0,external=0,worst=0;
+    function visit(b){
+      const code=codes[offset++], [l,n,r,s]=b,x=(l+r)/2,z=(n+s)/2;
+      assert.ok(code>=0&&code<=33);
+      if(code===0){
+        assert.ok(!supports.some(a=>C.overlap(a,b)));
+        empty++;return;
+      }
+      if(code===1){
+        if(r-l>=s-n){visit([l,n,x,s]);visit([x,n,r,s]);}
+        else{visit([l,n,r,z]);visit([l,z,r,s]);}
+        return;
+      }
+      const d=7.49-Math.hypot(r-l,s-n)/2;
+      assert.ok(d>0);
+      const angle=(Math.floor((code-2)/2)/16+code%2)*Math.PI;
+      const a=x+Math.cos(angle)*d,h=z+Math.sin(angle)*d;
+      for(const [cx,cz] of C.corners(b))worst=Math.max(worst,Math.hypot(cx-a,cz-h));
+      assert.ok(worst<7.495);
+      for(let i=0;i<faces.length;i++){
+        if(!C.overlap(C.expand(supports[i],.004),[a,h,a,h]))continue;
+        assert.ok(outside(faces[i],a,h),scene.objects[q.indices[i]].id);
+      }
+      external++;
+    }
+    visit(cert.domain);
+    assert.equal(codes.length,offset);assert.equal(empty,cert.empty);assert.equal(external,cert.external);
+    assert.ok(Math.abs(worst-cert.upper)<1e-9);
+    total+=external;
+  }
+  t.diagnostic('certified exterior witnesses: '+total+' over '+list.length+' carriageways, not whole intersections');
+});
+test('the physical catalogue rejects substituted cap, girder, raised skin and nominal bounds',()=>{
+  const data=Width.catalogue(scene),ref=data.get('south-ramp-east'),id='network/'+ref.road.id;
+  const r=m.regions.find(o=>o.id===id);
+  const initial={domain:{...r,bounds:C.expand(r.bounds,1)},state:'unknown'};
+  assert.equal(Width.proveWidth(data,initial),initial);
+  const backup=scene.packed.slice();
+  for(const name of ['deck-join-','box-girder-','wearing-course-','surface-']){
+    const obj=ref.objects.find(o=>scene.objects[o.index].id.includes('/'+name));
+    backup[26*obj.index+17]=0;
+    assert.ok(!Width.catalogue({...scene,packed:backup}).has(ref.road.id),name);
+    backup[26*obj.index+17]=1;
+  }
 });

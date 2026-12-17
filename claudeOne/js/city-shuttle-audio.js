@@ -3,7 +3,7 @@
   "use strict";
   var RATE=22050,TAU=Math.PI*2;
   var SONG="icey-plaza-song",REVERSE_SONG="icey-plaza-song-reverse";
-  var KINDS=Object.freeze(["neon-voice","neon-solo","neon-chorus","neon-outro","neon-cup","neon-bass","neon-drum","neon-break","car","truck","bus","rail","boat","plane","helicopter","machinery","footsteps","puddle-step","cycle","voice","crowd","birds","water","fountain","wind","interior","horn","brake","door","ball","swing","siren","fire","hose","radio","elephant","golf-strike","golf-cup","golf-cart","golf-splash","dog-bark","dog-lap","browse-bell","trail-stamp","sweeper","paper-rustle","pigeon-coo","vote-tap","boardroom-call","boardroom-filed","rain","hail-bed","hail-impact","hail-metal","tornado-wind","tornado-metal","thunder-roll","lightning-breaker","boar-grunt","macaque-contact","cart-rattle","goose-honk","feed-rattle","opening-sizzle","opening-clap","apiary-crank","apiary-pour","duel-score","duel-clash","meteor-entry","meteor-ground","meteor-impact","meteor-debris","volcano-rumble",SONG,REVERSE_SONG]);
+  var KINDS=Object.freeze(["neon-voice","neon-solo","neon-chorus","neon-outro","neon-cup","neon-eaves","neon-tea","neon-bass","neon-drum","neon-break","car","truck","bus","rail","boat","plane","helicopter","machinery","footsteps","puddle-step","cycle","voice","crowd","birds","water","fountain","wind","interior","horn","brake","door","ball","swing","siren","fire","hose","radio","elephant","golf-strike","golf-cup","golf-cart","golf-splash","dog-bark","dog-lap","browse-bell","trail-stamp","sweeper","paper-rustle","pigeon-coo","vote-tap","boardroom-call","boardroom-filed","rain","hail-bed","hail-impact","hail-metal","tornado-wind","tornado-metal","thunder-roll","lightning-breaker","boar-grunt","macaque-contact","cart-rattle","goose-honk","feed-rattle","opening-sizzle","opening-clap","apiary-crank","apiary-pour","duel-score","duel-clash","meteor-entry","meteor-ground","meteor-impact","meteor-debris","volcano-rumble",SONG,REVERSE_SONG]);
   var ONE_SHOT_LENGTH=Object.freeze({"neon-cup":.85,"meteor-ground":2.1,"meteor-impact":5.4,"volcano-rumble":5.6,"hail-impact":.32,"hail-metal":.55,"tornado-metal":1.17,"thunder-roll":7.8,"lightning-breaker":.62,elephant:1.5,"opening-clap":1.5,"pigeon-coo":.81,"boardroom-call":.84,
     "boardroom-filed":.65,"boar-grunt":.53,"macaque-contact":.53,"goose-honk":.65,"feed-rattle":.68,horn:.42});
   var SCORE_ROOTS=[55,48.999,51.913,43.654],SCORE_PHRASE=12.8;
@@ -30,6 +30,16 @@
   function nightSample(kind,t,noise,variant){
     if(kind==="neon-cup")return bronzeChime(t,614,5.25);
     var index=Math.floor(t/.45)%16,age=t%.45;
+    // The choice at the paper cup changes the arrangement, not the tempo.
+    if(kind==="neon-tea"){
+      var tone=index%4===3?824:614;
+      return (index%4===1?.27:.84)*bronzeChime(age,tone,10.4)*Math.min(1,(.45-age)*42);
+    }
+    if(kind==="neon-eaves"){
+      var tap=t%.1125,drop=index%3===1?1397:1046;
+      return noise*(.034+.021*(1+Math.sin(TAU*t/.9)))+
+        .095*Math.sin(TAU*tap*drop)*Math.exp(-tap*54)*Math.min(1,tap*410);
+    }
     if(kind==="neon-drum"||kind==="neon-break"){
       var hit=kind==="neon-break"&&index>11?t%.1125:age;
       var skin=Math.sin(TAU*(137*hit+.89*(1-Math.exp(-hit*74))));
@@ -354,6 +364,13 @@
     source.buffer=this.buffer(desc.kind,variant,oneShot);source.loop=!oneShot;panner.panningModel="HRTF";panner.distanceModel="inverse";panner.refDistance=1;panner.rolloffFactor=0;panner.maxDistance=6000;filter.type="lowpass";filter.frequency.value=14000;gain.gain.value=0;source.connect(filter);filter.connect(gain);gain.connect(panner);panner.connect(this.master);
     var voice={source:source,gain:gain,panner:panner,filter:filter,kind:desc.kind,lastDistance:0,lastTime:0,desc:desc};source.onended=function(){this.cleanVoice(voice);}.bind(this);if(oneShot)this.effects.add(voice);
     var offset=Number.isFinite(desc.offset)?Math.max(0,desc.offset)%source.buffer.duration:(hash(desc.id)%997)/997*source.buffer.duration;
+    if(!oneShot&&desc.kind.startsWith("neon-")){
+      // A stem that enters earshot later joins the active WebAudio clock.
+      // Frame pacing, lazy sample synthesis and camera cuts must not retime it.
+      if(this.nightStart==null)this.nightStart=c.currentTime-offset;
+      offset=Math.max(0,c.currentTime-this.nightStart)%source.buffer.duration;
+    }
+    if(oneShot&&desc.kind==="neon-cup")source.playbackRate.value=clamp(desc.pitch||1,.55,2.1);
     if(oneShot&&meteorPulse(desc.kind)){
       var physicalOffset=Number.isFinite(desc.offset)?clamp(desc.offset,0,source.buffer.duration-.01):0;
       source.playbackRate.value=clamp(desc.pitch||1,.55,2.1);
@@ -364,7 +381,7 @@
     return voice;
   };
   Sound.prototype.cleanVoice=function(voice){voice.source.onended=null;try{voice.source.stop();}catch(ignore){}[voice.source,voice.filter,voice.gain,voice.panner].forEach(function(n){try{n.disconnect();}catch(ignore){}});this.effects.delete(voice);};
-  Sound.prototype.stopVoices=function(){this.voices.forEach(this.cleanVoice,this);this.voices.clear();Array.from(this.effects).forEach(this.cleanVoice,this);this.events.clear();};
+  Sound.prototype.stopVoices=function(){this.nightStart=null;this.voices.forEach(this.cleanVoice,this);this.voices.clear();Array.from(this.effects).forEach(this.cleanVoice,this);this.events.clear();};
   Sound.prototype.setVolume=function(value){this.volume=clamp(Number(value)||0,0,1);if(this.master)param(this.master.gain,this.muted||this.paused?0:this.volume,this.context.currentTime,.025);};
   Sound.prototype.setMuted=function(value){this.muted=!!value;if(this.muted)this.stopVoices();this.setVolume(this.volume);};
   Sound.prototype.setPaused=function(value){this.paused=!!value;this.setVolume(this.volume);if(this.context){var result=this.paused?this.context.suspend():this.context.resume();if(result&&result.catch)result.catch(function(){});}};
@@ -377,6 +394,7 @@
   Sound.prototype.update=function(frame){if(!this.context||this.paused||this.muted||this.disposed)return;var state=frame.state,time=frame.time==null?0:frame.time,c=this.context,listener=c.listener;position(listener,state[0],state[1],state[2],c.currentTime);var yaw=state[3]||0,pitch=state[4]||0,fx=Math.sin(yaw)*Math.cos(pitch),fy=Math.sin(pitch),fz=-Math.cos(yaw)*Math.cos(pitch);
     if(listener.forwardX){param(listener.forwardX,fx,c.currentTime);param(listener.forwardY,fy,c.currentTime);param(listener.forwardZ,fz,c.currentTime);param(listener.upX,0,c.currentTime);param(listener.upY,1,c.currentTime);param(listener.upZ,0,c.currentTime);}else if(listener.setOrientation)listener.setOrientation(fx,fy,fz,0,1,0);
     var sounds=(frame.audio||[]).slice(0,23),wind={id:"flight-wind",kind:"wind",x:state[0],y:state[1],z:state[2],gain:.04+Math.min(.21,Math.abs(state[6]||0)*.001)+Math.min(.03,state[1]*.00007),radius:1};sounds.push(wind);var wanted=new Set();
+    if(this.nightStart!=null&&!sounds.some(function(s){return !s.oneShot&&s.kind?.startsWith("neon-");}))this.nightStart=null;
     sounds.forEach(function(desc){if(!KINDS.includes(desc.kind))return;var key=desc.id+"/"+desc.kind;if(desc.oneShot){if(this.events.get(key+"/event")!==desc.event){var effect=this.makeVoice(desc,true);this.updateVoice(effect,desc,state,time);this.events.set(key+"/event",desc.event);}return;}wanted.add(key);var voice=this.voices.get(key);if(!voice){voice=this.makeVoice(desc,false);this.voices.set(key,voice);}this.updateVoice(voice,desc,state,time);
       if(desc.horn&&!this.events.get(key+"/horn")){var effect=this.makeVoice(Object.assign({},desc,{kind:"horn"}),true);this.updateVoice(effect,Object.assign({},desc,{kind:"horn",gain:.5,pitch:1}),state,time);}this.events.set(key+"/horn",!!desc.horn);
       if(desc.braking&&!this.events.get(key+"/brake")&&desc.speed>2){var brake=this.makeVoice(Object.assign({},desc,{kind:"brake"}),true);this.updateVoice(brake,Object.assign({},desc,{kind:"brake",gain:.32,pitch:1}),state,time);}this.events.set(key+"/brake",!!desc.braking);
