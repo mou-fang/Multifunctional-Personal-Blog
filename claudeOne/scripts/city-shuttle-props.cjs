@@ -48,6 +48,7 @@ function inventory(){
   author('port-repair',b=>require('../js/city-shuttle-port-repair-lot').author(b));
   author('port-repair-north',b=>require('../js/city-shuttle-sail-light-lot').author(b));
   author('port-shift-table',b=>require('../js/city-shuttle-drift-table-lot').author(b));
+  author('port-shift-photo',b=>require('../js/city-shuttle-shift-photo-lot').author(b));
   return {sites,objects,records,used};
 }
 function bind(scene,plans){

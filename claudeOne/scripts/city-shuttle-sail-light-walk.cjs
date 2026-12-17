@@ -22,16 +22,22 @@ async function boot(id=L.SPAWN.id){
     vm.runInContext(src,ctx,{filename:name});
   });
   box.importScripts("city-shuttle-worker.js");
-  async function send(data){
+  async function send(data,all=false){
     messages.length=0;await box.onmessage({data});
     const e=messages.find(a=>a.type==="error");if(e)throw Error(e.message);
-    return messages[0];
+    return all?messages.slice():messages[0];
   }
   const {STRIDE:stride,PLAYER_SPAWNS:all}=box.CityShuttleScene,spawn=all.find(p=>p.id===id);
   assert.ok(spawn);
-  const ready=await send({type:"init",wasmUrl:url,stride,spawn,control:"walk"});
+  const init={type:"init",wasmUrl:url,stride,spawn,control:"walk"};
+  const ready=await send(init);
   assert.equal(ready.type,"ready");assert.ok(ready.objects<460000&&ready.collisionObjects>300000);
-  return {send,ready,stride,tracked};
+  async function reopenShiftPhoto(ledger){
+    const r=await send({...init,shiftPhotoLedger:ledger});
+    assert.equal(r.type,"ready");
+    return JSON.parse(JSON.stringify(box.shiftPhoto?.snapshot().printed||{}));
+  }
+  return {send,ready,stride,tracked,reopenShiftPhoto};
 }
 const oldRoute=[P(2765,-1367),P(2765,-1358),P(2798,-1358),P(2798,-1340),P(2807,-1340),P(2807,-1226),P(2754,-1226),Old.SPAWN];
 const north=[P(2765,-1373.35),P(2765,-1378.88),P(2754,-1382.84)];

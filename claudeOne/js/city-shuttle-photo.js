@@ -11,7 +11,7 @@
   var MAX_IMAGE_WIDTH=1104,MAX_IMAGE_HEIGHT=1400;
 
   function shotName(shot){return shot?.selection==="portrait"?"特写":"全景";}
-  function filename(shot){return (shot?.kind==="barber"?"石渠坊-榕桥理髮":"艾希城-自由补丁像")+"-"+shotName(shot)+".png";}
+  function filename(shot){return (shot?.kind==="port-shift"?"东港-北岸交班照":shot?.kind==="barber"?"石渠坊-榕桥理髮":"艾希城-自由补丁像")+"-"+shotName(shot)+".png";}
 
   function captionLines(ctx,text,width){
     var lines=[],line="";
@@ -63,7 +63,7 @@
     ctx.textBaseline="middle";
     ctx.fillStyle=INK;
     ctx.font="700 "+Math.round(25*unit)+"px "+FONT;
-    ctx.fillText(shot?.kind==="barber"?"石渠坊 · 榕桥理髮":"艾希城 · 创作广场",pad,header*.48,width*.67);
+    ctx.fillText(shot?.kind==="port-shift"?"东港 · 北岸交班":shot?.kind==="barber"?"石渠坊 · 榕桥理髮":"艾希城 · 创作广场",pad,header*.48,width*.67);
     ctx.textAlign="right";
     ctx.fillStyle=BLUE;
     ctx.font="600 "+Math.round(22*unit)+"px "+FONT;
@@ -108,5 +108,22 @@
     }
   }
 
-  return Object.freeze({capture:capture,filename:filename});
+  // Call synchronously after drawing the WebGL frame. This copies only the
+  // game canvas, never the DOM or interface surrounding it.
+  function thumbnail(canvas,w,h){
+    if(!canvas||!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w*h>256)return "";
+    try{
+      var tiny=canvas.ownerDocument.createElement("canvas");
+      tiny.width=w;tiny.height=h;
+      var c=tiny.getContext("2d",{alpha:false,willReadFrequently:true});
+      if(!c||!canvas.width||!canvas.height)return "";
+      var scale=Math.min(w/canvas.width,h/canvas.height),cw=canvas.width*scale,ch=canvas.height*scale;
+      c.fillStyle="#111d1b";c.fillRect(0,0,w,h);
+      c.drawImage(canvas,0,0,canvas.width,canvas.height,(w-cw)/2,(h-ch)/2,cw,ch);
+      var d=c.getImageData(0,0,w,h).data,result="";
+      for(var i=0;i<d.length;i++)if(i%4!==3)result+=d[i].toString(16).padStart(2,"0");
+      return result;
+    }catch(_e){return "";}
+  }
+  return Object.freeze({capture:capture,filename:filename,thumbnail:thumbnail});
 });

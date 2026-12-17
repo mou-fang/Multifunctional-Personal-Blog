@@ -1167,6 +1167,10 @@
     if(original&&controls?.bridgeRadio)controls.bridgeRadio(b,audio);
     if(original&&controls?.dailyStreet)controls.dailyStreet(b,audio);
     if(original&&controls?.eastPort)controls.eastPort(b,audio);
+    if(original&&controls?.shiftPhoto){
+      const portrait=controls.shiftPhoto(b,audio);metrics.shiftPhoto=portrait;
+      metrics.people+=portrait.people;metrics.visiblePeople+=portrait.visible;
+    }
     if(original&&controls?.driftTable){
       const board=controls.driftTable(b,audio);
       metrics.driftTable=board;metrics.people+=board.people;metrics.visiblePeople+=board.visible;

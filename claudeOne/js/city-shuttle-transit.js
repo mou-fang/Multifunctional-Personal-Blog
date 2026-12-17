@@ -647,6 +647,7 @@
       }
     });
   }
+  function portHoistY(time){return 27+Math.sin(time*.12)*15;}
   function props(b,time,camera){
     if(Math.hypot(-2239-camera[0],-462-camera[2])<700)b.site("park-basketball","篮球活动",-2238.72,-461.68,"篮球和手部动作使用同一个节奏，球每次触地都有独立音效",function(b){b.ball("ball",0,.66+Math.abs(Math.sin(time*5))*.78,0,.15,.15,.15,"warm",{material:5,glyph:"+",solid:false});});
     if(Math.hypot(976-camera[0],1685-camera[2])<1100)b.site("garden-fountain-jets","花园喷泉",976,1685,"独立水柱随水泵节奏变化",function(b){for(var i=0;i<7;i++){var a=i*Math.PI*2/7,h=2.6+.6*Math.sin(time*2.0+i*.8);b.cylinder("jet-"+i,Math.cos(a)*4,.83+h/2,Math.sin(a)*4,.09,h,.09,"white",{material:3,solid:false});b.ball("jet-droplets-"+i,Math.cos(a)*4,.85+h,Math.sin(a)*4,.16,.28,.16,"water",{material:3,solid:false});}});
@@ -659,7 +660,7 @@
       e.point=function(p){var q=transform(p);q[2]+=z-offset*Math.sin(angle);return q;};
       A.person(e,"child-",child,"swing",time,0,true,[0,0,0]);
     });
-    if(Math.hypot(2758-camera[0],-1520-camera[2])<2000)b.site("port-hoist","东港岸吊起升",2758,-1520,"吊具、钢索与集装箱上下移动，体现正在作业的码头",function(b){var y=27+Math.sin(time*.12)*15;b.beam("hoist-cable-left",[-4,70,-4],[-4,y+4,-4],.05,"silver",{solid:false});b.beam("hoist-cable-right",[4,70,4],[4,y+4,4],.05,"silver",{solid:false});b.part("spreader",0,y+4,0,11,.6,12,"gold",{solid:false});b.part("lifted-container",0,y,0,10,7,12,"red",{material:5,glyph:"|",solid:false});});
+    if(Math.hypot(2758-camera[0],-1520-camera[2])<2000)b.site("port-hoist","东港岸吊起升",2758,-1520,"吊具、钢索与集装箱上下移动，体现正在作业的码头",function(b){var y=portHoistY(time);b.beam("hoist-cable-left",[-4,70,-4],[-4,y+4,-4],.05,"silver",{solid:false});b.beam("hoist-cable-right",[4,70,4],[4,y+4,4],.05,"silver",{solid:false});b.part("spreader",0,y+4,0,11,.6,12,"gold",{solid:false});b.part("lifted-container",0,y,0,10,7,12,"red",{material:5,glyph:"|",solid:false});});
   }
   function draw(b,time,camera,controls,driverProfile,player){
     var sounds=[],metrics={trains:0,boats:0,planes:0};
@@ -702,5 +703,5 @@
   return Object.freeze({author:author,draw:draw,shuttle:shuttle,railPose:railPose,railArrival:railArrival,railNextStation:railNextStation,railResumeTime:railResumeTime,railPeriod:railPeriod,
     drawTrain:drawTrain,drawFerry:drawFerry,drawAirplane:airplane,
     RAIL:RAIL,ferryPose:ferryPose,FERRY_SERVICES:FERRY_SERVICES,createRiverTraffic:createRiverTraffic,WATER_BUS:WaterBus,planePose:planePose,flyoverPose:flyoverPose,scenicFlight:scenicFlight,
-    SCENIC_DURATION:SCENIC_DURATION,STATIONS:STATIONS,PASSENGER_SPAWN:PASSENGER_SPAWN});
+    SCENIC_DURATION:SCENIC_DURATION,portHoistY:portHoistY,STATIONS:STATIONS,PASSENGER_SPAWN:PASSENGER_SPAWN});
 });

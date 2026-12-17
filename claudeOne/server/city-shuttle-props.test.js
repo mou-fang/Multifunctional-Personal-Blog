@@ -301,3 +301,35 @@ test('the harbour tyre shop and ice stall register thirty load-bearing feet, not
   assert.equal(slots.size,178);assert.equal(bases.size,30);
   t.diagnostic(JSON.stringify({harbour:20,slots:slots.size,feet:bases.size}));
 });
+
+test('the crew portrait ledger keeps shoes, snapshots, workers and the original crane out of the eight fixtures',t=>{
+  const owner='port-shift-photo/rollcall',C=require('../scripts/city-shuttle-clearance.cjs');
+  const local=records.filter(r=>r.id.startsWith(owner+'/')),slots=new Set(),types={};
+  let supports=0;
+  const expected={
+    'portrait-lamp':['frame-approach-light','west-watch-light','north-lane-light'],
+    'portrait-bench':['staging-bench','wall-wait-bench','lane-wait-bench'],
+    'portrait-rack':['rain-dry-rack','print-stage-rack']
+  };
+  for(const r of local){
+    const q=report.proofs.find(o=>o.id===r.id);
+    assert.equal(r.kind,'street-prop');assert.equal(q.evidence.level,'eye');
+    assert.equal(q.evidence.centres,q.indices.length);
+    const name=r.id.slice(owner.length+1);
+    (types[r.fixture]||=[]).push(name);
+    const feet=[];
+    for(const [n,i] of q.indices.entries()){
+      const obj=scene.objects[i],v=value(i),[material,y]=q.ground.samples[n],a=C.envelope(v);
+      assert.equal(obj.owner,owner);assert.equal(obj.id,r.instanceRefs[n]);
+      assert.ok(obj.id.startsWith(r.id+'-')&&material===2&&Math.abs(y-.36)<.002&&a[4]>=y-.002&&a[5]<=y+4,obj.id);
+      if(v[17]===1&&Math.abs(a[4]-y)<.002){feet.push(obj.id.slice(r.id.length));supports++;}
+      assert.ok(!slots.has(q.slots[n]));slots.add(q.slots[n]);
+    }
+    assert.equal(q.indices.length,{'portrait-lamp':5,'portrait-bench':12,'portrait-rack':21}[r.fixture]);
+    assert.deepEqual(feet,r.fixture==='portrait-lamp'?['-foot']:['-shoe-1','-shoe1']);
+  }
+  assert.deepEqual(types,expected);
+  assert.equal(local.length,8);assert.equal(slots.size,93);assert.equal(supports,13);
+  assert.ok(!report.scope.unindexedSites.includes(owner));
+  t.diagnostic(JSON.stringify({owner,fixtures:local.length,slots:slots.size,supports}));
+});

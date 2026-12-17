@@ -10,6 +10,7 @@ const QUAY='metro/block-port-crane-yard/quay',LAND='metro/city-ground/north-east
 // Inward-rounded footprints of the two historical land-side examples.
 // No command here modifies the manifest or counts their parts as lots.
 const PARENT=[2695.01455,-1333.71272,2809.68999,-1219.03728];
+const PORTRAIT=[2718.453,-1703.051,2809.689,-1611.815];
 const NORTH=[2716.221,-1444.872,2809.689,-1351.403];
 const AREA=[2694,-1446,2811,-1218],MARGIN=.31;
 function support(index){
@@ -44,6 +45,17 @@ function candidates(index,bounds,floorY){
 }
 function sweep(index,engine,level,bounds){
   assert.ok(C.inside(AREA,C.expand(bounds,MARGIN+C.PAD))&&C.bounds(bounds));
+  return sweepIndexed(index,engine,level,bounds);
+}
+// The third historic window lies beyond AREA. Build its own spatial bins
+// rather than querying an index whose empty cells mean "not inspected".
+function portrait(scene,engine){
+  const bounds=C.expand(PORTRAIT,MARGIN+C.PAD);
+  const index=V.indexScene(scene,[LAND,QUAY].map(surface=>({surface,bounds})));
+  for(const id of [LAND,QUAY])assert.ok(C.flatContains(index.lookup.get(id).v,C.expand(PORTRAIT,.30)));
+  return sweepIndexed(index,engine,support(index),PORTRAIT);
+}
+function sweepIndexed(index,engine,level,bounds){
   const {items,reserved}=candidates(index,bounds,level.floorY);
   const blocks=reserved.map(o=>o.rect).concat(items.map(o=>o.a)).map(a=>C.expand(a,MARGIN+C.PAD));
   const examples=[];
@@ -82,5 +94,5 @@ function inspect(scene=Scene.build({render:true})){
       'No measured gap is not evidence of absence; tilted or mixed-boundary windows can remain.'
     ]};
 }
-module.exports={PARENT,NORTH,support,probe,candidates,sweep,inspect};
+module.exports={PARENT,NORTH,PORTRAIT,portrait,support,probe,candidates,sweep,inspect};
 if(require.main===module)console.log(JSON.stringify(inspect(),null,2));
