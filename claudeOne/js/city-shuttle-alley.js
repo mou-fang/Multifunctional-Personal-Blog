@@ -650,7 +650,18 @@
             chineseSign(b,room+"-glass-label",step.face+step.side*.085,1.85,zMid,span*.61,.47,
               step.side*Math.PI/2,tenant,[.81,.72,.57]);
           }else if(lot.riverWindows)riverCounter(b,lot,room,step,span,zMid);
-          else b.part(room+"-shutter",step.face+step.side*.027,FLOOR+1.28,zMid,
+          else if(lot.elmCounter){
+            // A short serving hatch at the turn, not the quay's long tray.
+            // The glass is set behind both the sill and the half-down blind.
+            var chin=1.84+.075*((lot.h+lot.address)%5);
+            var glass=lot.address%2?[.14,.32,.34]:[.32,.29,.20];
+            b.part(room+"-hatch",step.face+step.side*.018,FLOOR+1.46,zMid,
+              .048,1.45,span-.275,glass,{material:16,emission:.13,trim:streetFinish.frame,glyph:"["});
+            b.part(room+"-ledge",step.face+step.side*.079,FLOOR+.83,zMid,
+              .18,.088,span-.35,streetFinish.frame,STEEL);
+            b.part(room+"-shutter",step.face+step.side*.032,FLOOR+(chin+2.61)/2,zMid,
+              .074,2.61-chin,span-.245,style.trim,{material:22,wx:.095,wy:.13,glyph:"="});
+          } else b.part(room+"-shutter",step.face+step.side*.027,FLOOR+1.28,zMid,
             .054,2.54,span-.46,style.trim,{material:22,wx:.11,wy:.16,glyph:"="});
           if(streetFinish.window===4){
             var trade=[10,9,7,42,11][(lot.address+lot.h)%5];

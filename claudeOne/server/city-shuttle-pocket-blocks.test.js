@@ -11,7 +11,7 @@ const {pedestrian,hooks}=require('../scripts/city-shuttle-corridor-probes.cjs');
 // plus each walk's two endpoints, speed, phase, identity and head count.
 const blocks=[
   // Old Elm at 4a44855, including the service spine and the Wind Bowl.
-  ['oldtown-east-courts',22,300,'a3a4b2c6a0a606904802c608',122,302,'ebf48217e2dbc38d9c097599'],
+  ['oldtown-east-courts',54,300,'a3a4b2c6a0a606904802c608',122,302,'ebf48217e2dbc38d9c097599'],
   // Silver bay: preserve every old threshold and the protected dogleg at 4a44855.
   ['west-river-blocks',42,200,'6ae2da67f558c13a86097721',75,233,'63f779da8f4694aaf1c095ea'],
   // All 224 thresholds and 99 route descriptors frozen at d720b5f.
@@ -70,6 +70,39 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
     const sills=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&o.id.endsWith('-threshold'));
     assert.equal(lanes.length,n);
     if(id==='oldtown-east-courts'){
+      // Freeze the first 22 shop passages, their 22 walkers, and the
+      // glass at the published starting window. Do not move any older wall.
+      const first=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&
+        /parcel-(1|3)-|side-alley-(1|3)-/.test(o.id)&&o.values[17]);
+      assert.equal(first.length,2600);
+      assert.equal(digest(first.map(o=>[o.id,...o.values])),'a6926bdc23b9497278c00072');
+      const early=lanes.filter(l=>/side-alley-(1|3)-/.test(l.id));
+      assert.equal(early.length,22);
+      assert.equal(digest(early),'ed411862a389ae3a31d201bc');
+      assert.equal(digest(walks.filter(w=>early.some(l=>l.id===w.id))),'d5c8447b8aeb45effad79f7e');
+      const grocery=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/parcel-0-0-0-frontage-1-pier-west-display'));
+      assert.equal(grocery.length,4);
+      assert.equal(digest(grocery.map(o=>[o.id,...o.values])),'35159ad6fa0656ee080280f3');
+      // A ledge, hatch and rolling blind must meet a real wall. A
+      // floating texture in the alley, or a freestanding box, fails.
+      const short=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&/parcel-[045]-/.test(o.id));
+      const faces=new Map(short.map(o=>[o.id,o.values]));
+      const panes=short.filter(o=>o.id.endsWith('-hatch'));
+      assert.equal(panes.length,32);
+      const drop=new Set();
+      for(const {id:key,values:glass} of panes){
+        const wall=key.slice(0,key.indexOf('-workshop-'))+'-podium-core-';
+        const ledge=faces.get(key.slice(0,-5)+'ledge'),blind=faces.get(key.slice(0,-5)+'shutter');
+        assert.ok(glass[17]&&ledge[17]&&blind[17]&&glass[10]===16&&blind[10]===22);
+        drop.add(blind[4]);
+        assert.ok(glass[1]-glass[4]<ledge[1]&&blind[1]-blind[4]<glass[1]+glass[4]);
+        assert.ok(Math.abs(glass[0]-ledge[0])+glass[3]<ledge[3]);
+        assert.ok(Math.abs(glass[0]-blind[0])<glass[3]+blind[3]);
+        for(const v of [glass,ledge,blind])assert.ok(short.some(({id:name,values:q})=>
+          name.startsWith(wall)&&q[17]&&q[10]===23&&Math.abs(q[0]-v[0])<q[3]+v[3]-.002&&
+          Math.abs(q[1]-v[1])<q[4]-v[4]&&Math.abs(q[2]-v[2])<q[5]-v[5]),key);
+      }
+      assert.equal(drop.size,5);
       const kept=Fabric.LANES.filter(l=>l.id.startsWith(id+'-side-alley-')&&(l.width>9||l.sections));
       assert.equal(kept.length,15);
       assert.equal(digest(kept),'26a37d6faa9a559607c0f271');
@@ -218,8 +251,8 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
     }
     // The old nine irregular Wind Bowl lanes have slanted door frames
     // and a separate continuous walk in the East Elm test.
-    const entries=id==='oldtown-east-courts'?sills.filter(o=>/parcel-[13]-/.test(o.id)):sills;
-    if(id==='oldtown-east-courts')assert.equal(entries.length,104);
+    const entries=id==='oldtown-east-courts'?sills.filter(o=>/parcel-[01345]-/.test(o.id)):sills;
+    if(id==='oldtown-east-courts')assert.equal(entries.length,256);
     for(const sill of entries){
       const path=residentAccess(sill,walks),[[x,z],[u,v]]=path;
       for(let i=0;i<=30;i++){

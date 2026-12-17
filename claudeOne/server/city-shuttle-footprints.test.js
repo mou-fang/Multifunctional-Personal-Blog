@@ -28,7 +28,7 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.equal(checked.worldKey,worldKey);
   const {audit,byKind,pending,disputed,intersections}=checked;
   assert.deepEqual([audit.status,audit.share,checked.evidence.buildings.coverage],['incomplete',null,'partial']);
-  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2066,417]);
+  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2066,455]);
   assert.deepEqual(new Set(audit.missing),new Set(pending.map(p=>p.id)));
   assert.equal(pending.length,95);
   assert.equal(intersections.length,3);
@@ -36,7 +36,7 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.ok(disputed.every(r=>audit.missing.includes(r.id)));
   assert.equal(disputed.filter(r=>Audit.outline(r.firstFloor).nonRectangular).length,3);
   assert.deepEqual(byKind.elm,{expected:42,verified:42,nonRectangular:42});
-  assert.deepEqual(byKind.stepped,{expected:373,verified:373,nonRectangular:373});
+  assert.deepEqual(byKind.stepped,{expected:411,verified:411,nonRectangular:411});
   assert.equal(byKind.prism.nonRectangular,2);
   assert.equal(byKind.litchi.verified,172);
   for(const kind of ['village','podium','box','litchi'])assert.equal(byKind[kind].nonRectangular,0);
@@ -63,7 +63,7 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.deepEqual(river.map(r=>r.id).sort(),quay.filter(id=>!id.endsWith('parcel-1-1-0')).sort());
   for(const r of river)assert.ok(classify(r.firstFloor).ratio>.07,r.id+' has no substantial quay recess');
   const elmNecks=records.filter(r=>r.id.startsWith('metro/oldtown-east-courts/')&&plans.get(r.id).kind==='stepped');
-  const elmExpected=[[1,0,6],[1,1,7],[3,0,6],[3,1,7]].flatMap(([row,strip,n])=>
+  const elmExpected=[[0,0,6],[0,1,7],[1,0,6],[1,1,7],[3,0,6],[3,1,7],[4,0,5],[4,1,7],[5,0,6],[5,1,7]].flatMap(([row,strip,n])=>
     Array.from({length:n},(_,i)=>'metro/oldtown-east-courts/parcel-'+row+'-'+strip+'-'+i));
   assert.deepEqual(elmNecks.map(r=>r.id).sort(),elmExpected.sort());
   for(const r of elmNecks)assert.ok(classify(r.firstFloor).ratio>.06,r.id+' has no deep Elm bay');
