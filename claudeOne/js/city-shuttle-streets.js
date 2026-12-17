@@ -311,6 +311,16 @@
     p.push([336.2,.08,1950],[350,.08,1950]);
     return p;
   }
+  // East Bank follows the two landings of the parking apron. Leave a
+  // full bend radius at the river boulevard, a straight coach-length
+  // approach past the flood-service merge, and the original corner hubs.
+  function eastBankLane(){
+    var south=[0,0,1],p=[[2560,.08,1890],[2560,.08,1930]];
+    contour(p,south,south,[[2546.2,.08,1977],[2559.1,.08,2035],
+      [2546.1,.08,2096],[2560,.08,2147]]);
+    p.push([2560,.08,2200]);
+    return p;
+  }
   var ROADS=Object.freeze([
     {id:"ring-express",name:"都市环城高速",type:"express",width:ringWidth,lanes:6,closed:true,smoothLane:true,points:ring,bay:ringBay,description:"北岬沿海、东港外绕、南岸观潮、西山抬升的连续六车道环线"},
     {id:"north-link",name:"北城高速联络线",type:"express",width:26,lanes:4,smoothLane:true,points:northLink(),description:"空港、北城与东港之间的高架联络线"},
@@ -370,11 +380,11 @@
     {id:"oldtown-bridge",gradeSkin:true,name:"西湾跨江桥",type:"bridge",width:24,lanes:2,points:[[-1400,.08,610],[-1400,.08,638],[-1400,20,770],[-1400,20,975],[-1400,.08,1140],[-1400,.08,1200]],description:"西城与南岸骑楼城区之间的开放桥梁，平顺桥头接通骑楼北街"},
     {id:"airport-link",name:"西湾空港大道",type:"arterial",width:34,lanes:4,points:[[-2450,.08,1200],[-1650,.08,1200],[-1580,.08,1650],[-1560,.08,2240]],description:"航站楼、接驳公交、出租车与高速道路相接的空港大道"},
     {id:"airport-service",name:"空港接驳环路",type:"street",width:10,lanes:2,closed:true,points:[[-2085,.08,1419],[-1715,.08,1419],[-1715,.08,2210],[-2085,.08,2210],[-2085,.08,1419]],description:"航站楼、停车落客与接驳公交之间的慢速服务环路"},
-    {id:"raffles-gate",name:"朝天门滨江路",type:"arterial",width:28,lanes:4,points:[[1740,.08,1070],[1740,.08,1890],[2600,.08,1890]],description:"来福士的公交落客、江边商业与东岸社区街道"},
-    {id:"wetland-road",name:"湿地社区路",type:"street",width:19,lanes:2,points:[[1730,.08,2200],[2560,.08,2200]],
+    {id:"raffles-gate",name:"朝天门滨江路",type:"arterial",width:28,lanes:4,sidewalkGaps:[[2560,1890,26.88,-1,1]],points:[[1740,.08,1070],[1740,.08,1890],[2600,.08,1890]],description:"来福士的公交落客、江边商业与东岸社区街道"},
+    {id:"wetland-road",name:"湿地社区路",type:"street",width:19,lanes:2,sidewalkGaps:[[2560,2200,26.88,1]],points:[[1730,.08,2200],[2560,.08,2200]],
       pedestrianCuts:[[2095,2200,8.9]],driveways:[{x:2095,z:2200,side:-1,width:8.9},{x:2095,z:2200,side:1,width:8.9}],
       description:"住宅与湿地公园入口之间的慢速社区道路，南北两侧有不设台阶的斑马线坡口"},
-    {id:"wetland-east-link",name:"东岸社区东路",type:"street",width:19,lanes:2,points:[[2560,.08,1890],[2560,.08,2200]],description:"滨江路与湿地入口之间的住宅社区连接"},
+    {id:"wetland-east-link",name:"东岸社区东路",type:"street",width:19,lanes:2,smoothLane:true,points:eastBankLane(),description:"滨江路与湿地入口之间的住宅社区连接"},
     {id:"wetland-west-link",name:"东岸社区西路",type:"street",width:19,lanes:2,points:[[1740,.08,1890],[1740,.08,2200]],description:"朝天门落客区和湿地公园之间的生活街"},
     {id:"tower-walk",name:"花城步行轴",type:"walk",width:14,lanes:0,points:[[1000,.25,1400],[1000,.25,2030]],description:"围绕地标的步行、休憩、餐饮和广场活动轴线"},
     {id:"north-riverwalk",name:"北岸滨江西步道",type:"walk",width:12,lanes:0,points:[[-2250,.25,652],[267,.25,652]],description:"公园和旧城经运河口步桥接往文化轴"},
@@ -763,6 +773,21 @@
     if(points[0][0]!==west||points.at(-1)[0]!==east)throw new Error("Missing courtyard rim: "+id);
     return points;
   }
+  function eastBankWalk(b,road,seg,i,side){
+    // Open both through lanes of the boulevard and the inner side of
+    // the southern bend. Keep the outer walk around its original tip.
+    var start=seg.a.slice(),end=seg.b.slice();
+    if(!i)start[2]+=14-.02;
+    if(side<0&&i===road.points.length-2)end[2]-=9.5-.02;
+    var h=side*road.width*.5,outer=h+side*4,edge=h+side*.08;
+    var a=section(start,seg.incoming,h,.35),c=section(end,seg.outgoing,h,.35);
+    var u=section(start,seg.incoming,outer,.35),v=section(end,seg.outgoing,outer,.35);
+    var tag="east-bank-"+i+"-"+side,tile={material:24,wx:1.45,wy:.92};
+    b.triangle(tag+"-a",[a,c,v],"stone",tile);
+    b.triangle(tag+"-b",[a,v,u],"stone",tile);
+    b.beam(tag+"-kerb",section(start,seg.incoming,edge,.27),section(end,seg.outgoing,edge,.27),
+      .16,"ivory",{material:23});
+  }
   function oldtownWalk(b,road,seg,i,side){
     // The first and last chords are on the host avenue. Court crossings
     // have reserved short tangencies on each side of the intersecting road.
@@ -999,6 +1024,7 @@
         if(road.type==="express")raisedEdge(b,"central-barrier-"+i,seg,road,0,.64,.52,"ivory",gaps);}
       [-1,1].forEach(function(side){var dx=Math.cos(yaw)*road.width/2*side,dz=-Math.sin(yaw)*road.width/2*side;
         if(road.station){stationWalk(b,road,seg,i,side);return;}
+        if(road.id==="wetland-east-link"){eastBankWalk(b,road,seg,i,side);return;}
         if(road.aprons){oldtownWalk(b,road,seg,i,side);return;}
         if(road.id==="oldtown-riverlane"){riverSidewalk(b,seg,i,side,road.width);return;}
         // The ramps all join from inside the ring. Keep the sea-facing

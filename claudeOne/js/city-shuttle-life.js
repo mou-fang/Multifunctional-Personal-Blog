@@ -69,6 +69,9 @@
     "-1":Object.freeze([319.58,21.34,-276.91,205.66,-92.58,389.99,91.74,-206.51]),
     "1":Object.freeze([-98.23,384.35,86.10,-212.15,270.43,-27.82,-326.07,156.51])
   });
+  // The bus follows the same parking-apron curves as the street.
+  // The two corner approaches are long enough for its 10 m turn arcs.
+  var eastBank=S.ROADS.find(function(r){return r.id==="wetland-east-link";}).points;
   var CIRCUITS=Object.freeze([
     {id:"flower",points:[[1145,.08,1630],[1145,.08,2110],[825,.08,2110],[825,.08,1630]],lane:3.75,speed:10.2,units:22,bus:3,busStops:[{id:"tower",x:1145,z:1745.6,direction:-1}].concat(FlowerBusSites.STOPS)},
     {id:"financial",points:[[-1750,.08,-1380],[-890,.08,-1380],[-890,.08,-710],[-1750,.08,-710]],lane:3.5,speed:11.5,units:20,bus:4,busStops:[{id:"financial",x:-890,z:-829,direction:1}]},
@@ -78,7 +81,7 @@
     {id:"civic",points:[[-215,.08,-2010],...northCanalBridge,[900,.08,-2010],[900,.08,-1390],...southCanalBridge,[-215,.08,-1390]],lane:3.25,speed:10.3,units:18,bus:3},
     {id:"port-shift",points:[[1740,.08,-1190],[2380,.08,-1190],[2380,.08,254],[1740,.08,254]],lane:3.5,speed:9.7,units:13,bus:2,freight:true},
     {id:"airport",points:[[-2085,.08,1419],[-1715,.08,1419],[-1715,.08,2210],[-2085,.08,2210]],lane:2.4,speed:7.5,units:14,bus:3,busStops:[{id:"airport",x:-1715,z:1827,direction:1}]},
-    {id:"waterfront",points:[[1740,.08,1890],[2560,.08,1890],[2560,.08,2200],[1740,.08,2200]],lane:2.5,speed:8.0,units:16,bus:4},
+    {id:"waterfront",points:[[1740,.08,1890],...eastBank,[1740,.08,2200]],smoothLane:true,lane:2.5,speed:8.0,units:16,bus:4},
     {id:"rain-avenue",points:[[0,.04,-359],[0,.04,183],[-215,.04,183],[-215,.04,-12],[-236,.04,-27],[-241,.04,-60],[-241,.04,-95],[-236,.04,-125],[-215,.04,-140],[-215,.04,-359]],lane:3.2,speed:7.4,units:16,bus:4},
     {id:"city-link",points:CITY_LINK,lane:3,speed:12,units:12,bus:2},
     {id:"science",points:[[-810,.08,-1340],[-270,.08,-1340],[-270,.08,-630],[-810,.08,-630]],lane:3,speed:8.6,units:18,bus:4},
@@ -283,7 +286,7 @@
     this.plant=options?.plant||null;
     this.villa=options?.villa||null;
     this.time=0;this.vehicles=[];this.people=[];this.routes=[];this.occupiedCrossings=new Set();
-    CIRCUITS.forEach(function(c,index){[-1,1].forEach(function(direction){var route=path(direction>0?c.points:c.points.slice().reverse(),true,10,c.id==="city-link");route.id=c.id+"-"+direction;route.stops=stopPoints(route);route.busStops=(c.busStops||[]).filter(function(s){return s.direction===direction;}).map(function(s){var best=Infinity,distance=0;route._path.segments.forEach(function(seg){var dx=seg.b[0]-seg.a[0],dz=seg.b[2]-seg.a[2],f=Math.max(0,Math.min(1,((s.x-seg.a[0])*dx+(s.z-seg.a[2])*dz)/(dx*dx+dz*dz))),d=(seg.a[0]+dx*f-s.x)**2+(seg.a[2]+dz*f-s.z)**2;if(d<best){best=d;distance=seg.start+seg.length*f;}});return Object.assign({},s,{distance:distance});});route.lane=c.lane;route.speed=c.speed;this.routes.push(route);
+    CIRCUITS.forEach(function(c,index){[-1,1].forEach(function(direction){var route=path(direction>0?c.points:c.points.slice().reverse(),true,10,c.smoothLane||c.id==="city-link");route.id=c.id+"-"+direction;route.stops=stopPoints(route);route.busStops=(c.busStops||[]).filter(function(s){return s.direction===direction;}).map(function(s){var best=Infinity,distance=0;route._path.segments.forEach(function(seg){var dx=seg.b[0]-seg.a[0],dz=seg.b[2]-seg.a[2],f=Math.max(0,Math.min(1,((s.x-seg.a[0])*dx+(s.z-seg.a[2])*dz)/(dx*dx+dz*dz))),d=(seg.a[0]+dx*f-s.x)**2+(seg.a[2]+dz*f-s.z)**2;if(d<best){best=d;distance=seg.start+seg.length*f;}});return Object.assign({},s,{distance:distance});});route.lane=c.lane;route.speed=c.speed;this.routes.push(route);
       var loopLength=route._path.length,woodland=c.id==="woodland-bus";
       var crossing=woodland?new S.YieldCrossing(S.WOODLAND_CROSSING).signedAhead({route:route,distance:0}):Infinity;
       for(var i=0;i<c.units;i++){var bus=c.bus&&i%c.bus===0&&i<9,truck=c.freight&&i%3!==0,emergency=c.id==="civic"&&i===11,kind=emergency?"van":bus?"bus":truck?"truck":i%7===4?"van":"car";

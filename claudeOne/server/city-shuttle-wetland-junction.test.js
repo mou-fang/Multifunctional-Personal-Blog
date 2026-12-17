@@ -49,7 +49,10 @@ test('the real surfaced merge preserves existing roads, both map directions and 
   const wet=Streets.ROADS.find(r=>r.id==='wetland-road');
   assert.equal(wet.width,19);
   assert.deepEqual(wet.pedestrianCuts,[[Wetland.XING.x,Wetland.XING.z,Wetland.XING.span]]);
-  assert.deepEqual(Life.CIRCUITS.find(r=>r.id==='waterfront').points,
+  const route=Life.CIRCUITS.find(r=>r.id==='waterfront');
+  const east=Streets.ROADS.find(r=>r.id==='wetland-east-link');
+  assert.deepEqual(route.points.slice(1,-1),east.points);
+  assert.deepEqual(route.points.filter(p=>p[2]===1890||p[2]===2200),
     [[1740,.08,1890],[2560,.08,1890],[2560,.08,2200],[1740,.08,2200]]);
   const first=scene.objects.filter(o=>o.owner==='metro/wetland-flood-service-road');
   const apron=first.filter(o=>/^shoulder-1-[34]-(near|far)$/.test(o.id.split('/').at(-1)));
@@ -71,7 +74,7 @@ test('both existing service directions support every bus wheel and the full body
   assert.equal(routes.length,2);
   let supports=0,body=0;
   for(const route of routes){
-    assert.ok(Math.abs(route._path.length-2244.82470083)<.005);
+    assert.ok(route.smoothLane&&Math.abs(route._path.length-2252.65436574)<.005);
     assert.deepEqual(route.busStops,[],'no fictional new bus stops on the wetland circuit');
     for(let d=.1;d<route._path.length;d+=.2){
       const p=Streets.sample(route,d,route.lane),sin=Math.sin(p.yaw),cos=Math.cos(p.yaw);
@@ -89,8 +92,8 @@ test('both existing service directions support every bus wheel and the full body
       }
     }
   }
-  assert.equal(supports,179584);
-  assert.equal(body,359168);
+  assert.equal(supports,180208);
+  assert.equal(body,360416);
 
   // Do not replace the existing service bus with the manual-drive fixture.
   world.people=[];
