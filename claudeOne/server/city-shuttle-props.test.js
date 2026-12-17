@@ -86,3 +86,21 @@ test('a declared ground height cannot rescue missing or conflicting native footi
     assert.throws(()=>P.floors(engine,r,a),/ground/);
   }
 });
+
+test('each station shelter is one fixture on real paving, excluding all parking marks and live vehicles',()=>{
+  const shelters=records.filter(o=>o.fixture==='station-shelter');
+  const stations=require('../js/city-shuttle-streets').ROADS.filter(r=>r.station);
+  assert.equal(shelters.length,stations.length);
+  for(const r of stations){
+    const prefix='metro/road-'+r.id+'/';
+    const item=shelters.find(o=>o.id===prefix+'station-shelter');
+    assert.ok(item&&item.kind==='street-prop'&&Math.abs(item.groundY-.43)<.001);
+    const q=report.proofs.find(o=>o.id===item.id);
+    assert.ok(q.ground.samples.every(([m,y])=>m===24&&Math.abs(y-.43)<.001));
+    assert.ok(item.instanceRefs.every(ref=>ref.startsWith(prefix+'stop-')&&!ref.includes('stand-')));
+    const names=['post--1','post-1','leg--1','leg-1','wood','back','shelter','light','glass','sign','P'];
+    assert.deepEqual(new Set(item.instanceRefs),new Set(names.map(n=>prefix+'stop-'+n)));
+    assert.equal(q.evidence.centres,names.length);
+    assert.ok(q.slots.every(slot=>Number.isInteger(slot)));
+  }
+});

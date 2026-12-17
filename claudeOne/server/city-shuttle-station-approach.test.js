@@ -1,28 +1,10 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const fs=require('node:fs'),path=require('node:path');
 const Scene=require('../js/city-shuttle-scene'),Streets=require('../js/city-shuttle-streets');
 const Life=require('../js/city-shuttle-life'),Drive=require('../js/city-shuttle-road-drive');
 const Audit=require('../js/city-shuttle-city-audit'),Atlas=require('../js/city-shuttle-atlas');
-const {upload}=require('../scripts/city-shuttle-audit-physics.cjs');
+const {physics,hooks,driveBothWays}=require('../scripts/city-shuttle-corridor-probes.cjs');
 const stations=Streets.ROADS.filter(r=>r.station);
-let engine;
-function physics(){
-  if(engine)return engine;
-  const root=path.resolve(__dirname,'..');
-  const url=fs.readFileSync(path.join(root,'js/city-shuttle-engine-url.js'),'utf8').match(/"([^"]+\.wasm)"/)[1];
-  engine=new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(root,url)))).exports;
-  const scene=Scene.build();
-  assert.ok(scene.objects.length<=460000);
-  upload(engine,scene);
-  return engine;
-}
-function hooks(e){
-  return {ground:(x,z,y,d=2)=>e.floor_height(x,z,y,d),floorMaterial:e.floor_material,
-    clear:(x,y,z,r)=>e.static_space_clear(x,y,z,r)===1,
-    placePlayer:p=>e.reset_player(p.x,p.y,p.z,p.yaw,p.pitch)===1};
-}
-
 test('station spurs go around the halls and still reach all four original avenue intersections',t=>{
   assert.deepEqual(stations.map(r=>r.id),['rail-access-west','rail-terminal-west','rail-access-east','rail-terminal-east']);
   assert.deepEqual(stations.map(r=>r.points.at(-1)),[-1660,-2230,1710,2300].map(x=>[x,.08,-2010]));
@@ -104,36 +86,7 @@ test('both retained passenger walks and the old hall and bus doorways reach the 
 });
 
 test('on-foot boarding, real steering in both lanes, braking and re-boarding at the other end',t=>{
-  const engine=physics(),world=hooks(engine);
-  let distance=0,turns=0,worst=0;
-  for(const road of stations)for(const dir of [1,-1]){
-    const length=Streets.segments(road).length;
-    const at=d=>Streets.sample(road,Math.max(.01,Math.min(length-.01,dir>0?d:length-d)),dir*road.width*.25);
-    const p=at(3),car={id:'probe',type:'car',paint:'teal',x:p.x,y:.27,z:p.z,yaw:p.yaw+(dir<0?Math.PI:0)};
-    const entry={x:p.x+1.62*Math.cos(car.yaw),y:.27,z:p.z-1.62*Math.sin(car.yaw)};
-    const driver=Drive.create([car]);assert.ok(driver.board(car.id,entry,world));
-    let v=driver.vehicle(),d=3,n=0;
-    for(;n<3500;n++){
-      const remaining=length-3-d,target=at(d+4);
-      const heading=Math.atan2(target.x-v.pose.x,target.z-v.pose.z)-v.pose.yaw;
-      const error=Math.atan2(Math.sin(heading),Math.cos(heading));
-      const gas=remaining<=v.speed*v.speed/25.2+.16?32:v.speed>8?v.speed>9?32:0:1;
-      const prev=v.pose,steer=error>.003?4:error<-.003?8:0;
-      v=driver.update(1/60,gas|steer,world);
-      assert.equal(v.blocked,false,'unexpected hit '+[road.id,dir,d]);
-      if(steer)turns++;
-      const delta=Math.hypot(v.pose.x-prev.x,v.pose.z-prev.z);assert.ok(delta<.16);d+=delta;
-      const near=at(d);
-      d+=dir*Math.max(-.2,Math.min(.2,(v.pose.x-near.x)*Math.sin(near.yaw)+(v.pose.z-near.z)*Math.cos(near.yaw)));
-      worst=Math.max(worst,Math.hypot(v.pose.x-near.x,v.pose.z-near.z));
-      assert.ok(worst<1.54,'missed curve '+[road.id,dir,d,worst]);
-      if(gas===32&&v.speed===0)break;
-    }
-    assert.ok(n<3500&&v.speed===0&&d>length-4&&v.travel>length-12,road.id+' failed to finish');
-    const exit=driver.leave(world);assert.ok(exit&&driver.board(car.id,exit,world));
-    distance+=v.travel;
-  }
-  t.diagnostic(JSON.stringify({distance,turns,worst}));
+  t.diagnostic(JSON.stringify(driveBothWays(stations)));
 });
 
 test('eight parked station cars have eight supported bays and emerge past their real neighbours',t=>{

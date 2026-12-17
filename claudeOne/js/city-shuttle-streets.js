@@ -203,6 +203,21 @@
   stationBay(eastAccess,1,-2094,-2078,["blue","silver"]);
   stationBay(eastTerminal,-1,-2160,-2138,["red","white"]);
   Object.freeze(STATION_CARS);
+  // Market Lane used to disappear under the flats at the east of the
+  // brick yard and end in dirt at both ends. Follow the open strip between
+  // the airport court and school first, then the three uneven shop rows.
+  function marketLane(){
+    var east=[1,0,0],south=[0,0,1],p=[[-1450,.08,1200],[-1450,.08,1214.78],[-1450,.08,1220]];
+    contour(p,south,south,[[-1466,.08,1279],[-1451,.08,1348],[-1465,.08,1411]]);
+    p.push(...quadratic(p.at(-1),[-1465,.08,1445],[-1431,.08,1445],14));
+    contour(p,east,east,[[-1364,.08,1434.15],[-1292,.08,1443.42],[-1229,.08,1433.78],
+      [-1179,.08,1443.83],[-1124,.08,1434.2],[-1073,.08,1444]]);
+    p.push([-1068.8,.08,1444],[-1060,.08,1444],[-1051.2,.08,1444],[-1046,.08,1444]);
+    contour(p,east,east,[[-955,.08,1428],[-878,.08,1453.4],[-811,.08,1438.2],
+      [-706,.08,1453.65],[-627,.08,1433.4],[-551,.08,1450]]);
+    p.push([-543.8,.08,1450],[-530,.08,1450]);
+    return p;
+  }
   var ROADS=Object.freeze([
     {id:"ring-express",name:"都市环城高速",type:"express",width:ringWidth,lanes:6,closed:true,smoothLane:true,points:ring,bay:ringBay,description:"北岬沿海、东港外绕、南岸观潮、西山抬升的连续六车道环线"},
     {id:"north-link",name:"北城高速联络线",type:"express",width:26,lanes:4,smoothLane:true,points:northLink(),description:"空港、北城与东港之间的高架联络线"},
@@ -244,19 +259,19 @@
     {id:"port-west",name:"东港西侧路",type:"arterial",width:28,lanes:4,sidewalkGaps:[[1740,-2010,30,-1,0],[1740,-2010,32,1,0]],points:[[1740,.08,-2010],[1740,.08,552]],pedestrianCuts:[[1740,-1730,8.4]],driveways:[{x:1740,z:-1730,side:-1,width:8.4}],description:"连接仓储、修造区、文化横街及滨江住区"},
     {id:"port-repair",name:"东港修造街",type:"street",width:22,lanes:2,points:[[1740,.08,-1190],[2380,.08,-1190]],pedestrianCuts:[[1965,-1190,8.4]],driveways:[{x:1965,z:-1190,side:-1,width:8.4}],description:"修造厂房和物流班车连接港区的两条干道"},
     {id:"port-waterfront",name:"东港滨江社区路",type:"street",width:22,lanes:2,points:[[1740,.08,254],[2380,.08,254]],description:"连接东港工人住宅、沿江市场和物流大道"},
-    {id:"oldtown-north",name:"骑楼北街",type:"street",width:22,lanes:2,points:[[-1450,.08,1200],[560,.08,1200]],description:"两岸桥头、传统街市与骑楼店面的主要街道"},
+    {id:"oldtown-north",name:"骑楼北街",type:"street",width:22,lanes:2,sidewalkGaps:[[-1450,1200,10,-1]],points:[[-1450,.08,1200],[560,.08,1200]],description:"两岸桥头、传统街市与骑楼店面的主要街道"},
     {id:"oldtown-south",name:"骑楼南街",type:"street",width:21,lanes:2,points:[[-1450,.08,2170],[470,.08,2170]],
       pedestrianCuts:[[430.71,2170,4.2]],driveways:[{x:430.71,z:2170,side:1,width:4.2},{x:430.71,z:2170,side:-1,width:4.2}],
       description:"老城住宅、学校与社区公园之间的南侧街道"},
-    {id:"oldtown-west-local",name:"榕树巷",type:"street",width:10,lanes:2,points:[[-1060,.08,1213],[-1060,.08,2156]],description:"住宅院落与旧厂房之间的社区巷道"},
+    {id:"oldtown-west-local",name:"榕树巷",type:"street",width:10,lanes:2,sidewalkGaps:[[-1060,1444,10]],points:[[-1060,.08,1213],[-1060,.08,2156]],description:"住宅院落与旧厂房之间的社区巷道"},
     {id:"oldtown-east-local",name:"书铺巷",type:"street",width:10,lanes:2,points:[[-170,.08,1213],[-170,.08,2156]],description:"骑楼院落、书店与社区诊所之间的慢速生活巷"},
-    {id:"oldtown-market-local",name:"菜市横巷",type:"street",width:10,lanes:2,points:[[-1440,.08,1450],[-550,.08,1450]],description:"菜市场北缘与榕树巷相连的生活街"},
+    {id:"oldtown-market-local",name:"菜市横巷",type:"street",width:10,lanes:2,smoothLane:true,aprons:[[-1060,1444,8.8]],points:marketLane(),description:"从骑楼北街西口绕过砖院，穿榕树巷通往菜市和骑楼中街"},
     {id:"oldtown-centre-local",name:"老城中横巷",type:"street",width:10,lanes:2,points:[[-1440,.08,1552],[337,.08,1552]],description:"中部住宅、茶馆与市场之间的连续社区街道"},
     {id:"oldtown-south-local",name:"小学横街",type:"street",width:10,lanes:2,points:[[-1440,.08,1950],[337,.08,1950]],
       pedestrianCuts:[[-991.65,1950,4.05],[-609.6,1950,4.2]],
       driveways:[{x:-609.6,z:1950,side:-1,width:4.2},{x:-609.6,z:1950,side:1,width:4.2}],
       description:"小学校园、诊所、街角公园与沿街店铺所在的横街"},
-    {id:"oldtown-spine",name:"骑楼中街",type:"street",width:20,lanes:2,points:[[-530,.08,1090],[-530,.08,2250]],sidewalkGaps:[[-530,1090,14.10]],description:"菜市、餐馆、老城广场和住宅院落之间的主街"},
+    {id:"oldtown-spine",name:"骑楼中街",type:"street",width:20,lanes:2,points:[[-530,.08,1090],[-530,.08,2250]],sidewalkGaps:[[-530,1090,14.10],[-530,1450,10,-1]],description:"菜市、餐馆、老城广场和住宅院落之间的主街"},
     {id:"oldtown-east",name:"老城东侧路",type:"street",width:20,lanes:2,points:[[350,.08,1090],[350,.08,2360]],sidewalkGaps:[[350,1090,14.10]],description:"沿河住宅、社区服务与南岸商业之间的道路"},
     {id:"oldtown-bridge",gradeSkin:true,name:"西湾跨江桥",type:"bridge",width:24,lanes:2,points:[[-1400,.08,610],[-1400,.08,638],[-1400,20,770],[-1400,20,975],[-1400,.08,1140],[-1400,.08,1200]],description:"西城与南岸骑楼城区之间的开放桥梁，平顺桥头接通骑楼北街"},
     {id:"airport-link",name:"西湾空港大道",type:"arterial",width:34,lanes:4,points:[[-2450,.08,1200],[-1650,.08,1200],[-1580,.08,1650],[-1560,.08,2240]],description:"航站楼、接驳公交、出租车与高速道路相接的空港大道"},
@@ -597,6 +612,28 @@
     a[1]-=.08;c[1]-=.08;
     b.beam("curb-"+index+"-"+side,a,c,.16,"ivory",{material:23});
   }
+  function oldtownWalk(b,road,seg,i,side){
+    // The first and last chords are on the host avenue. Court crossings
+    // have reserved short tangencies on each side of the intersecting road.
+    var x=(seg.a[0]+seg.b[0])*.5,z=(seg.a[2]+seg.b[2])*.5;
+    var key="court-walk-"+i+"-"+side,h=side*road.width*.5;
+    if(i===0||i===road.points.length-2||road.aprons.some(function(q){return Math.hypot(x-q[0],z-q[1])<q[2];})){
+      // A lowered apron closes the 5 cm drainage slots in older sidewalks
+      // and the larger crescent outside the rounded end of North Street.
+      // Sit just below the wearing course so through traffic stays on it.
+      var yaw=Math.atan2(seg.delta[0],seg.delta[2]),offset=h+side*1.625;
+      b.part(key+"-sill",x+Math.cos(yaw)*offset,seg.a[1]+.118,z-Math.sin(yaw)*offset,
+        3.31,.14,seg.length+.04,"asphalt",{material:11,yaw:yaw});
+      return;
+    }
+    var a=section(seg.a,seg.incoming,h,.35),c=section(seg.b,seg.outgoing,h,.35);
+    var u=section(seg.a,seg.incoming,h+side*3.25,.35),v=section(seg.b,seg.outgoing,h+side*3.25,.35);
+    var tiles={material:24,wx:1.42,wy:.94};
+    b.triangle(key+"-a",[a,c,v],"stone",tiles);
+    b.triangle(key+"-b",[a,v,u],"stone",tiles);
+    a[1]-=.08;c[1]-=.08;
+    b.beam("court-rim-"+i+"-"+side,a,c,.16,"ivory",{material:23});
+  }
   function stationStop(b,road){
     var stop=road.station.stop,x=stop.x+stop.side*(road.width*.5+stop.depth+2.53),z=stop.z;
     var paint={material:6,emission:.08,solid:false};
@@ -611,7 +648,9 @@
         b.beam(id+"-cap",at(a*1.23,d*2.63),at(a*.74,d*2.63),.062,"ivory",paint);
       }
     });
-    var side=stop.side,accent=stop.cars[0].paint;
+    // Register the built shelter as one street fixture. The corner paint
+    // above belongs to the parking bays; the cars are live actors.
+    var side=stop.side,accent=stop.cars[0].paint,first=b.objects.length;
     for(var s of [-1,1]){
       b.cylinder("stop-post-"+s,x+side*.62,1.84,z+s*2.18,.068,2.82,.068,"silver");
       b.part("stop-leg-"+s,x,.64,z+s*1.21,.32,.42,.13,"silver");
@@ -623,6 +662,11 @@
     b.part("stop-light",x-side*.58,3.16,z,.13,.035,3.62,"white",{material:6,emission:2,parameter:4.1,solid:false});
     b.part("stop-sign",x-side*1.06,2.88,z+1.6,.11,.83,.76,"blue");
     b.part("stop-P",x-side*1.119,2.88,z+1.6,.37,.57,.045,"white",{material:8,glyph:"P",yaw:-side*Math.PI/2,solid:false});
+    b.current.streetObjects=Object.freeze([Object.freeze({
+      id:b.current.id+"/station-shelter",kind:"street-prop",fixture:"station-shelter",x:x,z:z,
+      groundY:.43,y:1.84,render:"native-webgl2-instanced",
+      instanceRefs:Object.freeze(b.objects.slice(first).map(function(part){return part.id;}))
+    })]);
   }
   function stationWalk(b,road,seg,i,side){
     var front=road.station.front,id="sidewalk-"+i+"-"+side;
@@ -700,6 +744,7 @@
         if(road.type==="express")raisedEdge(b,"central-barrier-"+i,seg,road,0,.64,.52,"ivory",gaps);}
       [-1,1].forEach(function(side){var dx=Math.cos(yaw)*road.width/2*side,dz=-Math.sin(yaw)*road.width/2*side;
         if(road.station){stationWalk(b,road,seg,i,side);return;}
+        if(road.aprons){oldtownWalk(b,road,seg,i,side);return;}
         if(road.id==="oldtown-riverlane"){riverSidewalk(b,seg,i,side,road.width);return;}
         // The ramps all join from inside the ring. Keep the sea-facing
         // parapet intact through those openings.

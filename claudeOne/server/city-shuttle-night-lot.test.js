@@ -120,3 +120,59 @@ test("holding forward from the new entry passes the dance circle and reaches the
     assert.ok(nearest<.09,"screen miss "+nearest);
   }
 });
+
+test("the dry evening audience holds real reservations for at least three seconds, without counting stand-ins or passing feet",t=>{
+  const cast=require("../js/city-shuttle-night-cast");
+  const {ActivitySample}=require("../js/city-shuttle-street-visits");
+  const slots=new Map();
+  function reserve(anchor,id,u,v,y=N.F){
+    const {x,z}=P(u,v);
+    assert.ok(!slots.has(id));
+    slots.set(id,{anchor,slot:{id,pose:[x,y,z]}});
+  }
+  // Count only the surveyed, stationary marks. The dance crowd turns with
+  // the lead and is omitted, as are the artists, hosts and vendors. This
+  // is dry weather, so the two acrobat arcs use their normal floor marks.
+  for(const a of cast.ANCHORS){
+    if(a.id.startsWith("dance"))continue;
+    a.slots.forEach(([u,v],j)=>reserve(a,"neon-"+a.id+"-"+j,u,v,a.id==="balcony"?N.F+.54:N.F));
+  }
+  for(const [i,[u,v]] of N.TABLES.entries())for(const [j,[x,z]] of N.STOOLS.entries()){
+    const anchor={id:"neon/night-street/table"+i};
+    assert.ok(lot.streetObjects.some(p=>p.id===anchor.id));
+    reserve(anchor,"neon-table-"+i+"-"+j,u+x,v+z);
+  }
+  const room=(x,y,z,r)=>e.static_space_clear(x,y,z,r)===1;
+  const sample=new ActivitySample({match:p=>slots.get(p.id)},{
+    bounds:N.BOUNDS,layer:[N.F-.11,N.F+.68],minDwell:3,
+    clear(p,record,others){
+      const {x,y,z}=p.pose;
+      // A seated actor rests on a stool, not the paving inside its solid
+      // leg. Verify the actual seat top and the floor beneath the feet.
+      const seated=p.role==="seated",reach=seated?.416:0;
+      const fx=x+reach*Math.sin(p.pose.yaw),fz=z+reach*Math.cos(p.pose.yaw);
+      const stool=!seated||Math.abs(e.floor_height(x,z,y+.64,.32)-y-.498)<.024;
+      return stool&&Math.abs(e.floor_height(fx,fz,y+.18,.63)-y)<.055&&room(x,y+.81,z,.265)&&room(x,y+1.5,z,.211)&&
+        !others.some(q=>q!==p&&Math.hypot(x-q.pose.x,z-q.pose.z)<.68);
+    }
+  });
+  // Include ordinary routed residents, even a person on the adjoining
+  // office lane who only cuts through one corner of the sampled rectangle.
+  // They contribute to the denominator but have no reserved stage slot.
+  const world=new (require("../js/city-shuttle-life").World)();
+  const hooks={ground:(x,z,y)=>e.floor_height(x,z,y,2),clear:room};
+  let guests=0,passers=0;
+  for(let i=0;i<=72;i++){
+    const tick=i*.1;
+    world.update(tick,hooks,N.SPAWN,{clock:{minutes:1270},weather:{rain:0}});
+    const {people}=cast.ensemble({time:i*.1,program:cast.schedule(1270),observer:N.SPAWN,rain:0,clear:room});
+    sample.observe([...world.people,...people],tick);
+    if(i)guests+=people.length*.1;
+  }
+  const {scopedShare,personSeconds,purposefulSeconds,uniqueResidents}=sample.report();
+  assert.ok(scopedShare>.4,"only "+scopedShare+" of this local sample");
+  passers=+(personSeconds-guests).toFixed(2);
+  assert.ok(passers>0,"the old office-lane crossing was missed");
+  t.diagnostic(JSON.stringify({coverage:"all observed residents inside N.BOUNDS at 21:10",
+    uniqueResidents,personSeconds,purposefulSeconds,otherResidentSeconds:passers,scopedShare}));
+});

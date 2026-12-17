@@ -1,0 +1,92 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const Streets=require('../js/city-shuttle-streets'),Fabric=require('../js/city-shuttle-fabric');
+const Audit=require('../js/city-shuttle-city-audit'),Atlas=require('../js/city-shuttle-atlas');
+const {physics,driveBothWays,pedestrian}=require('../scripts/city-shuttle-corridor-probes.cjs');
+const lanes=Streets.ROADS.filter(r=>r.aprons);
+const junctions={
+  'oldtown-market-local':[[-1450,1200,'oldtown-north'],[-1060,1444,'oldtown-west-local'],[-530,1450,'oldtown-spine']]
+};
+
+test('former dirt ends and buried streets meet actual drive-graph junctions, not map-only links',t=>{
+  assert.deepEqual(new Set(lanes.map(r=>r.id)),new Set(Object.keys(junctions)));
+  const registry=new Atlas.WorldMetadataRegistry();registry.setRoads('city',Streets.ROADS);
+  const graph=registry.graph('drive');
+  for(const road of lanes){
+    const nodes=graph.edges.filter(e=>e.road.id===road.id).flatMap(e=>[e.a,e.b]);
+    for(const [x,z,host] of junctions[road.id]){
+      const n=nodes.find(v=>Math.hypot(v.x-x,v.z-z)<.001);
+      assert.ok(n&&n.links.some(([,e])=>e.road?.id===host),'detached '+host+' near '+[x,z]);
+    }
+    const {length}=Streets.segments(road);
+    const {nonOrthogonalMeters:off,nonOrthogonalRoutes:curved}=Audit.roadAudit([road],Fabric.LANES).motor;
+    assert.ok(curved===1&&off>length*.55);
+    t.diagnostic(JSON.stringify({id:road.id,length,off}));
+  }
+});
+
+test('continuous two-way 10.96m coach clearance and three foot lines per side through every bend',t=>{
+  const e=physics();let wheels=0,feet=0;
+  for(const road of lanes){
+    const {length,segments}=Streets.segments(road);
+    for(const seg of segments.slice(1))for(const side of [-1,1]){
+      const a=Streets.sample(road,seg.start-.0001,side*road.width*.25);
+      const b=Streets.sample(road,seg.start+.0001,side*road.width*.25);
+      assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.001&&Math.cos(a.yaw-b.yaw)>.99999);
+    }
+    for(let d=.01;d<length;d+=.16)for(const lane of [-1,0,1]){
+      const p=Streets.sample(road,d,lane*road.width*.25),c=Math.cos(p.yaw),s=Math.sin(p.yaw);
+      for(const u of [-1.35,1.35])for(const v of [-5.48,-2.5,0,2.5,5.48]){
+        const x=p.x+c*u+s*v,z=p.z-s*u+c*v;
+        const top=e.floor_height(x,z,1,1.6),material=e.floor_material(x,z,1,1.6);
+        if(Math.abs(top-.27)>.014||material!==11)assert.fail('bad wheel at '+[road.id,x,z,top,material]);
+        for(const h of [.85,1.65,2.74,3.64])if(!e.static_space_clear(x,h,z,.16))assert.fail('blocked coach at '+[road.id,x,h,z]);
+        wheels++;
+      }
+      if(lane)for(const margin of [1.65,2.02,2.45]){
+        const {x,z}=Streets.sample(road,d,lane*(road.width*.5+margin)),y=e.floor_height(x,z,1,1.6);
+        if(y<.24||y>.453||!e.static_space_clear(x,y+.65,z,.28))assert.fail('footway '+[road.id,x,y,z,d]);
+        feet++;
+      }
+    }
+  }
+  assert.ok(wheels>220000&&feet>42000);
+  t.diagnostic(JSON.stringify({wheels,feet}));
+});
+
+test('lowered corners close the five-centimetre gutters and the crescent outside the old northern end cap',()=>{
+  const e=physics();
+  for(const road of lanes){
+    const {length,segments}=Streets.segments(road);
+    for(const [x,z] of junctions[road.id]){
+      const at=segments.find(s=>s.a[0]===x&&s.a[2]===z)?.start??length;
+      for(let d=Math.max(.001,at-16);d<Math.min(at+16,length);d+=.018){
+        for(const side of [-1,1])for(const margin of [.68,1.62,2.49,2.98]){
+          const p=Streets.sample(road,d,side*(road.width*.5+margin));
+          if(e.floor_height(p.x,p.z,1,1.6)<.26)assert.fail('broken apron at '+[p.x,p.z]);
+        }
+      }
+    }
+  }
+});
+
+test('physical steering, final stop, safe exit and re-entry in each direction',t=>{
+  t.diagnostic(JSON.stringify(driveBothWays(lanes,22000)));
+});
+
+test('original WASM walker follows both raised footways and crosses intersecting roads without jumping',t=>{
+  const e=physics(),{walk,pose,report}=pedestrian(e);
+  for(const road of lanes)for(const dir of [-1,1]){
+    const {length}=Streets.segments(road);
+    const at=d=>Streets.sample(road,dir>0?d:length-d,dir*(road.width*.5+2.02));
+    const p=at(.01);
+    assert.equal(e.reset_player(p.x,e.floor_height(p.x,p.z,1,1.6),p.z,0,0),1);
+    assert.ok(Math.hypot(pose[0]-p.x,pose[2]-p.z)<.001);
+    for(let d=1;d<length;d++){
+      const q=at(d);walk(q.x,q.z);
+    }
+  }
+  const {distance,frames,worstStep}=report();
+  assert.ok(distance>2380&&worstStep<.17);
+  t.diagnostic(JSON.stringify({distance,frames,worstStep}));
+});

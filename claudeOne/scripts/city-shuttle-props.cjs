@@ -36,6 +36,7 @@ function inventory(){
     }
   }
   author('metro',b=>require('../js/city-shuttle-frontages').author(b,require('../js/city-shuttle-alley')));
+  author('metro',b=>require('../js/city-shuttle-streets').author(b));
   author('bridge',b=>require('../js/city-shuttle-bridge-radio').author(b));
   author('east-port',b=>{
     require('../js/city-shuttle-east-port-row').author(b);
