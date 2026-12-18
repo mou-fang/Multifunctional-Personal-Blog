@@ -33,10 +33,11 @@
     node?require("./city-shuttle-drift-table-lot"):root.CityShuttleDriftTableLot,
     node?require("./city-shuttle-shift-photo-lot"):root.CityShuttleShiftPhotoLot,
     node?require("./city-shuttle-shift-parking-lot"):root.CityShuttleShiftParkingLot,
-    node?require("./city-shuttle-river-duty"):root.CityShuttleRiverDuty);
+    node?require("./city-shuttle-river-duty"):root.CityShuttleRiverDuty,
+    node?require("./city-shuttle-park-gym-lot"):root.CityShuttleParkGymLot);
   if (typeof module === "object" && module.exports) module.exports = scene;
   if (root) root.CityShuttleScene = scene;
-})(typeof window !== "undefined" ? window : globalThis, function (City,G,Delivery,Water,WaterFixtures,LowPassage,Traversal,FerrySites,DuelStage,IceyExhibit,BoardroomSites,StreetCareErrand,ApiaryErrand,FlowerBusSites,Transit,Airport,SouthShore,Helipads,Cycle,BridgeRadio,EastPort,EastCourt,NightLot,FishingLot,DailyStreet,PortRepair,SailLight,DriftTable,ShiftPhoto,ShiftParking,RiverDuty) {
+})(typeof window !== "undefined" ? window : globalThis, function (City,G,Delivery,Water,WaterFixtures,LowPassage,Traversal,FerrySites,DuelStage,IceyExhibit,BoardroomSites,StreetCareErrand,ApiaryErrand,FlowerBusSites,Transit,Airport,SouthShore,Helipads,Cycle,BridgeRadio,EastPort,EastCourt,NightLot,FishingLot,DailyStreet,PortRepair,SailLight,DriftTable,ShiftPhoto,ShiftParking,RiverDuty,ParkGymLot) {
   "use strict";
   var STRIDE = 26;
   var PALETTE = {
@@ -686,11 +687,13 @@
     ShiftParking.author(shiftParking);
     var riverDuty=new G.Builder(RiverDuty.PREFIX);
     RiverDuty.author(riverDuty);
+    var gym=new G.Builder("park-form");
+    ParkGymLot.author(gym);
     // The diagnostic render view retains every original id and owner; the
     // game and physics use one compact packet plus explicit render runs.
     var metro=City.compose(stream,!(options&&options.render));
     var paintRuns=(metro.paintRuns||[]).map(function(run){return {...run,at:objects.length+run.at};});
-    var groups=[{objects:objects,sites:sites},metro,delivery,waters,passage,traversal,arena,exhibit,radio,eastPort,neon,fishing,daily,portRepair,sailLight,driftTable,shiftPhoto,shiftParking,riverDuty];
+    var groups=[{objects:objects,sites:sites},metro,delivery,waters,passage,traversal,arena,exhibit,radio,eastPort,neon,fishing,daily,portRepair,sailLight,driftTable,shiftPhoto,shiftParking,riverDuty,gym];
     var total=groups.reduce(function(n,g){return n+g.objects.length;},0);
     var packed=new Float32Array(total*STRIDE),offset=0,allSites=[],allObjects=[];
     // City already checked its own ids; also guard the custom centre and

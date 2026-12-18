@@ -68,6 +68,44 @@ test('a >15m witness and each pending layer remain distinct; stale scans are nev
   q.proofs[ref].domain.bounds[0]+=1;assert.throws(()=>B.voids(q,worldKey),/vacancy witness/);
 });
 
+test('reserve timing once before the real imports; absent, restricted or truncated timing never stalls the Worker',()=>{
+  const fs=require('node:fs'),path=require('node:path');
+  const source=fs.readFileSync(path.join(__dirname,'../js/city-shuttle-worker.js'),'utf8');
+  const urls=B.release().map(([id])=>id),worker=urls.find(x=>x.startsWith('city-shuttle-worker.js?'));
+  const core=urls.find(x=>x.endsWith('.wasm')),folder='https://local.invalid/dev/js/';
+  const wasm=new URL('../libs/'+core,folder).href;
+  for(const mode of ['normal','missing','denied','getter','ignored']){
+    let limit=250;
+    const entries=[],calls=[],loaded=[];
+    function add(name){if(entries.length<limit)entries.push({name});}
+    const perf={
+      getEntriesByType:type=>type==='resource'?entries:[],
+      setResourceTimingBufferSize(n){
+        assert.equal(this,perf);calls.push([loaded.length,n]);
+        if(mode==='denied')throw Error('unavailable');
+        if(mode==='normal')limit=n;
+      }
+    };
+    const self={location:{href:folder+worker},performance:perf};
+    if(mode==='missing')delete perf.setResourceTimingBufferSize;
+    if(mode==='getter')Object.defineProperty(self,'performance',{get(){throw Error('restricted');}});
+    // Run the entire Worker bootstrap, with real import declarations and
+    // a bounded timing list. No real network request or engine is needed.
+    const ctx={self,URL,importScripts(...ids){
+      for(const name of ids){loaded.push(name);add(folder+name);}
+    }};
+    vm.runInNewContext(source,ctx);
+    assert.equal(typeof self.onmessage,'function');
+    assert.deepEqual(loaded.slice().sort(),urls.filter(id=>id!==worker&&id!==core));
+    assert.deepEqual(calls,mode==='missing'||mode==='getter'?[]:[[0,1024]]);
+    // Account for auxiliary resources and simulate the late engine fetch.
+    for(let i=0;i<300;i++)add(folder+'auxiliary-'+i);
+    add(wasm);
+    const result=ctx.qualitySources(wasm);
+    if(mode==='normal')assert.deepEqual(Array.from(result),urls);
+    else assert.equal(result,null,mode);
+  }
+});
 test('Worker observes actual same-origin releases only; resource timing is optional and cannot block startup',()=>{
   const fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'..');
   const source=fs.readFileSync(path.join(root,'js/city-shuttle-worker.js'),'utf8');

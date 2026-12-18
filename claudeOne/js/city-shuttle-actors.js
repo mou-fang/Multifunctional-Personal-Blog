@@ -108,9 +108,17 @@
     var flex=Math.sqrt(thigh*thigh-along*along),cos=dy/length,sin=dz/length;
     return [hip[0],hip[1]+cos*along+sin*flex,hip[2]+sin*along-cos*flex];
   }
-  function bentElbow(shoulder,wrist,side,scale){
+  function practiceKnee(hip,foot,scale,side){
+    const d=foot.map((n,i)=>n-hip[i]),length=Math.max(.002,Math.hypot(...d));
+    const axis=d.map(n=>n/length),upper=.431*scale,lower=.423*scale;
+    const along=Math.min(upper,(upper*upper-lower*lower+length*length)/(2*length));
+    const out=[side*.135,0,1],dot=out.reduce((sum,n,i)=>sum+n*axis[i],0);
+    const bend=out.map((n,i)=>n-axis[i]*dot),radius=Math.sqrt(Math.max(0,upper*upper-along*along))/Math.max(.002,Math.hypot(...bend));
+    return hip.map((n,i)=>n+axis[i]*along+bend[i]*radius);
+  }
+  function bentElbow(shoulder,wrist,side,scale,practice){
     var delta=wrist.map(function(v,i){return v-shoulder[i];}),distance=Math.max(.025,Math.hypot(...delta));
-    var dir=delta.map(function(v){return v/distance;}),upper=.303*scale,lower=.283*scale;
+    var dir=delta.map(function(v){return v/distance;}),upper=.303*scale,lower=(practice ? .237 : .283)*scale;
     var along=Math.max(-upper,Math.min(upper,(upper*upper-lower*lower+distance*distance)/(2*distance)));
     var hint=[side*.63,-.40,-.33],dot=dir.reduce(function(sum,v,i){return sum+v*hint[i];},0);
     var bend=hint.map(function(v,i){return v-dir[i]*dot;}),length=Math.max(.001,Math.hypot(...bend));
@@ -201,9 +209,10 @@
     var bob=walking?Math.pow(Math.sin(gait),2)*moving*(.019-.010*crouch):0;
     var golf=e.pose.golf,inspect=e.pose.inspect||0;
     var lean=golf?golf.lean:crouch*.18+inspect*.59+(traversal?.lean||0)+(mode==="wash"?.265:mode==="hose"?.07:profile.elder?.05:mode==="run"?.073:mode==="cycle"?.12:0);
+    if(e.pose.realPracticeHands)lean+=.065;
     var sway=walking?Math.sin(gait)*moving*(.015-.006*crouch):0;
     function p(x,y,z){return [offset[0]+(x*width+sway)*s,offset[1]+(y+bob)*s,offset[2]+z*s];}
-    var sit=golf?golf.lower:(seatBlend==null?(seated?.32:0):seatBlend*.32)+inspect*.30+crouch*.55+(traversal?.lower||0),top=profile.top;
+    var sit=golf?golf.lower:(seatBlend==null?(seated?.32:0):seatBlend*.32)+inspect*.30+crouch*.55+(traversal?.lower||0)+(e.pose.practiceDip||0),top=profile.top;
     var hipDrop=golf?golf.hipDrop:traversal?traversal.hipDrop:sit-inspect*.165-crouch*.24;
     var hipBack=-.063*crouch-.075*(traversal?.tuck||0);
     var hanging=mode==="hang",towelLift=hanging?Math.sin(time*2.13):0;
@@ -288,6 +297,13 @@
       if(mode==="exit"){var blend=seatBlend||0;knee=p(side*.105,.47+.05*blend,.36*blend);foot=p(side*.105,.085,.42*blend);}
       if(mode==="swing"){knee=p(side*.106,.51,.32);foot=p(side*.115,.21,.40+Math.sin(time*1.5)*.11);}
       if(mode==="taichi"){knee=p(side*.17,.46,.05);foot=p(side*.22,.085,.08);}
+      // At the old quay bench, hips travel back to the seat but the ankle
+      // stays on the measured paving. Use the ordinary two-bone knee solver.
+      if(Number.isFinite(e.pose.benchAnkle)){
+        var planted=e.pose.benchStep?.[side<0?0:1];
+        foot=p(side*.105,.08+((e.pose.benchLift||0)+(planted?.lift||0))/s,(planted?.z??e.pose.benchAnkle)/s);
+        knee=kneeJoint(hip,foot,s);
+      }
       if(golf){
         foot=golf.feet[side<0?0:1];
         knee=p(side*.166,.469-hipDrop*.29,.102+hipDrop*.24);
@@ -310,7 +326,12 @@
         var height=floor-(e.pose.y+.014*s);
         if(Number.isFinite(height)&&Math.abs(height)<.38)foot[1]+=height;
       }
-      if(walking||traversal||(crouch>0||e.pose.footGround)&&mode==="wait"){
+      const practice=e.pose.practiceFoot;
+      if(practice?.side===side&&!traversal&&!golf&&!seated){
+        foot=foot.map((n,i)=>n+(practice.point[i]-n)*practice.blend);
+        foot[1]+=.081*Math.sin(Math.PI*practice.blend);
+        knee=practiceKnee(hip,foot,s,side);
+      }else if(walking||traversal||(crouch>0||e.pose.footGround)&&mode==="wait"){
         knee=kneeJoint(hip,foot,s);
       }
       if(!profile.skirt||seated)e.beam(id+"thigh-"+side,hip,knee,.165*s,profile.bottom,{parameter:.76,material:13});
@@ -327,7 +348,7 @@
         wrist=golf.hands[side<0?0:1];elbow=bentElbow(shoulder,wrist,side,s);
       }
       else if(e.pose.handTargets?.[side<0?0:1]||(e.pose.clubHand&&side===1)){
-        wrist=e.pose.handTargets?.[side<0?0:1]||e.pose.clubHand;elbow=bentElbow(shoulder,wrist,side,s);
+        wrist=e.pose.handTargets?.[side<0?0:1]||e.pose.clubHand;elbow=bentElbow(shoulder,wrist,side,s,!!e.pose.realPracticeHands);
       }
       else if(traversal){
         wrist=traversalWrist(traversal,shoulder,side,s,p);
@@ -451,7 +472,7 @@
     }
     if(anchors){
       var grounded=!!golf||walking||!!traversal||inspect>0||mode==="wait"||mode==="talk"||mode==="buy"||
-        mode==="vendor"||mode==="wash"||mode==="collect"||mode==="photograph"||!!browse||hanging;
+        mode==="vendor"||mode==="wash"||mode==="collect"||mode==="photograph"||!!browse||hanging||Number.isFinite(e.pose.benchAnkle);
       var clothFold=traversal?Math.min(1,traversal.lower/.36):crouch;
       skinPose(e,first,anchors,profile,s,gaze,grounded,clothFold);
     }
@@ -752,7 +773,7 @@
   });}
   function drawPerson(b,id,pose,profile,mode,time,speed,distance,travel){
     b.observeResident?.(id,pose,profile,mode);
-    b.site("person-"+id,"行人 "+id,pose.x,pose.z,"有三维头部、四肢、服装和动作的城市居民",function(b){var e=new Emitter(b,pose,"");if(distance>165){var s=profile.height/1.77;e.ball("distant-torso",[0,1.10*s,0],[.22*s,.39*s,.16*s],profile.top);e.ball("distant-head",[0,1.64*s,0],[.13*s,.15*s,.12*s],profile.skin);e.part("distant-legs",[0,.46*s,0],[.27*s,.76*s,.18*s],profile.bottom);return;}
+    b.site("person-"+id,"行人 "+id,pose.x,pose.z,"有三维头部、四肢、服装和动作的城市居民",function(b){var e=new Emitter(b,pose,"");if(distance>165&&!Number.isFinite(pose.benchAnkle)){var s=profile.height/1.77;e.ball("distant-torso",[0,1.10*s,0],[.22*s,.39*s,.16*s],profile.top);e.ball("distant-head",[0,1.64*s,0],[.13*s,.15*s,.12*s],profile.skin);e.part("distant-legs",[0,.46*s,0],[.27*s,.76*s,.18*s],profile.bottom);return;}
     if(distance<90&&mode!=="cycle"&&mode!=="rest"&&!pose.traversal)e.ball("ground-contact",[0,.021,0],[.41,.004,.32],[.08,.09,.08],{material:25,glyph:"."});
     if(mode==="cycle")bicycle(e,id,profile,time,speed,distance<50);else person(e,id,profile,mode,time,speed,distance<45,null,distance>80,travel);
   });}

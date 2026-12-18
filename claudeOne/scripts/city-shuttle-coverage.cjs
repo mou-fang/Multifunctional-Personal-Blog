@@ -17,6 +17,7 @@ const Court=require('./city-shuttle-court-coverage.cjs');
 const Express=require('./city-shuttle-express-coverage.cjs');
 const Link=require('./city-shuttle-link-coverage.cjs');
 const Bay=require('./city-shuttle-bay-coverage.cjs');
+const Bank=require('./city-shuttle-bank-coverage.cjs');
 const Dock=require('./city-shuttle-dock-coverage.cjs');
 const R=C.SIDE/2,SPAN=128;
 const QUAY='metro/city-ground/port-crane-quay',APRON='metro/block-port-crane-yard/quay';
@@ -152,22 +153,23 @@ function expandSurvey(scene=Scene.build({render:true})){
   const getEngine=()=>engine??=require('./city-shuttle-civic-seams.cjs').loadPhysics(scene);
   const catalogue=Width.catalogue(scene,r=>r.lanes>0);
   const physical=Roads.roadIndex(scene,catalogue),confirm=Roads.confirmGrades(scene,getEngine);
-  const dock=Dock.verifier(scene,getEngine),bay=Bay.verifier(scene,getEngine);
+  const dock=Dock.verifier(scene,getEngine),bay=Bay.verifier(scene,getEngine),bank=Bank.verifier(scene,getEngine);
   const traffic=Flow.verifier(scene,getEngine),station=Station.verifier(scene,getEngine),court=Court.verifier(scene,getEngine);
   for(const r of regions.filter(r=>r.layer==='network')){
     const axis=Roads.inspectAxis(physical,r,confirm,getEngine);
     const through=traffic(catalogue,Width.proveWidth(catalogue,axis));
     const local=court(catalogue,station(catalogue,through));
     const elevated=Link.proof(catalogue,Express.proof(catalogue,local,getEngine),getEngine);
-    recordProof(packet,bay(catalogue,dock(catalogue,elevated)));
+    const port=bay(catalogue,dock(catalogue,elevated));
+    recordProof(packet,bank(catalogue,port));
   }
   for(const [r,windows] of lower)
     recordProof(packet,Under.lowerProof(index,r,windows,packet.evidence.voids.records.flatMap(o=>o.emptyRects)));
   for(const r of shores)
     recordProof(packet,Terrain.scan(index,r,packet.evidence.voids.records.flatMap(o=>o.emptyRects),tileSweep));
-  packet.version=19;
+  packet.version=20;
   packet.audit=Audit.report(packet).voids;
-  scope.method='halo-centre-sweep-v19';
+  scope.method='halo-centre-sweep-v20';
   scope.observedWitnesses=packet.audit.observedEmpty.length;
   scope.pending=packet.audit.missing.slice();
   scope.limits.push('Network proofs concern the road surface only. Ground, coast and lower layers are not excluded by the road envelope.',
@@ -178,6 +180,7 @@ function expandSurvey(scene=Scene.build({render:true})){
     'The north link uses two separate 60Hz drives from and back to ring pavement with the initial traffic snapshot; no assumption about congestion or underpass clearance.',
     'Each port road uses one 60Hz round trip with an initial traffic snapshot. The original blind ends, east raised platform and both sloping arms retain separate physical checks. This is not a scheduled southern bus service or a shoulder exemption.',
     'West Bay uses two 60Hz turns with initial traffic, plus both scheduled coaches only to the 16m marks on adjacent approaches. Its horizontal asphalt union is not net usable area, an exemption on either host, drainage, sidewalks or an entire bus circuit.',
+    'Financial North uses one continuous 60Hz drive from Science West through the western blind cap and back. It keeps initial traffic and avoids one occupied line within its lane. The platform needs its own underlying asphalt. No slope, adjoining host or sidewalk is exempted.',
     'Station proofs include all asphalt aprons; diagnostic drivers are not additional cars and do not certify adjacent pavements.',
     'The mapped crane apron is checked over the land plate only, outside the full fishing approach. A static opening is not a construction permit.',
     'Over-water positives concern only proven static concrete paving above the waterline. Dock operations still need separate review.',

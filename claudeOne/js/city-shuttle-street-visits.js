@@ -94,7 +94,7 @@
       if(a.hours&&(!Number.isFinite(clock)||clock<a.hours[0]||clock>=a.hours[1]))continue;
       var g=this.index.groups.get(a.group);
       if(g.holders.size>=g.capacity||this.reserved.has(s.id)||
-          (a.gate.accepts&&!a.gate.accepts(p))||(s.accepts&&!s.accepts(p))||
+          (a.gate.accepts&&!a.gate.accepts(p,context))||(s.accepts&&!s.accepts(p,context))||
           xyDistance(p.pose,a.gate.pose)>a.gate.radius||
           Math.abs(p.pose.y-a.gate.pose[1])>.17||
           (a.gate.northOnly&&p.pose.z>a.gate.pose[2]))continue;
@@ -103,7 +103,8 @@
       this.cursor.set(p.path.id,(cursor+i+1)%list.length);
       this.reserved.set(s.id,p.id);g.holders.add(p.id);
       var trip={anchor:a,slot:s,entry:[p.pose.x,p.pose.y,p.pose.z],route:p.path.id,
-        phase:"approach",points:s.inbound.concat([s.pose]),index:0,blocked:0,seconds:0};
+        phase:"approach",points:s.inbound.concat([s.motion?.stand||s.pose]),index:0,blocked:0,seconds:0};
+      if(s.motion)trip.seatService=s.motion.initial(context);
       p.activityTrip=trip;
       this.active.set(p.id,p);
       return trip;
@@ -131,8 +132,10 @@
       trip=this.begin(p,context);
       if(!trip)return false;
     }
-    const interrupted=context.returnAnchor===trip.anchor||!shelterAllows(trip.slot,context)||
-      (context.interrupt&&!context.allowDistantEvent?.(trip.anchor)&&!riverDuringRain(trip.anchor,trip.slot,context));
+    const motion=trip.slot.motion,interrupted=context.returnAnchor===trip.anchor||!shelterAllows(trip.slot,context)||
+      (context.interrupt&&!context.allowDistantEvent?.(trip.anchor)&&!riverDuringRain(trip.anchor,trip.slot,context))||
+      motion?.interrupted(trip,context);
+    if(motion?.step(p,trip,dt,context,interrupted))return true;
     if(trip.phase==="dwell"){
       var yaw=trip.slot.yaw;
       p.yaw+=wrapAngle(yaw-p.yaw)*Math.min(1,dt*8);
@@ -166,6 +169,7 @@
     trip.index++;
     if(trip.index<trip.points.length)return true;
     if(trip.phase==="approach"){
+      if(motion){motion.start(p,trip,context);return true;}
       trip.phase="dwell";p.activity=trip.slot.mode;p.movingSpeed=0;
     }else{
       this.drop(p,trip);

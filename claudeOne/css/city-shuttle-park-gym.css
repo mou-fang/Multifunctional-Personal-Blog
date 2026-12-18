@@ -1,0 +1,9 @@
+/* Game-only shelf, using the shared 44px touch targets and existing HUD safe area. */
+.cs-root[data-cs-root] .cs-stage .cs-park-gym{border-left:4px solid #58ecc0;pointer-events:none}
+.cs-root[data-cs-root] .cs-stage .cs-park-gym[data-gym-coat=true]{border-left-color:#ffc33f}
+.cs-root[data-cs-root] .cs-stage .cs-park-gym .cs-streetpulse__rank{color:#58ecc0}
+.cs-root[data-cs-root] .cs-stage .cs-park-gym button[data-gym-key=F]{background:#58ecc0}
+.cs-root[data-cs-root] .cs-stage .cs-park-gym[data-gym-cue=gold] [data-gym-key=E],
+.cs-root[data-cs-root] .cs-stage .cs-park-gym[data-gym-cue=mint] [data-gym-key=F]{box-shadow:3px 3px 0 #ff4f72}
+.cs-root[data-cs-root][data-touch=true] .cs-stage .cs-park-gym button{min-height:44px;white-space:normal}
+.cs-root[data-cs-root] .cs-stage:has(.cs-park-gym:not([hidden]) [data-gym-key=E]:not([hidden])) .cs-interact{display:none}
