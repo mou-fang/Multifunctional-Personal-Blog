@@ -647,10 +647,14 @@ test("residents use the stairs and the elevated walkway in every village",async(
     w.update(step*.1,hooks);
     for(const person of w.people){
       const data=actors.get(person.id),points=data.route.points,p=person.pose;
-      const [x0,y,z]=points[2],x1=points[3][0];
+      // Level approach and landing points can precede the crossing.
+      const crossing=points.findIndex(([x,y,z],i)=>points[i+1]?.[0]>x+1.6&&
+        y>4&&y===points[i+1][1]&&z===points[i+1][2]);
+      assert.ok(crossing>0,data.route.id);
+      const [x0,y,z]=points[crossing],x1=points[crossing+1][0];
       if(p.z<points[0][2]+1.1&&p.y<.82)data.west=true;
       if(p.x>x0+.8&&p.x<x1-.8&&Math.abs(p.y-y)<.09&&Math.abs(p.z-z)<.53)data.bridge=true;
-      if(p.z>points[5][2]-1.1&&p.y<.82)data.east=true;
+      if(p.z>points.at(-1)[2]-1.1&&p.y<.82)data.east=true;
     }
   }
   for(const [id,walk] of actors)assert.ok(walk.west&&walk.bridge&&walk.east,id+" must reach both lower lanes through the upper walkway");

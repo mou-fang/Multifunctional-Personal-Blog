@@ -111,7 +111,7 @@
     }
     // A surveyed lot can supply its true first-floor polygon, rather than
     // projecting a smaller rectangular upper floor onto the alley below.
-    var groundOutlines=(Fabric.GROUND_OUTLINES||[]).map(function(lot){
+    var groundOutlines=(Fabric.GROUND_OUTLINES||[]).concat(Fabric.VILLAGE_OUTLINES||[]).map(function(lot){
       var path=new Path2D(),minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
       lot.points.forEach(function(p,i){
         if(i)path.lineTo(p[0],p[1]);else path.moveTo(p[0],p[1]);

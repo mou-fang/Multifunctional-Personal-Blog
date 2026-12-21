@@ -175,7 +175,7 @@ return Object.freeze({
       "js/city-shuttle-sky.js?v=20261211-trailer-tour",
       "js/city-shuttle-waterbus-sites.js?v=20261201-water-bus-03",
       "js/city-shuttle-transit.js?v=20261217-pta-shift-portrait",
-      "js/city-shuttle-alley.js?v=20261217-pta-south-courts",
+      "js/city-shuttle-alley.js?v=20261221-pta-village-v22r2",
       "js/city-shuttle-amenities.js?v=20261120-city-mending-hall",
       "js/city-shuttle-stool-lane-sites.js?v=20261117-city-lights",
       "js/city-shuttle-litchi-court.js?v=20261117-market-hoist",
@@ -201,7 +201,7 @@ return Object.freeze({
       "js/city-shuttle-paper-lot.js?v=20261217-pta-paper-dragon",
       "js/city-shuttle-sign-mixup.js?v=20261217-pta-noodle-sign",
       "js/city-shuttle-sign-mixup-lot.js?v=20261217-pta-noodle-sign",
-      "js/city-shuttle-fabric.js?v=20261221-pta-market-v21",
+      "js/city-shuttle-fabric.js?v=20261221-pta-village-v22r2",
       "js/city-shuttle-events.js?v=20261217-pta-dock-curves",
       "js/city-shuttle-cart-race.js?v=20261217-pta-qing-cart",
       "js/city-shuttle-westland.js?v=20261120-city-mending-hall",
@@ -339,10 +339,10 @@ return Object.freeze({
       "js/city-shuttle-engine-url.js?v=20261202-shikan-irrigation",
       "js/city-shuttle-rail-loops.js?v=20261217-pta-rail-ribbon",
       "js/city-shuttle-rail-world.js?v=20261217-pta-pack-deepring",
-      "js/city-shuttle-map.js?v=20261217-pta-c96-cart",
+      "js/city-shuttle-map.js?v=20261221-pta-village-v22r2",
       "js/city-shuttle-city-audit.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-quality.js?v=20261217-pta-qa-brief2",
-      "js/city-shuttle-quality-snapshot.js?v=20261221-pta-market-v21",
+      "js/city-shuttle-quality-snapshot.js?v=20261221-pta-village-v22r2",
       "js/city-shuttle-atlas.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-audio.js?v=20261217-pta-neon-walkup",
       "js/city-shuttle-photo.js?v=20261217-pta-shift-portrait",
@@ -364,7 +364,7 @@ return Object.freeze({
       "js/city-shuttle-paper-ui.js?v=20261217-pta-paper-dragon",
       "js/city-shuttle-shift-parking-ui.js?v=20261217-pta-shift-parking",
       "js/city-shuttle-sign-mixup-ui.js?v=20261217-pta-noodle-sign",
-      "js/city-shuttle.js?v=20261221-pta-market-v21"
+      "js/city-shuttle.js?v=20261221-pta-village-v22r2"
     ]
   },
   "anomaly-bureau": {

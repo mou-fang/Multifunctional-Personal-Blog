@@ -1277,8 +1277,8 @@
       }
     }
   }
-  function stairs(b,id,x,z0,z1,y0,y1){
-    var length=Math.abs(z1-z0),rise=y1-y0,count=Math.ceil(Math.abs(rise)/.127),width=1.43;
+  function stairs(b,id,x,z0,z1,y0,y1,maxRise=.127){
+    var length=Math.abs(z1-z0),rise=y1-y0,count=Math.ceil(Math.abs(rise)/maxRise),width=1.43;
     var rail=[.36,.39,.34];
     for(var i=0;i<count;i++){
       var f=(i+.5)/count,z=z0+(z1-z0)*f,y=y0+rise*f;
