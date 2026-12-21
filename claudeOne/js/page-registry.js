@@ -201,7 +201,7 @@ return Object.freeze({
       "js/city-shuttle-paper-lot.js?v=20261217-pta-paper-dragon",
       "js/city-shuttle-sign-mixup.js?v=20261217-pta-noodle-sign",
       "js/city-shuttle-sign-mixup-lot.js?v=20261217-pta-noodle-sign",
-      "js/city-shuttle-fabric.js?v=20261217-pta-south-courts",
+      "js/city-shuttle-fabric.js?v=20261221-pta-market-v21",
       "js/city-shuttle-events.js?v=20261217-pta-dock-curves",
       "js/city-shuttle-cart-race.js?v=20261217-pta-qing-cart",
       "js/city-shuttle-westland.js?v=20261120-city-mending-hall",
@@ -331,7 +331,7 @@ return Object.freeze({
       "js/city-shuttle-snow-play.js?v=20261211-trailer-tour",
       "js/city-shuttle-trailer-locations.js?v=20261211-trailer-tour",
       "js/city-shuttle-trailer-cast.js?v=20261211-trailer-tour",
-      "js/city-shuttle-trailer-scene.js?v=20261211-trailer-tour"
+      "js/city-shuttle-trailer-scene.js?v=20261221-pta-market-v21"
     ],
     developerCss: ["css/city-shuttle-arena.css?v=20261216-pta-v3-91cea60","css/city-shuttle.css?v=20261216-pta-v3-91cea60", "css/city-shuttle-meteor.css?v=20261203-city-meteor-impact-r2", "css/city-shuttle-touch.css?v=20261216-pta-v3-91cea60", "css/city-shuttle-atlas.css?v=20261216-pta-v3-91cea60", "css/city-shuttle-phone.css?v=20261216-pta-v3-91cea60", "css/city-shuttle-sandbox-ui.css?v=20261216-pta-v3-91cea60",
       "css/city-shuttle-zine.css?v=20261217-pta-south-court-market-scale", "css/city-shuttle-park-gym.css?v=20261217-pta-park-form-rig", "css/city-shuttle-rail-event.css?v=20261216-pta-v3-91cea60", "css/city-shuttle-toxic-fishing.css?v=20261217-pta-fishing-live","css/city-shuttle-longlight-mart.css?v=20261217-pta-mart","css/city-shuttle-barber.css?v=20261217-pta-shiqu-cut","css/city-shuttle-port-repair.css?v=20261217-pta-crane-seven","css/city-shuttle-cart.css?v=20261217-pta-qing-cart","css/city-shuttle-sail-light.css?v=20261217-pta-sail-light","css/city-shuttle-vending.css?v=20261217-pta-empty-tin","css/city-shuttle-drift-table.css?v=20261217-pta-drift-table-r2", "css/city-shuttle-moon.css?v=20261217-pta-shallow-moon","css/city-shuttle-shift-photo.css?v=20261217-pta-shift-portrait","css/city-shuttle-paper.css?v=20261217-pta-paper-dragon","css/city-shuttle-shift-parking.css?v=20261217-pta-shift-parking","css/city-shuttle-sign-mixup.css?v=20261217-pta-noodle-sign"],
@@ -342,7 +342,7 @@ return Object.freeze({
       "js/city-shuttle-map.js?v=20261217-pta-c96-cart",
       "js/city-shuttle-city-audit.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-quality.js?v=20261217-pta-qa-brief2",
-      "js/city-shuttle-quality-snapshot.js?v=20261217-pta-form-ferry-v20",
+      "js/city-shuttle-quality-snapshot.js?v=20261221-pta-market-v21",
       "js/city-shuttle-atlas.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-audio.js?v=20261217-pta-neon-walkup",
       "js/city-shuttle-photo.js?v=20261217-pta-shift-portrait",
@@ -364,7 +364,7 @@ return Object.freeze({
       "js/city-shuttle-paper-ui.js?v=20261217-pta-paper-dragon",
       "js/city-shuttle-shift-parking-ui.js?v=20261217-pta-shift-parking",
       "js/city-shuttle-sign-mixup-ui.js?v=20261217-pta-noodle-sign",
-      "js/city-shuttle.js?v=20261217-pta-form-ferry-v20"
+      "js/city-shuttle.js?v=20261221-pta-market-v21"
     ]
   },
   "anomaly-bureau": {

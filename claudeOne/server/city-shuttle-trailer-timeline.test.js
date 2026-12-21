@@ -204,3 +204,45 @@ test("reduced motion holds opening angles and gives each face more screen time",
     assert.ok(cue.end - cue.start >= .6);
   }
 });
+
+test("the public trailer uploads the same market stock and paint runs before its first cue", async () => {
+  const Scene = require("../js/city-shuttle-scene");
+  const Streets = require("../js/city-shuttle-streets");
+  const hash = data => require("node:crypto").createHash("sha256").update(data).digest("hex");
+  const noop = () => {};
+  const gl = {
+    createTexture: () => ({}), activeTexture: noop, bindTexture: noop, texImage2D: noop,
+    texParameteri: noop, deleteTexture: noop
+  };
+  const document = { createElement: () => ({ getContext: () => ({ fillRect: noop, fillText: noop }) }) };
+  let preview;
+  const window = {
+    matchMedia: () => ({ matches: true }),
+    CityShuttleGeometry: require("../js/city-shuttle-geometry"),
+    CityShuttleActors: require("../js/city-shuttle-actors"),
+    CityShuttleStreets: Streets,
+    CityShuttleTransit: require("../js/city-shuttle-transit"),
+    CityShuttleSky: require("../js/city-shuttle-sky"),
+    CityShuttleLighting: require("../js/city-shuttle-lighting"),
+    CityShuttleScene: Scene,
+    CityShuttleWestland: require("../js/city-shuttle-westland"),
+    CityShuttleTrailerLocations: { create: noop },
+    CityShuttleTrailerCast: { createIncidents: noop },
+    CityShuttleOriginal: { create: () => ({
+      draw(frame) {
+        assert.ok(frame.paintRuns.some(r => r.alley === "oldtown-market-hall" && r.relief === 3996));
+        assert.equal(hash(Streets.expandPaint(frame.scene, frame.paintRuns)), hash(Scene.buildPacked({render: true})));
+        preview = frame;
+      },
+      assetsReady: async () => {
+        assert.equal(preview.scene, null);
+        assert.equal(preview.paintRuns, null);
+      },
+      dispose: noop
+    }) }
+  };
+  const filename = require.resolve("../js/city-shuttle-trailer-scene");
+  runInNewContext(readFileSync(filename, "utf8"), { window, document }, { filename });
+  const player = await window.CityShuttleTrailerScene.create({ getContext: () => gl });
+  player.destroy();
+});

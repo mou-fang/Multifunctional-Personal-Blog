@@ -289,9 +289,13 @@
       gpu = Original.create(gl, glyphs, null, { compact, maxSamples: 2, nightGamma: .79 });
       // Upload the city, night lighting field and a resident before starting the soundtrack.
       const preview = frame({ sceneTime: 0, focus: "runner", eye: [-2, 1.4, -3.9], target: [0, 1.1, .2], fov: 52 });
-      preview.scene = City.build().packed;
+      // The public film and the playable camera share the same static
+      // upload. Sending the base alone loses lane paint and market stock.
+      const { packed, paintRuns } = City.buildPacket();
+      preview.scene = packed;
+      preview.paintRuns = paintRuns;
       gpu.draw(preview, 320, 180, "night");
-      preview.scene = null;
+      preview.scene = preview.paintRuns = null;
       await gpu.assetsReady();
       signal?.throwIfAborted();
       return { draw, destroy };

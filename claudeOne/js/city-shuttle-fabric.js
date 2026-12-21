@@ -1187,10 +1187,38 @@
     });
     b.part(id+"-basket",x+1.56,.60,z,.52,.44,.62,wood,{material:22,wy:.052,glyph:":"});
   }
-  function oldtownMarket(b){
+  // One recipe per authored site. A replay verifies the full retained
+  // sequence against the actual packet, including every shelf and lamp.
+  function streetBatch(b,key,visit,detailFor){
+    var run={alley:key,at:b.objects.length,kept:0,relief:0},out=Object.create(b);
+    out.record=function(label,v){
+      var detail=detailFor(label,v);
+      if(visit){
+        visit(run.kept,detail,v);
+        if(detail)b.record(label,v);
+      }else{
+        // Validate every id and float, including rows which can be
+        // re-authored at upload. Never detach an earlier object.
+        b.record(label,v);
+        if(detail)b.objects.pop();
+      }
+      if(detail)run.relief++;else run.kept++;
+    };
+    return {out:out,finish:function(){
+      if(!visit&&run.relief)b.paintRuns.push(run);
+      return run;
+    }};
+  }
+  function oldtownMarket(builder,visit){
+    // The same trays are filled in the same order for the full inventory
+    // and the renderer. Physical cases, goods labels and lights stay put.
+    var batch=(visit||builder.paintRuns)&&streetBatch(builder,"oldtown-market-hall",visit,function(label,v){
+      return /^stall-\d+-goods-/.test(label)&&!v[17]&&v[v[16]===3?14:12]===0;
+    });
+    var b=batch?batch.out:builder;
     var m=MARKET,paint=[.53,.58,.49],base=[.32,.44,.38],steel=[.30,.35,.34],tile=[.54,.53,.45];
     var posts={material:21,glyph:"|"},screen={material:10,wx:.75,wy:.78,glyph:"+"};
-    b.site("oldtown-market-hall","老城街市 · 南倉里",m.x,m.z,
+    builder.site("oldtown-market-hall","老城街市 · 南倉里",m.x,m.z,
       "四面开门的有顶街市，鲜货、时菜和生果分摊陈列，十字通道接南倉里与榕树广场",function(){
       var middle=(m.north+m.south)/2,length=m.south-m.north;
       b.part("washable-floor",0,.278,middle,143.4,.208,length+.4,tile,{material:24,wx:1.12,wy:1.18});
@@ -1334,6 +1362,7 @@
         b.part(id+"-foam-box",x,1.10,z+.12,.82,.074,.92,[.72,.73,.62],{material:24,glyph:"-"});
       });
     },{kind:"market"});
+    if(batch)return batch.finish();
   }
   function nancangCrossings(b){
     b.site("nancang-crossings","南倉里 · 路口",0,0,"街市西口接南倉里，小學橫街兩側有緩坡與行人過路線",function(){
@@ -1527,30 +1556,19 @@
     // The market gets a late StreetCare colour pass. Keep its complete
     // district in the base rather than re-authoring pre-paint colours.
     if(plan!==MARKET_QUARTER_LAYOUT&&(visit||b.paintRuns)){
-      var run={alley:district.id,at:b.objects.length,kept:0,relief:0};
-      out=Object.create(b);
-      out.record=function(label,v){
-        var detail=!v[17]&&v[16]!==3&&v[12]===0&&(v[10]===21||v[10]===22||v[10]===24);
-        if(visit){
-          visit(run.kept,detail,v);
-          if(detail)b.record(label,v);
-        }else{
-          // Keep the normal finite-value and duplicate-ID guards. Detach
-          // only the new visual row; never remove an earlier object.
-          b.record(label,v);
-          if(detail)b.objects.pop();
-        }
-        if(detail)run.relief++;else run.kept++;
-      };
+      var batch=streetBatch(b,district.id,visit,function(label,v){
+        return !v[17]&&v[16]!==3&&v[12]===0&&(v[10]===21||v[10]===22||v[10]===24);
+      });
+      out=batch.out;
     }
     Alley.pavement(out,plan.network.roads.filter(function(road){return !road.sections;}),finish);
     plan.network.roads.filter(function(road){return road.sections;}).forEach(function(road){elmPaving(out,road,finish);});
     Alley.pavement(out,plan.frontage.roads,finish);
     if(district.id==="oldtown-east-courts")elmCrossings(out,plan,finish);
-    if(run&&!visit&&run.relief)b.paintRuns.push(run);
-    return run;
+    if(batch)return batch.finish();
   }
   function replayStreetRelief(b,key,visit){
+    if(key==="oldtown-market-hall")return oldtownMarket(b,visit);
     var plan=PARCELS.find(p=>p.district.id===key),run;
     if(!plan||plan===MARKET_QUARTER_LAYOUT)throw new Error("Unknown street relief: "+key);
     b.site(key,plan.district.name,0,0,"",function(){run=streetRelief(b,plan,visit);});

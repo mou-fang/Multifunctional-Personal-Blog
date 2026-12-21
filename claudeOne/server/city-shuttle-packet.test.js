@@ -49,7 +49,7 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
   assert.ok(full.length-packed.length>=14000*Scene.STRIDE);
   assert.ok(JSON.stringify(paintRuns).length<4096);
   const recipe=Streets.paintLayers(packed,paintRuns);
-  let paint=0,guideway=0,sea=0,vault=0,relief=0;
+  let paint=0,guideway=0,sea=0,vault=0,relief=0,produce=0;
   const spans=recipe.spans.filter(span=>span.paint);
   // A district run alternates solid and non-solid rows; legacy recipes
   // still contribute one uninterrupted paint interval apiece.
@@ -61,7 +61,12 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
       assert.equal(recipe.packed[i+17],0);
       const triangle=recipe.packed[i+16]===3;
       assert.ok(recipe.packed[i+(triangle?14:12)]<1.8);
-      if(run.alley){
+      if(run.alley==="oldtown-market-hall"){
+        assert.equal(recipe.packed[i+(triangle?14:12)],0);
+        assert.ok(triangle?recipe.packed[i+12]===21:
+          recipe.packed[i+16]===1&&[0,4,21].includes(recipe.packed[i+10]));
+        produce++;
+      }else if(run.alley){
         assert.ok(!triangle&&[21,22,24].includes(recipe.packed[i+10]));
         assert.equal(recipe.packed[i+12],0);
         relief++;
@@ -84,9 +89,10 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
   }
   assert.ok(paint>=14000);assert.equal(guideway,10664);
   assert.deepEqual([sea,vault],[3412,3266]);
-  assert.equal(relief,paintRuns.reduce((n,r)=>n+(r.relief||0),0));
+  assert.equal(produce,3996);
+  assert.equal(relief+produce,paintRuns.reduce((n,r)=>n+(r.relief||0),0));
   assert.ok(relief>=8900&&paintRuns.filter(r=>r.alley).length>=14);
-  assert.equal(full.length-packed.length,(paint+guideway+sea+vault+relief)*Scene.STRIDE);
+  assert.equal(full.length-packed.length,(paint+guideway+sea+vault+relief+produce)*Scene.STRIDE);
   assert.deepEqual(Survey.footprints(packed,Scene.STRIDE),Survey.footprints(full,Scene.STRIDE));
   assert.deepEqual(Skyline.heightField(packed),Skyline.heightField(full));
   assert.equal(Streets.expandPaint(full,[]),full);
@@ -212,4 +218,41 @@ test("district drainage interleaves the original owners, IDs and floats; lamps s
   const corrupted=short.packed.slice();
   corrupted[first.at*G.STRIDE+17]=0;
   assert.throws(()=>Streets.expandPaint(corrupted,runs),/Street relief mismatch/);
+});
+
+test("the original 96 market counters reassemble byte for byte with all physical fittings on the Worker",()=>{
+  const Streets=require("../js/city-shuttle-streets"),Fabric=require("../js/city-shuttle-fabric");
+  const Upload=require("../scripts/city-shuttle-street-upload.cjs");
+  const sha=value=>require("node:crypto").createHash("sha256").update(value).digest("hex");
+  function hall(compact){
+    const b=new G.Builder("metro"),site=b.site.bind(b);
+    if(compact)b.paintRuns=[];
+    b.site=(id,...args)=>id==="oldtown-market-hall"?site(id,...args):{};
+    Fabric.author(b);
+    return {...b.finish(),paintRuns:b.paintRuns};
+  }
+  const full=hall(false),short=hall(true),run=short.paintRuns[0];
+  assert.equal(Fabric.MARKET_COUNTERS.length,96);
+  assert.deepEqual(short.paintRuns,[{alley:"oldtown-market-hall",at:0,kept:4577,relief:3996}]);
+  // Golden hashes from the uncompressed hall on 6645212.
+  assert.equal(sha(full.packed),"160dae5c57a1abfbd906a54418ab77051ad866ca4de097e105fd16509bb5bc25");
+  const ids="24e1cb33817cdf290cd358413a9eef56cec76b8648d12422c5cc2af66c335415";
+  const kept=full.objects.filter(o=>!o.id.includes("-goods-"));
+  assert.deepEqual(short.objects,kept);
+  assert.equal(kept.filter(o=>o.values[17]).length,4179);
+  const details=new G.Builder("metro"),order=[];
+  Fabric.replayStreetRelief(details,run.alley,(index,visual)=>{
+    order.push(visual?~details.objects.length:index);
+  });
+  assert.equal(sha(order.map(i=>i<0?details.objects[~i].id:kept[i].id).join("\n")),ids);
+  const expand=(src,r=run)=>Streets.expandPaint(src,[r]);
+  assert.equal(sha(expand(short.packed)),sha(full.packed));
+  const before=Upload.compile(full),after=Upload.compile(short);
+  assert.equal(sha(before.data),sha(after.data));
+  assert.equal(JSON.stringify(after.batches),JSON.stringify(before.batches));
+  for(const delta of [{at:1},{kept:run.kept-1},{relief:run.relief+1}])
+    assert.throws(()=>expand(short.packed,{...run,...delta}),/street relief/i);
+  const stale=short.packed.slice();
+  stale[kept.findIndex(o=>o.id.endsWith("/stall-74-tray-2"))*G.STRIDE+1]+=.125;
+  assert.throws(()=>expand(stale),/Street relief mismatch/);
 });
