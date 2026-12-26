@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var Core=window.CityShuttleCore,Scene=window.CityShuttleScene,Lighting=window.CityShuttleLighting,Weather=window.CityShuttleWeather;
-  var workerUrl=new URL("city-shuttle-worker.js?v=20261226-pta-dock-v25",document.currentScript.src).href;
+  var workerUrl=new URL("city-shuttle-worker.js?v=20261226-pta-foam-v25",document.currentScript.src).href;
   var root=null,canvas=null,stage=null,worker=null,renderer=null,audio=null,controller=null,observer=null,touch=null;
   var ready=false,active=false,paused=false,busy=false,raf=0,lastTime=0,serial=0,ticket=0;
   var keys=Object.create(null),pressedFlags=0,look={x:0,y:0},detailed=false,hudVisible=true,sensitivity=1;
@@ -172,6 +172,14 @@
     worker.postMessage({type:"shiqu-barber",key,at:cue.at,serial:cue.serial});
     canvas.focus({preventScroll:true});
     requestFrame(0);
+  }
+  function quayAction(key){
+    const q=lastFrame?.quayGame;
+    if(!q?.at||!q[key.toLowerCase()]||!ready||!active||paused||modal||photoView||
+      duelActive||tsunamiFeedOpen||vehicle||lastFrame.interaction?.dialogue)return;
+    if(!q.active||key==="F"||q.phase==="done")clearInput();
+    worker.postMessage({type:"quay-game",key,at:q.at,serial:q.serial});
+    canvas.focus({preventScroll:true});requestFrame(0);
   }
   function portRepairAction(key){
     const q=lastFrame?.portRepair;
@@ -345,6 +353,10 @@
     const signVisible=ui.signMixup?.update(signMixup,enabled&&!vehicle&&!nightVisible&&!fishVisible&&!martVisible&&!scaleVisible&&!parkingVisible&&!parking?.at&&
       !barberVisible&&!portVisible&&!cartVisible&&!sailVisible&&!vendingVisible&&!driftVisible&&!moonVisible&&!shiftVisible&&!paperVisible&&
       !lastFrame?.interaction?.dialogue&&!lastFrame?.eastCourt?.command&&!golf?.near&&!golf?.locked,touch?.enabled());
+    const quay=lastFrame?.quayGame;
+    if(quay&&!ui.quay)ui.quay=window.CityShuttleQuayGame?.mount({stage,listen,act:quayAction});
+    const quayVisible=ui.quay?.update(quay,enabled&&!vehicle&&!lastFrame?.interaction?.dialogue&&
+      !portVisible&&!shiftVisible&&!parkingVisible&&!nightVisible&&(!major||!!quay?.at),touch?.enabled());
     const gym=parkGymCue();
     if(gym&&!ui.parkGym)ui.parkGym=window.CityShuttleParkGym?.mount({stage,listen,act:parkGymAction});
     const gymVisible=ui.parkGym?.update(gym,enabled&&!vehicle&&!shiftVisible&&!signVisible&&!parkingVisible,
@@ -353,7 +365,7 @@
     // The court and street activity share the one top-centre notice slot.
     // Keep the street event alive; lend the slot only while a shot is active.
     const round=lastFrame?.eastCourt;
-    var hidden=nightVisible||fishVisible||martVisible||scaleVisible||barberVisible||portVisible||cartVisible||sailVisible||vendingVisible||driftVisible||moonVisible||shiftVisible||paperVisible||parkingVisible||signVisible||gymVisible||!now||!active||paused||duelActive||photoView||tsunamiFeedOpen||!!modal||
+    var hidden=quayVisible||nightVisible||fishVisible||martVisible||scaleVisible||barberVisible||portVisible||cartVisible||sailVisible||vendingVisible||driftVisible||moonVisible||shiftVisible||paperVisible||parkingVisible||signVisible||gymVisible||!now||!active||paused||duelActive||photoView||tsunamiFeedOpen||!!modal||
       round?.kind==="throw"||round?.kind==="flight";
     view.card.hidden=hidden;if(hidden)return;
     var quiet=!now.active&&!now.wanted;
@@ -1019,6 +1031,8 @@
     if(golf?.near)return {action:"golf",label:golf.near.label,id:golf.near.id};
     if(golf?.locked)return null;
     if(lastFrame?.barber?.e)return {action:"shiqu-barber",label:lastFrame.barber.e};
+    if(lastFrame?.quayGame?.active||lastFrame?.quayGame?.e)
+      return lastFrame.quayGame.e?{action:"quay-game",label:lastFrame.quayGame.e}:null;
     if(lastFrame?.portRepair?.at)return lastFrame.portRepair.e?{action:"port-repair",label:lastFrame.portRepair.e}:null;
     if(lastFrame?.cartRace?.phase==="start"&&lastFrame.cartRace.e)return {action:"cart-board",label:lastFrame.cartRace.e};
     if(lastFrame?.sailLight?.at)return lastFrame.sailLight.e?{action:"sail-light",label:lastFrame.sailLight.e}:null;
@@ -1061,6 +1075,7 @@
     if(target.action==="toxic-fishing")return fishingAction("E");
     if(target.action==="longlight-mart")return martAction("E");
     if(target.action==="shiqu-barber")return barberAction("E");
+    if(target.action==="quay-game")return quayAction("E");
     if(target.action==="port-repair")return portRepairAction("E");
     if(target.action==="cart-board")return cartAction("E");
     if(target.action==="cart-leave")return cartAction("F");
@@ -1194,6 +1209,7 @@
     ui.shiftPhoto?.dispose();ui.shiftPhoto=null;shiftPrint=null;shiftCaptureToken=0;shiftLens=false;
     ++ticket;ready=false;active=false;paused=true;busy=false;pendingDt=0;pendingSpawn=null;pendingRefresh=false;lastFrame=null;cancelAnimationFrame(raf);raf=0;
     resumeAfterModal=false;if(modal?.open)modal.close();modal=null;
+    ui.quay?.dispose();ui.quay=null;
     ui.portRepair?.dispose();ui.portRepair=null;
     ui.vending?.dispose();ui.vending=null;
     ui.moonCaddie?.dispose();ui.moonCaddie=null;
@@ -1270,12 +1286,15 @@
     if(onFoot&&window.CityShuttleTouch){
       touch=window.CityShuttleTouch.mount({root,stage,canvas,
         available:()=>!ready||!active||paused||modal||photoView||tsunamiFeedOpen?false:duelActive?"duel":vehicle?"vehicle":"street",
-        rail:railControls,
+        rail:railControls,quay:()=>lastFrame?.quayGame,
         canInteract:()=>!!interactionOption()&&(!vehicle||!!railControls()?.ready||vehicle.canLeave!==false),
         canTalk:()=>!!duelNear,
         interactionLabel:()=>interactionOption()?.label,groundCart:()=>vehicle?.kind==="trolley-race",
         key:(code,down)=>{keys[code]=down;if(down)pressedFlags|=movementFlags();},
         tap:action=>{
+          if(action==="quay-confirm")return quayAction("E");
+          if(action==="quay-slow")return quayAction("C");
+          if(action==="quay-leave")return quayAction("F");
           if(action==="interact")interact();
           if(action==="talk"&&duelNear)worker?.postMessage({type:"duel",action:"talk",id:duelNear.id});
           if(action==="map"&&maps)openMap();
@@ -1538,6 +1557,7 @@
         }
         var firstFrame=!lastFrame&&!active;
         if(firstFrame&&!options?.autoStart)showOverlay("进入城市",touch?.enabled()?"用方向按钮移动，拖动画面转向。":onFoot?"用 W A S D 行走，按住 Shift 快跑。用鼠标或方向键转向，V 切换视角。":"按 W 前行，鼠标或方向键转向。",true);
+        if(!!lastFrame?.quayGame?.active!==!!message.quayGame?.active)clearInput();
         lastFrame=message;hud(message);touch?.update();phone?.frame?.(message);ui.zine?.update(message);updateCarriage(message);relayArenaWin(message);if(audio)audio.update(message);
         if(firstFrame&&options?.autoStart)start(false);
         if(pendingSpawn||pendingRefresh){pendingSpawn=null;pendingRefresh=false;requestFrame(0);}}
@@ -1701,6 +1721,10 @@
         if(!event.repeat&&event.code==="KeyE"&&(duelPhase==="win"||duelPhase==="loss"))worker.postMessage({type:"duel",action:"leave"});
         return;
       }
+      if(lastFrame?.quayGame?.active&&!duelActive&&active&&!paused&&!modal&&!photoView&&!tsunamiFeedOpen&&
+        (event.code==="KeyC"||event.code==="KeyF"&&!event.shiftKey)){
+        event.preventDefault();if(!event.repeat)quayAction(event.code.slice(-1));return;
+      }
       if(!duelActive&&event.code==="KeyY"&&ui.arena&&active&&!paused){
         if(!event.repeat&&ui.arena.pick())event.preventDefault();
         return;
@@ -1859,6 +1883,7 @@
     ui.driftTable?.dispose();ui.driftTable=null;
     ui.shiftParking?.dispose();ui.shiftParking=null;
     ui.shiftPhoto?.dispose();ui.shiftPhoto=null;shiftPrint=null;shiftCaptureToken=0;shiftLens=false;
+    ui.quay?.dispose();ui.quay=null;
     ui.portRepair?.dispose();ui.portRepair=null;
     ui.vending?.dispose();ui.vending=null;
     ui.moonCaddie?.dispose();ui.moonCaddie=null;

@@ -1255,6 +1255,7 @@
       const north=controls.sailLight(b,audio);
       metrics.sailLight=north;metrics.people+=north.people;metrics.visiblePeople+=north.visible;
     }
+    if(original&&controls?.quayGame)controls.quayGame(b,audio,windowVisits);
     if(original&&controls?.portRepair){
       const repair=controls.portRepair(b,audio);
       metrics.portRepair=repair;metrics.people+=repair.people;metrics.visiblePeople+=repair.visible;

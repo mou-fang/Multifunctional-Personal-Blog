@@ -28,6 +28,7 @@
     node?require("./city-shuttle-night-lot"):root.CityShuttleNightLot,
     node?require("./city-shuttle-toxic-fishing-lot"):root.CityShuttleToxicFishingLot,
     node?require("./city-shuttle-daily-street"):root.CityShuttleDailyStreet,
+    node?require("./city-shuttle-quay-game-lot"):root.CityShuttleQuayGameLot,
     node?require("./city-shuttle-port-repair-lot"):root.CityShuttlePortRepairLot,
     node?require("./city-shuttle-sail-light-lot"):root.CityShuttleSailLightLot,
     node?require("./city-shuttle-drift-table-lot"):root.CityShuttleDriftTableLot,
@@ -37,7 +38,7 @@
     node?require("./city-shuttle-park-gym-lot"):root.CityShuttleParkGymLot);
   if (typeof module === "object" && module.exports) module.exports = scene;
   if (root) root.CityShuttleScene = scene;
-})(typeof window !== "undefined" ? window : globalThis, function (City,G,Delivery,Water,WaterFixtures,LowPassage,Traversal,FerrySites,DuelStage,IceyExhibit,BoardroomSites,StreetCareErrand,ApiaryErrand,FlowerBusSites,Transit,Airport,SouthShore,Helipads,Cycle,BridgeRadio,EastPort,EastCourt,NightLot,FishingLot,DailyStreet,PortRepair,SailLight,DriftTable,ShiftPhoto,ShiftParking,RiverDuty,ParkGymLot) {
+})(typeof window !== "undefined" ? window : globalThis, function (City,G,Delivery,Water,WaterFixtures,LowPassage,Traversal,FerrySites,DuelStage,IceyExhibit,BoardroomSites,StreetCareErrand,ApiaryErrand,FlowerBusSites,Transit,Airport,SouthShore,Helipads,Cycle,BridgeRadio,EastPort,EastCourt,NightLot,FishingLot,DailyStreet,QuayGame,PortRepair,SailLight,DriftTable,ShiftPhoto,ShiftParking,RiverDuty,ParkGymLot) {
   "use strict";
   var STRIDE = 26;
   var PALETTE = {
@@ -677,6 +678,8 @@
     DailyStreet.author(daily);
     var portRepair=new G.Builder(PortRepair.PREFIX);
     PortRepair.author(portRepair);
+    var quayGame=new G.Builder(QuayGame.PREFIX);
+    QuayGame.author(quayGame);
     var sailLight=new G.Builder(SailLight.PREFIX);
     SailLight.author(sailLight);
     var driftTable=new G.Builder(DriftTable.PREFIX);
@@ -693,7 +696,7 @@
     // game and physics use one compact packet plus explicit render runs.
     var metro=City.compose(stream,!(options&&options.render));
     var paintRuns=(metro.paintRuns||[]).map(function(run){return {...run,at:objects.length+run.at};});
-    var groups=[{objects:objects,sites:sites},metro,delivery,waters,passage,traversal,arena,exhibit,radio,eastPort,neon,fishing,daily,portRepair,sailLight,driftTable,shiftPhoto,shiftParking,riverDuty,gym];
+    var groups=[{objects:objects,sites:sites},metro,delivery,waters,passage,traversal,arena,exhibit,radio,eastPort,neon,fishing,daily,portRepair,sailLight,driftTable,shiftPhoto,shiftParking,riverDuty,gym,quayGame];
     var total=groups.reduce(function(n,g){return n+g.objects.length;},0);
     var packed=new Float32Array(total*STRIDE),offset=0,allSites=[],allObjects=[];
     // City already checked its own ids; also guard the custom centre and

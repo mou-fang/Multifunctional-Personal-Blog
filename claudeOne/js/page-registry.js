@@ -304,6 +304,8 @@ return Object.freeze({
       "js/city-shuttle-market-scale.js?v=20261217-pta-market-scale",
       "js/city-shuttle-port-repair-lot.js?v=20261217-pta-crane-seven",
       "js/city-shuttle-port-repair.js?v=20261217-pta-crane-seven",
+      "js/city-shuttle-quay-game-lot.js?v=20261226-pta-foam-v25",
+      "js/city-shuttle-quay-game.js?v=20261226-pta-foam-v25",
       "js/city-shuttle-sail-light-lot.js?v=20261217-pta-sail-light",
       "js/city-shuttle-sail-light.js?v=20261217-pta-sail-light",
       "js/city-shuttle-drift-table-lot.js?v=20261217-pta-drift-table-r2",
@@ -315,7 +317,7 @@ return Object.freeze({
       "js/city-shuttle-river-duty.js?v=20261217-pta-river-window-host",
       "js/city-shuttle-park-gym-lot.js?v=20261217-pta-park-form-rig",
       "js/city-shuttle-park-gym.js?v=20261217-pta-park-form-rig",
-      "js/city-shuttle-scene.js?v=20261217-pta-park-form-rig",
+      "js/city-shuttle-scene.js?v=20261226-pta-foam-v25",
       "js/city-shuttle-people.js?v=20261202-icey-cut-lanes",
       "js/city-shuttle-skyline.js?v=20261118-village-frontage",
       "js/city-shuttle-original.js?v=20261217-pta-batch-ints",
@@ -334,7 +336,7 @@ return Object.freeze({
       "js/city-shuttle-trailer-scene.js?v=20261221-pta-market-v21"
     ],
     developerCss: ["css/city-shuttle-arena.css?v=20261216-pta-v3-91cea60","css/city-shuttle.css?v=20261216-pta-v3-91cea60", "css/city-shuttle-meteor.css?v=20261203-city-meteor-impact-r2", "css/city-shuttle-touch.css?v=20261216-pta-v3-91cea60", "css/city-shuttle-atlas.css?v=20261226-pta-alley-tapes-v24", "css/city-shuttle-phone.css?v=20261216-pta-v3-91cea60", "css/city-shuttle-sandbox-ui.css?v=20261216-pta-v3-91cea60",
-      "css/city-shuttle-zine.css?v=20261222-pta-shop-visits-v23r6", "css/city-shuttle-park-gym.css?v=20261217-pta-park-form-rig", "css/city-shuttle-rail-event.css?v=20261216-pta-v3-91cea60", "css/city-shuttle-toxic-fishing.css?v=20261217-pta-fishing-live","css/city-shuttle-longlight-mart.css?v=20261217-pta-mart","css/city-shuttle-barber.css?v=20261217-pta-shiqu-cut","css/city-shuttle-port-repair.css?v=20261217-pta-crane-seven","css/city-shuttle-cart.css?v=20261217-pta-qing-cart","css/city-shuttle-sail-light.css?v=20261217-pta-sail-light","css/city-shuttle-vending.css?v=20261217-pta-empty-tin","css/city-shuttle-drift-table.css?v=20261217-pta-drift-table-r2", "css/city-shuttle-moon.css?v=20261217-pta-shallow-moon","css/city-shuttle-shift-photo.css?v=20261217-pta-shift-portrait","css/city-shuttle-paper.css?v=20261217-pta-paper-dragon","css/city-shuttle-shift-parking.css?v=20261217-pta-shift-parking","css/city-shuttle-sign-mixup.css?v=20261217-pta-noodle-sign"],
+      "css/city-shuttle-zine.css?v=20261222-pta-shop-visits-v23r6", "css/city-shuttle-park-gym.css?v=20261217-pta-park-form-rig", "css/city-shuttle-rail-event.css?v=20261216-pta-v3-91cea60", "css/city-shuttle-toxic-fishing.css?v=20261217-pta-fishing-live","css/city-shuttle-longlight-mart.css?v=20261217-pta-mart","css/city-shuttle-barber.css?v=20261217-pta-shiqu-cut","css/city-shuttle-port-repair.css?v=20261226-pta-foam-v25","css/city-shuttle-cart.css?v=20261217-pta-qing-cart","css/city-shuttle-sail-light.css?v=20261217-pta-sail-light","css/city-shuttle-vending.css?v=20261217-pta-empty-tin","css/city-shuttle-drift-table.css?v=20261217-pta-drift-table-r2", "css/city-shuttle-moon.css?v=20261217-pta-shallow-moon","css/city-shuttle-shift-photo.css?v=20261217-pta-shift-portrait","css/city-shuttle-paper.css?v=20261217-pta-paper-dragon","css/city-shuttle-shift-parking.css?v=20261217-pta-shift-parking","css/city-shuttle-sign-mixup.css?v=20261217-pta-noodle-sign"],
     developerJs: [
       "js/city-shuttle-engine-url.js?v=20261202-shikan-irrigation",
       "js/city-shuttle-rail-loops.js?v=20261217-pta-rail-ribbon",
@@ -346,7 +348,7 @@ return Object.freeze({
       "js/city-shuttle-atlas.js?v=20261226-pta-alley-tapes-v24",
       "js/city-shuttle-audio.js?v=20261226-pta-alley-tapes-v24",
       "js/city-shuttle-photo.js?v=20261217-pta-shift-portrait",
-      "js/city-shuttle-touch.js?v=20261217-pta-c96-cart",
+      "js/city-shuttle-touch.js?v=20261226-pta-foam-v25",
       "js/city-shuttle-phone.js?v=20261226-pta-alley-tapes-v24",
       "js/city-shuttle-arena-sites.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-arena.js?v=20261216-pta-v3-91cea60",
@@ -364,7 +366,7 @@ return Object.freeze({
       "js/city-shuttle-paper-ui.js?v=20261217-pta-paper-dragon",
       "js/city-shuttle-shift-parking-ui.js?v=20261217-pta-shift-parking",
       "js/city-shuttle-sign-mixup-ui.js?v=20261217-pta-noodle-sign",
-      "js/city-shuttle.js?v=20261226-pta-dock-v25"
+      "js/city-shuttle.js?v=20261226-pta-foam-v25"
     ]
   },
   "anomaly-bureau": {

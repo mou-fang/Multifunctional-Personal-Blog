@@ -6,7 +6,7 @@
     ["interact","互动","与附近物件互动"],["talk","交谈","与面前的居民交谈"],["map","地图","打开城市地图"]];
   const vehicleActions=[["Space","制动","制动、悬停或减速"],["KeyQ","操控","车门、进站或靠泊辅助"],["KeyR","增高","抬升或出站辅助"],
     ["KeyC","降低","下降或进近辅助"],["interact","下车","靠稳后退出载具"],["map","地图","打开城市地图"]];
-  function mount({root,stage,canvas,available,key,tap,look,canInteract,canTalk,interactionLabel,rail,groundCart}){
+  function mount({root,stage,canvas,available,key,tap,look,canInteract,canTalk,interactionLabel,rail,groundCart,quay}){
     const fine = host.matchMedia("(pointer: coarse)");
     const narrow = host.matchMedia("(max-width: 599px)");
     const off = new AbortController();
@@ -25,6 +25,10 @@
     };
     group(directions,"move");
     const streetActions=group(actions,"actions"),travelActions=group(vehicleActions,"vehicle");
+    const crane=group([["quay-confirm","校位","校位"],["quay-slow","慢档","切换档位"],
+      ["quay-leave","离开","离开操作亭"]],"actions");
+    crane.hidden=true;
+    const confirm=crane.querySelector('[data-touch-key="quay-confirm"]'),gear=crane.querySelector('[data-touch-key="quay-slow"]');
     const next=travelActions.querySelector('[data-touch-key="KeyQ"]');
     const details=streetActions.querySelector('[data-touch-key="interact"]');
     const leave=travelActions.querySelector('[data-touch-key="interact"]');
@@ -45,9 +49,25 @@
       const mode=enabled(),state=mode&&available(),visible=Boolean(state),street=state==="street",inVehicle=state==="vehicle";
       if(root.dataset.touch!==String(mode))root.dataset.touch=String(mode);
       if(bar.hidden===visible)bar.hidden=!visible;
-      if(streetActions.hidden===street)streetActions.hidden=!street;
+      const cue=street&&quay?.(),playing=!!cue?.active;
+      if(crane.hidden===playing)crane.hidden=!playing;
+      if(streetActions.hidden===(street&&!playing))streetActions.hidden=!street||playing;
+      if(playing){
+        for(const [btn,text,verb] of [[confirm,cue.e,"稍候"],[gear,cue.c,"换档"]]){
+          const label=text||verb;
+          btn.disabled=!text;
+          if(btn.textContent!==label){
+            btn.dataset.legend=btn.textContent=label;
+            btn.setAttribute("aria-label",label);
+          }
+        }
+      }
       if(travelActions.hidden===inVehicle)travelActions.hidden=!inVehicle;
-      if(street){details.disabled=!canInteract();greet.disabled=!canTalk();}
+      if(street){
+        details.disabled=!canInteract();greet.disabled=!canTalk();
+        const caption=cue?.e&&!playing?(cue.e==="再来一轮"?"重玩":cue.e):"互动";
+        if(details.textContent!==caption)details.dataset.legend=details.textContent=caption;
+      }
       if(inVehicle){
         leave.disabled=!canInteract();
         const route=rail?.();
