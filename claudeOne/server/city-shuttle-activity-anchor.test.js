@@ -57,37 +57,41 @@ function rounded(v){
   if(v&&typeof v==="object")return Object.fromEntries(Object.entries(v).map(([k,w])=>[k,rounded(w)]));
   return v;
 }
-test("three original dock facilities and three Tangxi desks bind unique roles",()=>{
+test("the tea yard, Tangxi desks and dock benches bind unique roles to real facilities",()=>{
   const s=scene(),facilities=new Set(s.sites.flatMap(x=>x.streetObjects||[]).map(x=>x.id));
   const collection=new ActivityAnchors(F.ACTIVITY_ANCHORS);
-  assert.equal(collection.index.anchors.size,6);
+  assert.equal(collection.index.anchors.size,9);
   assert.equal([...collection.index.anchors.keys()].filter(id=>id.startsWith("dock-yard-")).length,3);
   assert.equal(collection.index.fixed.size,4);
   assert.equal(collection.index.groups.get("dock-yard-gate").capacity,1);
   assert.equal(collection.index.gateByRoute.get("dock-village-perimeter-0").length,2);
   for(const a of F.ACTIVITY_ANCHORS){
-    if(a.id.startsWith("tangxi-")){
+    if(a.counter){
       const desk=s.objects.find(o=>o.id===a.facilityId);
-      assert.ok(desk?.values[17]&&desk.owner==="metro/tangxi");
+      assert.ok(desk?.values[17]&&desk.owner===(a.dockJob?"metro/dock-village":"metro/tangxi"));
     }else assert.ok(facilities.has(a.facilityId));
     assert.equal(a.capacity,a.slots.length);
   }
   const duplicate=[F.ACTIVITY_ANCHORS[0],F.ACTIVITY_ANCHORS[0]];
   assert.throws(()=>new ActivityAnchors(duplicate),/Invalid activity anchor/);
 });
-test("Tangxi cross-street walkers use all three recessed desks and return to their route",async t=>{
+test("Tangxi cross-street walkers use all three recessed desks and return to their route",t=>
+  visitCounters(t,"tangxi",["radio","tea","parcels"],[2,5,7],[-858,1.78,2296],450,720));
+test("dock workers leave the cross street, work the real controls and walk back",t=>
+  visitCounters(t,"dock-village",["reel","rim","lamp"],[1,2,5],[1591.5,1.78,-773.8],638,900));
+async function visitCounters(t,district,desks,streets,eye,close,end){
   const h=await native(),world=new Life.World({streetShift:true}),a=world.activityAnchors;
   // Include the side-alley residents who share each entrance. The market
   // street keeps its original shoppers and has no competing reservations.
-  const sites=["radio","tea","parcels"].map(name=>a.index.anchors.get("tangxi-"+name));
-  assert.deepEqual(sites.map(s=>s.gate.route),[2,5,7].map(n=>"tangxi-cross-street-"+n));
+  const sites=desks.map(name=>a.index.anchors.get(district+"-"+name));
+  assert.deepEqual(sites.map(s=>s.gate.route),streets.map(n=>district+"-cross-street-"+n));
   const bounds=sites.map(({gate:{pose:[x,,z]}})=>[x-14,z-16,x+14,z+16]);
   world.people=world.people.filter(p=>bounds.some(box=>relevant(p,box)));
   world.preparePeople(h);
   const visits=new Map(),finished=new Set();
-  for(let i=1;i<=720;i++){
+  for(let i=1;i<=end;i++){
     world.time=i/10;
-    world.walk(.1,h,[-858,1.78,2296],null,{rain:0},{minutes:i<450?720:1380});
+    world.walk(.1,h,eye,null,{rain:0},{minutes:i<close?720:1380});
     for(const p of world.people){
       const trip=p.activityTrip,prior=visits.get(p.id);
       if(!prior&&!sites.includes(trip?.anchor))continue;
@@ -109,9 +113,14 @@ test("Tangxi cross-street walkers use all three recessed desks and return to the
         assert.equal(record?.anchor,v.site);
         assert.ok(checkPhysical(h,p,record,world.people));
         v.dwell=(v.dwell||0)+.1;
+        if(v.site.dockJob&&trip.seconds>=1.5&&!v.grip){
+          assert.ok(!p.profile.child&&!p.profile.wardrobeGear?.carry);
+          v.grip=checkBench(world,h,p,trip);
+        }
       }else if(!trip){
         assert.deepEqual(v.phases,["approach","dwell","return","resumed"]);
         assert.ok(Math.abs(v.dwell-v.site.slots[0].seconds)<.11);
+        if(v.site.dockJob)assert.ok(v.grip);
         assert.ok(Math.hypot(x-v.entry[0],z-v.entry[2])<.035);
         assert.ok(!a.reserved.has(v.site.slots[0].id));
         v.returned=true;
@@ -120,7 +129,23 @@ test("Tangxi cross-street walkers use all three recessed desks and return to the
   }
   assert.deepEqual(finished,new Set(sites.map(s=>s.id)));
   t.diagnostic(JSON.stringify([...visits].map(([id,v])=>[id,v.site.id,rounded(v.dwell)])));
-});
+}
+function checkBench(world,h,visitor,{anchor,slot}){
+  const [x,y,z]=slot.pose,sign=Math.sign(slot.yaw),lamp=anchor.dockJob==="lamp";
+  const eye=[x-sign*2.45,y+1.7,z,slot.yaw,0];
+  let wrist;
+  const frame=world.frame(eye,h.ground,1.7,true,null,{clock:{minutes:720}},(id,pose)=>{
+    if(id===visitor.id)wrist=pose.handTargets?.[1];
+  });
+  const key="living/"+anchor.id+"/";
+  const control=frame.objects.find(o=>o.id===key+(lamp?"knob":"handle")).values;
+  assert.ok(Math.hypot(x+sign*wrist[2]-control[0],visitor.pose.y+wrist[1]-control[1],
+    z-sign*wrist[0]-control[2])<.05,"hand misses control at "+anchor.id);
+  assert.ok(frame.events.some(e=>e.id===anchor.id&&e.phase==="dock-work"&&e.label));
+  assert.ok(frame.audio.some(s=>s.id===anchor.id+"-"+visitor.id&&s.kind===(lamp?"trail-stamp":"machinery")));
+  assert.ok(frame.packed.every(Number.isFinite)&&frame.packed.length/Scene.STRIDE<24000);
+  return true;
+}
 test("sampling rejects duplicates, skipped time, unlinked labels and sub-three-second waits",()=>{
   const a=new ActivityAnchors(F.ACTIVITY_ANCHORS),[id,route]=a.index.fixed.entries().next().value;
   const [x,y,z]=route.slot.pose,audit=new ActivitySample(a,{bounds:area,layer,clear:()=>true});

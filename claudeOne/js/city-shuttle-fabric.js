@@ -114,7 +114,8 @@
       ],
       shops:[["FIX","PART","WELD","TYRE"],["TOOLS","OIL","BOLT","TEA"]],
       wires:[[1485,-749,6.8,7.9],[1526,-749,6.8,8.7],[1562,-749,6.8,8.1],[1620,-749,6.8,9.6],[1667,-749,6.8,9.1],[1705,-749,6.8,8.0]],
-      stalls:[[1489,-751.86,"tools"],[1517,-746.18,"tools"],[1552,-751.86,"tools"],[1622,-746.18,"tools"],[1661,-751.86,"fruit"]]},
+      // Leave both south lane mouths and the north roller shutter clear.
+      stalls:[[1489,-751.86,"tools"],[1516.04,-746.18,"tools"],[1548.71,-751.86,"tools"],[1623.36,-746.18,"tools"],[1661,-751.86,"fruit"]]},
     // The former loom workshops occupy the L between the school and 榕树巷.
     {id:"loom-court",name:"榕桥北坊 · 棉织巷",bounds:[-1436,-1074,1970,2156],gap:2.28,
       perimeters:[perimeter(-1436.79,-1345.26,2116.62,2157.15),
@@ -267,7 +268,10 @@
     // Keep the old approach, but put the first stair beyond the side
     // entrance at z=469.01 and its meter instead of across the doorway.
     {district:"ferry-village",id:"ferry-gallery",walk:"ferry-village-terrace",x:-704,z:489.8,y:4.45,span:6,width:4.4,north:465.8,firstRiser:470.32,eastLanding:496.42,eastMaxRise:.105,south:506.65,deck:[.36,.43,.42],roof:[.26,.42,.43]},
-    {district:"dock-village",id:"workshop-gallery",walk:"dock-village-terrace",x:1591.5,z:-773.85,y:5.12,span:7,width:4.5,north:-803.1,south:-753.8,deck:[.49,.45,.37],roof:[.41,.38,.30]},
+    // Give the west door at -799.28 a level approach. Hold the east
+    // landing high past the side entrance at -759.316 for head clearance.
+    {district:"dock-village",id:"workshop-gallery",walk:"dock-village-terrace",x:1591.5,z:-773.85,y:5.12,span:7,width:4.5,
+      north:-803.1,firstRiser:-797.57,eastLanding:-764.30,eastMaxRise:.105,south:-753.8,deck:[.49,.45,.37],roof:[.41,.38,.30]},
     {district:"loom-court",id:"loom-workers-gallery",walk:"loom-workers-terrace",x:-1100.55,z:2043.7,y:5.54,span:6.1,width:4.22,north:2024.1,south:2064.7,deck:[.42,.36,.29],roof:[.36,.41,.38]},
     {district:"nancang",id:"nancang-gallery",walk:"nancang-terrace",x:-991.60,z:1757.50,y:4.30,span:7.60,width:4.14,north:1740.10,south:1775.20,deck:[.44,.42,.34],roof:[.32,.39,.37]}
   ].map(function(site,i){
@@ -590,6 +594,18 @@
   // The old market stays straight. Its southerly cuts start with a drying
   // court, reverse under the next set of eaves, then open at the washroom.
   var VILLAGE_COURTS={
+    // The workshop bridge has the same seven-metre spine from the ramp
+    // to the south exit. Both walls of each service room stay straight.
+    // Keep a clear run between the close-set doors in the short last row.
+    "dock-village":{
+      0:["卸货里",[ 3.64,    0,    0,-4.20,0, 3.84, 4.03,-3.75,-4.18]],
+      1:["卷索坊",[-3.73, 3.91, 4.88,-3.89,0, 3.71,-4.06,-3.79, 4.20]],
+      2:["轮圈巷",[-3.70, 4.05, 3.92,-3.67,0, 4.81,    0,    0,-3.89]],
+      3:["铁皮里",[ 3.89,-3.88,-3.94, 3.70,0,-3.86, 4.00,-3.78, 4.21]],
+      4:["灯具栈",[    0,    0, 3.86, 3.74,0,-3.92, 3.87,-4.92, 3.96]],
+      5:["铆钉里",[-3.77,-4.04, 3.66, 3.99,0, 4.11,-4.06,    0,    0]],
+      6:["修篷巷",[ 3.80, 3.72,    0,-3.67,0, 3.65,-3.78,-3.66, 3.90]]
+    },
     // The original workshop row and the 7 m gallery spine retain
     // their surveys. Water, repairs, laundry and mail need two straight
     // walls each. The east stair also keeps its side-door approach.
@@ -632,16 +648,17 @@
     var westDoor=west.type==="b"?.26:.35,eastDoor=east.type==="w"?.68:.74;
     var first=span*(sign>0?westDoor:1-eastDoor),last=span*(sign>0?eastDoor:1-westDoor);
     var ferry=road.id.startsWith("ferry-village-"),shop=sign>0?west:east;
-    var tangxi=road.id.startsWith("tangxi-");
+    var tangxi=road.id.startsWith("tangxi-"),dock=road.id.startsWith("dock-village-");
     // The longer radio and drying courts have room for a workbench and
     // a deeper return. Market addresses retain the short corner by the till.
-    var advance=half+(tangxi?(shop.street?.90:span>26?1.08:.95):ferry?.91:shop.street?.83:.76);
+    var advance=half+(dock?(span<20?.78:shop.street?.92:1.02):
+      tangxi?(shop.street?.90:span>26?1.08:.95):ferry?.91:shop.street?.83:.76);
     var a=Math.min(first-1.95,shop.street?2.67:ferry?2.86:3.11);
     // Leave the downpipes and meters (.95 + .14 m) clear of both
     // reveals. The shallower plots need a tighter, three-metre return.
     var short=last-first<7.43;
     var b=first+(short?1.17:shop.street?1.34:1.21),d=last-(short?1.17:1.31);
-    var c=d-(short?3.00:tangxi&&span>26?3.60:ferry?3.18:3.08);
+    var c=d-(short?3.00:dock&&span>=25?3.48:tangxi&&span>26?3.60:ferry?3.18:3.08);
     if(c-b<1.25||a<2.48||[east,west].some(l=>l.sideRoom||l.court||l.utility||l.lowerHallHeight))
       throw new Error("Insufficient shop clearance: "+road.id);
     // The deep part of the lane runs below the old upper floor. Swing
@@ -650,7 +667,17 @@
     var path=[[0,0],[a-1.26,0],[a+.52,.21],[a+1.52,1.10],
       [b-.66,deep-.52],[(b+c)/2,deep],[throat-.94,centre+1.12],
       [throat+.94,centre-1.12],[d+1.31,0],[span,0]];
-    if(tangxi){
+    if(dock){
+      // An angled approach skirts the workshop window and its projecting
+      // frame. The trolley turns across the wide recess beyond the window.
+      // Meet the opposite doorway past its meter, not at the drainpipe.
+      path[2]=[a+.47,.26];
+      path[3]=[a+1.41,1.15];
+      path[4]=[b-.75,deep-.68];
+      path[7]=[throat+.96,.25];
+      path[8]=[last+(span<20?2.14:2.78),-.34];
+      if(c-b>3.48)path.splice(5,1,[b+.74,deep-.20],[c-.75,deep+.23]);
+    }else if(tangxi){
       // Skirt the front of the radio / parcel recess, then head across
       // the room front. Keep the first turn inside both old masonry tips.
       path[4]=[b-.77,deep-.63];
@@ -859,7 +886,7 @@
           if(side>0)outline.push([e,s],[w,s]);
         }
         lot.steppedOutline=outline;
-        if(district.id==="tangxi"&&index!==5)lot.reliefServices=true;
+        if((district.id==="tangxi"&&index!==5)||district.id==="dock-village")lot.reliefServices=true;
         if(village)continue; // Village cross streets have no podium service boxes.
         // Keep the entire door landing out of the utility-box run as
         // well as each new alley mouth (including existing conflicts).
@@ -872,35 +899,48 @@
     return plan;
   }
   for(var plan of LAYOUTS)if(VILLAGE_COURTS[plan.district.id])pocketBlocks(plan);
-  // In three of the deeper courts a side bay opens before the wall
+  // In the deeper courts a side bay opens before the wall
   // changes direction. Measure the desk, queue and return from the
   // new outer wall. A single passer-by can step off a cross street while
   // keeping the full street and both front doors in service.
-  function tangxiBay(plan,row,index,trade,mode,hours,seconds,signboard){
-    var roads=plan.network.roads;
-    var lane=roads.find(r=>r.id==="tangxi-side-alley-"+row+"-"+index);
+  function workshopBay(plan,row,index,trade,mode,hours,seconds,signboard){
+    var roads=plan.network.roads,prefix=plan.district.id+"-";
+    var lane=roads.find(r=>r.id===prefix+"side-alley-"+row+"-"+index);
     var sign=lane.bays[2].left>lane.cross?1:-1;
     var recess=lane.bays[sign>0?1:3],edge=sign>0?recess.right:recess.left;
     var wall=sign>0?recess.from:recess.to,entry=sign>0?lane.start:lane.end;
-    var cross=roads.find(r=>r.id==="tangxi-cross-street-"+(sign>0?row:row+1));
-    var id="tangxi-"+trade,depth=(edge-lane.cross)*sign;
+    var cross=roads.find(r=>r.id===prefix+"cross-street-"+(sign>0?row:row+1));
+    var id=prefix+trade,depth=(edge-lane.cross)*sign;
     if(depth<6||recess.to-recess.from<3.53||cross.kind==="market")throw new Error("Invalid court approach for "+id);
     var at=(dx,t)=>[lane.cross+sign*dx,.3775,wall+sign*t];
     var approach=[[lane.cross+sign*.72,.3775,entry],at(.78,-.34),at(1.02,.94),at(2.15,1.68)];
     var slot={id:id+"/resident",mode,seconds,yaw:sign*Math.PI/2,pose:at(depth-1.08,1.68),
       inbound:approach,outbound:[at(2.55,2.09),at(1.12,1.41),approach[1],approach[0]]};
-    var anchor={id,facilityId:"metro/tangxi/"+id,counter:true,capacity:1,group:id,groupCapacity:1,hours,
+    var anchor={id,facilityId:"metro/"+plan.district.id+"/"+id,counter:true,capacity:1,group:id,groupCapacity:1,hours,
       gate:{route:cross.id,pose:[lane.cross,.3775,cross.cross],radius:1.12},
       slots:[slot]};
     return {id,trade,edge,sign,z:slot.pose[2],signboard,anchor};
   }
   var tangxiPlan=LAYOUTS.find(p=>p.district.id==="tangxi");
   var TANGXI_BAYS=[
-    tangxiBay(tangxiPlan,2,7,"radio","buy",[450,1170],12.5,6),
-    tangxiBay(tangxiPlan,4,7,"tea","buy",[360,1305],8.6,16),
-    tangxiBay(tangxiPlan,6,12,"parcels","phone",[390,1230],9.8,27)
+    workshopBay(tangxiPlan,2,7,"radio","buy",[450,1170],12.5,6),
+    workshopBay(tangxiPlan,4,7,"tea","buy",[360,1305],8.6,16),
+    workshopBay(tangxiPlan,6,12,"parcels","phone",[390,1230],9.8,27)
   ];
-  var ACTIVITY_ANCHORS=Object.freeze(Frontages.YARD_ACTIVITY_SITES.concat(TANGXI_BAYS.map(q=>q.anchor)));
+  var dockPlan=LAYOUTS.find(p=>p.district.id==="dock-village");
+  var DOCK_BAYS=[
+    workshopBay(dockPlan,1,2,"reel","buy",[330,1125],10.8,42),
+    workshopBay(dockPlan,2,5,"rim","buy",[420,1230],12.5,11),
+    workshopBay(dockPlan,4,7,"lamp","buy",[660,1380],9.6,28)
+  ];
+  for(var bay of DOCK_BAYS){
+    bay.anchor.dockJob=bay.trade;
+    // Two hands and standing reach are needed at the bench. Residents
+    // carrying their lunch tin continue along the original cross street.
+    bay.anchor.gate.accepts=p=>!p.profile.child&&!p.profile.wardrobeGear?.carry;
+  }
+  var ACTIVITY_ANCHORS=Object.freeze(Frontages.YARD_ACTIVITY_SITES.concat(
+    TANGXI_BAYS.map(q=>q.anchor),DOCK_BAYS.map(q=>q.anchor)));
   function tangxiCounter(b,bay){
     var {id,trade,sign,edge,z,signboard}=bay;
     var enamel=[.35,.55,.54],wood=[.45,.31,.18],cream=[.86,.78,.57],dark=[.16,.20,.21];
@@ -1730,7 +1770,7 @@
     if(plan!==MARKET_QUARTER_LAYOUT&&(visit||b.paintRuns)){
       var batch=streetBatch(b,district.id,visit,function(label,v){
         return !v[17]&&v[16]!==3&&v[12]===0&&(v[10]===21||v[10]===22||v[10]===24||
-          district.id==="tangxi"&&(v[10]===10||v[10]===13||v[10]===23));
+          (district.id==="tangxi"||district.id==="dock-village")&&(v[10]===10||v[10]===13||v[10]===23));
       });
       out=batch.out;
     }
@@ -1738,10 +1778,10 @@
     plan.network.roads.filter(function(road){return road.sections;}).forEach(function(road){elmPaving(out,road,finish);});
     Alley.pavement(out,plan.frontage.roads,finish);
     if(district.id==="oldtown-east-courts")elmCrossings(out,plan,finish);
-    // In Tangxi the wall cables, grilles and washing share the existing
+    // The wall cables, grilles and washing share the existing
     // replay with their own street. Solid sills and lights stay in the
     // physics packet, interleaved in the identical full drawing order.
-    if(district.id==="tangxi")for(var row of plan.rows)for(var lot of row.lots)
+    if(district.id==="tangxi"||district.id==="dock-village")for(var row of plan.rows)for(var lot of row.lots)
       if(lot.reliefServices)Alley.wallServices(out,lot);
     if(batch)return batch.finish();
   }
@@ -1789,8 +1829,8 @@
           Alley.underpass(b,Object.assign({stairs:true},site));
           Alley.dryingTerrace(b,site);
           Alley.stairs(b,site.id+"-west-stair",p[0][0],p[0][2],p[1][2],p[0][1],p[1][1]);
-          // The side door at z=500.512 opens under the east stair. Keep
-          // both ends and carry the landing farther out before descending.
+          // At the ferry and dock, a side door opens under the east stair.
+          // Keep both ends and carry the landing out before descending.
           if(site.eastLanding){
             var x=p[4][0],top=p[4][1],start=p[4][2],span=site.eastLanding-start;
             b.part(site.id+"-east-landing",x,top-.11,start+span/2,1.43,.22,span,site.deck,{material:24});
@@ -1811,6 +1851,7 @@
         district.wires.forEach(function(wire,i){clothesline(b,wire,i);});
         district.stalls.forEach(function(stall,i){marketStall(b,stall,i);});
         if(district.id==="tangxi")TANGXI_BAYS.forEach(q=>tangxiCounter(b,q));
+        if(district.id==="dock-village")DOCK_BAYS.forEach(q=>Frontages.dockBench(b,Alley,q));
         if(district.id==="rongqiao")shortcutDetails(b);
         if(district.id==="loom-court")loomCourtDetails(b);
       }
@@ -1935,7 +1976,7 @@
       "沿现有面馆玻璃面安装的两片字、翻面卡榫、汤锅、芝麻罐和空碗架。",function(b){SignMixup.staticArt(b);},{kind:"street-equipment"});
   }
   var DISTRICTS=Object.freeze(VILLAGES.map(function(d){return {id:d.id,name:d.name,bounds:d.bounds,regions:d.regions};}).concat(Litchi.DISTRICT,SHIJING.district,MARKET_VILLAGES.districts,STEPS_QUARTER.district,WELLBACK.district,EAVES.district));
-  return Object.freeze({author:author,authorElmSigns:authorElmSigns,replayStreetRelief:replayStreetRelief,BARBER_MARK:STEPS_QUARTER.barberMark,PAPER_MARK:Paper.MARK,SIGN_MIXUP_MARK:SignMixup.MARK,SPAWNS:Object.freeze(EAVES.spawns.concat(WELLBACK.spawns,MARKET_VILLAGES.spawns,SHIJING.spawns,Litchi.SPAWNS,STEPS_QUARTER.spawns,SPAWNS,AQUARIUM.spawns,MARKET_VILLAGES.mill.spawns,BlockBuildings.SPAWNS,Frontages.SPAWNS)),DISTRICTS:DISTRICTS,
+  return Object.freeze({author:author,dockWork:Frontages.dockWork,authorElmSigns:authorElmSigns,replayStreetRelief:replayStreetRelief,BARBER_MARK:STEPS_QUARTER.barberMark,PAPER_MARK:Paper.MARK,SIGN_MIXUP_MARK:SignMixup.MARK,SPAWNS:Object.freeze(EAVES.spawns.concat(WELLBACK.spawns,MARKET_VILLAGES.spawns,SHIJING.spawns,Litchi.SPAWNS,STEPS_QUARTER.spawns,SPAWNS,AQUARIUM.spawns,MARKET_VILLAGES.mill.spawns,BlockBuildings.SPAWNS,Frontages.SPAWNS)),DISTRICTS:DISTRICTS,
     ELM_MENU:ELM_MENU,GROUND_OUTLINES:GROUND_OUTLINES,VILLAGE_OUTLINES:VILLAGE_OUTLINES,FRONTAGE_ACTIVITIES:Frontages.YARD_ANCHORS,ACTIVITY_ANCHORS:ACTIVITY_ANCHORS,WALK_PATHS:Object.freeze(WALK_PATHS.concat(Litchi.WALK_PATHS,SHIJING.walks,MARKET_VILLAGES.walks)),STEPS_WALKS:STEPS_QUARTER.walks,WELLBACK_WALKS:WELLBACK.walks,EAVES_WALKS:EAVES.walks,
     SUPPER:EAVES.supper,FAN_REPAIR:EAVES.fanRepair,AQUARIUM:AQUARIUM,MILL:MARKET_VILLAGES.mill,MENDING_HALL:MARKET_VILLAGES.mendingHall,
     MARKET_COUNTERS:MARKET_COUNTERS,VENDORS:Object.freeze(VENDORS.concat(Litchi.VENDORS,SHIJING.vendors,MARKET_VILLAGES.vendors,STEPS_QUARTER.vendors,WELLBACK.vendors,EAVES.vendors)),

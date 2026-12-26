@@ -1063,6 +1063,8 @@
           }
         }
         if(controls?.sandbox?.reaction(p,pose,mode,speed)){mode="photograph";speed=0;}
+        if(original&&distance<40&&p.activityTrip?.anchor.dockJob)
+          chatting=Fabric.dockWork(p,pose,mode,b,windowVisits,audio,distance,controls?.reducedMotion);
         if(original&&distance<40&&(p.shopCounter||p.activityTrip?.anchor.shop))
           chatting=this.activityAnchors.shopChat(p,pose,mode,b,A.Emitter,windowVisits,audio,distance,controls?.reducedMotion,gear);
         if(gear==="none")A.drawPerson(b,p.id,pose,profile,mode,this.time,speed,distance,p.travel);

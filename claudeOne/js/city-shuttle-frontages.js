@@ -398,6 +398,105 @@
     parkedCar(b,"dock-yard-blue",{type:"car",z:-845.26,yaw:0,tint:[.30,.431,.536]});
   }
 
+  // A bench backs directly onto the recess wall. All measurements are
+  // relative to the operator, with the same axes as the wrist targets.
+  function dockBench(b,Alley,bay){
+    const {id,trade,sign,signboard,anchor}=bay,slot=anchor.slots[0];
+    const [x,floor,z]=slot.pose,px=depth=>x+sign*depth,pz=side=>z-sign*side;
+    function box(key,side,y,depth,w,h,d,tint,finish=STEEL){
+      b.part(id+key,px(depth),y,pz(side),d,h,w,tint,finish);
+    }
+    function disc(key,y,depth,radius,length,tint){
+      b.cylinder(id+key,px(depth),y,z,radius,length,radius,tint,{material:21,roll:Math.PI/2});
+    }
+    const tint=trade==="rim"?RED:trade==="reel"?TEAL:IRON;
+    box("",0,(floor+1.06)/2,.811,1.96,1.06-floor,.53,tint,PAINTED);
+    box("-top",0,1.095,.788,2.02,.07,.57,WOODBLOCK,WOOD);
+    for(const side of [-1,1]){
+      box("-drawer"+side,side*.475,.817,.54,.88,.292,.029,UNDERCOAT);
+      box("-pull"+side,side*.475,.875,.516,.36,.036,.045,MILK);
+      box("-bracket"+side,side*.778,2.38,.848,.057,.156,.456,tint);
+    }
+    box("-shade",0,2.502,.753,2.14,.077,.646,tint);
+    box("-strip",0,2.456,.57,1.68,.026,.098,MILK,{material:6,emission:1.56,solid:false});
+    Alley.chineseSign(b,id+"-board",px(1.005),2.91,z,2.05,.526,-slot.yaw,signboard,MILK);
+    if(trade==="lamp"){
+      box("-switchboard",0,1.388,.834,1.43,.513,.366,TEAL);
+      box("-track",.177,1.398,.643,.055,.309,.043,IRON);
+      for(const side of [-1,1]){
+        const lens=side<0?AMBER:[.51,.86,.82];
+        b.cylinder(id+"-foot"+side,px(.801),1.682,pz(.43*side),.174,.08,.174,IRON,STEEL);
+        b.cylinder(id+"-lens"+side,px(.801),1.878,pz(.43*side),.144,.313,.144,lens,
+          {material:16,emission:.27,glyph:"o"});
+        b.cylinder(id+"-hood"+side,px(.801),2.064,pz(.43*side),.177,.068,.177,IRON,STEEL);
+        for(const bar of [-1,1])box("-guard"+side+"-"+bar,.43*side+.123*bar,1.886,.72,.021,.36,.021,MILK);
+      }
+    }else{
+      const reel=trade==="reel";
+      box("-stand",0,1.395,.996,.16,.526,.123,tint);
+      disc("-axle",1.56,.827,.053,.374,IRON);
+      if(reel){
+        disc("-rear",1.56,.906,.269,.035,tint);
+        disc("-rope",1.56,.765,.213,.252,WOODBLOCK);
+        disc("-flange",1.56,.625,.269,.036,tint);
+        for(let i=0;i<5;i++)disc("-turn"+i,1.56,.68+i*.044,.218,.016,MILK);
+        box("-guide",-.387,1.393,.814,.071,.53,.106,IRON);
+        box("-line",-.265,1.594,.726,.316,.03,.032,MILK);
+      }else{
+        disc("-tread",1.56,.755,.337,.23,[.113,.139,.137]);
+        disc("-rim",1.56,.63,.245,.052,MILK);
+        disc("-hub",1.56,.60,.184,.022,IRON);
+        box("-gauge",-.396,1.382,.748,.059,.502,.051,TEAL);
+        box("-feeler",-.379,1.59,.748,.083,.034,.027,MILK);
+      }
+      // The left hand braces the fixed guide while the right one turns.
+      box("-grip",-.387,1.55,.673,.042,.056,.232,UNDERCOAT);
+      disc("-cap",1.56,.586,.062,.039,AMBER);
+    }
+  }
+
+  // The worker operates the mechanism only after reaching the bench.
+  // The moving pointer and glow are visual parts of the physical machine.
+  function dockWork(p,pose,mode,b,events,audio,distance,still){
+    const trip=p.activityTrip;
+    if(trip.phase!=="dwell"||mode!==trip.slot.mode||p.eventOwned||p.blocked)return false;
+    const {slot,anchor,seconds}=trip,job=anchor.dockJob,[x,,z]=slot.pose;
+    const lamp=job==="lamp",reel=job==="reel";
+    const reach=still?1:Math.min(1,seconds/.55,(slot.seconds-seconds)/.55);
+    const clock=still?.86:seconds,step=Math.floor(clock/1.6);
+    const angle=clock*(reel?3.5:2.5),radius=reel?.137:.16;
+    const grip=lamp?[.177,1.397+.122*Math.cos(clock*Math.PI/1.6),.537]:
+      [Math.cos(angle)*radius,1.56+Math.sin(angle)*radius,.511];
+    // Blend at the start and end without sliding the crank off its axis.
+    const hand=([u,v,w],side)=>[u*reach+side*.18*(1-reach),v-pose.y-.17*(1-reach),w*reach+.24*(1-reach)];
+    pose.handTargets=[hand(lamp?[-.25,1.59,.594]:[-.387,1.55,.575],-1),hand(grip,1)];
+    pose.lookPitch=.155;
+    if(distance>18)return true;
+    const title=lamp?"试航灯":reel?"收缆绳":"校轮圈";
+    b.site(anchor.id,title,x,z,"",()=>{
+      const e=new Actors.Emitter(b,{yaw:slot.yaw});
+      if(lamp){
+        const side=step%2?1:-1;
+        e.beam("lever",[.177,1.397,.651],grip,.031,MILK);
+        e.ball("knob",grip,[.042,.042,.042],RED);
+        e.ball("signal",[side*.43,1.879,.676],[.111,.132,.065],side<0?AMBER:[.49,.98,.94],
+          {material:6,emission:2.76});
+      }else{
+        e.beam("crank",[0,1.56,.554],[grip[0],grip[1],.554],.039,MILK);
+        e.beam("handle",[grip[0],grip[1],.59],grip,.048,RED);
+        const r=reel?.226:.302;
+        e.part("chalk",[-Math.cos(angle)*r,1.56-Math.sin(angle)*r,reel?.598:.631],[.046,.063,.022],AMBER,{roll:angle});
+      }
+    });
+    audio.push({id:anchor.id+"-"+p.id,kind:lamp?"trail-stamp":"machinery",x,y:1.56,z,
+      pitch:lamp?1.32:reel?1.18:.74,gain:lamp?.22:.13,radius:10,oneShot:lamp,event:step});
+    if(distance<8){
+      const label=lamp?(step%2?"试航灯 · 青灯亮了":"试航灯 · 暖灯亮了"):reel?"收缆绳 · 沿着导轮慢慢收":"校轮圈 · 看黄线过量规";
+      events.push({id:anchor.id,kind:"street-life",phase:"dock-work",label,x,y:1.59,z,range:8});
+    }
+    return true;
+  }
+
   function author(b,Alley){dock(b);quay(b,Alley);dockYard(b,Alley);}
-  return Object.freeze({PAINT_BASE:PAINT_BASE,PALETTE_COUNT:PALETTE_COUNT,SPAWNS:Object.freeze(SPAWNS),YARD_ROUTE:YARD_ROUTE,YARD_BOUNDS:YARD_BOUNDS,YARD_ANCHORS:YARD_ANCHORS,YARD_ACTIVITY_SITES:YARD_ACTIVITY_SITES,paintFor:paintFor,paintTile:paintTile,author:author});
+  return Object.freeze({dockBench,dockWork,PAINT_BASE:PAINT_BASE,PALETTE_COUNT:PALETTE_COUNT,SPAWNS:Object.freeze(SPAWNS),YARD_ROUTE:YARD_ROUTE,YARD_BOUNDS:YARD_BOUNDS,YARD_ANCHORS:YARD_ANCHORS,YARD_ACTIVITY_SITES:YARD_ACTIVITY_SITES,paintFor:paintFor,paintTile:paintTile,author:author});
 });

@@ -16,6 +16,9 @@ const blocks=[
   ['oldtown-east-courts',54,300,'a3a4b2c6a0a606904802c608',122,302,'ebf48217e2dbc38d9c097599'],
   // Both floor recesses, both side doors and every route at 4d3fcc3.
   ['tangxi',135,636,'56cbba65a15c3f3f83a389a8',159,368,'8b820d6690c3498345b5a172'],
+  // The west/east approaches, four service rooms and roof link predate
+  // the seven rows of dock courts. Freeze each doorstep from dd489ce.
+  ['dock-village',47,276,'aa7e9b9bea2ce262c728e3b3',69,183,'4f927b6ba3eea704cfb8fd61'],
   // Before the courts at 6645212. Includes the markets, upper galleries,
   // original perimeter loops, service passages and the protected shortcuts.
   ['rongqiao',96,570,'d8928affc6bab6f999fc834e',144,326,'55295d034fab59c03c8646a6'],
@@ -73,16 +76,23 @@ function residentAccess(sill,walks,outward,shortTurns=false){
 }
 
 function verifyVillage(id,lanes,walks,plans,masonry,t){
-  const rong=id==='rongqiao',prefix='metro/'+id+'/';
+  const prefix='metro/'+id+'/';
+  const [count,walkHash]={
+    rongqiao:[118,'cf89953da3b69df6aa7a0047'],
+    'ferry-village':[103,'ec71a523b68e833d2b852f97'],
+    tangxi:[155,'8bb7d96aabdbd9fee544db10'],
+    'dock-village':[64,'c4c7dd38355cda9db4c2ce0a']
+  }[id];
   const changed=new Map(lanes.map(l=>[l.id,l]));
   // Strip ONLY the newly inserted segment between the original turns.
   // Compare every waypoint in both cross streets and every unaffected walk.
   const restored=walks.map(({points,miterOffset,...original})=>{
-    if(original.id==='ferry-village-terrace'){
-      // The old west stair began in front of a side entrance. The new
-      // level approach has one extra waypoint up to the first riser.
-      assert.deepEqual(points[1],[-706,.3775,470.32]);
-      assert.deepEqual(points.at(-2),[-702,points.at(-3)[1],496.42]);
+    if(original.id==='ferry-village-terrace'||original.id==='dock-village-terrace'){
+      // The old west stair began in front of a side entrance. Only the
+      // new level approaches may intervene between original waypoints.
+      const dock=original.id==='dock-village-terrace';
+      assert.deepEqual(points[1],dock?[1589,.3775,-797.57]:[-706,.3775,470.32]);
+      assert.deepEqual(points.at(-2),dock?[1594,5.23,-764.30]:[-702,points.at(-3)[1],496.42]);
       points=[points[0],...points.slice(2,-2),points.at(-1)];
     }
     const lane=changed.get(original.id);
@@ -92,7 +102,7 @@ function verifyVillage(id,lanes,walks,plans,masonry,t){
     assert.ok(points.every((p,i)=>!i||p[2]>=points[i-1][2]),original.id);
     return [original,points.slice(0,before).concat(points.slice(-after))];
   });
-  assert.equal(digest(restored),id==='tangxi'?'8bb7d96aabdbd9fee544db10':rong?'cf89953da3b69df6aa7a0047':'ec71a523b68e833d2b852f97');
+  assert.equal(digest(restored),walkHash);
   const outlines=new Map(Fabric.VILLAGE_OUTLINES.filter(o=>o.id.startsWith(prefix)).map(o=>[o.id,o.points]));
   const records=[];
   for(const plan of plans.values()){
@@ -108,7 +118,7 @@ function verifyVillage(id,lanes,walks,plans,masonry,t){
   }
   assert.deepEqual(Census.conflicts(records),[]);
   const folded=records.filter(r=>outlines.has(r.id));
-  assert.equal(folded.length,id==='tangxi'?155:rong?118:103);
+  assert.equal(folded.length,count);
   assert.equal(folded.length,outlines.size);
   const summary=Audit.roadAudit([],lanes).fabric;
   assert.equal(summary.nonOrthogonalRoutes,lanes.length);
@@ -148,7 +158,7 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
   for(const [id,n,doors,doorHash,routes,people,routeHash] of blocks){
     const lanes=Fabric.LANES.filter(l=>l.id.startsWith(id+'-side-alley-')&&l.bays);
     const walks=Life.WALK_PATHS.filter(w=>w.id.startsWith(id+'-'));
-    const village=id==='rongqiao'||id==='ferry-village'||id==='tangxi';
+    const village=id==='rongqiao'||id==='ferry-village'||id==='tangxi'||id==='dock-village';
     const sills=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&
       (village?o.id.includes('/parcel-')&&/(recess-floor|threshold)$/.test(o.id):o.id.endsWith('-threshold')));
     assert.equal(lanes.length,n);
@@ -499,6 +509,24 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
     // The old nine irregular Wind Bowl lanes have slanted door frames
     // and a separate continuous walk in the East Elm test.
     const villageLots=village&&verifyVillage(id,lanes,walks,plans,masonry,t);
+    if(id==='dock-village'){
+      // Keep every cross street, the seven-metre gallery spine, side
+      // rooms, original painted shutters, roof link and workshop doors.
+      const fixed=Fabric.LANES.filter(r=>r.id.startsWith(id+'-')&&!r.bays);
+      assert.equal(fixed.length,26);
+      assert.equal(digest(fixed),'39027dba7b558fc5037d2fa0');
+      const cuts=new Set(lanes.map(l=>l.id));
+      const retained=scene.objects.filter(o=>o.owner==='metro/'+id&&o.values[17]&&
+        !/\/(stall-[123]-|dock-village-(reel|rim|lamp)|workshop-gallery-(west-stair|east-))/.test(o.id)&&
+        !cuts.has(o.id.match(/\/(dock-village-side-alley-\d+-\d+)-/)?.[1])&&
+        !villageLots.has(o.id.match(/^(.*?)-(ground-wall|winding)-/)?.[1])).sort((a,b)=>a.id>b.id?1:-1);
+      assert.equal(retained.length,7232);
+      assert.equal(digest(retained.map(o=>[o.id,...o.values])),'0083da10905c167113e1680d');
+      const crossing=keepRoutes(e,walks.concat(Life.WALK_PATHS.find(w=>w.id==='dock-roof-link-walk')));
+      assert.equal(crossing.checks,52);
+      assert.ok(crossing.distance>182&&crossing.worst<.13);
+      t.diagnostic(JSON.stringify({dock:crossing}));
+    }
     if(id==='ferry-village'){
       const crossing=keepRoutes(e,walks.filter(w=>w.id==='ferry-village-terrace'));
       assert.equal(crossing.checks,14);

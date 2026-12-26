@@ -29,7 +29,7 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.equal(checked.worldKey,worldKey);
   const {audit,byKind,pending,disputed,intersections}=checked;
   assert.deepEqual([audit.status,audit.share,checked.evidence.buildings.coverage],['incomplete',null,'partial']);
-  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2071,847]);
+  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2071,911]);
   assert.deepEqual(new Set(audit.missing),new Set(pending.map(p=>p.id)));
   assert.equal(pending.length,90);
   // The old overlapping masonry at this corner was replaced by a full
@@ -42,7 +42,7 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.equal(disputed.filter(r=>Audit.outline(r.firstFloor).nonRectangular).length,3);
   assert.deepEqual(byKind.elm,{expected:42,verified:42,nonRectangular:42});
   assert.deepEqual(byKind.stepped,{expected:427,verified:427,nonRectangular:427});
-  assert.deepEqual(byKind.workshop,{expected:376,verified:376,nonRectangular:376});
+  assert.deepEqual(byKind.workshop,{expected:440,verified:440,nonRectangular:440});
   assert.equal(byKind.prism.nonRectangular,2);
   assert.equal(byKind.litchi.verified,172);
   for(const kind of ['village','podium','box','litchi'])assert.equal(byKind[kind].nonRectangular,0);
@@ -59,14 +59,18 @@ test('source roster is independent; real packed collision walls, not doors or de
   const workshops=records.filter(r=>plans.get(r.id).kind==='workshop');
   const outlines=new Map(Fabric.VILLAGE_OUTLINES.map(o=>[o.id,o.points]));
   assert.equal(outlines.size,workshops.length);
-  assert.deepEqual(['rongqiao','ferry-village','tangxi'].map(key=>
-    workshops.filter(r=>r.id.startsWith('metro/'+key+'/')).length),[118,103,155]);
+  assert.deepEqual(['rongqiao','ferry-village','tangxi','dock-village'].map(key=>
+    workshops.filter(r=>r.id.startsWith('metro/'+key+'/')).length),[118,103,155,64]);
   for(const r of workshops){
     const ring=outlines.get(r.id);
     assert.equal(ring?.length,r.firstFloor.length,r.id);
     for(const [i,[x,z]] of r.firstFloor.entries())
       assert.ok(Math.hypot(x-ring[i][0],z-ring[i][1])<.0006,r.id+' map misses its masonry');
   }
+  const dock=records.filter(r=>r.id.startsWith('metro/dock-village/'));
+  assert.equal(dock.length,66);
+  assert.deepEqual(pending.filter(p=>p.id.startsWith('metro/dock-village/')).map(p=>[p.id,p.reason]),
+    ['0-0-2','2-1-2','4-0-1','5-1-3'].map(lot=>['metro/dock-village/parcel-'+lot,'annex']));
   const tangxi=workshops.filter(r=>r.id.startsWith('metro/tangxi/'));
   const untouched=['1-0-3','2-1-0','3-1-2','4-0-5','6-1-5'];
   const tangxiLots=Array.from({length:8},(_,row)=>[9,11].flatMap((n,j)=>
@@ -79,6 +83,8 @@ test('source roster is independent; real packed collision walls, not doors or de
     Array.from({length:n},(_,i)=>'metro/financial-south-blocks/parcel-'+row+'-'+strip+'-'+i));
   assert.deepEqual(bank.map(r=>r.id).sort(),expected.sort());
   const {classify}=require('../scripts/city-shuttle-footprint-review.cjs');
+  for(const r of dock)if(plans.get(r.id).kind==='workshop')
+    assert.ok(classify(r.firstFloor).ratio>.07,r.id+' lost its loading bay');
   for(const r of tangxi)assert.ok(classify(r.firstFloor).ratio>(r.id.includes('parcel-5-0-')?.07:.055),r.id+' has no real folded bay');
   for(const r of bank)assert.ok(classify(r.firstFloor).ratio>.07,r.id+' has no substantial ground recess');
   // One end building beside Silver Bay's flight route intentionally
@@ -167,7 +173,7 @@ test('village street maps draw the verified court edges in both themes',t=>{
     },{get:(o,k)=>o[k]??(()=>{})});
     const map=Maps.create({clientWidth:320,clientHeight:320,getContext:()=>ctx,
       ownerDocument:{body:{dataset:{theme}},defaultView:{devicePixelRatio:1}}},{range:560});
-    for(const [x,z] of [[-1250,2304],[-700,532],[-801,2296]])assert.ok(map.draw({x,z}));
+    for(const [x,z] of [[-1250,2304],[-700,532],[-801,2296],[1591,-749]])assert.ok(map.draw({x,z}));
     for(const lot of Fabric.VILLAGE_OUTLINES)assert.ok(drawn.has(JSON.stringify(lot.points)),theme+' missed '+lot.id);
     map.dispose();
   }
