@@ -14,6 +14,9 @@
 .cs-root[data-cs-root] .cs-stage .cs-quay-game [data-quay-key="F"]{background:var(--z-cyan)}
 .cs-root[data-cs-root] .cs-stage:has(.cs-quay-game:not([hidden])) .cs-interact{display:none}
 @media(max-width:600px) and (orientation:portrait){
+  .cs-root[data-cs-root] .cs-stage:has(.cs-quay-game:not([hidden])) .cs-meteor-notice{
+    max-width:min(46%,calc(100% - var(--z-wallet) - 48px));
+  }
   .cs-root[data-cs-root] .cs-stage .cs-streetpulse.cs-quay-game{top:calc(var(--z-top) + 128px)}
 }
 @media(orientation:landscape) and (max-height:460px){

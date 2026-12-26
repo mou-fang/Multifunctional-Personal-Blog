@@ -88,6 +88,20 @@
       store.setItem(tapeKey,String(reels|readTape(store)));
     }catch{/* Still playable without persistent storage. */}
   }
+  const rubbingKey="claudeOne:city-shuttle-dock-rubbing:v1";
+  function readRubbing(storage){
+    try{
+      const mark=(storage||globalThis.localStorage).getItem(rubbingKey);
+      return typeof mark==="string"&&/^[1-5]$/.test(mark)?Number(mark):0;
+    }catch{return 0;}
+  }
+  function fileRubbing(stage,storage){
+    if(!Number.isInteger(stage)||stage<1||stage>5)return;
+    try{
+      const store=storage||globalThis.localStorage;
+      if(stage>readRubbing(store))store.setItem(rubbingKey,String(stage));
+    }catch{/* The Worker retains the completed impressions for this visit. */}
+  }
   function ActivityAnchors(sites){
     this.index=anchorIndex(sites);
     this.reserved=new Map();
@@ -744,5 +758,5 @@
       scopedShare:this.total?purposeful/this.total:null,byAnchor:Object.fromEntries(this.byAnchor)};
   };
 
-  return Object.freeze({RiverChime:RiverChime,riverVisits:riverVisits,villageShops,loadRegulars,saveRegulars,readTape,fileTape,playerInWay,WindMenu:WindMenu,ActivityAnchors:ActivityAnchors,ActivitySample:ActivitySample,WINDOWS:Object.freeze(WINDOWS),WALKS:Object.freeze(WALKS),SPAWNS:Object.freeze(SPAWNS)});
+  return Object.freeze({RiverChime:RiverChime,riverVisits:riverVisits,villageShops,loadRegulars,saveRegulars,readTape,fileTape,readRubbing,fileRubbing,playerInWay,WindMenu:WindMenu,ActivityAnchors:ActivityAnchors,ActivitySample:ActivitySample,WINDOWS:Object.freeze(WINDOWS),WALKS:Object.freeze(WALKS),SPAWNS:Object.freeze(SPAWNS)});
 });

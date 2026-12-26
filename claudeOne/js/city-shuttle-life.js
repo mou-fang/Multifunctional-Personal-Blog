@@ -1221,6 +1221,7 @@
       var attenuation=s.kind==="birds"?.90:s.kind==="crowd"?.74:0;
       audio.push(attenuation&&quiet?{...s,gain:s.gain*(1-attenuation*quiet)}:s);
     });
+    if(original)this.dockRubbing?.draw(b,audio,windowVisits,camera,this.activityAnchors,controls?.reducedMotion);
     if(original)this.tangxiDial?.draw(b,audio,windowVisits,camera,this.activityAnchors,controls?.reducedMotion);
     if(original)this.elmMenu.draw(b,audio,windowVisits,camera,this.time,controls?.reducedMotion);
     if(original){

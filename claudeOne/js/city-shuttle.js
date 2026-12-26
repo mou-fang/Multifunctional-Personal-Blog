@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var Core=window.CityShuttleCore,Scene=window.CityShuttleScene,Lighting=window.CityShuttleLighting,Weather=window.CityShuttleWeather;
-  var workerUrl=new URL("city-shuttle-worker.js?v=20261226-pta-foam-v25",document.currentScript.src).href;
+  var workerUrl=new URL("city-shuttle-worker.js?v=20261226-pta-night-boat-v25",document.currentScript.src).href;
   var root=null,canvas=null,stage=null,worker=null,renderer=null,audio=null,controller=null,observer=null,touch=null;
   var ready=false,active=false,paused=false,busy=false,raf=0,lastTime=0,serial=0,ticket=0;
   var keys=Object.create(null),pressedFlags=0,look={x:0,y:0},detailed=false,hudVisible=true,sensitivity=1;
@@ -1473,6 +1473,7 @@
     try{worker=new Worker(workerUrl);worker.postMessage({type:"init",
       gymLedger:onFoot?window.CityShuttleParkGym?.load():null,
       shopRegulars:onFoot?window.CityShuttleStreetVisits?.loadRegulars():null,
+      dockRubbing:onFoot?window.CityShuttleStreetVisits?.readRubbing():0,
       tangxiTape:onFoot?window.CityShuttleStreetVisits?.readTape():0,
       checkSources:!!(onFoot&&window.CityShuttleQuality&&window.CityShuttleQualitySnapshot),cartLedger:onFoot?window.CityShuttleCartCard?.load():null,barberLedger:onFoot?window.CityShuttleBarberCard?.load():null,martLedger:onFoot?window.CityShuttleLonglightMartCard?.load():null,fishLedger:onFoot?window.CityShuttleToxicFishingCard?.load():null,nightLedger:onFoot?window.CityShuttleNightCard?.load():null,railLedger:ui.carriage?.ledger?.(),arenaState:ui.arena?.state(),wasmUrl:new URL(window.CityShuttleEngineUrl,document.baseURI).href,stride:Scene.STRIDE,spawn:starts[0],
       control:onFoot?"walk":"flight",vendingLedger:onFoot?window.CityShuttleVendingCard?.load():null,
@@ -1529,6 +1530,7 @@
         if(message.nightLedger)window.CityShuttleNightCard?.save(message.nightLedger);
         if(message.gymLedger)window.CityShuttleParkGym?.save(message.gymLedger);
         if(message.shopRegulars)window.CityShuttleStreetVisits?.saveRegulars(message.shopRegulars);
+        if(message.dockRubbing)window.CityShuttleStreetVisits?.fileRubbing(message.dockRubbing);
         if(message.tangxiTape)window.CityShuttleStreetVisits?.fileTape(message.tangxiTape);
         if(message.cartLedger)window.CityShuttleCartCard?.save(message.cartLedger);
         if(message.view!=="original"){fail("城市渲染组件版本不一致，请刷新页面。");return;}

@@ -40,7 +40,8 @@
     // its short label. Show the actual dial side or tap state in the HUD.
     const target=frame.interaction?.nearby;
     if (target) {
-      if (touch && /^dial-tangxi-(radio|tea|parcels)$/.test(target.id)) return target.label || "";
+      if (touch && (/^dial-tangxi-(radio|tea|parcels)$/.test(target.id) ||
+          /^rub-dock-(yard-tea-counter|village-(reel|rim|lamp))$/.test(target.id))) return target.label || "";
       return "";
     }
     let closest=5.5, line="";
