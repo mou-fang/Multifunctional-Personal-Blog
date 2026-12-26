@@ -10,6 +10,8 @@
 })(typeof globalThis === "object" ? globalThis : this, function (Mart) {
   "use strict";
   const SAVE_KEY = "city-shuttle:sideband-wallet:v1";
+  const SOUP_SHOP = {name:"榕桥 · 合興粉麵",x:-1324.1365,y:.3775,z:2306.68};
+  const SOUP_SEALS = {plain:"原盖",paper:"纸封",ring:"夹环"};
   const RECORD_TIME = 4;
   const FRAME_COUNT = 16;
   const CAP = 999999999;
@@ -107,6 +109,8 @@
     let saved = options.saved || {};
     if (saved.version !== 1) saved = {};
     let cash = whole(saved.cash, 670), fans = whole(saved.fans), sent = whole(saved.sent), done = whole(saved.done);
+    let soupStamp = typeof saved.soupStamp==="string" && Object.hasOwn(SOUP_SEALS,saved.soupStamp) ? saved.soupStamp : "";
+    let soupCode = saved.soupCode==="36" ? "36" : "63";
     let tick = whole(saved.tick), seed = whole(saved.seed, 71067, 4294967295);
     const assets = ASSETS.map(def => {
       const s = saved.quotes?.[def.id];
@@ -129,7 +133,7 @@
     const nextId = key => key + "-" + (++serial);
     const elapsed = at => Math.max(0, Math.round(now - at));
     function save() {
-      return {version: 1, cash, fans, sent, done, tick, seed,
+      return {version: 1, cash, fans, sent, done, tick, seed, ...(soupStamp ? {soupStamp,soupCode} : {}),
         quotes: Object.fromEntries(assets.map(({id, price, qty, basis, side}) => [id, {price, qty, basis, side}]))};
     }
     function persist() { options.save?.(save()); }
@@ -330,6 +334,13 @@
       result.push(card("ride", RIDE_LINES[cycle % RIDE_LINES.length],
         "驾驶地面载具累计 " + goal + " 米。步行、乘客席和传送不计。", 66 + Math.round(goal * .4), 220,
         null, 0, {goal}));
+      // Available from the original 棉织巷 start or the neighbourhood itself.
+      // Keep the rotating express, press and cab cards at their old positions.
+      const d = distance(player,SOUP_SHOP);
+      if (d < 390) result.push(card("soup", "雨不进碗",
+        (soupStamp ? "阿鹭把上回的"+SOUP_SEALS[soupStamp]+"票夹回柜台了。再跑一回，不另收钱。" : "只付首单。") +
+        "当面领热汤，全程步行。雨天去晾衣街贴纸封，或继续往南到蓝布里扣夹环。上东梯找罗阿鹭。",
+        soupStamp ? 0 : 216, 390 + Math.ceil(d/1.7), {...SOUP_SHOP,d}, 2.2));
       offerSet = result;
       return result;
     }
@@ -355,7 +366,24 @@
       job = null;
       if (destination === old.id) { options.clearWaypoint?.(old.id); destination = null; }
       options.markers?.([]);
-      if (reason) { note(reason); return success(reason); }
+      if (reason) {
+        const held=old.kind==="soup"&&old.soup&&old.soup.phase!=="shop";
+        const line=held ? reason+" · 原盒已退回合興" : reason;
+        note(line); return success(line);
+      }
+      if (old.kind==="soup") {
+        const first=!soupStamp, reward=first ? Math.max(0,old.reward-old.soup.loss) : 0;
+        soupStamp=old.soup.seal||"plain";soupCode=old.soup.code;
+        const thanks=soupStamp==="ring"?"我妈总说夹子丢了，原来还能送汤！":
+          soupStamp==="paper"?"好干爽的纸。明天拿它包两粒糖还给老板。":"汤还冒着气。再晚点儿，面都泡发了。";
+        if(first){
+          done++;book(old.title,reward);
+          news({kind:"delivery",title:"晒台收汤了",...player,personal:true,author:"罗阿鹭",body:thanks});
+        }
+        persist();
+        const line="阿鹭「"+thanks+"」"+(first?" +"+money(reward):" · 回访已签收");
+        note(line,6);return success(line);
+      }
       const reward = Math.round(old.reward * (1 - old.stain));
       done++;
       book(old.title, reward);
@@ -365,10 +393,34 @@
       const message = "签收成功 +" + money(reward) + (old.stain ? " · 晃洒扣了 " + money(old.reward - reward) : "");
       note(message, 6); return success(message);
     }
-    function drive(dt, step, jump) {
+    function soupOrder() {
+      const stamp=soupStamp?{seal:soupStamp,code:soupCode}:null;
+      if(job?.kind==="soup")return {id:job.id,stamp};
+      return stamp&&distance(player,SOUP_SHOP)<150 ? {stamp} : null;
+    }
+    function followSoup(s) {
+      if(!s||s.id!==job.id)return;
+      if(s.phase==="returned"){finish(s.reason||"已撤单");return;}
+      if(s.phase==="signed"){
+        // Accept only the Worker transition from this very order's live code check.
+        if(job.soup?.phase!=="check"||s.code!==job.soup.code||!["36","63"].includes(s.code)||
+           s.seal!==job.soup.seal||s.serial!==job.soup.serial+1||
+           s.speaker!=="north-covered-gallery-drying-deck-walk-0"||!Number.isInteger(s.loss)||s.loss<0||s.loss>56||
+           (s.seal!==""&&s.seal!=="paper"&&s.seal!=="ring")||(s.rain&&!s.seal))return;
+        job.soup=s;finish();return;
+      }
+      job.soup=s;
+      if(point(s.target)&&(s.target.x!==job.target.x||s.target.z!==job.target.z||s.target.name!==job.target.name)){
+        job.target=s.target;
+        options.markers?.(markers());
+        if(destination===job.id&&options.following?.(job.id)!==false)locate("job");
+      }
+    }
+    function drive(dt, step, jump, soup) {
       if (!job) return;
       if (now > job.until) { finish("订单超时，平台已退单。"); return; }
       if (jump) { finish("位置被重置，这单已取消。"); return; }
+      if(job.kind==="soup"){followSoup(soup);return;}
       const speed = step / Math.max(.01, dt);
       if (job.kind === "ride") {
         if (vehicle && /^(cycle|car|bus|bus-drive|truck|bike|motorcycle|van|cab|taxi|scooter|street|road|auto|forklift|excavator|kart|tricycle|tractor)$/.test(vehicle.kind)) {
@@ -395,6 +447,13 @@
       const left = Math.ceil(job.until - now) + " 秒";
       const d = distance(job.target, player);
       let hint = job.target?.name + " " + metres(d);
+      if (job.kind==="soup" && job.soup) {
+        const s=job.soup;
+        // The existing E / touch control owns its verb. An older mission
+        // or boarding action can take precedence over the delivery.
+        if(s.hint)return s.hint;
+        if(s.phase!=="shop")hint=(s.seal?SOUP_SEALS[s.seal]:s.rain?"雨单":"原盖")+" "+s.code+" · "+hint;
+      }
       if (job.kind === "ride") hint = "驾车 " + Math.floor(job.travelled) + " / " + job.goal + " m";
       if (job.kind === "delivery" && d <= job.radius) hint = "到店 · 慢下来，等签收";
       if (job.kind === "dispatch" && d <= job.radius) hint = draft?.order === job.id ? "打开抖抽象发布" : "用手机拍 4 秒";
@@ -513,7 +572,7 @@
         nextTick = Math.floor(now / 8) * 8 + 8;
       }
       react(value);
-      if (job) drive(dt, movement, jump);
+      if (job) drive(dt, movement, jump, value.soup);
       if (recording) {
         if (jump || value.tsunamiFeed || value.visitorPlayback || value.photo) stopRecording(false);
         else {
@@ -539,7 +598,7 @@
         ledger: ledger.slice(), news: bulletin.slice(), tasks: latest.tasks || [], tracked: latest.tracked || null,
         posts: posts.map(p => ({...p, age: elapsed(p.at)})), next: Math.ceil(nextTick - now)};
     }
-    return {frame, report, view, save, markers, locate, trade, buyMart, accept, track, startRecording, stopRecording, publish, discard, resetTrip,
+    return {frame, report, view, save, markers, locate, trade, buyMart, accept, soupOrder, track, startRecording, stopRecording, publish, discard, resetTrip,
       cancel: () => finish("已退单，不扣钱。"), switchStation, radio, jobLabel,
       cash: () => cash, famous: () => fans > 100000, time: () => now,
       recording: () => recording && {id: recording.id, elapsed: now - recording.start},
@@ -704,6 +763,8 @@
         esc(hot.target?.name || "就近发车") + (hot.target?.d ? " · " + metres(hot.target.d) : "") +
         '</small></span><b class="p5-pay">+' + number(hot.reward) + '</b>', "jobs", "p5-row");
     }
+    const soup=v.jobs.find(j=>j.kind==="soup"&&j.reward);
+    if(soup)html+=button("soup",icon("jobs")+'<span><b>'+esc(soup.title)+'</b><small>榕桥手递 · '+metres(soup.target.d)+'</small></span>'+icon("next"),"jobs","p5-row");
     if (v.posts.length) {
       html += section("正在热议", "本城");
       html += postRow(v.posts[0], 1);
@@ -801,15 +862,20 @@
       html = '<div class="p5-ticket">' + section("进行中", "最高 " + money(j.reward)) +
         '<h3>' + esc(j.title) + '</h3><p>' + esc(j.task) + '</p><b>' + esc(j.hint) + '</b>';
       if (j.stain) html += muted("洒汤损失 " + Math.round(j.stain * 100) + "%");
+      if (j.soup && j.soup.phase!=="shop") {
+        html+=section("罗阿鹭 · "+j.soup.code,SOUP_SEALS[j.soup.seal||"plain"]) +
+          muted("碗沿水痕 "+j.soup.wet+" · 晃洒 "+j.soup.rattle+(j.reward?" · 小费损失 "+money(j.soup.loss):"")) +
+          muted("停下，面向晾衣人核名。转向选绳上的票号，再点互动递票。退单或换车会退回原盒。");
+      }
       if (j.kind === "dispatch") html += captureButton(v);
       if (j.target) html += button("locate", icon("pin") + "重新导航", "job", "p5-line");
       html += button("cancel", "退掉这单", "", "p5-line") + '</div>';
     } else {
       html += section("本班悬赏", "已签收 " + v.done + " 单");
       for (const j of v.jobs) {
-        html += '<div class="p5-ticket">' + section(({delivery: "极速外卖", dispatch: "街头记者", ride: "黑车代驾"})[j.kind], j.seconds + " 秒") +
+        html += '<div class="p5-ticket">' + section(({delivery: "极速外卖", dispatch: "街头记者", ride: "黑车代驾", soup: "榕桥手递"})[j.kind], j.seconds + " 秒") +
           '<h3>' + esc(j.title) + '</h3>' + (j.target ? '<p>' + esc(j.target.name) + (j.target.d ? " · " + metres(j.target.d) : "") + '</p>' : "") +
-          muted(j.task) + button("accept", "接单 · +" + money(j.reward), j.id, "p5-primary") + '</div>';
+          muted(j.task) + button("accept", j.reward ? "接单 · +" + money(j.reward) : "回访 · 再送一碗", j.id, "p5-primary") + '</div>';
       }
       html += muted("接单时从所在街口出发。每 75 秒换一班，使用「返回出发位置」会自动退单。");
     }
@@ -1055,6 +1121,15 @@
         case "app":
           if (!Object.hasOwn(APPS,value)) return;
           page = value; focusPost = null; break;
+        case "soup": {
+          page="jobs";focusPost=null;render();
+          const offer=body.querySelector('[data-cs-phone-action="accept"][data-value^="order-soup-"]');
+          if(offer){
+            offer.focus({preventScroll:true});
+            offer.closest(".p5-ticket").scrollIntoView({block:"center"});
+          }
+          return;
+        }
         case "record": launch(game.startRecording()); return;
         case "post": page = "feed"; focusPost = value; break;
         case "preview": page = "feed"; focusPost = "draft"; break;
@@ -1092,9 +1167,11 @@
       if (r) meter.style.width = Math.round(100 * Math.min(1, r.elapsed / RECORD_TIME)) + "%";
       const lines = [];
       if (r) lines.push("● 录制中 · " + Math.min(RECORD_TIME,r.elapsed).toFixed(1) + " / 4 秒");
-      if (now < until && !r) lines.push(notice);
+      const soup=job&&game.soupOrder()?.id;
+      if (soup && !r) lines.push(job);
+      else if (now < until && !r) lines.push(notice);
       else if (job && !r) lines.push("拼命送 · " + job);
-      if (fm && !r && now >= until) {
+      if (fm && !r && now >= until && !(soup&&root.dataset.touch==="true")) {
         const compact = root.dataset.touch === "true";
         const chunk = compact ? (job ? 17 : 30) : 60;
         const offset = Math.floor(now / 4) % Math.ceil(fm.line.length / chunk) * chunk;
@@ -1172,7 +1249,7 @@
     listen(doc,"visibilitychange",() => syncAudio());
     listen(win,"pagehide",() => remember(game.save()));
     return {
-      frame, open, close, isOpen:() => dialog.open, syncAudio, reset:() => {game.resetTrip();writing=null;}, markers:game.markers, famous:game.famous, cash:game.cash, report:game.report, buyMart:game.buyMart,
+      frame, open, close, isOpen:() => dialog.open, soupOrder:game.soupOrder, syncAudio, reset:() => {game.resetTrip();writing=null;}, markers:game.markers, famous:game.famous, cash:game.cash, report:game.report, buyMart:game.buyMart,
       dispose() {
         if (closed) return;
         closed = true; remember(game.save()); controller.abort(); stopMovie(); antenna.dispose();

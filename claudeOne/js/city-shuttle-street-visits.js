@@ -74,6 +74,20 @@
     try{(storage||globalThis.localStorage).setItem(regularsKey,JSON.stringify(entries));}
     catch{/* Storage may be disabled. Keep the in-memory visits. */}
   }
+  const tapeKey="claudeOne:city-shuttle-tangxi-tape:v1";
+  function readTape(storage){
+    try{
+      const stamp=(storage||globalThis.localStorage).getItem(tapeKey);
+      return ["1","2","3"].includes(stamp)?Number(stamp):0;
+    }catch{return 0;}
+  }
+  function fileTape(reels,storage){
+    if(![1,2,3].includes(reels))return;
+    try{
+      const store=storage||globalThis.localStorage;
+      store.setItem(tapeKey,String(reels|readTape(store)));
+    }catch{/* Still playable without persistent storage. */}
+  }
   function ActivityAnchors(sites){
     this.index=anchorIndex(sites);
     this.reserved=new Map();
@@ -249,7 +263,7 @@
     var dx=target[0]-pose.x,dz=target[2]-pose.z,dist=Math.hypot(dx,dz),speed=Math.max(.78,Math.min(1.42,Number.isFinite(trip.slot.speed)?trip.slot.speed:p.speed));
     var move=Math.min(dist,speed*dt),t=dist?move/dist:1;
     var next=context.placement(p,{x:pose.x+dx*t,y:pose.y+(target[1]-pose.y)*t,z:pose.z+dz*t});
-    if(!next||(trip.anchor.shop&&playerInWay(context.seatPlayer,pose,next))||!context.free(p,next)){
+    if(!next||((trip.anchor.shop||trip.anchor.counter)&&playerInWay(context.seatPlayer,pose,next))||!context.free(p,next)){
       trip.blocked+=dt;p.movingSpeed=0;p.blocked=true;
       if(trip.anchor.shop&&trip.phase==="return"&&(trip.blocked>3.2||next&&playerInWay(context.seatPlayer,pose,next)))
         passBlockedExit(p,trip,context);
@@ -730,5 +744,5 @@
       scopedShare:this.total?purposeful/this.total:null,byAnchor:Object.fromEntries(this.byAnchor)};
   };
 
-  return Object.freeze({RiverChime:RiverChime,riverVisits:riverVisits,villageShops,loadRegulars,saveRegulars,playerInWay,WindMenu:WindMenu,ActivityAnchors:ActivityAnchors,ActivitySample:ActivitySample,WINDOWS:Object.freeze(WINDOWS),WALKS:Object.freeze(WALKS),SPAWNS:Object.freeze(SPAWNS)});
+  return Object.freeze({RiverChime:RiverChime,riverVisits:riverVisits,villageShops,loadRegulars,saveRegulars,readTape,fileTape,playerInWay,WindMenu:WindMenu,ActivityAnchors:ActivityAnchors,ActivitySample:ActivitySample,WINDOWS:Object.freeze(WINDOWS),WALKS:Object.freeze(WALKS),SPAWNS:Object.freeze(SPAWNS)});
 });

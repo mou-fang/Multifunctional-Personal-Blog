@@ -71,7 +71,9 @@
   }
   function author(b){for(var dock of DOCKS)addPier(b,dock);}
   var ESTUARY_X=3100,NORTH_OUTLET=-2515;
-  function atSeaEdge(p){return Math.abs(p.x)>ESTUARY_X-9||p.z<NORTH_OUTLET+9;}
+  function waterEdge(p){
+    return Math.abs(p.x)>ESTUARY_X-9?(p.x<0?"西":"东"):p.z<NORTH_OUTLET+9?"北":null;
+  }
   function channel(x,z){
     return x>-ESTUARY_X&&x<ESTUARY_X&&z>674.98&&z<1025.02||x>290&&x<470&&z>NORTH_OUTLET&&z<=675.02;
   }
@@ -210,8 +212,9 @@
       aboard=true;speed=0;rudder=0;travel=0;blocked=false;notice="";
       return true;
     }
-    function update(dt,flags,hooks){
+    function update(dt,flags,hooks,holdAtWaterline){
       if(!aboard)return null;
+      if(holdAtWaterline&&waterEdge(pose)){speed=0;rudder=0;return vehicle();}
       var left=clamp(dt,0,.12),thrust=(flags&1?1:0)-(flags&2?1:0),steer=(flags&4?1:0)-(flags&8?1:0);
       var brake=(flags&32)!==0||(flags&3)===3;
       var precise=!!(flags&128),distance=Infinity;
@@ -245,7 +248,8 @@
       var dock=nearBerth(pose);
       var next=DOCKS[(speed<-.05?-1:1)*Math.cos(pose.yaw)<0?1:0];
       var remaining=Math.round(Math.hypot(pose.x-BERTH,pose.z-next.z));
-      return {id:ID,kind:"boat",label:LABEL,boundary:atSeaEdge(pose),pose:{...pose},speed:speed,travel:travel,camera:CAMERA,
+      const edge=waterEdge(pose);
+      return {id:ID,kind:"boat",label:LABEL,boundary:!!edge,waterEdge:edge,pose:{...pose},speed:speed,travel:travel,camera:CAMERA,
         blocked:blocked,notice:notice,canLeave:Math.abs(speed)<=STATIONARY&&!!dock,canReverse:true,
         detail:dock?"木栈桥泊位 · 停稳后可下船":(next===DOCKS[0]?"老城":"金融区")+"泊位 "+remaining+" 米"};
     }
@@ -276,5 +280,5 @@
     }
     return Object.freeze({candidate:candidate,board:board,update:update,vehicle:vehicle,reset:reset,leave:leave,draw:draw});
   }
-  return Object.freeze({ID:ID,SPAWN:SPAWN,DOCKS:Object.freeze(DOCKS),create:create,author:author});
+  return Object.freeze({ID:ID,SPAWN:SPAWN,DOCKS:Object.freeze(DOCKS),WATER:WATER,channel:channel,create:create,author:author});
 });

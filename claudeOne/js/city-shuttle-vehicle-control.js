@@ -198,6 +198,7 @@
     var active=null,leaving=false,yawOffset=0,pitchOffset=0,clearZoom=null;
     var drivers=Object.values(controllers).filter(Boolean);
     var render=Object.assign({firstPerson:false},controllers);
+    const clerk=hooks.riverClerk?.create(hooks);
     function resetCamera(){yawOffset=0;pitchOffset=0;clearZoom=null;}
     function find(player) {
       var best=null;
@@ -235,6 +236,8 @@
     }
     function reset(){
       if(active)active.reset?.(hooks);
+      clerk?.reset();
+      render.riverClerk=null;
       active=null;
       leaving=false;
       resetCamera();
@@ -247,12 +250,13 @@
     function update(dt,flags){
       controllers.ferryDrive?.background(dt,hooks);
       controllers.waterBus?.background(dt,hooks);
-      if(active)active.update(dt,flags,hooks);
+      if(active)active.update(dt,flags,hooks,!!clerk);
       if(leaving&&!current())reset();
     }
-    function frame(first,dt,turnX,turnY){
+    function frame(first,dt,turnX,turnY,screen){
       var vehicle=current();
       render.firstPerson=false;
+      render.riverClerk=null;
       if(!vehicle)return null;
       var p=vehicle.pose,baseline=OVERVIEW[vehicle.kind]||OVERVIEW.car;
       var options=Object.assign({},baseline,vehicle.camera);
@@ -288,8 +292,15 @@
           view=anchor.map(function(value,i){return value+(follow[i]-value)*clearZoom;}).concat(viewYaw,pitch,0,speed,0);
         }else render.firstPerson=true;
       }
+      const visit=vehicle.boundary&&clerk?.frame(vehicle,screen||{seconds:dt});
+      if(visit){
+        render.firstPerson=false;
+        render.riverClerk=visit.draw;
+        view=visit.state;
+      }
       return {state:view,player:{x:p.x,y:p.y,z:p.z,yaw:bodyYaw,speed:speed,mode:vehicle.kind==="cycle"?"cycle":"drive",transport:vehicle.kind},
         vehicle:{...loopFields(vehicle),id:vehicle.id,kind:vehicle.kind,label:vehicle.label,speed:speed,
+          ...(visit?{riverClerk:visit.cue}:{}),
           detail:vehicle.detail||"",notice:vehicle.notice||"",canLeave:vehicle.canLeave,boundary:vehicle.boundary===true,
           phase:vehicle.phase,station:vehicle.station,stationName:vehicle.stationName,nextStation:vehicle.nextStation,doors:vehicle.doors,
           distanceToNext:vehicle.distanceToNext,canReverse:vehicle.canReverse,blocked:vehicle.blocked||false}};

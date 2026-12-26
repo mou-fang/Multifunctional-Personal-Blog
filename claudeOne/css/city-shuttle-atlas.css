@@ -62,6 +62,34 @@
 .cs-atlas footer select{max-width:min(270px,44vw);text-overflow:ellipsis}
 .cs-atlas footer [data-cs-map-marker]{font-weight:700;max-width:44%;color:#802c2a;overflow-wrap:anywhere;}
 .ca-note{font-size:11px;margin-top:9px;color:#52635c}
+/* While moored, the same slip takes a tap or E. Keep the waterline free
+   of the pilot controls and retain pause above the scene. */
+.cs-root[data-cs-root] .cs-stage:has(>.ca-jetty) :is(.cs-touch,.cz-map,.cs-streetpulse,.cz-feedback,.cs-task){display:none!important}
+.cs-root[data-cs-root] .ca-jetty{
+  position:absolute;z-index:16;bottom:var(--z-bottom,14px);left:50%;transform:translateX(-50%);
+  width:max-content;max-width:calc(100% - 2 * max(var(--z-left,12px),var(--z-right,12px)));
+  display:flex;align-items:center;gap:clamp(6px,2vw,14px);padding:5px 5px 5px 11px;
+  color:#162f39;background:#fff5d6;border:2px solid #162f39;box-shadow:3px 3px 0 #162f39;
+}
+.cs-root[data-cs-root] .ca-jetty strong,.cs-root[data-cs-root] .ca-jetty small{display:block;line-height:1.45}
+.cs-root[data-cs-root] .ca-jetty strong{font-size:clamp(13px,3.6vw,17px);color:#953525}
+.cs-root[data-cs-root] .ca-jetty small{font-size:clamp(11px,3vw,13px)}
+.cs-root[data-cs-root] .ca-jetty button{
+  flex:none;min-height:44px;min-width:44px;padding:4px 9px;border:0;border-radius:0;
+  font-size:13px;background:#16464c;color:#fff5d6;box-shadow:none;
+}
+.cs-root[data-cs-root] .ca-jetty button:is(:hover,:focus-visible):not(:disabled){background:#ffdc60;color:#112831;outline:2px solid currentColor}
+.cs-root[data-cs-root] .ca-jetty button:disabled{background:#465e60;color:white}
+.cs-root[data-z-running=false] :is(.ca-jetty,.ca-ticket),
+.cs-root[data-cs-root] .cs-stage[data-z-blocked=true] :is(.ca-jetty,.ca-ticket){display:none}
+.ca-ticket.ca-stamped{border-right:5px dashed #ac382c}
+.ca-ticket.ca-stamped strong{letter-spacing:.04em;line-height:1.32}
+.ca-ticket.ca-stamped svg{width:27%}
+.ca-ticket.ca-stamped p{line-height:1.45}
+@media(max-width:450px){
+  .cs-root[data-cs-root] .ca-ticket.ca-stamped{width:91%;gap:7px;padding:12px 10px}
+  .cs-root[data-cs-root] .ca-ticket.ca-stamped small{font-size:11px;letter-spacing:0}
+}
 .ca-ticket{position:absolute;pointer-events:none;z-index:7;top:27%;left:50%;width:min(450px,86%);box-sizing:border-box;display:flex;align-items:center;gap:11px;
   padding:15px 16px;color:#213e43;background:#fcf2d1;transform:translateX(-50%) rotate(-2deg);animation:ca-deliver .48s cubic-bezier(.21,1.43,.43,1) both;
   border:2px solid #5d3428;box-shadow:0 15px 35px #0b25267d,0 0 0 3px #f9edcf;}

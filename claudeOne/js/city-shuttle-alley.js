@@ -975,7 +975,15 @@
     if(!form||lot.h<17)return {x:lot.x,z:lot.z,w:lot.w,d:lot.d,rise:0};
     return {x:lot.x+lot.w*form[3],z:lot.z+lot.d*form[4],w:lot.w*form[1],d:lot.d*form[2],rise:form[0]};
   }
+  function facadeSide(lot){return lot.street||(lot.type==="b"||lot.type==="w"||lot.type==="r"?1:-1);}
   function wallServices(b,lot,entry,windows,upper){
+    if(!entry){
+      // Rebuild only the wall fixtures when replaying the Tangxi slabs.
+      // This pass never creates a second door, floor or solid wall.
+      entry={side:facadeSide(lot),ground:3.5};
+      windows=windowOptions(lot);
+      upper=lot.h-entry.ground-upperPlot(lot).rise;
+    }
     var id=lot.id,rear=lot.z-entry.side*lot.d/2,external=rear-entry.side*.054;
     var conduit=lot.x+lot.w*.28,y=FLOOR+entry.ground-.25;
     var equipment={material:21,glyph:"|",solid:false};
@@ -1142,7 +1150,7 @@
   }
   function facade(b,lot){
     var id=lot.id,style=lot.style,x=lot.x,z=lot.z,w=lot.w,d=lot.d,h=lot.h;
-    var side=lot.street||(lot.type==="b"||lot.type==="w"||lot.type==="r"?1:-1);
+    var side=facadeSide(lot);
     var bay=lot.utility?3.26:lot.court?7.22:lot.street?Math.min(5.8,w*.62):Math.min(2.24,w*.25);
     var a=lot.lowerHallHeight?{side:side,front:z+side*d/2,ground:lot.lowerHallHeight}:
       recess(b,lot,side,bay,lot.utility?d:lot.court?6.48:lot.street?2.28:.88);
@@ -1161,7 +1169,7 @@
     b.beam(id+"-roof-downpipe",[riserX,top+.34,riserZ],[riserX,1.11,riserZ],.115,PIPE,STEEL);
     b.beam(id+"-offset-drain",[riserX,1.11,riserZ],[riserX+.18,.45,riserZ+side*.10],.116,PIPE,STEEL);
     b.part(id+"-pipe-collar",riserX,2.78,riserZ,.16,.12,.15,[.50,.49,.42],STEEL);
-    wallServices(b,lot,a,fenestration,upper);
+    if(!lot.reliefServices)wallServices(b,lot,a,fenestration,upper);
     var acX=x+w*.31;
     condenser(b,id+"-air",acX,5.51,face+side*.17,side,!lot.street);
     if(h>21&&lot.type!=="r")condenser(b,id+"-upper-air",acX+side*.61,8.89,face+side*.20,side,true);
@@ -1343,7 +1351,7 @@
     b.beam(id+"-wall-feed",[x+side*.067,.51,z-1.48],[x+side*.067,3.15,z-1.48],.075,PIPE,STEEL);
     b.part(id+"-gully",x+side*.16,.39,z-1.45,.32,.016,.65,SOOT,{material:21,wx:.075,wy:.07,glyph:"=",solid:false});
   }
-  return Object.freeze({parcels:parcels,network:network,frontagePaths:frontagePaths,pavement:pavement,facade:facade,frontages:frontages,podiumEntrance:podiumEntrance,sideEntry:sideEntry,windowOptions:windowOptions,upperPlot:upperPlot,rearEntryPlan:rearEntryPlan,
+  return Object.freeze({parcels:parcels,network:network,frontagePaths:frontagePaths,pavement:pavement,facade:facade,wallServices:wallServices,frontages:frontages,podiumEntrance:podiumEntrance,sideEntry:sideEntry,windowOptions:windowOptions,upperPlot:upperPlot,rearEntryPlan:rearEntryPlan,
     villageRoofStock:villageRoofStock,villageDeck:villageDeck,villageSheet:villageSheet,villageGable:villageGable,
     vendor:vendor,approach:approach,entrance:entrance,SIGNS:SIGNS,
     underpass:underpass,dryingTerrace:dryingTerrace,overheadCable:overheadCable,stairs:stairs,roofBridge:roofBridge,

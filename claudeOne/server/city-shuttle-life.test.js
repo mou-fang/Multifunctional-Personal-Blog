@@ -184,7 +184,9 @@ test("the cat cafe resident keeps solid ears and an attached moving tail in the 
   assert.notDeepEqual(draw(0),draw(1),"the live resident must move its tail");
 });
 test("every dense parcel has pedestrian frontage on all four faces and its new entrances are recessed",async()=>{
-  const scene=Scene.build(),e=await engine(),byId=new Map(scene.objects.map(o=>[o.id,o]));
+  // The grille can be reconstructed at upload. Inspect its actual render
+  // position and retain the compact native scene for door collisions.
+  const scene=Scene.build({render:true}),e=await engine(),byId=new Map(scene.objects.map(o=>[o.id,o]));
   const segments=[[],[]],paths=[],ground=new Set(Fabric.GROUND_OUTLINES.map(o=>o.id));
   for(const walk of Life.WALK_PATHS){
     if(!walk.people)continue;

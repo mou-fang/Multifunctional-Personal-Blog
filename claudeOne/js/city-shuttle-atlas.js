@@ -957,34 +957,100 @@
   }
   function riverClerk(opts){
     const landing=opts.starts?.find(p=>p.id==="finance-promenade")||opts.starts?.find(p=>Districts.at(p.x,p.z).id==="cbd");
-    let ticket=null,deadline=0,wait=false,notice=null,delivered=false;
+    // Only a stamped trip which has actually landed earns a notch.
+    // The four cardinal marks fit in a single local value, independent
+    // of the travel wallet and the vehicle's running state.
+    const key="claudeOne:city-shuttle-river-stubs:v1";
+    const edges=["北","东","南","西"],stubs=new Set();
+    const stories={
+      北:"纸边结了霜。河神说，别把北风带进电梯。",
+      东:"江口刚好起雾，印泥里留着一点咸味。",
+      南:"浪头把票打湿了。河神替你晾在帽檐上。",
+      西:"河神在背面画了道桥，说是回去的近路。"
+    };
+    try{
+      const kept=opts.root?.ownerDocument?.defaultView?.localStorage?.getItem(key);
+      if(kept)for(const edge of edges)if(kept.includes(edge))stubs.add(edge);
+    }catch{}
+    let ticket=null,deadline=0,prompt=null,live=null,wait=false,blocked=false;
+    function dismiss(){
+      if(prompt){prompt.button.onclick=null;prompt.el.remove();prompt=null;}
+    }
+    function post(){
+      if(wait||opts.returnToCity(landing)===false)return false;
+      wait=true;blocked=false;
+      if(prompt)prompt.button.disabled=true;
+      return true;
+    }
+    function returnTicket(){return (!!live||blocked)&&post();}
+    function showPrompt(){
+      if(!prompt){
+        const stage=opts.root?.querySelector("[data-cs-stage]");
+        if(!stage)return;
+        const el=stage.ownerDocument.createElement("section");
+        el.className="ca-jetty";
+        el.innerHTML='<div role="status"><strong></strong><small></small></div><button type="button" aria-keyshortcuts="E">E · 交回程联</button>';
+        const button=el.querySelector("button");
+        button.onclick=returnTicket;
+        el.querySelector("strong").textContent=(live?.edge||"水")+"界 · 超出网页视距";
+        prompt={el,button,line:el.querySelector("small")};stage.append(el);
+      }
+      const line=blocked?"岸上暂时拥挤，请重试":live.phase==="glide"?
+        (stubs.has(live.edge)?"又是你。上回的半张还在吗？":"回城免费。等我盖个骑缝印。"):
+        live.phase==="call"?"纸船只开到网页边上。":"一半给江，一半送你回城。";
+      const label=live?.phase==="stamp"?"E · 收好半张票":"E · 交回程联";
+      if(prompt.button.textContent!==label)prompt.button.textContent=label;
+      if(prompt.line.textContent!==line)prompt.line.textContent=line;
+    }
     function show(){
       const stage=opts.root?.querySelector("[data-cs-stage]");
       if(!stage)return;
       ticket=stage.ownerDocument.createElement("section");ticket.className="ca-ticket";ticket.setAttribute("role","status");
       // Original paper-cut illustration; all dynamic content below is text, not markup.
-      ticket.innerHTML='<svg viewBox="0 0 145 107" aria-hidden="true"><g stroke="#152f3c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M8 92q11-6 19 0t22 0 22 0 22 0 22 0 22 0M25 102q9-5 19 0t22 0 22 0 22 0" fill="none" stroke="#168988"/><g class="ca-ferry"><path d="M44 72Q42 42 62 35L83 36Q100 43 108 72" fill="#163549"/><path d="M55 40L72 65L85 38" fill="#fff6dd"/><path d="M67 43L74 43 77 56 72 64 66 55Z" fill="#f75642"/><path d="M89 13Q108 21 85 39Q69 51 50 35Q30 8 66 6Z" fill="#fff5d0"/><path d="M44 15q3-13 23-11Q85 2 93 15L78 13 65 21 67 14 47 24Z" fill="#17394a"/><path d="M49 31q7 6 13 2l8 4 8-4 10-1q-12 20-19 16T49 31" fill="#faf5df"/><path d="M56 25h9m9 0h10M35 50L9 96" fill="none"/><path d="M9 69Q66 76 135 63L122 83Q69 95 21 83Z" fill="#c76c36"/><path d="M30 78L107 76" stroke="#ffc350"/><path d="M93 54L116 46" stroke-width="9"/><g class="ca-slip"><path d="M107 26L131 20 138 52 133 49 131 54 126 51 123 56 119 53 116 58Z" fill="#fff7dc"/><path d="M114 32L126 29M116 38L128 35" stroke-width="1.5"/><circle cx="126" cy="44" r="3" stroke="#d84135" fill="none"/></g></g></g></svg><div><small>市河神办 · 临时回程联</small><strong>超出网页视距罚单</strong><p></p></div>';
-      stage.append(ticket);notice=ticket.querySelector("p");
-      notice.textContent="“再往前，我的船也得重新加载。”";
+      ticket.innerHTML='<svg viewBox="0 0 145 107" aria-hidden="true"><g stroke="#152f3c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M8 92q11-6 19 0t22 0 22 0 22 0 22 0 22 0M25 102q9-5 19 0t22 0 22 0 22 0" fill="none" stroke="#168988"/><g class="ca-ferry"><path d="M44 72Q42 42 62 35L83 36Q100 43 108 72" fill="#163549"/><path d="M55 40L72 65L85 38" fill="#fff6dd"/><path d="M67 43L74 43 77 56 72 64 66 55Z" fill="#f75642"/><path d="M89 13Q108 21 85 39Q69 51 50 35Q30 8 66 6Z" fill="#fff5d0"/><path d="M44 15q3-13 23-11Q85 2 93 15L78 13 65 21 67 14 47 24Z" fill="#17394a"/><path d="M49 31q7 6 13 2l8 4 8-4 10-1q-12 20-19 16T49 31" fill="#faf5df"/><path d="M56 25h9m9 0h10M35 50L9 96" fill="none"/><path d="M9 69Q66 76 135 63L122 83Q69 95 21 83Z" fill="#c76c36"/><path d="M30 78L107 76" stroke="#ffc350"/><path d="M93 54L116 46" stroke-width="9"/><g class="ca-slip"><path d="M107 26L131 20 138 52 133 49 131 54 126 51 123 56 119 53 116 58Z" fill="#fff7dc"/><path d="M114 32L126 29M116 38L128 35" stroke-width="1.5"/><circle cx="126" cy="44" r="3" stroke="#d84135" fill="none"/></g></g></g></svg><div><small>市河神办 · 临时回程联</small><strong>超出网页视距 · 免票</strong><p></p></div>';
+      const edge=live?.edge;
+      if(live?.phase==="stamp"&&edges.includes(edge)){
+        const fresh=!stubs.has(edge);
+        if(fresh){
+          stubs.add(edge);
+          try{opts.root?.ownerDocument?.defaultView?.localStorage?.setItem(key,[...stubs].join(""));}catch{}
+        }
+        ticket.classList.add("ca-stamped");
+        ticket.querySelector("small").textContent="市河神办 · "+edge+"界回程联 · 免票";
+        ticket.querySelector("strong").textContent=fresh&&stubs.size===4?"四方齐印 · 平安到岸":
+          "平安商圈 · "+edges.map(d=>stubs.has(d)?d:"□").join(" ");
+        ticket.querySelector("p").textContent=fresh?stories[edge]:"两张半票拼成一张，背面写着「常来」。";
+      }else ticket.querySelector("p").textContent="平安商圈到了。座驾已送还。";
+      stage.append(ticket);
     }
     return {
+      returnTicket,
+      blocked(){
+        if(!wait)return;
+        wait=false;blocked=true;
+        showPrompt();
+        if(prompt)prompt.button.disabled=false;
+      },
       update(frame){
         const v=frame.vehicle,t=frame.time||0;
-        if(ticket&&t>=deadline){ticket.remove();ticket=null;notice=null;}
-        if(!v?.boundary){
-          wait=false;
-          if(delivered&&notice&&valid(frame.player)&&distance(frame.player,landing)<16){
-            notice.textContent="“到站，平安商圈。车船已送还，回执请收好。”";
-            delivered=false;
+        if(ticket&&(t>=deadline||v||!valid(frame.player)||distance(frame.player,landing)>32)){ticket.remove();ticket=null;}
+        if(!v?.boundary||!["boat","helicopter"].includes(v.kind)||!landing||!opts.returnToCity){
+          if(wait&&!v&&valid(frame.player)&&distance(frame.player,landing)<16){
+            ticket?.remove();show();deadline=t+(live?.phase==="stamp"?5.5:3.8);
           }
+          if(live||wait||blocked){dismiss();live=null;wait=false;blocked=false;}
           return;
         }
-        if(wait||!["boat","helicopter"].includes(v.kind)||!landing||!opts.returnToCity)return;
-        if(opts.returnToCity(landing)===false)return;
-        wait=true;delivered=true;deadline=t+5.5;
-        ticket?.remove();show();
+        if(wait)return;
+        live=v.riverClerk||null;
+        if(live||blocked){
+          showPrompt();
+          if(blocked||live.remaining>0)return;
+        }
+        // Without a safe camera and water slot retain the original immediate return.
+        post();
       },
-      destroy(){ticket?.remove();}
+      destroy(){dismiss();live=null;wait=false;blocked=false;ticket?.remove();ticket=null;}
     };
   }
 
@@ -1040,7 +1106,7 @@
       return result;
     }
     return {
-      registry,attachWorld,update,range:radarRange,
+      registry,attachWorld,update,range:radarRange,returnTicket:clerk.returnTicket,returnBlocked:clerk.blocked,
       get revision(){return registry.revision+"."+uiRevision;},
       setMarkers(source,values){if(registry.setMarkers(source,values))repaint();},
       setRoads(source,values){if(source==="world")return;registry.setRoads(source,values);repaint();},

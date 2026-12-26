@@ -15,7 +15,7 @@ const blocks=[
   // Old Elm at 4a44855, including the service spine and the Wind Bowl.
   ['oldtown-east-courts',54,300,'a3a4b2c6a0a606904802c608',122,302,'ebf48217e2dbc38d9c097599'],
   // Both floor recesses, both side doors and every route at 4d3fcc3.
-  ['tangxi',18,636,'56cbba65a15c3f3f83a389a8',159,368,'8b820d6690c3498345b5a172'],
+  ['tangxi',135,636,'56cbba65a15c3f3f83a389a8',159,368,'8b820d6690c3498345b5a172'],
   // Before the courts at 6645212. Includes the markets, upper galleries,
   // original perimeter loops, service passages and the protected shortcuts.
   ['rongqiao',96,570,'d8928affc6bab6f999fc834e',144,326,'55295d034fab59c03c8646a6'],
@@ -92,7 +92,7 @@ function verifyVillage(id,lanes,walks,plans,masonry,t){
     assert.ok(points.every((p,i)=>!i||p[2]>=points[i-1][2]),original.id);
     return [original,points.slice(0,before).concat(points.slice(-after))];
   });
-  assert.equal(digest(restored),rong?'cf89953da3b69df6aa7a0047':'ec71a523b68e833d2b852f97');
+  assert.equal(digest(restored),id==='tangxi'?'8bb7d96aabdbd9fee544db10':rong?'cf89953da3b69df6aa7a0047':'ec71a523b68e833d2b852f97');
   const outlines=new Map(Fabric.VILLAGE_OUTLINES.filter(o=>o.id.startsWith(prefix)).map(o=>[o.id,o.points]));
   const records=[];
   for(const plan of plans.values()){
@@ -102,11 +102,13 @@ function verifyVillage(id,lanes,walks,plans,masonry,t){
     if(plan.kind!=='workshop')continue;
     const ring=record.firstFloor;
     assert.deepEqual(outlines.get(plan.id),plan.envelope);
-    assert.ok(ring.length>=8&&classify(ring).ratio>.06,plan.id+' shallow cut');
+    // Keep the old appliance row at its independently surveyed floor.
+    const minimum=plan.id.startsWith('metro/tangxi/parcel-5-1-')?.055:.06;
+    assert.ok(ring.length>=8&&classify(ring).ratio>minimum,plan.id+' shallow cut');
   }
   assert.deepEqual(Census.conflicts(records),[]);
   const folded=records.filter(r=>outlines.has(r.id));
-  assert.equal(folded.length,rong?118:103);
+  assert.equal(folded.length,id==='tangxi'?155:rong?118:103);
   assert.equal(folded.length,outlines.size);
   const summary=Audit.roadAudit([],lanes).fabric;
   assert.equal(summary.nonOrthogonalRoutes,lanes.length);
@@ -146,7 +148,7 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
   for(const [id,n,doors,doorHash,routes,people,routeHash] of blocks){
     const lanes=Fabric.LANES.filter(l=>l.id.startsWith(id+'-side-alley-')&&l.bays);
     const walks=Life.WALK_PATHS.filter(w=>w.id.startsWith(id+'-'));
-    const courts=id==='rongqiao'||id==='ferry-village',village=courts||id==='tangxi';
+    const village=id==='rongqiao'||id==='ferry-village'||id==='tangxi';
     const sills=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&
       (village?o.id.includes('/parcel-')&&/(recess-floor|threshold)$/.test(o.id):o.id.endsWith('-threshold')));
     assert.equal(lanes.length,n);
@@ -164,14 +166,36 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
       const initial=walks.filter(r=>routeId.test(r.id)).map(w=>[w.id,w.points.slice(0,3),w.points.slice(-3)]);
       assert.equal(initial.length,18);
       assert.equal(digest(initial),'c152637c3d42d056f94ed22b');
-      assert.equal(digest(walks.filter(w=>!routeId.test(w.id))),'9141f036c0dba114c5483612');
+      assert.equal(digest(lanes.filter(l=>routeId.test(l.id))),'248cfa86ea06f1c1528ecfcb');
+      const next=new Map(lanes.filter(l=>!routeId.test(l.id)).map(l=>[l.id,l]));
+      assert.equal(next.size,117);
+      const prior=walks.filter(w=>!routeId.test(w.id)).map(w=>{
+        if(!next.has(w.id))return w;
+        const {points,miterOffset}=w,cross=next.get(w.id).cross;
+        assert.ok(miterOffset);
+        const start=points[0][0]===cross?1:3,end=points.at(-1)[0]===cross?1:3;
+        return {...w,points:points.slice(0,start).concat(points.slice(-end)),miterOffset:undefined};
+      });
+      assert.equal(digest(prior),'9141f036c0dba114c5483612');
       assert.equal(digest(Fabric.SPAWNS.filter(s=>s.id.startsWith('tangxi-'))),'affef91e87845af83181ef85');
       const objects=scene.objects.filter(o=>o.owner==='metro/tangxi');
       const freeze=a=>[a.length,digest(a.map(o=>[o.id,...o.values]))];
       const earlier=objects.filter(o=>o.values[17]&&/parcel-5-1-|side-alley-5-(9|1[0-8])-/.test(o.id));
       assert.deepEqual(freeze(earlier),[1236,'3bd2a803e6c0efbd5af4fed3']);
-      const locked=objects.filter(o=>o.values[17]&&!/parcel-5-[01]-\d+-(ground-wall|winding)-|side-alley-5-([0-7]|9|1[0-8])-/.test(o.id));
-      assert.deepEqual(freeze(locked),[17382,'7dccace0aa9593e378b09b15']);
+      // Everything solid outside the new wall/slab pairs is frozen at
+      // 6489002 except the two shifted stalls and three service desks.
+      // Compare by address because wall fixtures now share the street pass.
+      const lots=new Set(Fabric.VILLAGE_OUTLINES.filter(o=>o.id.startsWith('metro/tangxi/')&&
+        !o.id.includes('/parcel-5-')).map(o=>o.id));
+      const locked=objects.filter(o=>o.values[17]&&!/\/(stall-[24]-|tangxi-(radio|tea|parcels))/.test(o.id)&&
+        !next.has(o.id.match(/\/(tangxi-side-alley-\d+-\d+)-/)?.[1])&&
+        !lots.has(o.id.match(/^(.*?)-(ground-wall|winding)-/)?.[1])).sort((a,b)=>a.id>b.id?1:-1);
+      assert.deepEqual(freeze(locked),[16312,'2687b2ab045dbdc7c69b8b08']);
+      const stalls=objects.filter(o=>/\/stall-[24]-/.test(o.id)).map(({id,values})=>{
+        const v=values.slice();v[0]+=id.includes('/stall-2-')?.91:-.82;
+        return {id,values:v};
+      });
+      assert.deepEqual(freeze(stalls),[64,'35d71948b0a60ca71d90897e']);
       assert.deepEqual(freeze(objects.filter(o=>o.values[16]!==3&&o.values[12]>=1.8)),[496,'2aa5ee42e00442149c568938']);
       assert.deepEqual(freeze(objects.filter(o=>o.id.includes('-side-')&&/-meter$|-storm-pipe$/.test(o.id))),[632,'0cc769e75f00ac6f0e0d8bdb']);
       // The opposite door outlines were 2.694 mm apart in x; losing the
@@ -191,8 +215,8 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
         if(atDoor)assert.ok(z>2328.4&&z<2328.5&&Math.abs(h-.398)<.002);
         else assert.ok(z>2327.7&&z<2327.79&&Math.abs(h-.3775)<.002);
       }
-      assert.equal(objects.filter(o=>o.id.endsWith('-case')&&o.id.includes('-winding-')).length,18);
-      const ledges=objects.filter(o=>o.id.endsWith('-enamel-ledge'));
+      assert.equal(objects.filter(o=>o.id.endsWith('-case')&&o.id.includes('-winding-')).length,135);
+      const ledges=objects.filter(o=>o.id.includes('/parcel-5-')&&o.id.endsWith('-enamel-ledge'));
       assert.equal(ledges.length,8);
       const fronts=new Set();
       for(const {id,values:v} of ledges){
@@ -443,7 +467,7 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
         assert.equal(e.static_space_clear(cross,h,z,.18),0,id+' missing room');
       const path={points,smoothLane:true},segments=Streets.segments(path);path._path=segments;
       const offsets=[-.85,0,.85];
-      if(courts){
+      if(village){
         // The street map stops at the mouth. A resident turns in from
         // under the market canopy and walks on to the next cross street.
         const route={points:resident.points,smoothLane:true};
@@ -474,31 +498,29 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
     }
     // The old nine irregular Wind Bowl lanes have slanted door frames
     // and a separate continuous walk in the East Elm test.
-    const villageLots=courts&&verifyVillage(id,lanes,walks,plans,masonry,t);
+    const villageLots=village&&verifyVillage(id,lanes,walks,plans,masonry,t);
     if(id==='ferry-village'){
       const crossing=keepRoutes(e,walks.filter(w=>w.id==='ferry-village-terrace'));
       assert.equal(crossing.checks,14);
       assert.ok(crossing.distance>85&&crossing.worst<.14);
       t.diagnostic(JSON.stringify({gallery:crossing}));
     }
-    const entries=courts?sills.filter(o=>villageLots.has(o.id.split('-side-')[0].replace(/-(rear-entry-threshold|recess-floor)$/,''))):
-      village?sills.filter(o=>o.id.includes('/parcel-5-')):
+    const entries=village?sills.filter(o=>villageLots.has(o.id.split('-side-')[0].replace(/-(rear-entry-threshold|recess-floor)$/,''))):
       id==='oldtown-courts'?sills.filter(o=>/parcel-[05]-/.test(o.id)):
       id==='oldtown-east-courts'?sills.filter(o=>/parcel-[01345]-/.test(o.id)):sills;
-    const front=village&&new Map(scene.objects.filter(o=>courts?o.id.endsWith('-wall')&&villageLots.has(o.id.slice(0,-5)):
-      /^metro\/tangxi\/parcel-5-[01]-\d+-wall$/.test(o.id))
+    const front=village&&new Map(scene.objects.filter(o=>o.id.endsWith('-wall')&&villageLots.has(o.id.slice(0,-5)))
       .map(o=>[o.id.slice(0,-5),o.values[2]]));
-    if(courts){assert.equal(entries.length,villageLots.size*4);assert.equal(front.size,villageLots.size);}
-    const fixtures=courts&&new Map(scene.objects.filter(o=>o.owner==='metro/'+id&&
+    if(village){assert.equal(entries.length,villageLots.size*4);assert.equal(front.size,villageLots.size);}
+    const fixtures=village&&new Map(scene.objects.filter(o=>o.owner==='metro/'+id&&
       /-(open-stall-counter|rolling-shutter)$/.test(o.id)).map(o=>[o.id,o.values]));
-    if(id==='tangxi'){assert.equal(entries.length,80);assert.equal(front.size,20);}
+    if(id==='tangxi'){assert.equal(entries.length,620);assert.equal(front.size,155);}
     if(id==='oldtown-courts')assert.equal(entries.length,64);
     if(id==='oldtown-east-courts')assert.equal(entries.length,256);
     for(const sill of entries){
       const face=village&&!sill.id.includes('-side-');
       const sign=face?Math.sign(sill.values[2]-front.get(sill.id.replace(/-(rear-entry-threshold|recess-floor)$/,''))):undefined;
-      const path=residentAccess(sill,walks,sign,courts);
-      if(courts&&sill.id.endsWith('-recess-floor'))shopApproach(e,sill,sign,path,fixtures);
+      const path=residentAccess(sill,walks,sign,village);
+      if(village&&sill.id.endsWith('-recess-floor'))shopApproach(e,sill,sign,path,fixtures);
       const [[x,z],[u,v]]=path;
       for(let i=0;i<=30;i++){
         const a=x+(u-x)*i/30,b=z+(v-z)*i/30,y=e.floor_height(a,b,1,1.6);

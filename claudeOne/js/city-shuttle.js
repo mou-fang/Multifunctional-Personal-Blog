@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var Core=window.CityShuttleCore,Scene=window.CityShuttleScene,Lighting=window.CityShuttleLighting,Weather=window.CityShuttleWeather;
-  var workerUrl=new URL("city-shuttle-worker.js?v=20261226-pta-shop-regulars-v23",document.currentScript.src).href;
+  var workerUrl=new URL("city-shuttle-worker.js?v=20261226-pta-alley-tapes-v24",document.currentScript.src).href;
   var root=null,canvas=null,stage=null,worker=null,renderer=null,audio=null,controller=null,observer=null,touch=null;
   var ready=false,active=false,paused=false,busy=false,raf=0,lastTime=0,serial=0,ticket=0;
   var keys=Object.create(null),pressedFlags=0,look={x:0,y:0},detailed=false,hudVisible=true,sensitivity=1;
@@ -25,7 +25,7 @@
     "R · 使用回复瓶","C · 投腐泥弹","E · 胜负确定后返回","Esc / P · 暂停和继续"
   ];
   var fpsStarted=0,fpsFrames=0,railLast=null;
-  var phone=null,sandboxAction=null;
+  var phone=null,sandboxAction=null,soupAction=null;
   var STREET_KEYS=Object.freeze({KeyN:"hunt",KeyU:"help",KeyK:"mischief",KeyI:"leave"});
 
   function uploadSigns(gl,texture){
@@ -492,7 +492,7 @@
     var carryingPail=player?.carry==="flower-goose-crossing-bucket";
     var walkHint=carryingPail?"W A S D 提桶走 · V 换视角 · E 互动":player?.carry==="icey-stone-pot-fish-tray"?"W A S D 双手端锅 · V 换视角 · E 交餐":
       carryingBundle||carryingComb?"W A S D 搬运行走 · C 蹲伏 · E 互动":"W A S D 行走 · Shift 快跑 · C 蹲伏 · 空格翻越 · E 互动";
-    text(ui.controlsHint,golf?.locked?"V 切换视角 · P 暂停":vehicle?hints[vehicle.kind]||"W/S 前进倒车 · A/D 转向 · 空格制动 · E 下车":
+    text(ui.controlsHint,vehicle?.riverClerk?"E 交回程联 · 稍候自动回城":golf?.locked?"V 切换视角 · P 暂停":vehicle?hints[vehicle.kind]||"W/S 前进倒车 · A/D 转向 · 空格制动 · E 下车":
       walkHint+(duelNear?" · T 对决「"+duelNear.name+"」":""));
     if(carryingBundle)status="抱着纸板 · 沿背街去收集棚";
     if(carryingPail)status="提着空饲料桶 · J 查看鹅群任务";
@@ -993,7 +993,7 @@
     clearInput();worker.postMessage({type:"rail",action:action});canvas.focus({preventScroll:true});
   }
   function interactionOption(){
-    if(duelActive)return null;
+    if(duelActive||vehicle?.boundary)return null;
     if(vehicle?.kind==="trolley-race")return lastFrame?.cartRace?.f?{action:"cart-leave",label:lastFrame.cartRace.f}:null;
     if(vehicle){
       var route=railControls();
@@ -1031,6 +1031,11 @@
     if(lastFrame?.signMixup?.e&&!lastFrame?.shiftParking?.at&&!interaction?.dialogue)return {action:"sign-mixup",label:lastFrame.signMixup.e};
     const gym=parkGymCue();
     if(gym?.e)return {action:"park-gym",label:gym.e};
+    // A deliberate handoff overrides only the fallback resident greeting.
+    // No order, wrong floor, off target or still moving leaves E untouched.
+    const soup=lastFrame?.soup;
+    if(soup?.e&&soup.id===phone?.soupOrder?.()?.id&&!interaction?.dialogue&&!interaction?.nearby&&!vehicleNearby)
+      return {action:"rain-soup",label:soup.e};
     if(vehicleNearby&&(!interaction?.nearby||vehicleNearby.distance<interaction.nearby.distance)){
       var label=vehicleNearby.label;
       var passenger=vehicleNearby.kind==="ferry"||TOUR_RIDES[vehicleNearby.kind];
@@ -1048,6 +1053,7 @@
   }
   function interact(){
     if(!ready||!active||paused||modal)return;
+    if(vehicle?.boundary)return maps?.atlas?.returnTicket();
     var target=interactionOption();
     if(!target)return;
     if(target.action==="night-street")return nightAction("E");
@@ -1067,6 +1073,11 @@
     if(target.action==="paper-dragon")return paperAction("E");
     if(target.action==="sign-mixup")return signMixupAction("E");
     if(target.action==="park-gym")return parkGymAction("E");
+    if(target.action==="rain-soup"){
+      const {id,serial,at}=lastFrame.soup;
+      soupAction={id,serial,at};
+      canvas.focus({preventScroll:true});return;
+    }
     if(target.action==="bank-shot"){
       worker.postMessage({type:"east-court",id:target.id,kind:target.kind,nonce:target.nonce});
       return;
@@ -1136,9 +1147,11 @@
     var railElapsed=railNow===null||railLast===null||!(dt>0)?0:Math.max(0,(railNow-railLast)/1000);
     if(railNow===null||railLast===null||dt>0)railLast=railNow;
     worker.postMessage({type:"frame",railElapsed:railElapsed,sandboxAction:cityAction,phoneFamous:!!phone?.famous?.(),view:"original",weather:weather,clockMinute:clockMinute,dt:active&&!paused?dt:0,flags:photoView?0:flags|pressedFlags,golfTurn:golfTurn,pilot:pilot,
+      soupOrder:phone?.soupOrder?.(),soupAction:active&&!paused&&!modal?soupAction:null,
       perspective:shiftLens?"first":perspective,turnX:photoView?0:turnX,turnY:photoView?0:turnY,photoShutter:photoView?.take===true&&!photoView.encoding,
       mineHeld:active&&!paused&&!modal&&!photoView&&!tsunamiFeedOpen&&(miningTap||miningPointer||Boolean(keys.KeyQ)),
       reducedMotion:ui.motion?.matches===true,serial:++serial,...view});
+    soupAction=null;
     if(dt>0)miningTap=false;
     if(dt>0||!active||paused)pressedFlags=0;
     look.x*=0.68;look.y*=0.68;
@@ -1170,7 +1183,7 @@
     if(shiftLens){shiftLens=false;syncPerspective();}
     if(!ready||duelActive)return;
     if(photoView)finishPhoto(null,false);
-    sandboxAction=null;railLast=null;ui.zine?.reset();
+    sandboxAction=null;soupAction=null;railLast=null;ui.zine?.reset();
     fpsStarted=0;fpsFrames=0;duelFeedbackUntil=0;clearInput();worker.postMessage({type:"reset",spawn:spawn});pendingSpawn=spawn;
     if(!busy)requestFrame(0);
   }
@@ -1234,7 +1247,7 @@
     if(ui.clockSet)ui.clockSet.disabled=!ready;
   }
   function mount(scope,options) {
-    unmount();railLast=null;root=scope.querySelector("[data-cs-root]");if(!root||!Core||!Scene)return;
+    unmount();soupAction=null;railLast=null;root=scope.querySelector("[data-cs-root]");if(!root||!Core||!Scene)return;
     var current=++ticket;stage=root.querySelector("[data-cs-stage]");canvas=root.querySelector("[data-cs-canvas]");controller=new AbortController();
     ui={overlay:root.querySelector("[data-cs-overlay]"),title:root.querySelector("[data-cs-overlay-title]"),message:root.querySelector("[data-cs-overlay-text]"),start:root.querySelector("[data-cs-start]"),pause:root.querySelector("[data-cs-pause]"),district:root.querySelector("[data-cs-district]"),altitude:root.querySelector("[data-cs-altitude]"),speed:root.querySelector("[data-cs-speed]"),status:root.querySelector("[data-cs-status]"),sound:root.querySelector("[data-cs-sound]"),volume:root.querySelector("[data-cs-volume]")};
     ready=false;active=false;paused=false;busy=false;state=null;lastFrame=null;pendingSpawn=null;pendingClock=null;pendingRefresh=false;clearInput();
@@ -1382,7 +1395,7 @@
         var atlas=window.CityShuttleAtlas?.create({root,starts,setWaypoint,getWaypoint:mapMarker,
           refresh:()=>{updateMap();if(maps&&lastFrame?.player)maps.mini.draw(lastFrame.player,mapMarker());},
           returnToCity:spawn=>{
-            if(!ready||duelActive||golf?.locked||photoView||tsunamiFeedOpen||pendingSpawn||!["boat","helicopter"].includes(vehicle?.kind)||
+            if(!ready||!active||paused||modal||duelActive||golf?.locked||photoView||tsunamiFeedOpen||pendingSpawn||!["boat","helicopter"].includes(vehicle?.kind)||
               lastFrame?.player?.carry||lastFrame?.player?.traversal)return false;
             var known=starts.find(x=>x.id===spawn?.id);
             if(!known)return false;
@@ -1417,6 +1430,7 @@
       canOpen:()=>ready&&active&&!paused&&!duelActive&&!modal&&!photoView&&!tsunamiFeedOpen,
       track:id=>worker?.postMessage({type:"interaction",action:"track",id}),
       clearWaypoint:id=>{if(waypoint?.id===id)setWaypoint(null);},
+      following:id=>waypoint?.id===id,
       markers:points=>maps?.atlas?.setMarkers("phone",points),
       sound:()=>({muted:soundMuted,volume:soundVolume,paused:paused||!active})
     });
@@ -1440,6 +1454,7 @@
     try{worker=new Worker(workerUrl);worker.postMessage({type:"init",
       gymLedger:onFoot?window.CityShuttleParkGym?.load():null,
       shopRegulars:onFoot?window.CityShuttleStreetVisits?.loadRegulars():null,
+      tangxiTape:onFoot?window.CityShuttleStreetVisits?.readTape():0,
       checkSources:!!(onFoot&&window.CityShuttleQuality&&window.CityShuttleQualitySnapshot),cartLedger:onFoot?window.CityShuttleCartCard?.load():null,barberLedger:onFoot?window.CityShuttleBarberCard?.load():null,martLedger:onFoot?window.CityShuttleLonglightMartCard?.load():null,fishLedger:onFoot?window.CityShuttleToxicFishingCard?.load():null,nightLedger:onFoot?window.CityShuttleNightCard?.load():null,railLedger:ui.carriage?.ledger?.(),arenaState:ui.arena?.state(),wasmUrl:new URL(window.CityShuttleEngineUrl,document.baseURI).href,stride:Scene.STRIDE,spawn:starts[0],
       control:onFoot?"walk":"flight",vendingLedger:onFoot?window.CityShuttleVendingCard?.load():null,
       moonLedger:onFoot?window.CityShuttleMoonCard?.load():null,shiftPhotoLedger:onFoot?window.CityShuttleShiftPhotoCard?.load():null,
@@ -1495,6 +1510,7 @@
         if(message.nightLedger)window.CityShuttleNightCard?.save(message.nightLedger);
         if(message.gymLedger)window.CityShuttleParkGym?.save(message.gymLedger);
         if(message.shopRegulars)window.CityShuttleStreetVisits?.saveRegulars(message.shopRegulars);
+        if(message.tangxiTape)window.CityShuttleStreetVisits?.fileTape(message.tangxiTape);
         if(message.cartLedger)window.CityShuttleCartCard?.save(message.cartLedger);
         if(message.view!=="original"){fail("城市渲染组件版本不一致，请刷新页面。");return;}
         try{
@@ -1525,7 +1541,10 @@
         lastFrame=message;hud(message);touch?.update();phone?.frame?.(message);ui.zine?.update(message);updateCarriage(message);relayArenaWin(message);if(audio)audio.update(message);
         if(firstFrame&&options?.autoStart)start(false);
         if(pendingSpawn||pendingRefresh){pendingSpawn=null;pendingRefresh=false;requestFrame(0);}}
-      else if(message.type==="spawn-blocked"){text(ui.status,"入口暂时被占用，请稍后重试。");}
+      else if(message.type==="spawn-blocked"){
+        maps?.atlas?.returnBlocked();
+        text(ui.status,"入口暂时被占用，请稍后重试。");
+      }
       else if(message.type==="arena-receipt"){
         ui.arena?.receipt(message.receipt);
         if(message.receipt?.action==="rest")ui.zine?.rest();

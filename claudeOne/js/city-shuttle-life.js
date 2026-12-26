@@ -889,7 +889,9 @@
       }
       if(controls?.martApron&&!player.transport)playerProfile={...playerProfile,apron:true};
       if(player.transport==="trolley-race")pose.handTargets=[[-.23,.45,.51],[.23,.45,.51]];
-      if(controls?.martGrip&&!player.carry&&!player.traversal&&!player.transport)
+      if(controls?.soupHands&&!player.carry&&!player.traversal&&!player.transport)
+        pose.handTargets=controls.soupHands;
+      else if(controls?.martGrip&&!player.carry&&!player.traversal&&!player.transport)
         pose.handTargets=[null,controls.martGrip];
       else if(controls?.vendingGrip&&!player.carry&&!player.traversal&&!player.transport)
         pose.handTargets=[[-.17,.98,.32],controls.vendingGrip>1?[.17,.98,.32]:null];
@@ -1023,6 +1025,10 @@
       if(mode==="cycle")pose.cycleTravel=p.travel;
       if(mode==="wash"&&waterRoom&&!waterRoom.allowWash&&p.path?.id===waterRoom.visitorRoute)mode="wait";
       if(visible(pose,camera,aspect,3,900)){
+        if(controls?.soupGuest?.id===p.id){
+          pose.yaw=controls.soupGuest.yaw;pose.handTargets=controls.soupGuest.handTargets;
+          pose.name="罗阿鹭";mode="talk";speed=0;
+        }
         if(mode==="photograph"){pose.yaw=p.photoYaw;pose.lookYaw=0;}
         else pose.lookYaw=this.pets.glance(pose)??this.wetland.glance(pose)??this.deerEscape.glance(pose)??this.linen.glance(pose)??this.opening.glance(pose);
         if(original)RiverDuty.decorate(p.activityTrip,pose,p.profile);
@@ -1044,7 +1050,7 @@
         if(p.name)pose.name=p.name;
         var gear="none",rain=weather?.rain||0,snowfall=weather?.snow||0;
         var precipitation=Math.max(rain,snowfall*.86,(weather?.snowCover||0)*.24);
-        if(precipitation>.085&&distance<82&&!p.shelter&&["walk","wait","talk","vendor"].includes(mode)){
+        if(precipitation>.085&&distance<82&&!p.shelter&&controls?.soupGuest?.id!==p.id&&["walk","wait","talk","vendor"].includes(mode)){
           var cover=p.weatherCover;
           if(!cover||Math.hypot(cover.x-pose.x,cover.y-pose.y,cover.z-pose.z)>.78){
             cover=p.weatherCover={x:pose.x,y:pose.y,z:pose.z,
@@ -1213,6 +1219,7 @@
       var attenuation=s.kind==="birds"?.90:s.kind==="crowd"?.74:0;
       audio.push(attenuation&&quiet?{...s,gain:s.gain*(1-attenuation*quiet)}:s);
     });
+    if(original)this.tangxiDial?.draw(b,audio,windowVisits,camera,this.activityAnchors,controls?.reducedMotion);
     if(original)this.elmMenu.draw(b,audio,windowVisits,camera,this.time,controls?.reducedMotion);
     if(original){
       this.riverChime?.draw(b,audio,windowVisits,camera,controls?.reducedMotion);
@@ -1227,6 +1234,7 @@
     }
     IceyExhibit.drawArt(b,this.time,camera,controls?.iceyDirection);
     if(original&&controls?.bridgeRadio)controls.bridgeRadio(b,audio);
+    if(original&&controls?.riverClerk){controls.riverClerk(b,audio);metrics.boats++;}
     if(original&&controls?.dailyStreet)controls.dailyStreet(b,audio);
     if(original&&controls?.eastPort)controls.eastPort(b,audio);
     if(original&&controls?.shiftParking){
@@ -1257,6 +1265,7 @@
       const guests=controls.barber(b,audio)||0;
       metrics.people+=guests;metrics.visiblePeople+=guests;
     }
+    if(original&&controls?.soupDraw)controls.soupDraw(b,audio);
     if(original&&controls?.mart){
       const staff=controls.mart(b,audio)||0;
       metrics.people+=staff;metrics.visiblePeople+=staff;

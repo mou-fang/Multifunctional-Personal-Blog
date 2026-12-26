@@ -3,8 +3,8 @@
   "use strict";
   var RATE=22050,TAU=Math.PI*2;
   var SONG="icey-plaza-song",REVERSE_SONG="icey-plaza-song-reverse";
-  var KINDS=Object.freeze(["neon-voice","neon-solo","neon-chorus","neon-outro","neon-cup","neon-eaves","neon-tea","neon-bass","neon-drum","neon-break","car","truck","bus","rail","boat","plane","helicopter","machinery","footsteps","puddle-step","cycle","voice","crowd","birds","water","fountain","wind","interior","horn","brake","door","ball","swing","siren","fire","hose","radio","elephant","golf-strike","golf-cup","golf-cart","golf-splash","dog-bark","dog-lap","browse-bell","trail-stamp","sweeper","paper-rustle","pigeon-coo","vote-tap","boardroom-call","boardroom-filed","rain","hail-bed","hail-impact","hail-metal","tornado-wind","tornado-metal","thunder-roll","lightning-breaker","boar-grunt","macaque-contact","cart-rattle","goose-honk","feed-rattle","opening-sizzle","opening-clap","apiary-crank","apiary-pour","duel-score","duel-clash","meteor-entry","meteor-ground","meteor-impact","meteor-debris","volcano-rumble",SONG,REVERSE_SONG]);
-  var ONE_SHOT_LENGTH=Object.freeze({"neon-cup":.85,"meteor-ground":2.1,"meteor-impact":5.4,"volcano-rumble":5.6,"hail-impact":.32,"hail-metal":.55,"tornado-metal":1.17,"thunder-roll":7.8,"lightning-breaker":.62,elephant:1.5,"opening-clap":1.5,"pigeon-coo":.81,"boardroom-call":.84,
+  var KINDS=Object.freeze(["river-call","neon-voice","neon-solo","neon-chorus","neon-outro","neon-cup","neon-eaves","neon-tea","neon-bass","neon-drum","neon-break","car","truck","bus","rail","boat","plane","helicopter","machinery","footsteps","puddle-step","cycle","voice","crowd","birds","water","fountain","wind","interior","horn","brake","door","ball","swing","siren","fire","hose","radio","elephant","golf-strike","golf-cup","golf-cart","golf-splash","dog-bark","dog-lap","browse-bell","trail-stamp","sweeper","paper-rustle","pigeon-coo","vote-tap","boardroom-call","boardroom-filed","rain","hail-bed","hail-impact","hail-metal","tornado-wind","tornado-metal","thunder-roll","lightning-breaker","boar-grunt","macaque-contact","cart-rattle","goose-honk","feed-rattle","opening-sizzle","opening-clap","apiary-crank","apiary-pour","duel-score","duel-clash","meteor-entry","meteor-ground","meteor-impact","meteor-debris","volcano-rumble",SONG,REVERSE_SONG]);
+  var ONE_SHOT_LENGTH=Object.freeze({"river-call":2.22,"neon-cup":.85,"meteor-ground":2.1,"meteor-impact":5.4,"volcano-rumble":5.6,"hail-impact":.32,"hail-metal":.55,"tornado-metal":1.17,"thunder-roll":7.8,"lightning-breaker":.62,elephant:1.5,"opening-clap":1.5,"pigeon-coo":.81,"boardroom-call":.84,
     "boardroom-filed":.65,"boar-grunt":.53,"macaque-contact":.53,"goose-honk":.65,"feed-rattle":.68,horn:.42});
   var SCORE_ROOTS=[55,48.999,51.913,43.654],SCORE_PHRASE=12.8;
   var PLAZA_BEAT=.48, PLAZA_NOTES=[196,220,246.94,293.66,246.94,220,196,0,174.61,196,220,246.94,293.66,246.94,220,0];
@@ -60,9 +60,48 @@
     if(chorus)hum+=.068*Math.sin(phase*1.006+.61)+.057*Math.sin(phase*.995+.94);
     return pulse*hum;
   }
+  // Six syllables for the paper clerk's tin loudspeaker. Breath and
+  // glottal pulses excite three moving formants. No remote speech service.
+  function riverCall(rate){
+    // onset, voiced start, end, frication centre, pitch contour, vowel glide
+    const notes=[
+      [0,.115,.372,3130,195,194,[738,1270,2590],[387,904,2380]],    // chāo
+      [.396,.51,.696,2810,193,188,[421,1021,2440],[343,807,2290]], // chū
+      [.746,.746,1.124,0,151,110,[342,790,2280],[793,1210,2610]],  // wǎng
+      [1.154,1.154,1.447,0,211,127,[322,2437,3210],[595,1821,2720]], // yè
+      [1.48,1.586,1.818,2870,198,130,[412,1521,2130],[472,1420,1990]], // shì
+      [1.86,1.939,2.205,4410,192,104,[291,2272,3150],[323,1728,2360]] // jù
+    ];
+    const memory=[0,0,0,0],older=memory.slice(),decay=[81,104,159,890].map(hz=>Math.exp(-Math.PI*hz/rate));
+    const band=(i,hz,x)=>{
+      const r=decay[i],y=x+2*r*Math.cos(TAU*hz/rate)*memory[i]-r*r*older[i];
+      older[i]=memory[i];memory[i]=y;
+      return y*Math.sin(TAU*hz/rate);
+    };
+    let n=0,phase=0;
+    return function(t,noise){
+      while(n<notes.length&&t>notes[n][2])n++;
+      if(n>=notes.length||t<notes[n][0])return 0;
+      const [start,voice,end,centre,high,low,a,b]=notes[n];
+      if(t<voice){
+        const hiss=band(3,centre,noise);
+        return (.106*hiss+.031*noise)*Math.min(1,(t-start)*256,(voice-t)*68);
+      }
+      const u=(t-voice)/(end-voice),glide=clamp((u-.15)*1.8,0,1);
+      const nasal=n===2?clamp((u-.64)*4,0,1):0;
+      phase+=(high+(low-high)*u)/rate;
+      const pulse=phase>=1?1:0;phase%=1;
+      let signal=0;
+      for(let j=0;j<3;j++){
+        const hz=a[j]+glide*(b[j]-a[j]);
+        signal+=band(j,j===0?hz+(272-hz)*nasal:hz,pulse+.006*noise)*(j===0?.35:j===1?.22:.106);
+      }
+      return signal*Math.min(1,(t-voice)*52,(end-t)*24)*(1-.65*nasal);
+    };
+  }
   function synthesize(kind,rate,seconds,variant){
     rate=rate||RATE;seconds=seconds||3.2;variant=variant||0;if(!KINDS.includes(kind))throw new Error("Unknown city sound: "+kind);
-    var night=kind.startsWith("neon-");
+    var night=kind.startsWith("neon-"),call=kind==="river-call"?riverCall(rate):null;
     var melody=kind===SONG?PLAZA_NOTES:kind===REVERSE_SONG?REVERSE_NOTES:null;
     var sampleCount=Math.ceil(rate*seconds),vortex=kind==="tornado-wind";
     var crossfade=vortex||kind==="meteor-entry"||kind==="meteor-debris";
@@ -73,6 +112,7 @@
       var t=i/rate;seed=(Math.imul(seed,1664525)+1013904223)>>>0;var noise=seed/2147483648-1;low=low*.87+noise*.13;brown=clamp(brown*.996+noise*.035,-.8,.8);var high=noise-previous;previous=noise;
       var value=0;
       if(night)value=nightSample(kind,t,noise,variant);
+      else if(call)value=call(t,noise);
       else if(kind==="duel-score"){
         var phrase=t%3.2,rootNote=SCORE_ROOTS[Math.floor(t/3.2)%SCORE_ROOTS.length];
         var air=Math.sin(Math.PI*phrase/3.2)**.68,pulse=t%.80;
@@ -393,6 +433,12 @@
     voice.lastDistance=distance;voice.lastTime=time;voice.desc=desc;};
   Sound.prototype.update=function(frame){if(!this.context||this.paused||this.muted||this.disposed)return;var state=frame.state,time=frame.time==null?0:frame.time,c=this.context,listener=c.listener;position(listener,state[0],state[1],state[2],c.currentTime);var yaw=state[3]||0,pitch=state[4]||0,fx=Math.sin(yaw)*Math.cos(pitch),fy=Math.sin(pitch),fz=-Math.cos(yaw)*Math.cos(pitch);
     if(listener.forwardX){param(listener.forwardX,fx,c.currentTime);param(listener.forwardY,fy,c.currentTime);param(listener.forwardZ,fz,c.currentTime);param(listener.upX,0,c.currentTime);param(listener.upY,1,c.currentTime);param(listener.upZ,0,c.currentTime);}else if(listener.setOrientation)listener.setOrientation(fx,fy,fz,0,1,0);
+    // A short return can cut the call mid-syllable. End only this crossing's
+    // one-shots when the camera is handed back to the pedestrian.
+    for(const effect of this.effects){
+      const visit=effect.desc.riverVisit;
+      if(visit!=null&&visit!==frame.vehicle?.riverClerk?.visit)this.cleanVoice(effect);
+    }
     var sounds=(frame.audio||[]).slice(0,23),wind={id:"flight-wind",kind:"wind",x:state[0],y:state[1],z:state[2],gain:.04+Math.min(.21,Math.abs(state[6]||0)*.001)+Math.min(.03,state[1]*.00007),radius:1};sounds.push(wind);var wanted=new Set();
     if(this.nightStart!=null&&!sounds.some(function(s){return !s.oneShot&&s.kind?.startsWith("neon-");}))this.nightStart=null;
     sounds.forEach(function(desc){if(!KINDS.includes(desc.kind))return;var key=desc.id+"/"+desc.kind;if(desc.oneShot){if(this.events.get(key+"/event")!==desc.event){var effect=this.makeVoice(desc,true);this.updateVoice(effect,desc,state,time);this.events.set(key+"/event",desc.event);}return;}wanted.add(key);var voice=this.voices.get(key);if(!voice){voice=this.makeVoice(desc,false);this.voices.set(key,voice);}this.updateVoice(voice,desc,state,time);

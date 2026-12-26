@@ -22,7 +22,9 @@
   });
 
   var SEA_X=5200,SEA_NORTH=-4620,SEA_SOUTH=4500;
-  function overWaterLimit(p,margin){return Math.abs(p.x)>SEA_X-margin||p.z<SEA_NORTH+margin||p.z>SEA_SOUTH-margin;}
+  function waterEdge(p,margin){
+    return Math.abs(p.x)>SEA_X-margin?(p.x<0?"西":"东"):p.z<SEA_NORTH+margin?"北":p.z>SEA_SOUTH-margin?"南":null;
+  }
   function clamp(x,lo,hi){return Math.min(hi,Math.max(lo,x));}
   function approach(x,target,delta){return x+clamp(target-x,-delta,delta);}
   function wrap(x){return Math.atan2(Math.sin(x),Math.cos(x));}
@@ -123,7 +125,7 @@
       var targetY=descending?auto.y-Model.SKID_Y:approachHeight;
       return {x:distance>0?dx/distance*horizontal:0,z:distance>0?dz/distance*horizontal:0,y:clamp((targetY-pose.y)*.72,-6.8,9.5)};
     }
-    function update(dt,flags,hooks){
+    function update(dt,flags,hooks,holdAtWaterline){
       if(!occupied||dt<=0)return;
       time=hooks.time?.()??time+dt;
       var q=Boolean(flags&FLAG.assist), lift=Boolean(flags&FLAG.up);
@@ -132,6 +134,7 @@
       assistHeld=q;
       pose.spool=approach(pose.spool,1,dt*.48);
       pose.rotor=(pose.rotor+pose.spool*24.2*dt)%(Math.PI*2);
+      if(holdAtWaterline&&!landed&&waterEdge(pose,36)){pose.vx=pose.vy=pose.vz=0;return;}
       if(pose.spool>.96)starting=false;
       pose.door=approach(pose.door,landed&&!starting&&!lift?1:0,dt*1.12);
       if(landed&&(!lift||starting||pose.door>.025)){blocked=false;return;}
@@ -165,7 +168,7 @@
           touching=true;
         }
       }
-      if(next.y<-1.30||overWaterLimit(next,0)||!clearFlight(next,hooks)){
+      if(next.y<-1.30||waterEdge(next,0)||!clearFlight(next,hooks)){
         pose={...pose,vx:0,vy:0,vz:0};
         if(auto)auto=null;
         blocked=true;notice="旋翼或机身净空不足 · 已刹停";return;
@@ -192,8 +195,9 @@
       var phase=starting?"starting":landed?"parked":auto?(descending?"descent":"approach"):speed<1.05?"hover":"flight";
       var detail=starting?"主旋翼启动中":landed?local.door<.94?"滑橇接地 · 门正在开启":"停稳 · R 垂直起飞":
         auto? (descending?"对准机坪 · 垂直下降":"正在飞向 "+auto.name):speed<1.05?"悬停":"手动飞行";
+      const edge=occupied&&!landed?waterEdge(local,36):null;
       return {id:ID,kind:"helicopter",label:LABEL,pose:{...local,speed:speed,vertical:local.vy},speed:speed,travel:travel,
-        phase:phase,detail:detail,notice:notice,blocked:blocked,boundary:occupied&&!landed&&overWaterLimit(local,36),canLeave:occupied&&landed&&!starting&&local.door>.94,
+        phase:phase,detail:detail,notice:notice,blocked:blocked,boundary:!!edge,waterEdge:edge,canLeave:occupied&&landed&&!starting&&local.door>.94,
         nextStation:pad.name,distanceToNext:distance,camera:{eye:Model.EYE,look:-.075,distance:17,height:5.6,roll:.88,followPoint:[0,2.2,-.64]}};
     }
     return Object.freeze({candidate:candidate,board:board,update:update,leave:leave,reset:reset,display:display,
