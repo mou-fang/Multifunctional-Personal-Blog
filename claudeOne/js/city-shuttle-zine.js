@@ -29,6 +29,21 @@
     if (["train", "train-ride"].includes(frame.vehicle?.kind)) return "rail";
     return inWard || frame.exhibit ? "icey" : "street";
   }
+  // A counter exchange shares the short feedback line with street tasks.
+  // Use the walker's feet, so a third-person camera cannot listen from upstairs.
+  function shopCaption(frame, mode, taskShowing) {
+    const p=frame.player;
+    if (!p || mode!=="street" || taskShowing || frame.interaction?.dialogue || frame.interaction?.nearby ||
+        frame.vehicle || frame.vehicleNearby || frame.railStatus || frame.railEvent || frame.busStatus ||
+        frame.ferryStatus || frame.planeStatus || frame.sandbox?.active || frame.sandbox?.wanted || frame.duel) return "";
+    let closest=5.5, line="";
+    for (const e of frame.events || []) {
+      if (e.kind!=="street-life" || e.phase!=="shop-chat" || !e.label || !(Math.abs(p.y+1.4-e.y)<1)) continue;
+      const d=Math.hypot(e.x-p.x,e.z-p.z);
+      if (d<Math.min(e.range,closest)) {closest=d;line=e.label;}
+    }
+    return line;
+  }
   function announcedStop(v) {
     if (v.stationName) return v.stationName;
     return v.nextStationId === "ghost404" ? "4?4 · ??站" : v.nextStation || "列车运行中";
@@ -525,11 +540,12 @@
       if (f.time>=feedbackUntil||playing) {
         // Don't let the last meter reading surface after a shorter-lived shot.
         if(playing)feedbackUntil=0;
-        const cue=(playing||!taskShowing||court?.command)&&court?.hint;
+        const cue=((playing||!taskShowing||court?.command)&&court?.hint) ||
+          (!playing&&shopCaption(f,mode,taskShowing));
         feedback.hidden=!cue;
         if(cue){
           // The percentage is visual. Do not queue dozens of utterances per second.
-          const live=court.kind==="throw"?"off":"polite";
+          const live=court?.kind==="throw"?"off":"polite";
           if(feedback.getAttribute("aria-live")!==live)feedback.setAttribute("aria-live",live);
           paint(feedback,cue);
         }
@@ -552,5 +568,5 @@
     }
     return {running,show,closed,modalKey,wheel,tuner,update,reset,rest:stats.reset,supply:stats.supply,dispose};
   }
-  return Object.freeze({mount, railControls, railText, modeFor, streetVitals});
+  return Object.freeze({mount, railControls, railText, modeFor, shopCaption, streetVitals});
 });

@@ -398,7 +398,8 @@ dialog[data-trailer-dev-content]::backdrop{background:#0D0D12}
 .cs-root[data-cs-root] .cs-stage .cs-streetpulse button[data-cs-street-action=leave]{background:var(--z-cyan)}
 .cs-root[data-cs-root] .cs-stage :is(.cs-task,.cz-feedback){
   position:absolute;top:var(--z-top);left:50%;translate:-50% 0;
-  padding:7px 12px;width:max-content;max-width:min(47%,450px);font-size:12px;text-align:center;
+  padding:7px 12px;width:max-content;font-size:12px;text-align:center;
+  max-width:min(47%,450px,calc(100% - 2 * (var(--z-right) + var(--z-wallet) + 56px)));
 }
 .cs-root[data-cs-root] .cs-stage .cs-task strong{color:var(--z-yellow)}
 .cs-root[data-cs-root] .cs-stage:has(.cs-streetpulse[data-quiet=false]:not([hidden]),.cs-exhibit-caption:not([hidden]),.cs-tsunami-alert:not([hidden]),.cs-parcel-receipt:not([hidden])) :is(.cs-task,.cz-feedback){display:none}
@@ -426,6 +427,8 @@ dialog[data-trailer-dev-content]::backdrop{background:#0D0D12}
   .cs-root[data-cs-root] .cs-stage :is(.cs-task,.cs-tsunami-alert,.cs-parcel-receipt,.cs-streetpulse,.cz-feedback){
     max-width:calc(100% - var(--z-left) - var(--z-right) - 4px);left:50%;translate:-50% 0;top:calc(var(--z-top) + 91px);transform:none;font-size:12px;
   }
+  /* Leave the full tap target below the angled inventory badge clear. */
+  .cs-root[data-cs-root] .cs-stage :is(.cs-task,.cz-feedback){top:calc(var(--z-top) + 100px)}
 }
 @media(max-height:400px) and (orientation:landscape){
   .cs-root[data-touch=true] .cs-stage .cs-phone-road{bottom:var(--z-bottom);left:50%;transform:translateX(-50%);right:auto;max-width:calc(100% - 302px)}

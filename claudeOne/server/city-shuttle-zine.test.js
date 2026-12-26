@@ -67,3 +67,20 @@ test("local display, numeric and serif faces are WOFF2 and ship their OFL text",
   }
   assert.match(fs.readFileSync(path.join(folder,"OFL.txt"),"utf8"),/SIL OPEN FONT LICENSE/i);
 });
+
+test("a nearby conversation uses the open street cue only on the same floor and yields to activities", () => {
+  const player={x:-956.2,y:.3775,z:1667.6};
+  const item={kind:"street-life",phase:"shop-chat",x:-958.48,y:1.78,z:1664.96,range:5.5,label:"街坊「分两串，小的那串别放辣。」"};
+  const other={...item,x:-960.2,label:"店主「好，红签才是辣的。」"};
+  const frame={player,events:[other,{...item,phase:"browse",x:player.x,label:"路过"},item]};
+  const read=(overrides={},mode="street",task=false)=>Zine.shopCaption({...frame,...overrides},mode,task);
+  assert.equal(read(),item.label);
+  assert.equal(read({events:[item,other]}),item.label);
+  assert.equal(read({events:[other]}),other.label);
+  for(const state of [{player:null},{events:[]},{player:{...player,y:4.56}},{player:{...player,z:1671}},
+      {interaction:{dialogue:{}}},{sandbox:{active:true}},{sandbox:{wanted:1}},{vehicle:{kind:"cycle"}},
+      {interaction:{nearby:{id:"ferry-fish-vendor"}}},{vehicleNearby:{id:"metro-0"}},
+      {busStatus:{}},{ferryStatus:{}},{planeStatus:{}},{railStatus:{lineId:"L1"}},{railEvent:{}},{duel:{}}]) assert.equal(read(state),"");
+  for(const mode of ["icey","gold","rail"])assert.equal(read({},mode),"");
+  assert.equal(read({},"street",true),"");
+});

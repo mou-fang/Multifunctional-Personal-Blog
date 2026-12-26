@@ -61,6 +61,19 @@
     }
     return {anchors,gateByRoute,fixed,groups};
   }
+  // Store finished conversations only. A queue, a reserved stool or a
+  // half-finished fitting must never follow the player across a reload.
+  const regularsKey="claudeOne:city-shuttle-shop-regulars:v1";
+  function loadRegulars(storage){
+    try{
+      const value=JSON.parse((storage||globalThis.localStorage).getItem(regularsKey));
+      return Array.isArray(value)?value:null;
+    }catch{return null;}
+  }
+  function saveRegulars(entries,storage){
+    try{(storage||globalThis.localStorage).setItem(regularsKey,JSON.stringify(entries));}
+    catch{/* Storage may be disabled. Keep the in-memory visits. */}
+  }
   function ActivityAnchors(sites){
     this.index=anchorIndex(sites);
     this.reserved=new Map();
@@ -68,6 +81,24 @@
     // A market on another street must not reorder a shared local queue.
     this.cursor=new Map();
   }
+  ActivityAnchors.prototype.restoreRegulars=function(people,entries){
+    if(!Array.isArray(entries)||!entries.length)return;
+    const locals=new Map(people.filter(p=>p.shopStreet).map(p=>[p.id,p]));
+    for(const entry of entries){
+      if(!Array.isArray(entry)||entry.length!==2)continue;
+      const site=this.index.anchors.get(entry[0]),p=locals.get(entry[1]);
+      if(site?.shop?.regulars&&p?.shopStreet.id===site.gate.route)site.shop.regulars.add(p);
+    }
+  };
+  ActivityAnchors.prototype.takeRegulars=function(){
+    if(!this.regularsChanged)return null;
+    this.regularsChanged=false;
+    const entries=[];
+    for(const site of this.index.anchors.values()){
+      if(site.shop?.regulars)for(const p of site.shop.regulars)entries.push([site.id,p.id]);
+    }
+    return entries;
+  };
   ActivityAnchors.prototype.drop=function(p,trip,external){
     if(this.reserved.get(trip.slot.id)===p.id)this.reserved.delete(trip.slot.id);
     this.index.groups.get(trip.anchor.group).holders.delete(p.id);
@@ -82,6 +113,51 @@
   }
   function riverDuringRain(anchor,slot,context){
     return context.riverRain&&anchor.id.startsWith("river-duty-")&&slot.covered;
+  }
+  function playerInWay(player,from,to){
+    if(!player||Math.abs(player.y-to.y)>1)return false;
+    const next=(player.x-to.x)**2+(player.z-to.z)**2;
+    return next<.92**2&&next<(player.x-from.x)**2+(player.z-from.z)**2;
+  }
+  // A player can stop on the way back after the shopper left the pavement.
+  // Only the seven straight market walks have these lateral exits. Walk a
+  // checked dogleg to the same lane, then move its cursor on physical arrival.
+  function passBlockedExit(p,trip,ctx){
+    if(!ctx.shopExit||trip.blocked<(trip.retryAt??1.1))return;
+    trip.retryAt=trip.blocked+1;
+    // The last counter on a short frontage may have less than two
+    // metres to the end of the pavement. Try a shorter turn on that
+    // side before testing a wider arc around a crowded entry.
+    const options=[[p.distance,2.1],[p.distance,1.2],[p.distance,3.1]],player=ctx.seatPlayer;
+    if(player&&Math.abs(player.y-p.pose.y)<1&&Math.hypot(player.x-p.pose.x,player.z-p.pose.z)<1.6){
+      // All seven walks run east. A visitor can arrive off centre, so
+      // also check each side of the actual obstruction. The last option
+      // takes a diagonal first step past a projecting door jamb.
+      const centred=p.distance+player.x-trip.entry[0];
+      options.push([centred,.98],[centred,.98,.32]);
+    }
+    for(const [origin,span,advance=0] of options)for(const direction of [p.direction,-p.direction]){
+      const distance=origin+direction*span;
+      if(distance<=0||distance>=p.path._path.length)continue;
+      const end=ctx.shopExit(p,distance);
+      const dz=end.z-p.pose.z;
+      const bend={x:end.x,y:p.pose.y,z:p.pose.z+Math.sign(dz)*Math.min(advance,Math.abs(dz))};
+      let last=p.pose,clear=true;
+      for(const target of [bend,end]){
+        const from=last,dx=target.x-from.x,dz=target.z-from.z;
+        const steps=Math.ceil(Math.hypot(dx,dz)/.15);
+        for(let i=1;i<=steps;i++){
+          const at=ctx.placement(p,{x:from.x+dx*i/steps,y:last.y,z:from.z+dz*i/steps});
+          if(!at||playerInWay(ctx.seatPlayer,last,at)||!ctx.free(p,at)){clear=false;break;}
+          last=at;
+        }
+        if(!clear)break;
+      }
+      if(!clear)continue;
+      trip.points=[[bend.x,bend.y,bend.z],[end.x,end.y,end.z]];
+      trip.index=0;trip.rejoin={distance,direction};
+      return;
+    }
   }
   ActivityAnchors.prototype.begin=function(p,context){
     var list=this.index.gateByRoute.get(p.path?.id);
@@ -111,10 +187,20 @@
     }
     return null;
   };
-  ActivityAnchors.prototype.sweep=function(people){
-    for(var p of this.active.values())if(!people.includes(p)||p.hidden||p.eventOwned||!p.activityTrip||p.path?.id!==p.activityTrip.route){
-      if(p.activityTrip)this.drop(p,p.activityTrip,true);
-      else{
+  ActivityAnchors.prototype.sweep=function(people,onStreet){
+    // World.walk already indexed the current roster. Check membership there
+    // before scanning thousands of IDs for each of the market visitors.
+    for(var p of this.active.values())if(p.hidden||p.eventOwned||!p.activityTrip||p.path?.id!==p.activityTrip.route||
+      (!onStreet?.(p)&&!people.includes(p))){
+      if(p.activityTrip){
+        const trip=p.activityTrip;
+        // Give the counter back immediately. While the event still uses
+        // the original street, retrace the approach instead of jumping
+        // from the till to an old path sample several metres away.
+        if((p.eventOwned||p.hidden)&&trip.anchor.shop&&p.path?.id===trip.route)
+          p.shopDeparture={trip,path:p.path};
+        this.drop(p,trip,true);
+      }else{
         // A higher-priority world event may clear the route itself. Release
         // its leases, never put that person back at an out-of-date waypoint.
         this.active.delete(p.id);
@@ -124,7 +210,8 @@
     }
   };
   ActivityAnchors.prototype.step=function(p,dt,context){
-    var trip=p.activityTrip;
+    if(p.shopDeparture&&p.path!==p.shopDeparture.path)p.shopDeparture=null;
+    var trip=p.activityTrip||p.shopDeparture?.trip;
     if(!(dt>0)||dt>.12||!context.placement)return Boolean(trip);
     if(!trip){
       if(!this.index.gateByRoute.has(p.path?.id))return false;
@@ -132,9 +219,9 @@
       trip=this.begin(p,context);
       if(!trip)return false;
     }
-    const motion=trip.slot.motion,interrupted=context.returnAnchor===trip.anchor||!shelterAllows(trip.slot,context)||
+    const motion=trip.slot.motion,interrupted=!!p.shopDeparture||context.returnAnchor===trip.anchor||!shelterAllows(trip.slot,context)||
       (context.interrupt&&!context.allowDistantEvent?.(trip.anchor)&&!riverDuringRain(trip.anchor,trip.slot,context))||
-      motion?.interrupted(trip,context);
+      (trip.anchor.shop&&!trip.anchor.shop.staffed(context))||motion?.interrupted(trip,context);
     if(motion?.step(p,trip,dt,context,interrupted))return true;
     if(trip.phase==="dwell"){
       var yaw=trip.slot.yaw;
@@ -144,6 +231,11 @@
       if(!interrupted){
         trip.seconds+=dt;
         if(trip.seconds+1e-8<trip.slot.seconds)return true;
+        const regulars=trip.anchor.shop?.regulars;
+        if(regulars&&!regulars.has(p)){
+          regulars.add(p);
+          this.regularsChanged=true;
+        }
       }
       trip.phase="return";p.activity=null;
       trip.points=trip.slot.outbound.concat([trip.entry]);trip.index=0;trip.blocked=0;
@@ -157,10 +249,13 @@
     var dx=target[0]-pose.x,dz=target[2]-pose.z,dist=Math.hypot(dx,dz),speed=Math.max(.78,Math.min(1.42,Number.isFinite(trip.slot.speed)?trip.slot.speed:p.speed));
     var move=Math.min(dist,speed*dt),t=dist?move/dist:1;
     var next=context.placement(p,{x:pose.x+dx*t,y:pose.y+(target[1]-pose.y)*t,z:pose.z+dz*t});
-    if(!next||!context.free(p,next)){
+    if(!next||(trip.anchor.shop&&playerInWay(context.seatPlayer,pose,next))||!context.free(p,next)){
       trip.blocked+=dt;p.movingSpeed=0;p.blocked=true;
+      if(trip.anchor.shop&&trip.phase==="return"&&(trip.blocked>3.2||next&&playerInWay(context.seatPlayer,pose,next)))
+        passBlockedExit(p,trip,context);
       return true;
     }
+    if(trip.retryAt)trip.retryAt=null;
     trip.blocked=0;p.blocked=false;
     if(dist>.012)p.yaw+=wrapAngle(Math.atan2(dx,dz)-p.yaw)*Math.min(1,dt*9);
     next.yaw=p.yaw;
@@ -171,9 +266,21 @@
     if(trip.phase==="approach"){
       if(motion){motion.start(p,trip,context);return true;}
       trip.phase="dwell";p.activity=trip.slot.mode;p.movingSpeed=0;
+      const shop=trip.anchor.shop;
+      if(shop){
+        // Freeze the exchange at arrival. A shower should not swap lines
+        // halfway through an answer, or turn an interrupted visit into a sale.
+        trip.rainWrap=context.rain>.16&&!!RAIN_LINES[shop.trade];
+        trip.lines=trip.rainWrap?RAIN_LINES[shop.trade]:shop.regulars?.has(p)?shop.returnLines:shop.lines;
+      }
     }else{
-      this.drop(p,trip);
-      p.activityCooldown=9;
+      if(trip.rejoin){
+        p.distance=trip.rejoin.distance;p.direction=trip.rejoin.direction;
+        p.detourSide=null;p.stuck=0;
+      }
+      if(p.shopDeparture)p.shopDeparture=null;
+      else this.drop(p,trip);
+      p.activityCooldown=trip.slot.cooldown??9;
     }
     return true;
   };
@@ -184,6 +291,164 @@
       return {anchor:trip.anchor,slot:trip.slot,mobile:true};
     var fixed=this.index.fixed.get(p.id);
     return fixed&&p.activityAnchor===fixed.anchor.id&&p.mode===fixed.slot.mode?fixed:null;
+  };
+  // Seven existing walks. Match trades to the visible fascia. Keep the tea
+  // passage, the cycle rack, two blocked thresholds and the loom delivery
+  // counter (7-1-1) free of reservations.
+  const SHOP_ROWS=[
+    ["rongqiao","rongqiao-market",2304,[
+      ["4-0-0","tea"],["4-0-4","store"],["4-0-6","fan"],["4-1-1","fan"],
+      ["4-1-3","store"],["4-1-5","tea"],["4-1-7","key"],
+      ["5-0-0","noodle"],["5-0-2","barber"],["5-0-4","noodle"],["5-0-6","sew"],
+      ["5-1-1","sew"],["5-1-5","fishball"],["5-1-7","tea"]]],
+    ["tangxi","tangxi-workshops",2296,[
+      ["3-0-0","key"],["3-0-2","ice"],["3-0-4","noodle"],["3-0-6","noodle"],["3-0-8","sew"],
+      ["3-1-1","noodle"],["3-1-3","sew"],["4-0-0","tea"],["4-0-2","tea"],["4-0-4","shoe"],
+      ["4-0-6","sew"],["4-1-1","sew"],["4-1-3","key"],["4-1-5","store"]]],
+    ["loom-court","loom-market-west",2136.2,[
+      ["7-0-0","sew"],["7-0-2","sew"],["7-0-4","key"],["8-0-0","noodle"],["8-0-2","key"],["8-0-4","noodle"]]],
+    ["loom-court","loom-market-east",2136.2,[
+      ["7-1-5","fan"],["7-1-7","store"],["7-2-0","store"],
+      ["8-1-1","shoe"],["8-1-5","noodle"],["8-1-7","sew"],["8-2-0","sew"]]],
+    ["nancang","nancang-market-through",1669,[
+      ["2-0-2","tea"],["2-1-1","fishball"],["3-0-0","barber"],["3-0-2","store"],["3-1-1","noodle"]]],
+    ["nancang","nancang-tailor-row",1815.9,[
+      ["6-0-0","sew"],["6-0-2","tea"],["6-1-1","fishball"],["7-0-0","barber"],["7-0-2","store"]]],
+    ["nancang","nancang-south-row",2042.6,[
+      ["11-0-0","sew"],["11-0-2","tea"],["11-1-1","fishball"],["12-0-0","barber"]]]
+  ];
+  const ERRANDS={
+    tea:["buy","cup",8.6,[350,1100],"奶茶照旧？","少甜，多士切两半。","另一半给看摊的阿姨。"],
+    noodle:["buy","bowl",10.2,[390,1280],"两碗面，都要细的吗？","一碗宽的，一碗细的。","碗沿有蓝花的是宽面。"],
+    ice:["buy","cup",9.4,[580,1320],"球场那桌还要一杯？","冰块分开装，走过去要化了。","带上这个冰袋。"],
+    fishball:["buy","skewer",8.3,[450,1180],"鱼蛋，辣的还是原味？","分两串，小的那串别放辣。","好，红签才是辣的。"],
+    store:["buy","count",11.3,[400,1310],"单上还有一包盐。","小袋的，上回一大包都潮了。","换成小袋，别忘了收好。"],
+    shoe:["talk","measure",14.7,[505,1150],"右脚后跟又磨偏了？","看这道线，再往里一点。","两只一起留着，明天下午取。"],
+    key:["buy","count",9.7,[455,1140],"取件单尾号多少？","七零三，蓝绳的那串。","两把，都在蓝绳上。"],
+    fan:["talk","count",12.4,[510,1190],"那台风扇还会唱歌吗？","听，转三圈响一下。","录下来了，回头给师傅听。"],
+    barber:["talk","mirror",10.7,[500,1250],"照旧剪这么短？","前面多留一指。","记住了，下一位就到你。"],
+    sew:["talk","measure",13.8,[495,1120],"袖口照单子收两指？","举手晾衣还得够得着。","那就只收一指，留点余量。"]
+  };
+  const RAIN_LINES={
+    tea:["下雨了，多士另外包？","对，别让奶茶洇湿了。","杯盖替你扣好了。"],
+    ice:["冰袋挂在伞把上？","装杯子里吧，雨大路滑。","盖拧紧了，慢走。"],
+    noodle:["雨没停，汤面分开装？","好，汤碗给个盖。","这边压一下，听到响就好了。"]
+  };
+  const RETURN_LINES={
+    sew:["上次留的袖口还合适吗？","晾衣够得着，再照着改一件。","老样子，收一指。"],
+    shoe:["再试试这双，后跟垫平了。","这回两边一样高了。","明天下雨，记得绕开水洼。"],
+    fan:["那台风扇还唱歌吗？","不响了，倒是屋里太静了。","那就开着收音机吧。"],
+    barber:["前面多留一指，对吧？","还记得啊，这次两边剪短些。","好，给你看看后面。"]
+  };
+  // A passer-by, or a local who already settled one kind of errand.
+  // Without this distinction a shop at a turnaround takes every visit
+  // before anyone gets to see the shop opposite.
+  const SETTLED={bowl:1,skewer:1,cup:2,count:3,measure:4,mirror:4};
+  function villageShops(people){
+    const vendors=new Map(),sites=[];
+    const streets=new Set(SHOP_ROWS.map(row=>row[1]));
+    for(const p of people){
+      if(p.mode==="vendor")vendors.set(p.id,p);
+      // A customer may return past the same player seconds or minutes
+      // later. Apply clearance on the seven original walks for as long
+      // as they use that street, including the turn at either end.
+      if(streets.has(p.path?.id))p.shopStreet=p.path;
+    }
+    for(const [district,route,street,addresses] of SHOP_ROWS)for(const [address,trade] of addresses){
+      const stem=district+"-parcel-"+address,id="neighbours-"+stem,keeper=vendors.get(stem+"-vendor");
+      if(!keeper)throw Error("Missing shopkeeper "+stem);
+      const [mode,gesture,seconds,hours,...lines]=ERRANDS[trade];
+      const {x,z,yaw}=keeper.pose,side=Math.sign(Math.cos(yaw)),gateX=x+.28;
+      // Stand past the projecting jambs. A tall customer needs a clear
+      // sideways first step when someone waits just behind them.
+      const pose=[gateX,.3775,z+side*1.50],turn=[gateX,.3775,street-side*1.47];
+      const slot={id:id+"/guest",pose,yaw:Math.atan2(x-gateX,z-pose[2]),mode,
+        inbound:[turn],outbound:[turn],seconds,cooldown:38};
+      const shop={keeper:keeper.id,gesture,lines,trade,returnLines:RETURN_LINES[trade],
+        regulars:RETURN_LINES[trade]?new Set():null,staffed:ctx=>
+        !keeper.hidden&&!keeper.eventOwned&&keeper.mode==="vendor"&&ctx.onStreet(keeper)&&
+        Math.hypot(keeper.pose.x-x,keeper.pose.y-.425,keeper.pose.z-z)<.1};
+      const gate={route,pose:[gateX,.3775,street-side*.53],radius:.61,accepts(p,ctx){
+        // Turn out of the neighbouring lane only. Leave a genuinely passing
+        // cohort and give each shopper a stretch of ordinary walking afterwards.
+        if(p.direction!==side||p.blocked||Math.abs(p.pose.x-gateX)>.61||
+          (street-p.pose.z)*side<.20)return false;
+        const number=Number(p.id.slice(route.length+1));
+        const errands=(number+Math.floor(ctx.minute/120))%5;
+        if(!errands||errands===SETTLED[gesture])return false;
+        const player=ctx.seatPlayer;
+        if(player&&Math.abs(player.y-pose[1])<1&&Math.abs(player.x-gateX)<1.13&&
+          (street-player.z)*side>-.35&&(pose[2]-player.z)*side<.96)return false;
+        return shop.staffed(ctx);
+      }};
+      const site={id,shop,facilityId:"metro/"+district+"/parcel-"+address+"-steel-countertop",
+        group:id,groupCapacity:1,capacity:1,gate,hours,slots:[slot]};
+      // Keepers already have a job and a position in this World. They reply
+      // to the current visitor but are never credited as new dwell time.
+      keeper.shopCounter=id;
+      sites.push(site);
+    }
+    return sites;
+  }
+  // Each object follows the actual vendor's wrist. Its short draw distance
+  // and non-solid material keep the visit out of the static street packet.
+  function shopProp(e,gesture,hands,s,rainWrap){
+    const [left,right]=hands,[x,y,z]=right;
+    if(gesture==="measure"){
+      e.beam("ribbon",left,right,.028*s,"warm");
+      for(const f of [.25,.50,.75])e.part("tick-"+f,left.map((v,i)=>v+(right[i]-v)*f),[.012,.032,.032],"ink");
+    }else if(gesture==="mirror"){
+      e.part("handle",[x,y+.053*s,z],[.032,.145,.032],"roof");
+      e.ball("mirror",[x,y+.183*s,z],[.088,.104,.017],"silver");
+      e.ball("glass",[x,y+.183*s,z+.009],[.075,.090,.014],"blue");
+    }else if(gesture==="skewer"){
+      e.beam("pick",right,[x,y+.31*s,z],.013,"red");
+      for(let j=0;j<3;j++)e.ball("fish-"+j,[x,y+(.099+j*.074)*s,z],[.038,.038,.038],"warm");
+    }else if(gesture==="count"){
+      e.part("ticket",[x,y+.044*s,z],[.158,.118,.011],"ivory");
+      e.part("stamp",[x+.041,y+.063*s,z+.008],[.044,.031,.009],"red");
+    }else{
+      const bowl=gesture==="bowl",r=bowl?.118:.058,h=bowl?.098:.163;
+      e.part(gesture,[x,y+.046,z+r],[2*r,h,2*r],"white",{shape:2,parameter:bowl?.57:.82});
+      e.part("rim",[x,y+.046+h*.42,z+r],[2*r+.01,.02,2*r+.01],bowl?"blue":"teal",{shape:2});
+      if(rainWrap)e.part("lid",[x,y+.046+h*.54,z+r],[2*r+.018,.022,2*r+.018],"ivory",{shape:2});
+      else e.part("broth",[x,y+.046+h*.50,z+r],[1.86*r,.008,1.86*r],"warm",{shape:2});
+    }
+  }
+  ActivityAnchors.prototype.shopChat=function(p,pose,mode,b,Emitter,events,audio,distance,still,gear){
+    const host=!!p.shopCounter;
+    const site=host?this.index.anchors.get(p.shopCounter):p.activityTrip?.anchor;
+    if(!site?.shop)return false;
+    const guest=this.active.get(this.reserved.get(site.slots[0].id)),trip=guest?.activityTrip;
+    if(trip?.phase!=="dwell"||trip.anchor!==site||guest.blocked||guest.hidden||guest.eventOwned||
+        mode!==(host?"vendor":trip.slot.mode))return false;
+    const {gesture,trade}=site.shop,lines=trip.lines,progress=trip.seconds/trip.slot.seconds;
+    const turn=progress<.32?0:progress<.67?1:2,speaking=host===(turn!==1);
+    // The shopkeeper shows the item, listens, then raises it to confirm.
+    // The visitor keeps a carrying hand free while pointing or measuring.
+    const s=p.profile.height/1.77,beat=still?0:Math.sin(trip.seconds*4.8);
+    const offer=still?.58:Math.sin(Math.PI*progress)**2;
+    const lift=speaking?.1+.034*beat:0;
+    pose.lookPitch=(speaking?.045:.105)+.026*beat;
+    pose.lookYaw=host?Math.sign(Math.cos(pose.yaw))*.2:0;
+    const hand=(x,y,z)=>[x*s,y*s,z*s];
+    if(host){
+      const span=gesture==="measure"?.17+.165*offer:.165;
+      pose.handTargets=[hand(-span,1.11+lift,.31),hand(span,1.11+lift,.31+.105*offer)];
+      if(gear!=="umbrella"&&distance<19)b.site(site.id,"街坊看货",pose.x,pose.z,lines[turn],()=>{
+        shopProp(new Emitter(b,pose),gesture,pose.handTargets,s,trip.rainWrap);
+      });
+    }else{
+      const show=trade==="barber"&&speaking;
+      pose.handTargets=[null,show?hand(.15,1.65,.16):hand(.20,1.03+lift,.26+.19*offer)];
+    }
+    if(speaking&&distance<10){
+      const {x,y,z}=pose;
+      const label=(host?"店主":"街坊")+"「"+lines[turn]+"」";
+      events.push({id:site.id,kind:"street-life",phase:"shop-chat",label,speaker:p.id,turn,x,y:y+1.4*s,z,range:5.5});
+      audio.push({id:p.id,kind:"voice",x,y:y+1.36*s,z,gain:.23,pitch:p.profile.child?1.4:p.profile.elder?.85:1,radius:7});
+    }
+    return true;
   };
   // Each inlet branches from one of the two *existing* shop walks. One
   // customer uses its swept aisle at a time. The two people sitting at the
@@ -465,5 +730,5 @@
       scopedShare:this.total?purposeful/this.total:null,byAnchor:Object.fromEntries(this.byAnchor)};
   };
 
-  return Object.freeze({RiverChime:RiverChime,riverVisits:riverVisits,WindMenu:WindMenu,ActivityAnchors:ActivityAnchors,ActivitySample:ActivitySample,WINDOWS:Object.freeze(WINDOWS),WALKS:Object.freeze(WALKS),SPAWNS:Object.freeze(SPAWNS)});
+  return Object.freeze({RiverChime:RiverChime,riverVisits:riverVisits,villageShops,loadRegulars,saveRegulars,playerInWay,WindMenu:WindMenu,ActivityAnchors:ActivityAnchors,ActivitySample:ActivitySample,WINDOWS:Object.freeze(WINDOWS),WALKS:Object.freeze(WALKS),SPAWNS:Object.freeze(SPAWNS)});
 });

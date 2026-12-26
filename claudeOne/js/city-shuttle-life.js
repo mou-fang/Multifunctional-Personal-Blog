@@ -342,7 +342,6 @@
     this.signMixup=options?.signMixup||null;
     this.signAnchors=this.signMixup?.entryAnchors()||[];
     this.elmMenu=new StreetVisits.WindMenu(Fabric.ELM_MENU);
-    this.activityAnchors=new StreetVisits.ActivityAnchors(Fabric.ACTIVITY_ANCHORS.concat(this.elmMenu.anchor,RIVER_VISITS.sites,DailyStreet.ANCHORS,DailyStreet.MARKET_ANCHORS,this.signAnchors,RiverDuty.anchors(),RiverBench.anchors()));
     this.riverStaff=[];
     this.dailyStaff=[];
     this.marketVendors=[];
@@ -358,6 +357,8 @@
         this.marketVendors.push(person);
       }
     },this);
+    this.activityAnchors=new StreetVisits.ActivityAnchors(Fabric.ACTIVITY_ANCHORS.concat(this.elmMenu.anchor,RIVER_VISITS.sites,DailyStreet.ANCHORS,DailyStreet.MARKET_ANCHORS,this.signAnchors,RiverDuty.anchors(),RiverBench.anchors(),StreetVisits.villageShops(this.people)));
+    if(options?.shopRegulars)this.activityAnchors.restoreRegulars(this.people,options.shopRegulars);
     this.events=new Events.Controller();this.people=this.people.concat(this.events.people);
     this.wildlife=new Wildlife.Controller();
     this.pets=new Pets.Controller();
@@ -481,7 +482,9 @@
   World.prototype.walk=function(elapsed,hooks,observer,cycle,weather,clock,seatPlayer){var storm=this.tornado,lightning=this.lightning,buckets=new Map(),crossingClearance=new Map(),geese=this.geese,pets=this.pets,wetland=this.wetland,deer=this.deerEscape,care=this.streetCare,bus=this.flowerBus,opening=this.opening,capybaras=this.capybaras,supper=this.supper,aquarium=this.aquarium,balloons=this.balloonBus,stools=this.stoolLane,hoist=this.litchiHoist,fanRepair=this.fanRepair,fishSign=this.fishSign,passageLife=this.passageLife;this.people.forEach(function(p){if(p.hidden||storm?.motion(p.id))return;var key=cellKey(p.pose);if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(p);});
     var impact=this.meteor?.pedestrianHazard(),wind=storm?.roadHazard(),swarm=this.swarm;
     if(wind)wind.hurry=true;
-    function free(p,pose){var cx=Math.floor(pose.x/2),cz=Math.floor(pose.z/2),r=crowdRadius(p);if(cycle?.blocks(pose.x,pose.z,pose.y,r)||pets.blocks(pose,r)||geese.blocks(pose,r)||wetland.blocks(pose,r)||deer.blocks(pose,r)||care.blocks(pose,r)||bus.blocks(pose,r)||opening.blocks(pose,r)||capybaras.blocks(pose,r)||supper.blocks(pose,r)||aquarium.blocks(pose,r)||balloons.blocks(pose,r)||stools.blocks(pose,r)||hoist.blocks(pose,r)||fanRepair.blocks(pose,r)||fishSign.blocks(pose,r)||passageLife.blocks(pose,r))return false;for(var x=cx-1;x<=cx+1;x++)for(var z=cz-1;z<=cz+1;z++){var nearby=buckets.get(x*8192+z);if(!nearby)continue;for(var q of nearby){if(q===p||Math.abs(pose.y-q.pose.y)>1.1)continue;var min=r+crowdRadius(q)+.12;if((pose.x-q.pose.x)**2+(pose.z-q.pose.z)**2<min*min)return false;}}return true;}
+    function free(p,pose){
+      if(seatPlayer&&p.shopStreet&&p.path===p.shopStreet&&StreetVisits.playerInWay(seatPlayer,p.pose,pose))return false;
+      var cx=Math.floor(pose.x/2),cz=Math.floor(pose.z/2),r=crowdRadius(p);if(cycle?.blocks(pose.x,pose.z,pose.y,r)||pets.blocks(pose,r)||geese.blocks(pose,r)||wetland.blocks(pose,r)||deer.blocks(pose,r)||care.blocks(pose,r)||bus.blocks(pose,r)||opening.blocks(pose,r)||capybaras.blocks(pose,r)||supper.blocks(pose,r)||aquarium.blocks(pose,r)||balloons.blocks(pose,r)||stools.blocks(pose,r)||hoist.blocks(pose,r)||fanRepair.blocks(pose,r)||fishSign.blocks(pose,r)||passageLife.blocks(pose,r))return false;for(var x=cx-1;x<=cx+1;x++)for(var z=cz-1;z<=cz+1;z++){var nearby=buckets.get(x*8192+z);if(!nearby)continue;for(var q of nearby){if(q===p||Math.abs(pose.y-q.pose.y)>1.1)continue;var min=r+crowdRadius(q)+.12;if((pose.x-q.pose.x)**2+(pose.z-q.pose.z)**2<min*min)return false;}}return true;}
     function occupy(p,pose){
       var old=buckets.get(cellKey(p.pose));
       old.splice(old.indexOf(p),1);
@@ -491,8 +494,10 @@
       buckets.get(key).push(p);
     }
     var anchors=this.activityAnchors;
-    anchors.sweep(this.people);
+    const onStreet=p=>buckets.get(cellKey(p.pose))?.includes(p);
+    anchors.sweep(this.people,onStreet);
     var activityContext={placement:hooks?function(p,pose){return supported(p,pose,hooks);}:null,free:free,occupy:occupy,
+      onStreet,shopExit:(p,distance)=>point(p.path,distance,p.side),
       minute:clock?.minutes??360,enabled:true,interrupt:false,heavyRain:false,riverRain:false,covered:hooks?.roofed,
       seatPlayer:seatPlayer,seatGround:hooks?.ground,seatClear:hooks?.clear,time:this.time,rain:weather?.rain||0,ferryService:this.ferry.current.service};
     this.people.forEach(function(p){if(!p.path||p.hidden)return;
@@ -531,7 +536,7 @@
              return Math.hypot(danger.x-seat[0],danger.z-seat[2])>radius+34;
            }))activityContext.allowDistantEvent=a=>this.signAnchors.includes(a);
       }
-      const trial=p.activityTrip;
+      const trial=p.activityTrip||p.shopDeparture?.trip;
       if(trial&&this.signAnchors.includes(trial.anchor)){
         if(this.signMixup?.releaseGuest(p.id))activityContext.returnAnchor=trial.anchor;
         // Free the literal counter space once clear. The departing original actor
@@ -1014,6 +1019,7 @@
           if(p.shelter.next===p.shelter.points.length)metrics.weatherPeople.sheltered++;
         }
       }
+      var chatting=false;
       if(mode==="cycle")pose.cycleTravel=p.travel;
       if(mode==="wash"&&waterRoom&&!waterRoom.allowWash&&p.path?.id===waterRoom.visitorRoute)mode="wait";
       if(visible(pose,camera,aspect,3,900)){
@@ -1051,6 +1057,8 @@
           }
         }
         if(controls?.sandbox?.reaction(p,pose,mode,speed)){mode="photograph";speed=0;}
+        if(original&&distance<40&&(p.shopCounter||p.activityTrip?.anchor.shop))
+          chatting=this.activityAnchors.shopChat(p,pose,mode,b,A.Emitter,windowVisits,audio,distance,controls?.reducedMotion,gear);
         if(gear==="none")A.drawPerson(b,p.id,pose,profile,mode,this.time,speed,distance,p.travel);
         else WeatherPeople.draw(b,p.id,pose,profile,mode,this.time,speed,distance,p.travel,gear,Math.min(1,(precipitation-.085)*5.2));
         metrics.visiblePeople++;
@@ -1067,7 +1075,7 @@
         });
         audio.push({id:id,kind:"water",x:tap[0],y:tap[1],z:tap[2],gain:.26,radius:9,pitch:1.4});
       }
-      if(distance<40&&(speed>0||["talk","phone","buy","vendor"].includes(mode)))audio.push({id:p.id,kind:speed>0?mode==="cycle"?"cycle":"footsteps":"voice",x:pose.x,y:pose.y+1.3,z:pose.z,gain:speed>0?.23:.18,pitch:p.profile.child?1.4:p.profile.elder?.85:1,oneShot:speed>0&&mode!=="cycle",event:Math.floor(A.gaitPhase(mode,p.profile,p.travel,this.time)/Math.PI)});
+      if(!chatting&&distance<40&&(speed>0||["talk","phone","buy","vendor"].includes(mode)))audio.push({id:p.id,kind:speed>0?mode==="cycle"?"cycle":"footsteps":"voice",x:pose.x,y:pose.y+1.3,z:pose.z,gain:speed>0?.23:.18,pitch:p.profile.child?1.4:p.profile.elder?.85:1,oneShot:speed>0&&mode!=="cycle",event:Math.floor(A.gaitPhase(mode,p.profile,p.travel,this.time)/Math.PI)});
     },this);
     S.JUNCTIONS.forEach(function(j){if(!visible({x:j.x,y:3,z:j.z},camera,aspect,30,1400))return;b.site("signals-"+j.id,"信号灯 "+j.id,j.x,j.z,"按道路方向交替运行的红黄绿交通灯",function(b){var edge=j.width/2+1.7;
       [[-edge,-edge],[edge,-edge],[edge,edge],[-edge,edge]].forEach(function(p,i){var yaw=i*Math.PI/2,active=light(this.time,j,i%2===0);[["red",4.95],["gold",4.5],["green",4.05]].forEach(function(c){b.ball("lamp-"+i+"-"+c[0],p[0]+Math.sin(yaw)*.22,c[1],p[1]+Math.cos(yaw)*.22,.115,.115,.065,active===c[0]?c[0]:[.055,.065,.06],{material:6,emission:active===c[0]?1.1:0,solid:false,glyph:"*",yaw:yaw});});},this);
