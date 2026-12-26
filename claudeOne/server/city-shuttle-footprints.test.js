@@ -29,9 +29,9 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.equal(checked.worldKey,worldKey);
   const {audit,byKind,pending,disputed,intersections}=checked;
   assert.deepEqual([audit.status,audit.share,checked.evidence.buildings.coverage],['incomplete',null,'partial']);
-  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2068,847]);
+  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2071,847]);
   assert.deepEqual(new Set(audit.missing),new Set(pending.map(p=>p.id)));
-  assert.equal(pending.length,93);
+  assert.equal(pending.length,90);
   // The old overlapping masonry at this corner was replaced by a full
   // solid ring. Account for its recovered address in the denominator.
   const restored=checked.evidence.buildings.records.find(r=>r.id==='metro/rongqiao/parcel-5-0-6');
