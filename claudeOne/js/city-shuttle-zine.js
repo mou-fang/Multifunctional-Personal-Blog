@@ -31,11 +31,18 @@
   }
   // A counter exchange shares the short feedback line with street tasks.
   // Use the walker's feet, so a third-person camera cannot listen from upstairs.
-  function shopCaption(frame, mode, taskShowing) {
+  function shopCaption(frame, mode, taskShowing, touch = false) {
     const p=frame.player;
-    if (!p || mode!=="street" || taskShowing || frame.interaction?.dialogue || frame.interaction?.nearby ||
+    if (!p || mode!=="street" || taskShowing || frame.interaction?.dialogue ||
         frame.vehicle || frame.vehicleNearby || frame.railStatus || frame.railEvent || frame.busStatus ||
         frame.ferryStatus || frame.planeStatus || frame.sandbox?.active || frame.sandbox?.wanted || frame.duel) return "";
+    // On touch screens the full E prompt is hidden and the button keeps
+    // its short label. Show the actual dial side or tap state in the HUD.
+    const target=frame.interaction?.nearby;
+    if (target) {
+      if (touch && /^dial-tangxi-(radio|tea|parcels)$/.test(target.id)) return target.label || "";
+      return "";
+    }
     let closest=5.5, line="";
     for (const e of frame.events || []) {
       if (e.kind!=="street-life" || e.phase!=="shop-chat" || !e.label || !(Math.abs(p.y+1.4-e.y)<1)) continue;
@@ -541,7 +548,7 @@
         // Don't let the last meter reading surface after a shorter-lived shot.
         if(playing)feedbackUntil=0;
         const cue=((playing||!taskShowing||court?.command)&&court?.hint) ||
-          (!playing&&shopCaption(f,mode,taskShowing));
+          (!playing&&shopCaption(f,mode,taskShowing,root.dataset.touch==="true"));
         feedback.hidden=!cue;
         if(cue){
           // The percentage is visual. Do not queue dozens of utterances per second.

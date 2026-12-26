@@ -352,7 +352,7 @@ return Object.freeze({
       "js/city-shuttle-arena.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-arena-ui.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-rail-event-ui.js?v=20261216-pta-v3-91cea60",
-      "js/city-shuttle-zine.js?v=20261222-pta-shop-hud-v23r4",
+      "js/city-shuttle-zine.js?v=20261226-pta-dial-touch",
       "js/city-shuttle-night-card.js?v=20261217-pta-neon-lights",
       "js/city-shuttle-toxic-fishing-ui.js?v=20261217-pta-fishing-live",
       "js/city-shuttle-longlight-mart-ui.js?v=20261217-pta-mart",

@@ -84,3 +84,17 @@ test("a nearby conversation uses the open street cue only on the same floor and 
   for(const mode of ["icey","gold","rail"])assert.equal(read({},mode),"");
   assert.equal(read({},"street",true),"");
 });
+
+test("touch players see the dial side, tap timing and latch hints without displacing tasks or rides",()=>{
+  const player={x:-856.45,y:.3775,z:2244.21};
+  for(const [key,label] of [["radio","左台 · 录茶水声"],["tea","绿灯 · 现在关水"],["parcels","敲右格 · 站到右边"]]){
+    const nearby={id:"dial-tangxi-"+key,label};
+    const f={player,interaction:{nearby}};
+    assert.equal(Zine.shopCaption(f,"street",false,true),label);
+    assert.equal(Zine.shopCaption(f,"street",false,false),"");
+    assert.equal(Zine.shopCaption(f,"street",true,true),"");
+    for(const overlay of [{vehicleNearby:{}},{railStatus:{}},{busStatus:{}},{ferryStatus:{}},
+      {interaction:{nearby,dialogue:{}}},{interaction:{nearby:{id:"other",label}}}])
+      assert.equal(Zine.shopCaption({...f,...overlay},"street",false,true),"");
+  }
+});
