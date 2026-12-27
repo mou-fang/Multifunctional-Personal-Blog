@@ -21,6 +21,8 @@ const blocks=[
   ['dock-village',47,276,'aa7e9b9bea2ce262c728e3b3',69,183,'4f927b6ba3eea704cfb8fd61'],
   // Preserve every original market and mill threshold at cccec49.
   ['loom-court',21,233,'31c5a8c4de5c26192b70d785',60,162,'d59f27c14cd551ec1f30d660'],
+  // At 4a78437, before the undercrofts beside the school crossing.
+  ['shidong-south',43,256,'a34bb937d2881f0942e4584a',70,152,'035d8d9978e4507a9c8a1e03'],
   // Corner shop, delivery aisle and courtyard turns at 87e2715.
   ['banyan-lanes',27,232,'d966ac8a927e2083656a5d55',101,151,'7945589eeedececceb83935e'],
   // Nancang houses only. Market, school and gallery approaches at 7d15c08.
@@ -88,6 +90,7 @@ function verifyVillage(id,lanes,walks,plans,masonry,t){
     'ferry-village':[103,'ec71a523b68e833d2b852f97'],
     tangxi:[155,'8bb7d96aabdbd9fee544db10'],
     'dock-village':[64,'c4c7dd38355cda9db4c2ce0a'],
+    'shidong-south':[60,'30a0bf9f608b01353d2bcc11'],
     'banyan-lanes':[41,'d345833ce205a3432f04a4fe'],
     nancang:[58,'78558e4b1ddd4e47909176b3'],
     'loom-court':[38,'fb32e95909d6273a58f97186']
@@ -174,7 +177,7 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
     const lanes=Fabric.LANES.filter(l=>l.id.startsWith(id+'-side-alley-')&&l.bays);
     const prefix=id==='loom-court'?'loom-':id+'-';
     const walks=Life.WALK_PATHS.filter(w=>w.id.startsWith(prefix));
-    const village=id==='rongqiao'||id==='ferry-village'||id==='tangxi'||id==='dock-village'||id==='loom-court'||id==='nancang'||id==='banyan-lanes';
+    const village=id==='rongqiao'||id==='ferry-village'||id==='tangxi'||id==='dock-village'||id==='loom-court'||id==='nancang'||id==='banyan-lanes'||id==='shidong-south';
     const sills=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&
       (village?o.id.includes('/parcel-')&&/(recess-floor|threshold)$/.test(o.id):o.id.endsWith('-threshold')));
     assert.equal(lanes.length,n);
@@ -572,6 +575,46 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
       assert.equal(district.nonOrthogonalMeters.toFixed(3),"307.321");
       assert.equal(district.meters.toFixed(3),"2457.352");
       t.diagnostic(JSON.stringify({loom:crossing,district}));
+    }
+    if(id==='shidong-south'){
+      // Freeze the school crossing, market and roof link, including the
+      // two bearing houses. The changes outside the courts are confined
+      // to the existing downpipes, meter labels and market landings.
+      const fixed=Fabric.LANES.filter(r=>r.id.startsWith(id+'-')&&!r.bays);
+      assert.equal(fixed.length,24);
+      assert.equal(digest(fixed),'8ed03a80a99d9a4b999c7cee');
+      assert.equal(digest(Fabric.SPAWNS.filter(r=>r.id.startsWith('shidong-'))),'6bdce4861a0e1a3645c109a2');
+      assert.equal(digest(Fabric.PASSAGES.filter(r=>r.id.startsWith('shidong-'))),'f90c7210b1ba4a4c4fb8735f');
+      assert.equal(digest(Fabric.VENDORS.filter(v=>v.id.startsWith(id+'-'))),'5fa4a7d00d56e81c934c7aee');
+      const cuts=new Set(lanes.map(l=>l.id));
+      const retained=scene.objects.filter(o=>o.owner==='metro/'+id&&o.values[17]&&
+        !/(roof-downpipe|offset-drain|pipe-collar|meter-label-box|shop-landing)$/.test(o.id)&&
+        !cuts.has(o.id.match(/\/(shidong-south-side-alley-\d+-\d+)-/)?.[1])&&
+        !villageLots.has(o.id.match(/^(.*?)-(ground-wall|winding)-/)?.[1])).sort((a,b)=>a.id>b.id?1:-1);
+      assert.equal(retained.length,6227);
+      assert.equal(digest(retained.map(o=>[o.id,...o.values])),'d91f4f8565a6e9a96609804a');
+      for(const lane of lanes)for(const side of [-1,1]){
+        const [x,,z]=lane.points.find(([x])=>(x-lane.cross)*side>lane.width/2+.40);
+        assert.equal(e.static_space_clear(x,1.32,z,.34),1,lane.id);
+        assert.equal(e.static_space_clear(x,4.15,z,.12),0,lane.id);
+      }
+      const path=name=>walks.find(w=>w.id===id+'-'+name).points.map(([x,,z])=>[x,z]);
+      const school=[[-609.6,1956.80],...path('crooked-spine')];
+      const market=path('market-4').concat([[-541.70,2059.6]]);
+      for(const street of [school,market]){
+        through(e,player,street);
+        for(const [x,z] of street.reverse().slice(1))player.walk(x,z);
+      }
+      const bridge=Life.WALK_PATHS.find(w=>w.id==='shidong-roof-link').points;
+      const [[x,y,z],[u,,v]]=bridge;
+      const roof=pedestrian(e,(_,h)=>Math.abs(h-y)<.03);
+      assert.equal(e.reset_player(x,y,z,Math.PI/2,0),1);
+      roof.walk(u,v);roof.walk(x,z);
+      const district=Audit.roadAudit([],lanes.concat(fixed)).fabric;
+      assert.deepEqual([district.nonOrthogonalRoutes,district.routes,district.aliases],[43,67,0]);
+      assert.equal(district.nonOrthogonalMeters.toFixed(3),'947.044');
+      assert.equal(district.meters.toFixed(3),'2841.484');
+      t.diagnostic(JSON.stringify({shidong:district,roof:roof.report()}));
     }
     if(id==='banyan-lanes'){
       const fixed=Fabric.LANES.filter(r=>r.id.startsWith(id+'-')&&!r.bays);

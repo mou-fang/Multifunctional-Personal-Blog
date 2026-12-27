@@ -335,7 +335,7 @@
       }
     });
     var gate=road.bays[0],window=road.bays[last/2];
-    b.part(id+"-inspection-grate",gate.right-.31,.387,gate.from+(last===6?(gate.to-gate.from)*.60:2.25),.38,.016,.64,
+    b.part(id+"-inspection-grate",gate.right-.31,.387,gate.from+(last>=6?(gate.to-gate.from)*.60:2.25),.38,.016,.64,
       [.24,.29,.28],{material:21,wx:.075,wy:.075,glyph:"=",solid:false});
     // Cabinets go on the opposite masonry, never across a shutter or
     // the glazing of the projecting workshop.
@@ -996,7 +996,7 @@
     b.beam(id+"-rear-cable",[conduit,.73,external],[conduit,y,external],.061,PIPE,equipment);
     b.beam(id+"-cable-run",[lot.left+.28,y,external],[conduit,y,external],.049,PIPE,equipment);
     b.part(id+"-rear-termination",conduit,1.56,external,.27,.40,.14,[.32,.34,.29],equipment);
-    if(lot.street&&lot.type!=="j")chineseSign(b,id+"-meter-label",conduit,1.96,external,.53,.26,entry.side>0?Math.PI:0,17,PIPE);
+    if(lot.street&&lot.type!=="j")chineseSign(b,id+"-meter-label",conduit,lot.meterLabelHeight??1.96,external,.53,.26,entry.side>0?Math.PI:0,17,PIPE);
     for(var side of [-1,1]){
       var columns=Math.max(1,Math.floor(lot.d/windows.wx+.5));
       var slot=windowBay(windows,lot.d,upper,Math.min(columns-1,side<0?1:2),upper>14?1:0,side>0?1:2);

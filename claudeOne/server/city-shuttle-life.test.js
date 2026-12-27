@@ -442,8 +442,9 @@ test("the passages between adjacent blocks have physical paving, drainage, servi
         }
       }
     }else if(lane.bays){
-      // The soap corner, mill and school alleys have two extra shoulders.
-      assert.equal(lane.bays.length,/^(loom-court|nancang)-/.test(lane.id)||lane.id==="banyan-lanes-side-alley-2-5"?7:5);
+      // The two Shidong yards also turn back to both end piers.
+      const extra=/^(loom-court|nancang)-/.test(lane.id)||lane.id==="banyan-lanes-side-alley-2-5";
+      assert.equal(lane.bays.length,lane.id.startsWith("shidong-south-")?9:extra?7:5);
       const cabinet=part("wall-junction-box"),central=lane.bays[(lane.bays.length-1)/2];
       const service=central.left>lane.cross?central.right-.076:central.left+.076;
       assert.ok(Math.abs(service-cabinet[0])<.001&&Math.abs(cabinet[2]-(central.from+central.to)/2)<.001);
