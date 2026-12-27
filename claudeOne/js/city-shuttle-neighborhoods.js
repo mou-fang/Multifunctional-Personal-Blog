@@ -399,9 +399,127 @@
       storefront(b,"theatre-entry",-76,26,64,"THEATRE","violet");roofService(b,"east-services",126,-26,56.1,[7,10]);plant(b,"court-elm",24,-23,13.1,7.2,6.4,-.9);bench(b,"theatre-seat",-49,35,0);bin(b,"theatre-bin",-34,32);
     });
   }
+  // Walking poses use the player camera (-Z). The two clerks and display
+  // faces use local +Z, like the character and lettering builders.
+  const WAIT_HALL=(()=>{
+    const point=(x,z,yaw=0,y=.36)=>Object.freeze({x,y,z,yaw});
+    const outside=point(1122,-1950,Math.PI),entry=point(1122,-1945.5,Math.PI),exit=point(1130,-1945.5);
+    const ticket=point(1120,-1941,-Math.PI/2),a=point(1116.85,-1935.5,-Math.PI/2);
+    const b=point(1128.5,-1933.7,Math.PI),read=point(1122,-1931.8,Math.PI);
+    const kiosk=point(1118.96,ticket.z,Math.PI/2,1.48),board=point(read.x,-1928.8,Math.PI,2.34);
+    // Camera sweeps stop short of a solid end face. Target the free air
+    // immediately in front of the slot and sign for interaction checks.
+    const kioskReach=point(kiosk.x+.45,kiosk.z,kiosk.yaw,kiosk.y);
+    const boardReach=point(board.x,board.z-.45,board.yaw,board.y);
+    return Object.freeze({
+      bounds:Object.freeze({left:1110,right:1134,north:entry.z,south:-1928.5}),
+      outside,entry,exit,ticket,a,b,read,
+      kiosk,board,kioskReach,boardReach,
+      clerkA:point(1114.45,a.z,Math.PI/2),clerkB:point(b.x,-1931.3,Math.PI),
+      route:Object.freeze([outside,entry,ticket,a,b,point(1123.7,-1934.2),read,
+        point(1123.7,-1934.2),point(exit.x,-1937),exit,point(exit.x,outside.z)])
+    });
+  })();
+  function waitingHall(b){
+    const {bounds:r,entry,exit,kiosk,board,clerkA,clerkB}=WAIT_HALL;
+    const ox=b.current.x,oz=b.current.z;
+    const part=(id,x,y,z,w,h,d,t,opt)=>b.part("wait-"+id,x-ox,y,z-oz,w,h,d,t,opt);
+    const text=(id,s,x,y,z,t,size,yaw)=>b.text("wait-"+id,s,x-ox,y,z-oz,t,size,{yaw});
+    const enamel={material:21},paint={material:23,solid:false},lit={material:6,emission:.52,solid:false};
+    const milk=[.80,.85,.76],ink=[.074,.157,.194],mint=[.26,.76,.66],orange=[.99,.53,.24];
+    // The same roof, footprint and 4.4 m window courses. Only the front
+    // 17 m of the central bay loses its solid first storey. The court is
+    // the load-bearing floor through both doorways, even under the mats.
+    const face={wx:5.6,wy:4.4};
+    volume(b,"north-outpatient",-18,-101,339,53,4.76,19.6,"ivory",face);
+    const wing=(id,l,h,n)=>volume(b,"outpatient-"+id,(l+h)/2-ox,(n-1892.5)/2-oz,
+      h-l,-1892.5-n,.36,4.4,"ivory",face);
+    wing("west",952.5,r.left,r.north);
+    wing("east",r.right,1291.5,r.north);
+    wing("rear",r.left,r.right,r.south);
+    part("tiles",1122,.364,-1937,23.98,.008,16.95,milk,{material:24,wx:.75,wy:.75,solid:false});
+    part("lining",1122,2.56,-1928.55,24,4.4,.10,milk,enamel);
+    for(const x of [r.left,r.right])part("side-"+x,x,2.56,-1937,.12,4.4,17,milk,enamel);
+    part("ceiling",1122,4.71,-1937,24,.10,17,"ivory",enamel);
+    part("beam",1122,4.08,-1945.32,24,1.36,.36,ink,enamel);
+    for(const [lo,hi] of [[r.left,entry.x-2],[entry.x+2,exit.x-1.6],[exit.x+1.6,r.right]]){
+      part("pane-"+lo,(lo+hi)/2,2.14,-1945.35,hi-lo,2.52,.12,"blue",{material:16});
+      part("plinth-"+lo,(lo+hi)/2,.62,-1945.35,hi-lo,.52,.30,"teal",enamel);
+      part("frit-"+lo,(lo+hi)/2,1.61,-1945.35,hi-lo,.12,.14,mint,paint);
+    }
+    for(const [door,half,label,accent] of [[entry,2,"HALL",mint],[exit,1.6,"OUT",orange]]){
+      const x=door.x;
+      for(const s of [-1,1])part(label+"-jamb-"+s,x+s*(half+.07),1.88,-1945.30,.14,3.04,.40,ink,enamel);
+      part(label+"-glow",x,3.43,-1945.31,half*2,.07,.43,accent,lit);
+      part(label+"-mat",x,.376,-1944.62,half*2-.12,.016,1.46,ink,{material:13,solid:false});
+      text(label,label,x,4.06,-1945.56,accent,.46,Math.PI);
+    }
+    text("leave","OUT",exit.x,4,-1945.06,orange,.39,0);
+    for(const x of [1117,1127]){
+      part("diffuser-"+x,x,4.58,-1937,.66,.16,12.6,milk,lit);
+      b.light("wait-lamp-"+x,x-ox,4.41,-1937-oz,x<1122?mint:"warm",10,{emission:.78});
+    }
+    // The short ends close off the staff pockets. The paper tray is to
+    // one side so the actor and the hand-over area stay in the sightline.
+    function windowBay(id,clerk,depth,extra,accent){
+      const {x,z,yaw}=clerk,c=Math.cos(yaw),s=Math.sin(yaw),span=6.2+extra,m=-extra/2;
+      const put=(name,u,y,v,w,h,d,t,opt=enamel)=>part(id+"-"+name,x+c*u+s*v,y,z-s*u+c*v,w,h,d,t,{...opt,yaw});
+      for(const end of [-1,1])put("return-"+end,m+end*(span/2-.09),2.56,1.05-depth/2,.18,4.4,depth,"teal");
+      put("front",m,.81,1.05,span,.90,.80,ink);
+      put("top",m,1.32,1.05,span,.12,.94,accent,{material:26,wx:.32,wy:.28});
+      put("header",m,3.79,1.05,span,1.94,.78,ink);
+      put("light",m,2.86,1.06,span-.30,.09,.82,accent,lit);
+      text("letter-"+id,id,x+s*1.51,3.63,z+c*1.51,accent,.72,yaw);
+      put("tray",-.87,1.42,1.09,.61,.08,.42,"silver");
+      put("duplicate",-.84,1.47,1.08,.47,.022,.35,accent,paint);
+      put("paper",-.91,1.49,1.12,.4,.018,.31,milk,paint);
+      put("screen",1.07,1.61,.84,.76,.46,.12,"roof");
+      put("bar",1.07,1.59,.91,.59,.06,.02,accent,lit);
+    }
+    windowBay("A",clerkA,5.5,0,mint);
+    windowBay("B",clerkB,3.85,2.4,orange);
+    part("path-a",1118.87,.374,-1935.5,4.98,.012,.17,"teal",paint);
+    part("path-start",1121.43,.374,-1939.55,.17,.012,8.27,"teal",paint);
+    part("path-b",1125,.374,-1934.65,7.2,.012,.17,orange,paint);
+    part("path-end",1128.5,.374,-1933.77,.17,.012,1.6,orange,paint);
+    // The live number is drawn against this panel, on the hall side.
+    part("board",board.x,board.y,board.z+.11,4.78,1.68,.18,ink,enamel);
+    part("board-lip",board.x,board.y-.84,board.z,4.95,.10,.39,"teal");
+    const k=kiosk.x,t=kiosk.z;
+    part("dispenser",k-.44,1.15,t,.76,1.58,.96,ink,enamel);
+    part("reader",k-.49,2.1,t,.66,.37,1.11,mint,enamel);
+    part("button",k-.13,2.1,t,.09,.19,.63,"warm",lit);
+    part("slot",k-.04,kiosk.y,t,.06,.19,.52,"silver",enamel);
+    part("mouth",k-.016,kiosk.y,t,.03,.086,.43,ink,paint);
+    part("tag",k-.60,2.57,t,.24,.73,.82,ink,enamel);
+    text("take","#",k-.43,2.57,t,mint,.37,kiosk.yaw);
+    // Parked stretcher next to the ticket cabinet. Both pairs of casters
+    // sit on the original pavement, below a folding cross-frame.
+    const sx=1117.86,sz=-1942.96,cloth={material:13};
+    part("cot",sx,1.08,sz,.89,.18,2.23,"teal",enamel);
+    part("pad",sx,1.23,sz,.81,.12,2.13,milk,cloth);
+    part("roll",sx,1.37,sz-.77,.64,.16,.39,mint,cloth);
+    part("blanket",sx,1.33,sz+.59,.82,.08,.84,"blue",cloth);
+    for(const sign of [-1,1]){
+      part("cot-rim-"+sign,sx+sign*.42,1.23,sz,.066,.29,1.95,"silver",enamel);
+      part("scissor-"+sign,sx+sign*.12,.774,sz,.10,.08,1.51,"silver",{...enamel,pitch:sign*.35});
+      for(const side of [-1,1])b.cylinder("wait-wheel-"+sign+"-"+side,sx+side*.31-ox,.47,
+        sz+sign*.70-oz,.093,.09,.093,ink,{roll:Math.PI/2});
+      part("axle-"+sign,sx,.51,sz+sign*.70,.70,.08,.08,"silver");
+    }
+    // Alternating molded seats face the dispenser, clear of the east exit.
+    const row=1125.86;
+    part("rail",row,.73,-1941.6,.14,.15,3.56,"silver");
+    for(const sign of [-1,1])part("bench-leg-"+sign,row,.55,-1941.6+sign*1.4,.58,.38,.16,ink);
+    for(let i=0;i<4;i++){
+      const z=-1942.95+i*.90,tint=i===2?orange:"teal";
+      part("chair-"+i,row,.85,z,.62,.12,.78,tint,enamel);
+      part("back-"+i,row+.30,1.15,z,.12,.65,.78,tint,{...enamel,roll:-.14});
+    }
+  }
   function civic(b){
-    site(b,"civic-hospital","北城综合医院",1140,-1818,"门诊、病房、急诊与院内花园相连，入口朝向公共服务大道，裙房退台有真实雨棚",function(b){
-      paving(b,"hospital-court",0,0,449,349);volume(b,"north-outpatient",-18,-101,339,53,.36,24,"ivory",{wx:5.6,wy:4.4});volume(b,"west-ward",-136,8,54,139,.36,91,"silver");volume(b,"east-ward",131,24,57,164,.36,112,"blue");volume(b,"south-treatment",-11,110,219,48,.36,41,"ivory");
+    site(b,"civic-hospital","北城综合医院",1140,-1818,"北门雨棚下的双门候诊厅，担架旁取号，薄荷绿 A 窗和橘色 B 窗分朝两向，南侧保留病房与院内花园",function(b){
+      paving(b,"hospital-court",0,0,449,349);waitingHall(b);volume(b,"west-ward",-136,8,54,139,.36,91,"silver");volume(b,"east-ward",131,24,57,164,.36,112,"blue");volume(b,"south-treatment",-11,110,219,48,.36,41,"ivory");
       volume(b,"east-ward-setback",125,10,43,116,112.36,19,"silver");b.part("arrival-canopy",-13,6.4,-141,258,.6,31,"gold");b.part("emergency-canopy",167,5.6,88,53,.5,21,"red");b.text("hospital-title","CITY HOSPITAL",-18,15,-129,"white",4);b.text("emergency-title","ER",165,7.4,101,"white",2);
       b.part("red-cross-horizontal",134,122,105,14,3,.35,"red",{material:6,emission:.3,solid:false});b.part("red-cross-vertical",134,122,105,3,14,.35,"red",{material:6,emission:.3,solid:false});roofService(b,"ward-roof",126,19,132.2,[10,8]);roofPlant(b,"treatment-roof",-12,114,42.1,184,27);
       b.part("healing-garden",-6,.43,14,161,.12,107,"green",{material:7});plant(b,"garden-ginkgo",-47,24,11.2,5.3,5.7,-.7,"gold");plant(b,"garden-plane",43,-4,12.9,6.6,5.9,.6);bench(b,"family-seat",-15,42,0);bin(b,"hospital-bin",21,-153);b.light("emergency-light",165,4.4,99,"warm",37);
@@ -1164,5 +1282,5 @@
     });
   }
   function author(b){flower(b);financial(b);oldtown(b);civic(b);culture(b);parks(b);harbor(b);airport(b);infill(b);fabric(b);connectedDistricts(b);}
-  return Object.freeze({author:author,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET,VENDING_MARK:Vending.MARK});
+  return Object.freeze({author:author,WAIT_HALL:WAIT_HALL,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET,VENDING_MARK:Vending.MARK});
 });

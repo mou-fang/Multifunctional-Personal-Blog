@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var Core=window.CityShuttleCore,Scene=window.CityShuttleScene,Lighting=window.CityShuttleLighting,Weather=window.CityShuttleWeather;
-  var workerUrl=new URL("city-shuttle-worker.js?v=20261226-pta-night-boat-v25",document.currentScript.src).href;
+  var workerUrl=new URL("city-shuttle-worker.js?v=20261226-pta-window-v26",document.currentScript.src).href;
   var root=null,canvas=null,stage=null,worker=null,renderer=null,audio=null,controller=null,observer=null,touch=null;
   var ready=false,active=false,paused=false,busy=false,raf=0,lastTime=0,serial=0,ticket=0;
   var keys=Object.create(null),pressedFlags=0,look={x:0,y:0},detailed=false,hudVisible=true,sensitivity=1;
@@ -992,6 +992,7 @@
       rival.mode==="guard"?"对手正在架剑":rival.mode==="roll"?"对手正在侧滚":
       player.poisonTime>0?"主角中毒":rival.poisonTime>0?"对手中毒":"对决中";
     if(ui.arena)note=ui.arena.note(view,note);
+    if(view.waitingRoom)note+=" · 回街后可在地图搜「空气费」";
     if(ui.duelNote.textContent!==note)text(ui.duelNote,note);
     if(view.phase!==duelPhase&&view.phase!=="active"&&!paused)ui.duelLeave.focus();
     duelPhase=view.phase;
@@ -1473,6 +1474,7 @@
     try{worker=new Worker(workerUrl);worker.postMessage({type:"init",
       gymLedger:onFoot?window.CityShuttleParkGym?.load():null,
       shopRegulars:onFoot?window.CityShuttleStreetVisits?.loadRegulars():null,
+      hallLedger:onFoot?window.CityShuttleWaitingRoom?.load():null,
       dockRubbing:onFoot?window.CityShuttleStreetVisits?.readRubbing():0,
       tangxiTape:onFoot?window.CityShuttleStreetVisits?.readTape():0,
       checkSources:!!(onFoot&&window.CityShuttleQuality&&window.CityShuttleQualitySnapshot),cartLedger:onFoot?window.CityShuttleCartCard?.load():null,barberLedger:onFoot?window.CityShuttleBarberCard?.load():null,martLedger:onFoot?window.CityShuttleLonglightMartCard?.load():null,fishLedger:onFoot?window.CityShuttleToxicFishingCard?.load():null,nightLedger:onFoot?window.CityShuttleNightCard?.load():null,railLedger:ui.carriage?.ledger?.(),arenaState:ui.arena?.state(),wasmUrl:new URL(window.CityShuttleEngineUrl,document.baseURI).href,stride:Scene.STRIDE,spawn:starts[0],
@@ -1522,6 +1524,7 @@
       else if(message.type==="shift-photo-preview"){
         if(shiftPrint?.shot?.ticket===message.ticket&&!modal&&!photoView)showPhotoResult(shiftPrint.shot,shiftPrint.blob);
       }
+      else if(message.type==="waiting-room-ledger"){window.CityShuttleWaitingRoom?.save(message.receipt);}
       else if(message.type==="barber-ledger"){window.CityShuttleBarberCard?.save(message.ledger);}
       else if(message.type==="mart-ledger"){window.CityShuttleLonglightMartCard?.save(message.ledger);}
       else if(message.type==="gym-ledger"){window.CityShuttleParkGym?.save(message.ledger);}

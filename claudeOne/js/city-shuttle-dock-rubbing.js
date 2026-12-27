@@ -113,7 +113,8 @@
     function draw(b,audio,events,camera,visits,reduced){
       const current=work(),goal=current||benches[0],[phase,title,story]=chapters[stage];
       events.push({kind:"street-life",id:"dock-rubbing",station:goal.id,phase,
-        x:goal.x-.98*goal.s,y:goal.floor,z:goal.z,range:11,label:"东港 · "+title,
+        x:goal.x-.98*goal.s,y:goal.floor,z:goal.z,range:11,
+        label:"东港 · "+chapters[0][1]+(stage?" · "+title:""),
         detail:story+(current?" 面对机台，站左边拓点，右边拓线，按「"+goal.marks+"」逐笔拓。中间可听示范。":"")});
       const [px,py,pz]=camera;
       for(const c of benches){
