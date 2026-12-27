@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var Core=window.CityShuttleCore,Scene=window.CityShuttleScene,Lighting=window.CityShuttleLighting,Weather=window.CityShuttleWeather;
-  var workerUrl=new URL("city-shuttle-worker.js?v=20261227-pta-portway-v36",document.currentScript.src).href;
+  var workerUrl=new URL("city-shuttle-worker.js?v=20261227-pta-lantern-v37",document.currentScript.src).href;
   var root=null,canvas=null,stage=null,worker=null,renderer=null,audio=null,controller=null,observer=null,touch=null;
   var ready=false,active=false,paused=false,busy=false,raf=0,lastTime=0,serial=0,ticket=0;
   var keys=Object.create(null),pressedFlags=0,look={x:0,y:0},detailed=false,hudVisible=true,sensitivity=1;
@@ -1481,6 +1481,7 @@
     try{worker=new Worker(workerUrl);worker.postMessage({type:"init",
       gymLedger:onFoot?window.CityShuttleParkGym?.load():null,
       shopRegulars:onFoot?window.CityShuttleStreetVisits?.loadRegulars():null,
+      lanternLedger:onFoot?window.CityShuttleLanternWalk?.load():null,
       studioLedger:onFoot?window.CityShuttleWeatherStudio?.load():null,
       hallLedger:onFoot?window.CityShuttleWaitingRoom?.load():null,
       runnerLedger:onFoot?window.CityShuttleRedRunner?.load():null,
@@ -1533,6 +1534,7 @@
       else if(message.type==="shift-photo-preview"){
         if(shiftPrint?.shot?.ticket===message.ticket&&!modal&&!photoView)showPhotoResult(shiftPrint.shot,shiftPrint.blob);
       }
+      else if(message.type==="lantern-ledger"){window.CityShuttleLanternWalk?.save(message.receipt);}
       else if(message.type==="studio-ledger"){window.CityShuttleWeatherStudio?.save(message.receipt);}
       else if(message.type==="waiting-room-ledger"){window.CityShuttleWaitingRoom?.save(message.receipt);}
       else if(message.type==="barber-ledger"){window.CityShuttleBarberCard?.save(message.ledger);}
@@ -1542,6 +1544,7 @@
       else if(message.type==="frame"){busy=false;
         if(message.nightLedger)window.CityShuttleNightCard?.save(message.nightLedger);
         if(message.gymLedger)window.CityShuttleParkGym?.save(message.gymLedger);
+        if(message.lanternLedger)window.CityShuttleLanternWalk?.save(message.lanternLedger);
         if(message.studioLedger)window.CityShuttleWeatherStudio?.save(message.studioLedger);
         if(message.runnerLedger)window.CityShuttleRedRunner?.save(message.runnerLedger);
         if(message.shopRegulars)window.CityShuttleStreetVisits?.saveRegulars(message.shopRegulars);
