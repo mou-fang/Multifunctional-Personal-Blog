@@ -442,8 +442,8 @@ test("the passages between adjacent blocks have physical paving, drainage, servi
         }
       }
     }else if(lane.bays){
-      // Mill alleys and school alleys each have two extra shoulders.
-      assert.equal(lane.bays.length,/^(loom-court|nancang)-/.test(lane.id)?7:5);
+      // The soap corner, mill and school alleys have two extra shoulders.
+      assert.equal(lane.bays.length,/^(loom-court|nancang)-/.test(lane.id)||lane.id==="banyan-lanes-side-alley-2-5"?7:5);
       const cabinet=part("wall-junction-box"),central=lane.bays[(lane.bays.length-1)/2];
       const service=central.left>lane.cross?central.right-.076:central.left+.076;
       assert.ok(Math.abs(service-cabinet[0])<.001&&Math.abs(cabinet[2]-(central.from+central.to)/2)<.001);

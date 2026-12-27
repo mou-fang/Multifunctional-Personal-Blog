@@ -21,6 +21,8 @@ const blocks=[
   ['dock-village',47,276,'aa7e9b9bea2ce262c728e3b3',69,183,'4f927b6ba3eea704cfb8fd61'],
   // Preserve every original market and mill threshold at cccec49.
   ['loom-court',21,233,'31c5a8c4de5c26192b70d785',60,162,'d59f27c14cd551ec1f30d660'],
+  // Corner shop, delivery aisle and courtyard turns at 87e2715.
+  ['banyan-lanes',27,232,'d966ac8a927e2083656a5d55',101,151,'7945589eeedececceb83935e'],
   // Nancang houses only. Market, school and gallery approaches at 7d15c08.
   ['nancang',35,308,'1c23561d8da2d24633c0404b',73,291,'a18d9378f20d380d8b6b7106'],
   // Before the courts at 6645212. Includes the markets, upper galleries,
@@ -86,6 +88,7 @@ function verifyVillage(id,lanes,walks,plans,masonry,t){
     'ferry-village':[103,'ec71a523b68e833d2b852f97'],
     tangxi:[155,'8bb7d96aabdbd9fee544db10'],
     'dock-village':[64,'c4c7dd38355cda9db4c2ce0a'],
+    'banyan-lanes':[41,'d345833ce205a3432f04a4fe'],
     nancang:[58,'78558e4b1ddd4e47909176b3'],
     'loom-court':[38,'fb32e95909d6273a58f97186']
   }[id];
@@ -171,7 +174,7 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
     const lanes=Fabric.LANES.filter(l=>l.id.startsWith(id+'-side-alley-')&&l.bays);
     const prefix=id==='loom-court'?'loom-':id+'-';
     const walks=Life.WALK_PATHS.filter(w=>w.id.startsWith(prefix));
-    const village=id==='rongqiao'||id==='ferry-village'||id==='tangxi'||id==='dock-village'||id==='loom-court'||id==='nancang';
+    const village=id==='rongqiao'||id==='ferry-village'||id==='tangxi'||id==='dock-village'||id==='loom-court'||id==='nancang'||id==='banyan-lanes';
     const sills=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&
       (village?o.id.includes('/parcel-')&&/(recess-floor|threshold)$/.test(o.id):o.id.endsWith('-threshold')));
     assert.equal(lanes.length,n);
@@ -569,6 +572,46 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
       assert.equal(district.nonOrthogonalMeters.toFixed(3),"307.321");
       assert.equal(district.meters.toFixed(3),"2457.352");
       t.diagnostic(JSON.stringify({loom:crossing,district}));
+    }
+    if(id==='banyan-lanes'){
+      const fixed=Fabric.LANES.filter(r=>r.id.startsWith(id+'-')&&!r.bays);
+      assert.equal(fixed.length,66);
+      assert.equal(digest(fixed.map(({servicePier,...road})=>road)),'96ddef260ffcb55f873348a8');
+      assert.equal(digest(Fabric.SPAWNS.filter(r=>r.id.startsWith('banyan-'))),'608e0a5af7ef72926d66091c');
+      const site=scene.sites.find(s=>s.id==='metro/'+id);
+      assert.equal(site.surfaceCondition,'market');
+      const hardware=new Map(scene.objects.slice(site.start,site.start+site.count)
+        .map(o=>[o.id.slice(site.id.length+1),o.values]));
+      const piers=fixed.filter(r=>r.servicePier);
+      assert.equal(piers.length,4);
+      for(const {id,cross,width,servicePier:{side,x}} of piers){
+        const face=cross+side*width/2;
+        for(const part of ['service-box','wall-light-arm']){
+          const v=hardware.get(id+'-'+part+'-'+side+'-0');
+          assert.equal(v[0],x);
+          assert.ok(Math.abs(side*(v[2]-face)+v[5]-.015)<.001);
+          assert.equal(e.static_space_clear(x,v[1],face+side*.12,.04),0);
+        }
+      }
+      for(const lane of lanes){
+        // A cart can pass under the old upper storey, not straight
+        // through the lower room. Preserve StreetCare's late paving pass.
+        const [x,,z]=lane.points.find(([x])=>Math.abs(x-lane.cross)>lane.width/2+.44);
+        assert.equal(e.static_space_clear(x,1.32,z,.34),1);
+        assert.equal(e.static_space_clear(x,4.15,z,.14),0);
+        const slab=hardware.get(lane.id+'-walkable-slab');
+        assert.ok(slab[18]>70&&slab[22]===.30);
+      }
+      // The old south door extended past the soap corner by 45 mm.
+      // Check its new west pier all the way to the original front jamb.
+      const [x,,,half]=hardware.get('parcel-2-2-1-recess-floor');
+      for(const z of [1804,1805,1806.9])for(const y of [.88,2.12,3.54])
+        assert.equal(e.static_space_clear(x-half-.11,y,z,.04),0);
+      const district=Audit.roadAudit([],lanes.concat(fixed)).fabric;
+      assert.deepEqual([district.nonOrthogonalRoutes,district.routes,district.aliases],[27,87,6]);
+      assert.equal(district.nonOrthogonalMeters.toFixed(3),'484.158');
+      assert.equal(district.meters.toFixed(3),'2426.342');
+      t.diagnostic(JSON.stringify({banyan:district}));
     }
     if(id==='nancang'){
       // Keep the covered market, school, gallery, four annexes, all other

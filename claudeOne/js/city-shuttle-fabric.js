@@ -599,6 +599,15 @@
   // The old market stays straight. Its southerly cuts start with a drying
   // court, reverse under the next set of eaves, then open at the washroom.
   var VILLAGE_COURTS={
+    // Keep the market's north apron, the full supply run at x=-902.95,
+    // the restaurant street and the bicycle cut by the tree untouched.
+    // Leave the shortest gaps between opposing side doors straight.
+    "banyan-lanes":{
+      1:["湯檔里",[0,0,3.48,0,0,3.08,0, 3.58,-3.82, 3.61]],
+      2:["樹影巷",[ 3.62,0,-3.75,0,0, 3.16,0,-3.66, 3.82,-3.45]],
+      3:["豆花里",[-3.83,0, 3.60,0,-3.51,0, 3.72,-3.62, 3.90,-3.56,0]],
+      4:["茶籠巷",[ 3.88,0,-3.72,0,-3.63, 3.91,-3.68, 3.79,-3.84, 3.78,-3.69]]
+    },
     // The school crossing connects the two halves of the neighbourhood.
     // Preserve the market rows, gallery axis and four side rooms.
     nancang:{
@@ -789,17 +798,22 @@
     var westDoor=west.type==="b"?.26:.35,eastDoor=east.type==="w"?.68:.74;
     var first=span*(sign>0?westDoor:1-eastDoor),last=span*(sign>0?eastDoor:1-westDoor);
     var ferry=road.id.startsWith("ferry-village-"),shop=sign>0?west:east;
-    var tangxi=road.id.startsWith("tangxi-"),dock=road.id.startsWith("dock-village-");
+    var tangxi=road.id.startsWith("tangxi-"),dock=road.id.startsWith("dock-village-"),market=road.id.startsWith("banyan-lanes-");
     // The longer radio and drying courts have room for a workbench and
     // a deeper return. Market addresses retain the short corner by the till.
     var advance=half+(dock?(span<20?.78:shop.street?.92:1.02):
       tangxi?(shop.street?.90:span>26?1.08:.95):ferry?.91:shop.street?.83:.76);
-    var a=Math.min(first-1.95,shop.street?2.67:ferry?2.86:3.11);
+    var a=market?2.59:Math.min(first-1.95,shop.street?2.67:ferry?2.86:3.11);
     // Leave the downpipes and meters (.95 + .14 m) clear of both
     // reveals. The shallower plots need a tighter, three-metre return.
     var short=last-first<7.43;
     var b=first+(short?1.17:shop.street?1.34:1.21),d=last-(short?1.17:1.31);
     var c=d-(short?3.00:dock&&span>=25?3.48:tangxi&&span>26?3.60:ferry?3.18:3.08);
+    if(market&&short){
+      // The soup row has just 6.59 m between the two door centres. Keep
+      // the utility fittings inside their jambs and the whole 3 m turn.
+      b=first+1.15;d=last-1.15;c=d-3;
+    }
     if(c-b<1.25||a<2.48||[east,west].some(l=>l.sideRoom||l.court||l.utility||l.lowerHallHeight))
       throw new Error("Insufficient shop clearance: "+road.id);
     // The deep part of the lane runs below the old upper floor. Swing
@@ -808,7 +822,13 @@
     var path=[[0,0],[a-1.26,0],[a+.52,.21],[a+1.52,1.10],
       [b-.66,deep-.52],[(b+c)/2,deep],[throat-.94,centre+1.12],
       [throat+.94,centre-1.12],[d+1.31,0],[span,0]];
-    if(dock){
+    if(market){
+      // Cut past the projecting window, then walk towards the opposite
+      // gutter before meeting the straight delivery street.
+      path[4]=[b-.75,deep-.62];
+      path[7]=[throat+.94,.04];
+      path[8]=[last+2.17,-.32];
+    }else if(dock){
       // An angled approach skirts the workshop window and its projecting
       // frame. The trolley turns across the wide recess beyond the window.
       // Meet the opposite doorway past its meter, not at the drainpipe.
@@ -965,6 +985,18 @@
           a=.125+.008*fold;b=.413+.003*fold;c=.492+.004*fold;
           d=.576+.0035*fold;retreat=Math.max(load.w*.14,retreat-.17);
         }
+        if(district===MARKET_QUARTER&&index===2&&i===5){
+          // The narrow shop beside the soap stall has a 5.8 m opening
+          // starting 45 mm beyond the old wall. Build out the end pier
+          // past its jamb, keeping the original side door and meter clear.
+          var edge=half+retreat;
+          pairedCourt(road,courts[index],i,west,east,
+            [[0,-half,half],[a*span,-half,half+1.14],[a*span+1.53,-half,edge],
+             [b*span,advance-half,edge],[c*span,-half,edge],[d*span,-half,half],
+             [span-3.78,-half,half-.26]],profile.motion.map(([t,x])=>[t*span,x]));
+          joinResident(road,walker);
+          return;
+        }
         function z(t){return row.north+span*(sign>0?t:1-t);}
         var cuts=[z(0),z(a),z(b),z(c),z(d),z(1)].sort((u,v)=>u-v);
         var inner=left+(sign>0?advance:-retreat),outer=right+(sign>0?retreat:-advance);
@@ -1016,13 +1048,16 @@
         if(sign<0)motion.reverse();
         road.points=motion.map(([t,dx])=>[x+dx*sign,.3775,z(t)]);
         joinResident(road,walker);
-        for(var side of [-1,1])reserve(row,side,left,right);
+        if(district!==MARKET_QUARTER)for(var side of [-1,1])reserve(row,side,left,right);
       });
       for(var lot of row.lots){
-        if(district.id==="nancang"){
+        if(district===MARKET_QUARTER||district.id==="nancang"){
+          // Bridge the 65 mm drop outside the old shutters. Keep street
+          // services in the market base for its late StreetCare pass.
+          if(district===MARKET_QUARTER)lot.doorLandings=true;
           if(lot.steps){
             lot.steppedOutline=courtOutline(lot);
-            lot.reliefServices=true;
+            if(district.id==="nancang")lot.reliefServices=true;
           }
           continue;
         }
@@ -1172,8 +1207,29 @@
       });
     });
   }));}
-  var GROUND_OUTLINES=groundOutlines(INFILL),VILLAGE_OUTLINES=groundOutlines(LAYOUTS);
-  var MARKET_QUARTER_LAYOUT=layout(MARKET_QUARTER,Alley.parcels(MARKET_QUARTER,STYLES));
+  function marketQuarterLayout(){
+    var plan=pocketBlocks(layout(MARKET_QUARTER,Alley.parcels(MARKET_QUARTER,STYLES)));
+    // Route pipes down the clear piers beyond the turning aprons.
+    // Avoid the upper window cages, air units and court light arms.
+    for(var row of plan.rows)for(var lot of row.lots){
+      if(lot.id==="parcel-1-2-1")lot.riserX=lot.right-.70;
+      if(lot.id==="parcel-1-3-1")lot.riserX=lot.left+3.48;
+      if(lot.id==="parcel-2-0-1")lot.riserX=lot.right-.47;
+      if(lot.id==="parcel-2-0-3")lot.riserX=lot.right-.91;
+      if(lot.id==="parcel-2-3-2")lot.riserX=lot.left+3.36;
+      if(lot.id==="parcel-1-3-3"||lot.id==="parcel-3-1-6")lot.eastRiser=true;
+    }
+    // Move the box, arm and lamp as one to the next masonry pier,
+    // preserving the existing cross-street drain and pedestrian turns.
+    for(var [street,side,x] of [["1-1-2",1,-792.91],["3-2-1",-1,-812.58],
+        ["3-3-1",-1,-783.88],["3-1-1",1,-855.90]]){
+      var court=plan.network.roads.find(r=>r.id==="banyan-lanes-court-"+street);
+      court.servicePier={side,x};
+    }
+    return plan;
+  }
+  var MARKET_QUARTER_LAYOUT=marketQuarterLayout();
+  var GROUND_OUTLINES=groundOutlines(INFILL),VILLAGE_OUTLINES=groundOutlines(LAYOUTS.concat(MARKET_QUARTER_LAYOUT));
   var PARCELS=LAYOUTS.concat(INFILL,[MARKET_QUARTER_LAYOUT]);
   var NANCANG_LAYOUT=LAYOUTS.find(function(plan){return plan.district.id==="nancang";});
   var EARLIER_PARCELS=PARCELS.filter(function(plan){return plan!==NANCANG_LAYOUT&&plan!==MARKET_QUARTER_LAYOUT;});
@@ -1984,7 +2040,7 @@
       bounds[2]=Math.min(bounds[2],row[0]-2);bounds[3]=Math.max(bounds[3],row[1]+2);
       return bounds;
     },[Infinity,-Infinity,Infinity,-Infinity]);
-    b.site(district.id,district.name,0,0,district.detailed?"五排商住樓縮小菜市外空地，以三米側弄、補貨背街和榕樹小院接回老城菜市與餐館":village?"沿相连窄巷排列的城中村民居与街市":"地标之间的街墙、院落与街坊",function(){
+    b.site(district.id,district.name,0,0,district.detailed?"從老城菜市穿過湯檔、樹影和豆花里，沿茶籠巷到餐館。補貨背弄直通菜市，單車停在老樹院東側":village?"沿相连窄巷排列的城中村民居与街市":"地标之间的街墙、院落与街坊",function(){
       if(village){
         (district.regions||[bounds]).forEach(function(pad,i){
           var id=i?"foundation-"+i:"foundation";

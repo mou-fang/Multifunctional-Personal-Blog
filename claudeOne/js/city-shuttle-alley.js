@@ -283,6 +283,8 @@
             if(mouth.side===side&&at>mouth.left-.25&&at<mouth.right+.25)
               at=at<(mouth.left+mouth.right)/2?mouth.left-.54:mouth.right+.54;
           }
+          var pier=road.servicePier?.side===side&&i===0;
+          if(pier)at=road.servicePier.x;
           var wall=side*(road.width/2-.18);
           // The west quay elbow follows this facade at 1.99 m. Mount the
           // existing meter flush to the plinth below the flight corridor.
@@ -291,7 +293,9 @@
           // and 95 mm behind the bracket. Seat the back inside masonry,
           // keeping the street face and the lamp's actual position fixed.
           var socket=road.arcadeWallSide===side;
-          var boxBack=socket?.032:0,armBack=socket?.053:0;
+          // Market shops have no projecting plinth. Seat the hardware
+          // 15 mm inside the straight masonry instead.
+          var boxBack=pier?.050:socket?.032:0,armBack=pier?.085:socket?.053:0;
           onRoad(b,road,"service-box-"+side+"-"+i,at,low?wall+side*.04:wall+side*boxBack,low?.86:1.53,.32,.43,.19+2*boxBack,PIPE,STEEL);
           onRoad(b,road,"wall-light-arm-"+side+"-"+i,at,wall-side*(.23-armBack),3.11,.074,.068,.51+2*armBack,PIPE,STEEL);
           onRoad(b,road,"wall-light-"+side+"-"+i,at,wall-side*.46,3.10,.32,.062,.19,[.88,.80,.63],
@@ -797,6 +801,8 @@
     }
     if(!lot.utility)rearEntry(b,lot,rear);
     b.part(id+"-recess-floor",bayX,FLOOR+threshold/2,front-side*depth*.5,bay,threshold,depth,[.48,.47,.41],{material:24,wx:.28,wy:.28,glyph:"."});
+    if(lot.doorLandings)b.part(id+"-shop-landing",bayX,.355,front+side*.26,bay,.07,.56,
+      CONCRETE,{material:24,wx:.28,wy:.28,glyph:"."});
     b.part(id+"-lintel",bayX,lot.court?4.69:3.32,front-side*.025,bay+.28,lot.court?.42:.27,.25,MORTAR,COAT);
     return {x:bayX,front:front,back:back,side:side,depth:depth,width:bay,ground:ground};
   }
@@ -1165,7 +1171,7 @@
       b.part(id+"-terrace-rail",x-w*.46,terrace+.55,z+d*.14,.105,.90,d*.61,PIPE,{material:10,wx:1.19,wy:1.24,glyph:"|"});
     }
     b.part(id+"-belt-course",x,FLOOR+a.ground+.16,z,w+.09,.16,d+.09,MORTAR,COAT);
-    var face=a.front,riserX=x+(lot.eastRiser?.38:-.38)*w,riserZ=face+side*.092;
+    var face=a.front,riserX=lot.riserX??x+(lot.eastRiser?.38:-.38)*w,riserZ=face+side*.092;
     b.beam(id+"-roof-downpipe",[riserX,top+.34,riserZ],[riserX,1.11,riserZ],.115,PIPE,STEEL);
     b.beam(id+"-offset-drain",[riserX,1.11,riserZ],[riserX+.18,.45,riserZ+side*.10],.116,PIPE,STEEL);
     b.part(id+"-pipe-collar",riserX,2.78,riserZ,.16,.12,.15,[.50,.49,.42],STEEL);
