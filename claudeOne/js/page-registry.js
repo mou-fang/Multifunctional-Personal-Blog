@@ -316,8 +316,8 @@ return Object.freeze({
       "js/city-shuttle-shift-parking.js?v=20261217-pta-shift-parking",
       "js/city-shuttle-shift-parking-lot.js?v=20261217-pta-shift-parking",
       "js/city-shuttle-river-duty.js?v=20261217-pta-river-window-host",
-      "js/city-shuttle-park-gym-lot.js?v=20261217-pta-park-form-rig",
-      "js/city-shuttle-park-gym.js?v=20261217-pta-park-form-rig",
+      "js/city-shuttle-park-gym-lot.js?v=20261227-pta-tray-v27",
+      "js/city-shuttle-park-gym.js?v=20261227-pta-tray-v27",
       "js/city-shuttle-scene.js?v=20261226-pta-foam-v25",
       "js/city-shuttle-people.js?v=20261202-icey-cut-lanes",
       "js/city-shuttle-skyline.js?v=20261118-village-frontage",
@@ -367,7 +367,7 @@ return Object.freeze({
       "js/city-shuttle-paper-ui.js?v=20261217-pta-paper-dragon",
       "js/city-shuttle-shift-parking-ui.js?v=20261217-pta-shift-parking",
       "js/city-shuttle-sign-mixup-ui.js?v=20261217-pta-noodle-sign",
-      "js/city-shuttle.js?v=20261227-pta-relay-v26"
+      "js/city-shuttle.js?v=20261227-pta-tray-v27"
     ]
   },
   "anomaly-bureau": {

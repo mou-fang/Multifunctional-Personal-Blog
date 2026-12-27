@@ -10,7 +10,7 @@
   const at=(x,z,y=F)=>Object.freeze({x:X+x,y,z:Z+z});
   const DOOR=Object.freeze({x:X,y:F,z:Z+4,width:.98,depth:.18,height:2.24,wideX:X+4.5,wideZ:Z+1.55,wideWidth:2.20});
   const NODES=Object.freeze({step:at(-2.72,-.86),balance:at(2.33,-.86),rack:at(0,-2.74),
-    nearDoor:at(0,3.25),farDoor:at(0,4.67),exit:at(3.66,1.55)});
+    desk:at(3.71,-2.24),nearDoor:at(0,3.25),farDoor:at(0,4.67),exit:at(3.66,1.55)});
   const PATH=Object.freeze([[-2330,-299.5],[-2343.4,-281.5],[-2343.4,-190],[-2396,-190],[-2396,-200.4],
     [X,-200.4],[X,Z+4.26]].map(pair=>Object.freeze(pair)));
   const MAT=[.095,.165,.158],PLASTER=[.408,.453,.405],STEEL=[.260,.336,.323],MINT=[.155,.898,.639],
@@ -124,7 +124,7 @@
     }
     return q;
   }
-  function actorParts(b,pose,shoulders){
+  function actorParts(b,pose,shoulders,board=false){
     if(!shoulders||!pose)return;
     const x=pose.x,y=pose.y,z=pose.z,yaw=pose.yaw||0;
     const c=Math.cos(yaw),s=Math.sin(yaw);
@@ -143,13 +143,53 @@
         b.part("foam-core-"+side,far*s,y+low-.057,far*c,PAD_LONG*2,.30,PAD_SHORT*2,side<0?MINT:YELLOW,
           {shape:1,yaw,material:13,solid:false});
       }
+      if(board){
+        // The clipboard clips to the back, below the rear foam pad.
+        const put=(id,u,h,d,w,t,color)=>b.part(id,u*c-d*s,y+low+h,-u*s-d*c,
+          w,t,.026,color,{yaw,material:24,solid:false});
+        put("loan-board",0,-.46,.245,.326,.38,STEEL);
+        put("loan-sheet",0,-.46,.263,.289,.321,CREAM);
+        put("loan-clip",0,-.291,.28,.134,.057,INK);
+        for(const j of [-1,1])put("loan-mark-"+j,j*.065,-.50,.283,.089,.08,j<0?MINT:YELLOW);
+      }
       b.part("foam-ring",0,y+low-.019,0,.744,.218,.744,BLACK,{shape:1,yaw,material:13,solid:false});
     });
   }
-  function draw(b,audio,eye,world){
+  function scale(b,tray,reduced){
+    const steel={material:21,solid:false},paint={material:24,solid:false};
+    b.part("scale-plate",3.78,F+.672,-3.15,.747,.05,.378,INK,steel);
+    const sorted=tray?.placed===3;
+    for(let i=0;i<3;i++){
+      const x=3.78+(i-1)*.236;
+      const which=sorted?tray.weights.indexOf(i+1):i;
+      const pressed=tray?.selected===i,weight=tray?.weights[which]||0;
+      const t=reduced?1:tray?.travel||0;
+      const scale=pressed?(1-Math.cos(t*Math.PI))*.5:sorted?1:0;
+      const height=.148-.032*weight*scale;
+      b.part("piston-"+i,x,F+.697+height/2,-3.15,.061,height,.061,STEEL,steel);
+      b.part("tray-"+i,x,F+.711+height,-3.15,.212,.028,.279,pressed?YELLOW:STEEL,steel);
+      b.part("brick-"+i,x,F+.779+height,-3.15,.18,.108,.219,[MINT,RED,YELLOW][which],paint);
+      // Original notch count travels with the brick when the coach sorts it.
+      for(let j=0;j<=which;j++)b.part("notch-"+i+"-"+j,x+.043*(j-which*.5),F+.782+height,-3.036,
+        .017,.063,.012,BLACK,paint);
+      const on=i<(tray?.placed||0);
+      b.part("latched-"+i,x,F+.675,-2.953,.095,.033,.018,on?MINT:BLACK,
+        {material:6,emission:on?.81:0,solid:false});
+    }
+  }
+  function draw(b,audio,eye,world,actors,reduced=false){
     if(!world||!eye||Math.hypot(eye[0]-X,eye[2]-Z)>70||Math.abs(eye[1]-F)>14)return;
+    const distance=Math.hypot(eye[0]-X-3.78,eye[2]-Z+3.65);
+    if(actors&&distance<30){
+      const q=world.tray,side=q?.selected??-1;
+      const profile=actors.PROFILES.find(a=>a.id==="red-cardigan");
+      const hand=side===-1?null:[[-.2,1.005,.25],[(side-1)*.22,.99-.093*q.weights[side]*(reduced?1:q.travel)/3,.444]];
+      actors.drawPerson(b,"park-form-coach",{x:X+3.78,y:F,z:Z-3.65,yaw:0,name:"纪教练",
+        lookPitch:hand?.26:.06,handTargets:hand},profile,"wait",reduced?0:world.time,0,distance,0);
+    }
     b.site("park-form-active","两台实体训练器",X,Z,"踏板深浅和滑轨进度各由玩家动作驱动，归档记录留在柜门上。",()=>{
       const {pulse,pedal,move,rail,success,issued,returned,lever,push}=world;
+      if(distance<24)scale(b,world.tray,reduced);
       for(const side of [-1,1]){
         const pos=STEP_X+side*STEP_S,glow=pulse&&pulse===side;
         b.part("soft-plate-"+side,pos,F+.183-(pedal===side?.018:0),STEP_Z,.494,.039,.368,side<0?YELLOW:MINT,
@@ -172,14 +212,15 @@
         for(const side of [-1,1])b.part("rack-foam-"+side,side*.315,F+1.22,-3.52,.43,.36,.38,side<0?YELLOW:MINT,
           {shape:1,material:13,solid:false});
       }
-      if(returned)b.part("archived-card",3.78,F+.626,-3.14,.38,.036,.248,returned===2?MINT:YELLOW,
+      if(returned)b.part("archived-card",3.78,F+.626,-2.952,.38,.036,.137,returned===2?MINT:YELLOW,
         {material:24,solid:false});
     });
     if(world.sound){
       const {id,kind,where}=world.sound;
       audio.push({id:"gym-"+kind,kind:kind==="click"?"neon-cup":kind==="done"?"trail-stamp":"paper-rustle",oneShot:true,event:id,...where,
-        radius:12,gain:.42,pitch:kind==="done"?1.26:1.03});
+        radius:12,gain:.42,pitch:world.sound.pitch??(kind==="done"?1.26:1.03)});
     }
+    return actors&&distance<30?1:0;
   }
   return Object.freeze({ID,NAME,X,Z,F,DOOR,NODES,PATH,at,inRoom,nearby,author,draw,actorParts,playerRig,padHalfWidth,stepFit,balanceFit,stepTarget,grip,STOMP_TIME,LEVER_TIME});
 });

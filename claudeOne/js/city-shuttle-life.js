@@ -916,7 +916,7 @@
       if(gym?.exercise)pose=gym.lot.playerRig(pose,gym.exercise);
       if(miner)pose=meteorTools.rig(pose,miner,playerProfile);
       A.drawPerson(b,"controlled-player",pose,playerProfile,player.mode,this.time,player.speed,3,player.travel);
-      if(gym?.coat)gym.lot.actorParts(b,pose,true);
+      if(gym?.coat)gym.lot.actorParts(b,pose,true,gym.board);
     }
     if(miner)meteorTools.draw(b,player,miner,!player.showBody,camera,this.time,PLAYER_PROFILE);
     var guide=DuelStage.GUIDE,guideDistance=Math.hypot(guide.x-camera[0],guide.y-camera[1],guide.z-camera[2]);
@@ -1291,7 +1291,10 @@
       audio.push(...kitchen.audio);
       metrics.people+=kitchen.people;metrics.visiblePeople+=kitchen.people;
     }
-    if(original&&controls?.gymDraw)controls.gymDraw(b,audio);
+    if(original&&controls?.gymDraw){
+      const coach=controls.gymDraw(b,audio)||0;
+      metrics.people+=coach;metrics.visiblePeople+=coach;
+    }
     if(original&&controls?.paperDragon){
       const figures=controls.paperDragon(b,audio);
       metrics.people+=figures.people;metrics.visiblePeople+=figures.people;

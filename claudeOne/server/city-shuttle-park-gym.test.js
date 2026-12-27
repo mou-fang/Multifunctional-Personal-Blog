@@ -263,3 +263,87 @@ test("the new card is lower priority, only captures an offered secondary key, an
   assert.doesNotMatch(s,/event\.code==="KeyF"&&!event\.shiftKey&&parkGymCue\(\)\?\.at/);
   assert.ok(s.indexOf('action:"sign-mixup",label:lastFrame.signMixup.e')<s.indexOf('action:"park-gym",label:gym.e'));
 });
+
+test("coach loan uses the real scale, fresh stamps, a worn board and a return to the table",t=>{
+  const actors=require("../js/city-shuttle-actors");
+  const a=start({v:1,marks:3,rounds:0,returned:1}),c=a.g;
+  const viaEast=()=>{a.go([x+3.65,z+.18]);a.go(p.desk);};
+  const render=(reduced=false)=>{
+    const b=new G.Builder("coach-test"),at=pose();
+    assert.equal(L.draw(b,[],[at.x,at.y+1.64,at.z],c.world(),actors,reduced),1);
+    assert.ok(b.objects.every(o=>o.values.every(Number.isFinite)));
+    return b.objects;
+  };
+  const bricks=objects=>objects.filter(o=>/\/brick-\d$/.test(o.id));
+  viaEast();
+  a.press("E");assert.equal(c.view().f,"");
+  const raised=bricks(render())[0].values[1];
+  a.hold(10);assert.ok(bricks(render())[0].values[1]<raised-.06);
+  assert.equal(c.view().f,"");
+  a.go([x+3.65,z]);assert.equal(c.world().tray,null);
+  a.go(p.desk);
+  a.press("E");a.hold(10);
+  for(let i=0;i<3;i++){a.press("E");a.hold(10);}
+  a.press("F");assert.match(c.view().line,/颠倒/);
+  assert.equal(c.drain(),null);
+  for(let w=1;w<=3;w++){
+    for(let i=0;i<3&&c.world().tray.weights[c.world().tray.selected]!==w;i++){
+      a.press("E");a.hold(10);
+    }
+    a.press("F");a.hold(10);
+  }
+  assert.equal(c.world().tray.placed,3);
+  a.go([x+3.65,z]);a.go(plain);a.go(p.rack);
+  assert.equal(c.view().e,"","old badges must not authorize the new loan");
+  a.go(plain);a.go(p.step);a.press("E");
+  for(const side of ["E","F","E","F"]){a.hold(10);a.press(side);}
+  a.go(plain);a.go(p.balance);a.press("E");
+  for(let i=0;i<3;i++){a.press("F");a.hold(4);}
+  a.hold(40);a.go(plain);a.go(p.rack);a.press("E");
+  assert.ok(c.board()&&c.wear());
+  const avatar=new G.Builder("coach-bearer");
+  L.actorParts(avatar,pose(),true,c.board());
+  assert.equal(avatar.objects.filter(o=>o.id.includes("/loan-mark-")).length,2);
+  a.go(plain);viaEast();assert.equal(c.view().e,"交训练板");
+  a.press("E");
+  const saved=c.drain();assert.equal(saved.tray,1);assert.ok(!c.board()&&c.wear());
+  const back=Gym.create({reach,ledger:saved});
+  back.update(p.desk,.1);
+  assert.match(back.view().line,/上回/);
+  const sorted=bricks(render(true));
+  assert.ok(sorted[0].values[1]>sorted[1].values[1]&&sorted[1].values[1]>sorted[2].values[1]);
+  assert.deepEqual(back.world().tray,c.world().tray);assert.equal(back.wear(),false);
+  assert.equal(Gym.sanitize({...saved,tray:8}).tray,undefined);
+  a.press("F");assert.equal(c.wear(),false);
+  t.diagnostic(JSON.stringify(a.stats()));
+});
+
+test("all six tray arrangements have distinct readings and an optional return",()=>{
+  const orders=new Set();
+  for(let rounds=0;rounds<6;rounds++){
+    const c=Gym.create({ledger:{v:1,rounds,marks:3},reach});
+    function touch(key){
+      const ticket={...c.view(),key};
+      assert.equal(c.act(ticket,p.desk),true);
+      assert.equal(c.act(ticket,p.desk),false);
+    }
+    function settle(){for(let i=0;i<3;i++)c.update(p.desk,.17);}
+    c.update(p.desk,.05);touch("E");
+    const tray=c.world().tray,tones=[];
+    orders.add(tray.weights.join(""));
+    for(let i=0;i<3;i++){
+      assert.equal(c.view().f,"");settle();
+      tones[tray.weights[i]-1]=c.world().sound.pitch;
+      if(i<2)touch("E");
+    }
+    assert.ok(tones[0]>tones[1]&&tones[1]>tones[2]);
+    for(let w=1;w<=3;w++){
+      for(let i=0;i<3&&tray.weights[c.world().tray.selected]!==w;i++){touch("E");settle();}
+      touch("F");settle();
+    }
+    assert.equal(c.view().e,"归还旧板");
+    touch("E");assert.equal(c.world().tray,null);
+    assert.equal(c.drain(),null);assert.equal(c.get().rounds,rounds);
+  }
+  assert.equal(orders.size,6);
+});

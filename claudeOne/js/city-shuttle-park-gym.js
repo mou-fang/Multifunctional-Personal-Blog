@@ -16,11 +16,26 @@
   function sanitize(raw){
     const l=raw?.v===1?raw:{};
     const marks=int(l.marks,3),rounds=int(l.rounds,999),returned=marks===3?int(l.returned,2):0;
-    return {v:1,rev:int(l.rev,1e9),marks,rounds,returned};
+    const tray=marks===3?int(l.tray,6):0;
+    return {v:1,rev:int(l.rev,1e9),marks,rounds,returned,...(tray?{tray}:{})};
   }
   const point=(name,id)=>Object.freeze({...L.NODES[id],name});
   const guide={steps:point("踏板","step"),balance:point("滑轨","balance"),rack:point("护肩架","rack"),
-    wide:point("宽门","exit")};
+    wide:point("宽门","exit"),desk:point("教练桌","desk")};
+  const TRAYS=[[2,3,1],[3,1,2],[1,3,2],[3,2,1],[1,2,3],[2,1,3]];
+  const NAMES=["左","中","右"],SETTLE=.46;
+  // A loan stays in this room. Ordinary stamps do not solve a new circuit.
+  function beginTray(number){
+    return {number,weights:TRAYS[number-1],index:0,time:0,sampled:0,order:[],mistake:false,completed:0};
+  }
+  function weighing(q){return q&&q.order.length<3;}
+  function nextBrick(q){
+    do{q.index=(q.index+1)%3;}while(q.order.includes(q.index));
+    q.time=0;q.mistake=false;
+  }
+  function progress(q){
+    return !(q.completed&1)?guide.steps:!(q.completed&2)?guide.balance:guide.rack;
+  }
   function nearNode(p,reach,node,r){
     if(!p||dist(p,node)>r||Math.abs(p.y-node.y)>.14)return false;
     const a={...p,y:p.y+1.05},b={...node,y:node.y+1.05};
@@ -31,6 +46,8 @@
   }
   function create({ledger,reach}={}){
     const data=sanitize(ledger);
+    let lesson=null;
+    const board=()=>coat&&lesson?.completed===3;
     let p=null,game=null,site="",coat=false,help=false,touched=false,throughWide=false,wearHint=0,programTime=0,notice="",ttl=0,note="";
     let sound=null,seq=0,current=null,serial=0,signature="",save=null;
     function chirp(kind,id){
@@ -48,6 +65,7 @@
       if(coat&&(nearNode(q,reach,L.NODES.nearDoor,.94)||nearNode(q,reach,L.NODES.farDoor,.94)||
           Math.abs(q.x-L.DOOR.x)<.56&&Math.abs(q.z-L.DOOR.z)<.95&&Math.abs(q.y-L.F)<.14))return "door";
       if(!inside(q))return "";
+      if(nearNode(q,reach,L.NODES.desk,.74))return "desk";
       if(nearNode(q,reach,L.NODES.step,1.0))return "step";
       if(nearNode(q,reach,L.NODES.balance,1.0))return "balance";
       if(nearNode(q,reach,L.NODES.rack,1.12))return "rack";
@@ -60,6 +78,11 @@
       write();chirp("done",which);
       tell(data.marks===3?"两项都亮了。去护肩架，试试门框的刻度。":
         which==="step"?"四步都接住了。要不要换滑轨试试？":"黄块停在中线。再试一轮左右踏板吧。",4.8);
+      if(lesson){
+        lesson.completed|=which==="step"?1:2;
+        tell(lesson.completed===3?"两项都盖了章。去架上取板，穿护肩送回教练桌。":
+          "训练板还差一格，去"+progress(lesson).name+"。",5);
+      }
       game=null;
     }
     function fold(mode){
@@ -73,7 +96,7 @@
       chirp("fold","rack");
     }
     function reset(){
-      p=null;game=current=null;site=signature=notice=note="";serial++;
+      p=null;game=current=lesson=null;site=signature=notice=note="";serial++;
       coat=help=touched=throughWide=false;wearHint=ttl=0;sound=null;
     }
     function opening(){
@@ -81,8 +104,47 @@
       const t=game.clock%BEAT;
       return t>=WARMUP&&t<=.97;
     }
+    function deskCard(){
+      const title="肩宽不合规 · 纪教练";
+      if(board())return [title,"两枚章齐了，带着护肩把旧训练板递给我。","交训练板","摘护肩",null];
+      if(coat)return [title,notice||"试完护肩再来排配重吧。","","摘护肩",null];
+      if(!lesson)return [title,notice||(data.tray?"上回你排的三块还在。换一组试试吗？":
+        "借旧板跑两项？先试三块砖，按从轻到重排好。"),"试三块砖","",null];
+      if(!weighing(lesson))return [title,notice||"这次还要去"+progress(lesson).name+"。中止会还板，单项记录还在。","归还旧板","",progress(lesson)];
+      const q=lesson,last=q.index,done=q.time>=SETTLE;
+      const readings=NAMES.map((s,i)=>s+((q.sampled&(1<<i))?q.weights[i]:"？")).join(" ");
+      const line=q.mistake?"顺序颠倒了，先放压得最浅的。":!done?NAMES[last]+"砖落秤，等弹簧停稳。":
+        q.sampled!==7?"再试下一块，离桌可退出。":NAMES[last]+"砖压了 "+q.weights[last]+" 格，轻的先放。";
+      return [title,readings+" · "+line,done?"换一块":"",done&&q.sampled===7?"排第 "+(q.order.length+1):"",null];
+    }
+    function deskAct(key){
+      if(key===F&&coat){fold(throughWide?2:1);return;}
+      if(board()){
+        data.tray=lesson.number;lesson=null;write();
+        tell("训练板已收好。下次来，桌上还是你排的顺序。",5);
+        chirp("done","desk");return;
+      }
+      if(!lesson){
+        lesson=beginTray(((data.tray||data.rounds)%TRAYS.length)+1);
+        notice="";chirp("click","desk");return;
+      }
+      if(!weighing(lesson)){lesson=null;tell("旧板归架了。");chirp("fold","desk");return;}
+      const q=lesson;
+      if(key===E)nextBrick(q);
+      else if(q.weights[q.index]!==q.order.length+1){q.order=[];q.mistake=true;}
+      else{
+        q.order.push(q.index);
+        if(weighing(q))nextBrick(q);
+        else{
+          tell("顺序对了。去接四拍，再把滑轨推回中线。",5);
+          chirp("done","desk");return;
+        }
+      }
+      chirp("click","desk");
+    }
     function status(){
       if(!p||!L.nearby(p,9)||!site)return [STORY,"","","",null];
+      if(site==="desk")return deskCard();
       if(site==="door")return ["同一扇门 · 0.98 米",wearHint>0?"门框碰到泡棉。护肩 1.24 米，摘下就能过。":
         "不戴护肩可直走。穿护肩不能翻越；可摘下或走右侧 2.20 米宽口。",
         "看宽门","摘护肩",help?guide.wide:null];
@@ -101,6 +163,12 @@
       if(site==="balance")return L.balanceFit(p)?["滑轨配重",notice||"双手够到近身推把，黄块停在中线时留它稳一会。","试滑轨","",null]:
         ["滑轨配重",p.crouched?"站起来，再够两支短把。":"走近两支短把再试。远处黄块不用手去摸。","","",guide.balance];
       if(site==="rack"){
+        if(board())return ["旧训练板","板夹在背后了，穿护肩送回教练桌。","","摘护肩",guide.desk];
+        if(lesson){
+          const ready=lesson.completed===3;
+          return ["旧训练板",ready?"取板后转向右手边的教练桌。":"这次还要去"+progress(lesson).name+"。旧章留在原卡上。",
+            ready?"取板穿护肩":"","",ready?null:progress(lesson)];
+        }
         if(coat)return ["泡棉护肩","试着比较两扇门；戴护肩不能翻越，发型和衣服不变。","","摘护肩",null];
         if(data.marks===3)return ["泡棉护肩",notice||"戴上后肩幅会变宽。走窄口试试，或者照常离开。","戴护肩","",null];
         return ["泡棉护肩架","先各试一次踏板和滑轨。只想参观也可以，从两门自由走。",
@@ -115,7 +183,8 @@
       const [title,line,e,f,target]=status();
       const sig=[site,title,e,f,game?.kind].join("/");
       if(sig!==signature){signature=sig;serial++;}
-      const aim=target||(!site&&data.marks!==3?data.marks&1?guide.balance:guide.steps:
+      const aim=target||(!site&&lesson?(board()?guide.desk:progress(lesson)):
+        !site&&data.marks!==3?data.marks&1?guide.balance:guide.steps:
         !site&&coat&&help?guide.wide:null);
       current={at:site,serial,title,line:line||notice,e,f,target:aim,coat,marks:data.marks,
         cue:game?.kind==="step"&&opening()?(SEQ[game.round]<0?"gold":"mint"):"",blocked:wearHint>0,rounds:data.rounds};
@@ -135,6 +204,15 @@
       }
       p=busy?null:player||null;
       const next=which(p);
+      if(lesson&&(!wearingZone(player)||weighing(lesson)&&next!=="desk"))lesson=null;
+      if(weighing(lesson)&&lesson.time<SETTLE){
+        lesson.time=Math.min(SETTLE,lesson.time+step);
+        if(lesson.time>=SETTLE){
+          lesson.sampled|=1<<lesson.index;
+          chirp("click","desk");
+          sound.pitch=1.55-.24*lesson.weights[lesson.index];
+        }
+      }
       if(game&&(next!==site||(game.kind==="step"?!L.stepFit(p):!L.balanceFit(p)))){game=null;note="";}
       site=next;
       if(game){
@@ -187,7 +265,8 @@
       if(!current||!(key===E||key===F)||ticket!==serial||at!==site||which(player)!==site||
         (site==="step"&&!L.stepFit(player)||site==="balance"&&!L.balanceFit(player))||
         !(key===E?current.e:current.f))return false;
-      if(game?.kind==="step"){
+      if(site==="desk")deskAct(key);
+      else if(game?.kind==="step"){
         if(!opening()){
           note="还没到灯口，等下一拍。";
         }else{
@@ -222,7 +301,11 @@
     const drain=()=>{const next=save;save=null;return next;};
     function world(){
       const pulse=game?.kind==="step"&&opening()?SEQ[game.round]:0;
-      return {pulse,pedal:game?.kind==="step"&&game.pedal>0?game.last:0,
+      const number=lesson?.number||data.tray;
+      const weighingNow=weighing(lesson),order=lesson?.order;
+      const tray=number?{weights:TRAYS[number-1],selected:weighingNow?lesson.index:-1,
+        placed:order?order.length:3,travel:weighingNow?lesson.time/SETTLE:0}:null;
+      return {tray,time:programTime,board:board(),pulse,pedal:game?.kind==="step"&&game.pedal>0?game.last:0,
         rail:game?.kind==="balance"?game.rail:0,move:game?.kind==="balance",
         lever:game?.lever||0,push:game?.push?Math.sin(Math.PI*game.push/L.LEVER_TIME):0,
         success:!!(data.marks&2)&&game?.kind!=="balance",issued:coat,returned:data.returned,sound};
@@ -233,7 +316,7 @@
       if(game.kind==="balance")return {kind:"balance",rail:game.rail,lever:game.lever,push:game.push?Math.sin(Math.PI*game.push/L.LEVER_TIME):0};
       return null;
     }
-    return Object.freeze({update,act,gate,drain,reset,world,pose,view:()=>current,wear:()=>coat,
+    return Object.freeze({update,act,gate,drain,reset,world,pose,view:()=>current,wear:()=>coat,board,
       get:()=>({...data}),width:()=>coat?WIDTH:.52});
   }
   function read(){
