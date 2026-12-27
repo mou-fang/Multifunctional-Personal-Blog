@@ -561,6 +561,54 @@
         }
       },"park");
   }
+  // The concourse spans the old grass step from the pavement to the
+  // broadcast plaza. Keep a clear six-metre aisle between the two sets.
+  const WEATHER_STUDIO=(()=>{
+    const road=Streets.PRESS_WALK,x=road.x+24.5,z=road.z;
+    const points=[[-6,-7.4],[-6,6.5],[0,6.5],[6,6.5],[6,-7.4]];
+    const places=points.map(([u,v],i)=>Object.freeze({
+      x:x+u,y:.36,z:z+v,yaw:v>0?Math.PI:0,
+      reach:Object.freeze({x:x+u,y:i===0?1.91:i===4?1.78:1.97,z:z+v-Math.sign(v)*.98}),
+      stand:Object.freeze({x:x+u,y:.36,z:z+v-Math.sign(v)*2.13})
+    }));
+    return Object.freeze({x,z,places:Object.freeze(places)});
+  })();
+  function weatherStudio(b){
+    const {x,z,places}=WEATHER_STUDIO;
+    site(b,"weather-studio","媒体区 · 露天气象台",x,z,
+      "旧城北延路转到电视台西边，三张转景台朝向檐下的导播位。中间通道直达广场。",function(b){
+      paving(b,"studio-paving",0,0,22.04,22.4);
+      for(const s of [-1,1]){
+        b.part("side-step-"+s,0,.014,s*11.72,22, .228,1.06,"stone",{material:24});
+        b.part("chalk-"+s,0,.364,s*2.91,21.88,.007,.092,"gold",{material:24,solid:false});
+        b.part("fly-post-"+s,s*9,2.54,-9.68,.26,4.36,.26,"teal");
+        b.beam("cantilever-"+s,[s*9,2.81,-9.68],[s*9,4.64,-4.88],.18,"teal");
+        b.part("eaves-"+s,s*4.76,4.78,-7.52,9.62,.21,6.34,"roof",{material:22});
+        b.part("hood-light-"+s,s*4.8,4.60,-4.64,9.48,.088,.19,"warm",{material:6,emission:1.1,solid:false});
+      }
+      b.part("ticker",0,4.04,-4.49,8.11,.95,.19,"ink");
+      b.text("channel","LOCAL WX 6",0,4.03,-4.32,"white",.40);
+      b.part("slate",0,2.41,-9.57,10.1,3.24,.26,"ink",{material:21});
+      b.part("slate-rule",0,1.04,-9.395,9.87,.11,.11,"gold");
+      for(const [i,p] of places.entries()){
+        const u=p.x-x,v=p.z-z;
+        if(i===0||i===4){
+          b.part("desk-"+i,u,.856,v,3.2,.95,1.04,i?"teal":"brick");
+          b.part("desk-surface-"+i,u,1.377,v,3.35,.1,1.17,"ivory");
+          b.text("control-"+i,i?"REC":"WX",u,1.02,v+.59,"white",.23);
+        }else{
+          const tint=["","gold","blue","silver"][i];
+          b.cylinder("reel-base-"+i,u,.49,v,1.2,.26,1.2,"roof");
+          b.cylinder("reel-axis-"+i,u,.894,v,.32,.56,.32,"silver");
+          b.cylinder("reel-"+i,u,1.236,v,.93,.127,.93,tint);
+          b.part("lens-"+i,u,1.95,v+.21,1.78,1.39,.24,"ink");
+          b.text("reel-number-"+i,"0"+i,u,1.4,v-.53,tint,.17,{yaw:Math.PI});
+        }
+      }
+      for(const s of [-1,1])bench(b,"waiting-"+s,s*3.08,9.92,Math.PI,"teal");
+      b.light("studio-fill",0,3.38,-5.3,"warm",12);
+    },"urban-block");
+  }
   // The northern stadium apron ends at z=-1911.5. A raised forecourt
   // meets the actual sidewalk, leaving the through path under the eaves.
   function supportersGate(b){
@@ -596,7 +644,7 @@
       },"park");
   }
   function civic(b){
-    relayGarden(b);supportersGate(b);
+    relayGarden(b);supportersGate(b);weatherStudio(b);
     site(b,"civic-hospital","北城综合医院",1140,-1818,"北门雨棚下的双门候诊厅，担架旁取号，薄荷绿 A 窗和橘色 B 窗分朝两向，南侧保留病房与院内花园",function(b){
       paving(b,"hospital-court",0,0,449,349);waitingHall(b);volume(b,"west-ward",-136,8,54,139,.36,91,"silver");volume(b,"east-ward",131,24,57,164,.36,112,"blue");volume(b,"south-treatment",-11,110,219,48,.36,41,"ivory");
       volume(b,"east-ward-setback",125,10,43,116,112.36,19,"silver");b.part("arrival-canopy",-13,6.4,-141,258,.6,31,"gold");b.part("emergency-canopy",167,5.6,88,53,.5,21,"red");b.text("hospital-title","CITY HOSPITAL",-18,15,-129,"white",4);b.text("emergency-title","ER",165,7.4,101,"white",2);
@@ -1240,8 +1288,13 @@
       pitchedRoof(b,"community-gable",165,0,101,98,23.8,9,"roof");balconies(b,"west-front",-173,39.5,7.3,[-25,0,25],[9,21,33,45,52],1);balconies(b,"middle-front",-65,39.5,7.2,[-29,0,29],[10,24,38,52,66],1);storefront(b,"west-food",-173,42,55,"RIVER DINING","gold");storefront(b,"east-shop",53,49,59,"FAMILY MART","teal");roofService(b,"east-roof",66,-4,110.4,[8,8]);
     },"urban-block");
     site(b,"fabric-north-station-shops","北城站 · 高架下生活空间",10,-2150,"高架桥下的步行商业、接驳公交和开放体育场地把交通走廊接入城市日常",function(b){
-      paving(b,"concourse",0,0,819,103);shell(b,"west-bakery",-331,8,101,53,6.3,9);shell(b,"east-cycle-service",275,8,122,55,6.1,12);volume(b,"middle-bookshop",-161,10,89,58,.36,8,"brick");volume(b,"parcel-service",77,11,114,56,.36,7,"ivory");
-      storefront(b,"bakery",-331,36,77,"BAKERY","gold");storefront(b,"books",-161,40,65,"BOOKS / CAFE","teal");storefront(b,"parcel",77,40,83,"PARCEL / DAILY","gold");b.part("court-floor",-35,.24,-1,115,.16,68,"teal",{material:2});b.beam("court-net",[-90,2.1,0],[19,2.1,0],.05,"silver",{solid:false});[-83,-38,13,56,135,190].forEach(function(x,i){bench(b,"waiting-"+i,x,39,0);});plant(b,"west-court-tree",-225,25,7,3.5,3.1,.3);bin(b,"station-bin",156,37);
+      // The street reaches the space between bakery and bookshop. Leave
+      // its nineteen metre carriageway clear through the station apron.
+      paving(b,"concourse",97,0,625,103);
+      paving(b,"bakery-walk",-322,0,175,103);
+      paving(b,"turn-head",-225,-35.75,19,31.5);
+      shell(b,"west-bakery",-331,8,101,53,6.3,9);shell(b,"east-cycle-service",275,8,122,55,6.1,12);volume(b,"middle-bookshop",-161,10,89,58,.36,8,"brick");volume(b,"parcel-service",77,11,114,56,.36,7,"ivory");
+      storefront(b,"bakery",-331,36,77,"BAKERY","gold");storefront(b,"books",-161,40,65,"BOOKS / CAFE","teal");storefront(b,"parcel",77,40,83,"PARCEL / DAILY","gold");b.part("court-floor",-35,.24,-1,115,.16,68,"teal",{material:2});b.beam("court-net",[-90,2.1,0],[19,2.1,0],.05,"silver",{solid:false});[-83,-38,13,56,135,190].forEach(function(x,i){bench(b,"waiting-"+i,x,39,0);});plant(b,"west-court-tree",-249,25,7,3.5,3.1,.3);bin(b,"station-bin",156,37);
     },"urban-block");
   }
   function connectedDistricts(b){
@@ -1361,5 +1414,5 @@
     });
   }
   function author(b){flower(b);financial(b);oldtown(b);civic(b);culture(b);parks(b);harbor(b);airport(b);infill(b);fabric(b);connectedDistricts(b);}
-  return Object.freeze({author:author,RELAY:RELAY,WAIT_HALL:WAIT_HALL,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET,VENDING_MARK:Vending.MARK});
+  return Object.freeze({author:author,WEATHER_STUDIO:WEATHER_STUDIO,RELAY:RELAY,WAIT_HALL:WAIT_HALL,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET,VENDING_MARK:Vending.MARK});
 });

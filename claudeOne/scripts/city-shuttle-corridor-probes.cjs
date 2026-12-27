@@ -54,7 +54,7 @@ function driveBothWays(roads,limit=3500,engine=physics()){
   return {distance,turns,worst};
 }
 
-function pedestrian(e){
+function pedestrian(e,onSurface=(x,y,z)=>y>.24&&y<.46){
   const pose=new Float32Array(e.memory.buffer,e.state_ptr(),8);
   let distance=0,worstStep=0,frames=0;
   function walk(x,z){
@@ -65,7 +65,7 @@ function pedestrian(e){
       const turn=Math.atan2(x-px,pz-z)-yaw,dt=Math.min(1/60,delta/2.12);
       e.player_tick(dt,1,Math.atan2(Math.sin(turn),Math.cos(turn))/(dt*1.7),0);
       const step=Math.hypot(pose[0]-px,pose[2]-pz);
-      assert.ok(step<.055&&pose[1]>.24&&pose[1]<.46,'left walkway '+[px,py,pz,step]);
+      assert.ok(step<.055&&onSurface(pose[0],pose[1],pose[2]),'left walkway '+[px,py,pz,step]);
       distance+=step;frames++;worstStep=Math.max(worstStep,Math.abs(pose[1]-py));
     }
     assert.fail('blocked crossing to '+[x,z]+' at '+pose.slice(0,3));
