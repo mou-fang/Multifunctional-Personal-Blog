@@ -2053,20 +2053,24 @@
       building(b,lot,detailed,finish);
     });});
   }
-  function replayFacades(id){return id==="rongqiao"||id==="ferry-village";}
+  function originalFacades(id){return id==="rongqiao"||id==="ferry-village";}
+  function serviceRows(id){return id==="tangxi"||id==="dock-village"||id==="loom-court"||id==="nancang";}
   // A paving run mixes real slabs, cabinets and light sources with
   // non-colliding grates and shallow surface courses. A single compact
   // marker describes a district; no list of per-instance data is sent.
   // The original draw order is the recipe on both sides of the Worker.
   function streetRelief(b,plan,visit,fronts){
     var district=plan.district,finish=BlockBuildings.FINISHES[district.id],out=b;
-    var services=district.id==="tangxi"||district.id==="dock-village"||district.id==="loom-court"||district.id==="nancang";
+    var services=serviceRows(district.id);
     // The market gets a late StreetCare colour pass. Keep its complete
     // district in the base rather than re-authoring pre-paint colours.
     if(plan!==MARKET_QUARTER_LAYOUT&&(visit||b.paintRuns)){
       var batch=streetBatch(b,district.id,visit,function(label,v){
         return !v[17]&&v[16]!==3&&v[12]===0&&(v[10]===21||v[10]===22||v[10]===24||
-          (services||fronts)&&(v[10]===10||v[10]===13||v[10]===23));
+          (services||fronts)&&(v[10]===10||v[10]===13||v[10]===23)||
+          // Replay the transparent inserts with their own solid frame.
+          // Keep other glass, including laundry and repair props, in place.
+          fronts===2&&v[10]===16&&(label.endsWith("-meter-window")||label.endsWith("-rear-entry-glazing")));
       });
       out=batch.out;
     }
@@ -2085,15 +2089,22 @@
     if(fronts)streetHouses(out,plan,true);
     if(batch){
       var run=batch.finish();
-      if(fronts)run.fronts=1;
+      // v:2 replaces fronts:1 on the wire. One marker per street,
+      // regardless of how many frontages or glass inserts it contains.
+      if(fronts===2)run.v=2;
+      else if(fronts)run.fronts=1;
       return run;
     }
   }
-  function replayStreetRelief(b,key,visit,fronts){
-    // Shijing East and Shidong had no markers in old captures. Other
-    // villages may have a pavement-only marker with houses in the base.
+  function replayStreetRelief(b,key,visit,fronts,version){
+    // Unversioned captures keep the glass in the base. They can also
+    // carry just pavement and services, with no house replay at all.
     var market=MARKET_VILLAGES.planFor(key);
-    if(market?fronts!==1:fronts!==undefined&&(fronts!==1||!replayFacades(key)))
+    if(version!==undefined){
+      if(version!==2||fronts!==undefined||!(market||originalFacades(key)||serviceRows(key)))
+        throw new Error("Invalid street relief version: "+key);
+      fronts=version;
+    }else if(market?fronts!==1:fronts!==undefined&&(fronts!==1||!originalFacades(key)))
       throw new Error("Invalid street relief frontage: "+key);
     if(key==="oldtown-market-hall")return oldtownMarket(b,visit);
     var plan=market||PARCELS.find(p=>p.district.id===key),run;
@@ -2124,7 +2135,7 @@
             strip[1]-strip[0],.488,vergeSouth-vergeNorth,[.25,.34,.26],{material:7});
         });
       }
-      var fronts=replayFacades(district.id);
+      var fronts=originalFacades(district.id)||serviceRows(district.id)?2:undefined;
       streetRelief(b,plan,null,fronts);
       if(!fronts)streetHouses(b,plan,detailed);
       if(village){
@@ -2238,7 +2249,7 @@
     Litchi.author(b);
     SHIJING.author(b,building);
     Frontages.author(b,Alley);
-    MARKET_VILLAGES.author(b,function(out,plan){streetRelief(out,plan,null,true);});
+    MARKET_VILLAGES.author(b,function(out,plan){streetRelief(out,plan,null,2);});
     STEPS_QUARTER.author(b,building);
     WELLBACK.author(b,building);
     EAVES.author(b,building);

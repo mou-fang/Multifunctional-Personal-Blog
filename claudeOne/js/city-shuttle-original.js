@@ -1716,8 +1716,10 @@
         // Numeric Map keys and the exceptional string keys are disjoint.
         var plain=!form&&!effect&&radius<=CHUNK&&shape>=0&&shape<4&&shape===(shape|0)&&
           cx>=-1024&&cx<1024&&cz>=-1024&&cz<1024;
+        // Large and individually sorted pieces need one bucket apiece.
+        // i starts at zero in both buffers. records is unique across spans.
         var key=plain?((((layer+1)*4+pass)*4+shape)*2048+cx+1024)*2048+cz+1024:
-          layer+"/"+pass+"/"+shape+"/"+cx+"/"+cz+"/"+form+(radius>CHUNK||mat===32||mat===33?"/"+i:effect?"/fx-"+mat:"");
+          layer+"/"+pass+"/"+shape+"/"+cx+"/"+cz+"/"+form+(radius>CHUNK||mat===32||mat===33?"/"+records:effect?"/fx-"+mat:"");
         var bucket=buckets.get(key);
         if(!bucket){bucket={layer:layer,shape:shape,pass:pass,form:form,indices:[],min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};buckets.set(key,bucket);}
         bucket.indices.push(span.paint?~i:i);

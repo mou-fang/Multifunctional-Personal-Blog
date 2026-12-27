@@ -67,7 +67,7 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
           recipe.packed[i+16]===1&&[0,4,21].includes(recipe.packed[i+10]));
         produce++;
       }else if(run.alley){
-        const kinds=run.fronts||["tangxi","dock-village","loom-court","nancang"].includes(run.alley)?[10,13,21,22,23,24]:[21,22,24];
+        const kinds=run.v===2?[10,13,16,21,22,23,24]:[21,22,24];
         assert.ok(!triangle&&kinds.includes(recipe.packed[i+10]));
         assert.equal(recipe.packed[i+12],0);
         relief++;
@@ -197,7 +197,7 @@ test("district drainage interleaves the original owners, IDs and floats; lamps s
     const details=new G.Builder("metro"),order=[];
     const actual=Fabric.replayStreetRelief(details,r.alley,(kept,visual)=>{
       order.push(visual?~details.objects.length:r.at+kept);
-    },r.fronts);
+    },r.fronts,r.v);
     assert.deepEqual([actual.kept,actual.relief],[r.kept,r.relief]);
     assert.ok(details.objects.every(o=>!o.values[17]&&!o.values[12]));
     for(const n of order)merged.push(n<0?details.objects[~n]:compact.objects[n]);
@@ -239,14 +239,14 @@ function checkFacadePackets(t,ids,{legacyPaving,minimum}){
   }
   const full=build(false),short=build(true),runs=short.paintRuns;
   assert.deepEqual(short.ids,full.objects.map(o=>o.id));
-  assert.deepEqual(runs.map(r=>[r.alley,r.fronts]),ids.map(id=>[id,1]));
+  assert.deepEqual(runs.map(r=>[r.alley,r.v,r.fronts]),ids.map(id=>[id,2,undefined]));
   const oldRuns=[],old=[];
   let at=0,removed=0;
   for(const run of runs){
     const first=run.at+removed;
     removed+=run.relief;
     if(legacyPaving){
-      // Older packets for Rongqiao and Ferry already replayed drainage.
+      // Older village packets replayed drainage and sometimes wall services.
       const site=full.sites.find(s=>s.id==="metro/"+run.alley);
       while(at<first)old.push(full.objects[at++].values);
       const oldStart=old.length;
@@ -264,10 +264,11 @@ function checkFacadePackets(t,ids,{legacyPaving,minimum}){
       const o=full.objects[n++];
       assert.deepEqual(v,o.values);
       if(visual){
-        assert.ok(!v[17]&&v[16]!==3&&!v[12]&&[10,13,21,22,23,24].includes(v[10]));
+        assert.ok(!v[17]&&v[16]!==3&&!v[12]&&[10,13,16,21,22,23,24].includes(v[10]));
+        if(v[10]===16)assert.match(o.id,/-(meter-window|rear-entry-glazing)$/);
         expected.push(o.id);
       }
-    },run.fronts);
+    },run.fronts,run.v);
     assert.deepEqual(paint.objects.map(o=>o.id),expected);
   }
   const previous=legacyPaving?Float32Array.from(old.flat()):full.packed,canonical=hash(full.packed);
@@ -287,7 +288,7 @@ function checkFacadePackets(t,ids,{legacyPaving,minimum}){
   const before=Upload.compile(full),after=Upload.compile(short);
   assert.equal(hash(before.data),hash(after.data));
   assert.equal(hash(JSON.stringify(before.batches)),hash(JSON.stringify(after.batches)));
-  for(const bad of [{fronts:undefined},{fronts:2},{alley:"north-courts"}])
+  for(const bad of [{v:undefined},{v:3},{fronts:1},{fronts:2},{alley:"north-courts"}])
     assert.throws(()=>Streets.expandPaint(short.packed,[{...runs[0],...bad}]),/street relief/i);
   t.diagnostic(JSON.stringify({saved,canonical,legacy:previous.length/G.STRIDE,base:short.packed.length/G.STRIDE}));
 }
@@ -298,6 +299,32 @@ test("two village facades keep the same solids, lights, draw order and legacy pa
 
 test("Shijing East and both Shidong blocks replay from the original unmarked street inventory",t=>{
   checkFacadePackets(t,["shijing-east","shidong-north","shidong-south"],{legacyPaving:false,minimum:3300});
+});
+
+test("service streets recover meter and rear-door glass without changing old packets, maps or uploads",t=>{
+  checkFacadePackets(t,["tangxi","dock-village","loom-court","nancang"],{legacyPaving:true,minimum:1900});
+});
+
+test("old frontage captures retain their glass and the audit binds each street recipe version",async()=>{
+  const Streets=require("../js/city-shuttle-streets"),Fabric=require("../js/city-shuttle-fabric");
+  const Quality=require("../js/city-shuttle-quality"),subtle=require("node:crypto").webcrypto.subtle;
+  const kept=[],full=[];
+  const legacy=Fabric.replayStreetRelief(new G.Builder("metro"),"shijing-east",(index,detail,v)=>{
+    if(!detail)kept.push(...v);
+    full.push(...v);
+  },1);
+  assert.equal(legacy.fronts,1);
+  const base=Float32Array.from(kept),expected=Float32Array.from(full);
+  assert.deepEqual(Streets.expandPaint(base,[legacy]),expected);
+  const layers=Streets.paintLayers(base,[legacy]);
+  for(let i=0;i<layers.packed.length;i+=G.STRIDE)assert.notEqual(layers.packed[i+10],16);
+  // Isolate the recipe field from the hashes of geometry and ordering.
+  const {fronts,...plain}=legacy;
+  const key=async run=>(await Quality.identity(base,[run],layers,subtle)).recipe;
+  const keys=await Promise.all([plain,legacy,{...plain,v:2}].map(key));
+  assert.equal(new Set(keys).size,3);
+  for(const bad of [{fronts:2},{v:3},{v:2,fronts:1},{extra:true}])
+    await assert.rejects(key({...plain,...bad}),/Unverified/);
 });
 
 test("the original 96 market counters reassemble byte for byte with all physical fittings on the Worker",()=>{

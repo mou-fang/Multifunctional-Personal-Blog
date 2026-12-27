@@ -156,7 +156,7 @@ return Object.freeze({
       "js/city-shuttle-lighting.js?v=20261202-market-hall-shift",
       "js/city-shuttle-weather.js?v=20261203-city-thunder",
       "js/city-shuttle-weather-visual.js?v=20261203-city-tornado",
-      "js/city-shuttle-streets.js?v=20261227-pta-portway-v36",
+      "js/city-shuttle-streets.js?v=20261227-pta-relief-v41",
       "js/city-shuttle-goose-sites.js?v=20261201-flower-geese",
       "js/city-shuttle-airport.js?v=20261128-airport-scenic-fit",
       "js/city-shuttle-longlight-mart.js?v=20261217-pta-mart-return",
@@ -201,7 +201,7 @@ return Object.freeze({
       "js/city-shuttle-paper-lot.js?v=20261217-pta-paper-dragon",
       "js/city-shuttle-sign-mixup.js?v=20261217-pta-noodle-sign",
       "js/city-shuttle-sign-mixup-lot.js?v=20261217-pta-noodle-sign",
-      "js/city-shuttle-fabric.js?v=20261227-pta-shidong-v38",
+      "js/city-shuttle-fabric.js?v=20261227-pta-relief-v41",
       "js/city-shuttle-events.js?v=20261217-pta-dock-curves",
       "js/city-shuttle-cart-race.js?v=20261217-pta-qing-cart",
       "js/city-shuttle-westland.js?v=20261120-city-mending-hall",
@@ -321,7 +321,7 @@ return Object.freeze({
       "js/city-shuttle-scene.js?v=20261226-pta-foam-v25",
       "js/city-shuttle-people.js?v=20261202-icey-cut-lanes",
       "js/city-shuttle-skyline.js?v=20261118-village-frontage",
-      "js/city-shuttle-original.js?v=20261217-pta-batch-ints",
+      "js/city-shuttle-original.js?v=20261227-pta-relief-v41",
       "js/city-shuttle-litchi-hoist.js?v=20261117-market-hoist"
     ],
     trailerSceneJs: [
@@ -344,7 +344,7 @@ return Object.freeze({
       "js/city-shuttle-rail-world.js?v=20261217-pta-pack-deepring",
       "js/city-shuttle-map.js?v=20261221-pta-village-v22r2",
       "js/city-shuttle-city-audit.js?v=20261216-pta-v3-91cea60",
-      "js/city-shuttle-quality.js?v=20261217-pta-qa-brief2",
+      "js/city-shuttle-quality.js?v=20261227-pta-relief-v41",
       "js/city-shuttle-quality-snapshot.js?v=20261226-pta-alley-tapes-v24",
       "js/city-shuttle-atlas.js?v=20261226-pta-alley-tapes-v24",
       "js/city-shuttle-audio.js?v=20261226-pta-alley-tapes-v24",
@@ -371,7 +371,7 @@ return Object.freeze({
       "js/city-shuttle-paper-ui.js?v=20261217-pta-paper-dragon",
       "js/city-shuttle-shift-parking-ui.js?v=20261217-pta-shift-parking",
       "js/city-shuttle-sign-mixup-ui.js?v=20261217-pta-noodle-sign",
-      "js/city-shuttle.js?v=20261227-pta-moon-v40"
+      "js/city-shuttle.js?v=20261227-pta-relief-v41"
     ]
   },
   "anomaly-bureau": {

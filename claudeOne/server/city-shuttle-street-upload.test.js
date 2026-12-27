@@ -43,6 +43,28 @@ test('changed batch shape, bad offsets and unsupported dynamic-score materials f
   assert.throws(()=>U.channels(v),/unsupported/);
 });
 
+test('oversized pieces at offset zero in separate buffers each get an independent cull bound',()=>{
+  // Tangxi foundation and long drain. Both start at index 0 in the
+  // same 192 m cell, one in the physics packet and one in the paint.
+  const b=new G.Builder('sample');
+  b.site('tangxi','',0,0,'',()=>{
+    b.part('base',-800,.18,2298.5,492,.36,229,'stone',{material:24});
+    b.part('drain',-800,.379,2209.2,490.3,.012,.16,'silver',{material:21,solid:false});
+  });
+  const {packed}=b.finish(),expected=U.compile({packed});
+  const source=require('node:fs').readFileSync(require.resolve('../js/city-shuttle-original'),'utf8');
+  const render=source.slice(source.indexOf('  function meshForm('),source.indexOf('  function camera('));
+  const layers={packed:packed.subarray(26),spans:[{start:0,end:26},{start:0,end:26,paint:true}]};
+  const batches=require('node:vm').runInNewContext(render+'\nbatches;',{
+    STRIDE:24,CHUNK:+source.match(/CHUNK=(\d+)/)[1],Float32Array,Map,Math,
+    window:{CityShuttleStreets:{paintLayers:()=>layers}}
+  });
+  const got=batches(packed.subarray(0,26),true,null,false,[{}]);
+  assert.equal(got.batches.length,2);
+  assert.equal(JSON.stringify(got.batches),JSON.stringify(expected.batches));
+  assert.deepEqual(got.data,expected.data);
+});
+
 test('cell keys preserve layers, materials and transparent order across mixed-radix boundaries',()=>{
   // A separate reference groups the generated rows by their public tuple,
   // not the numeric representation in the renderer. Repeat each row with a

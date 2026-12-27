@@ -47,9 +47,13 @@
       at=r.at;
       const row=[kind,r[kind],at];
       if(kind==="alley"){
-        fields(r,"at alley kept relief");
+        // Old paving runs have no flag. Commit the exact additional
+        // field for facade or glass replay, rejecting mixed versions.
+        const flag=r.v===2?"v":r.fronts===1?"fronts":null;
+        fields(r,"at alley kept relief"+(flag?" "+flag:""));
         check(positive(r.kept)&&positive(r.relief)&&at+r.kept<=objects);
         row.push(r.kept,r.relief);
+        if(flag)row.push(flag,r[flag]);
       }else fields(r,"at "+kind);
       return row;
     }));
