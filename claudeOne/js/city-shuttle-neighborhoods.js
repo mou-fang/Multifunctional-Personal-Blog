@@ -568,7 +568,7 @@
     const z=gate.z+road.width*.5+4;
     const end=-1911.5;
     site(b,"stadium-north-gate","体育场 · 北门热身廊",gate.x,z,
-      "一边压腿热身，一边给交错钢梁取景。中间的白线通向体育场外圈，檐下保留两侧通道。",function(b){
+      "一边举臂热身，一边给交错钢梁取景。中间的白线通向体育场外圈，檐下保留两侧通道。",function(b){
         b.part("fan-apron",0,.135,(end-z)/2,34,.49,end-z+.16,"ivory",{material:2,wx:1.6,wy:2.45});
         b.part("spine",0,.391,5.5,.17,.012,10,"white",{material:24,solid:false});
         for(const s of [-1,1]){

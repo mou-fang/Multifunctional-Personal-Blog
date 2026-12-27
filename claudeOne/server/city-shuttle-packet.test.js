@@ -67,7 +67,7 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
           recipe.packed[i+16]===1&&[0,4,21].includes(recipe.packed[i+10]));
         produce++;
       }else if(run.alley){
-        const kinds=["tangxi","dock-village","loom-court"].includes(run.alley)?[10,13,21,22,23,24]:[21,22,24];
+        const kinds=run.fronts||["tangxi","dock-village","loom-court"].includes(run.alley)?[10,13,21,22,23,24]:[21,22,24];
         assert.ok(!triangle&&kinds.includes(recipe.packed[i+10]));
         assert.equal(recipe.packed[i+12],0);
         relief++;
@@ -197,7 +197,7 @@ test("district drainage interleaves the original owners, IDs and floats; lamps s
     const details=new G.Builder("metro"),order=[];
     const actual=Fabric.replayStreetRelief(details,r.alley,(kept,visual)=>{
       order.push(visual?~details.objects.length:r.at+kept);
-    });
+    },r.fronts);
     assert.deepEqual([actual.kept,actual.relief],[r.kept,r.relief]);
     assert.ok(details.objects.every(o=>!o.values[17]&&!o.values[12]));
     for(const n of order)merged.push(n<0?details.objects[~n]:compact.objects[n]);
@@ -219,6 +219,75 @@ test("district drainage interleaves the original owners, IDs and floats; lamps s
   const corrupted=short.packed.slice();
   corrupted[first.at*G.STRIDE+17]=0;
   assert.throws(()=>Streets.expandPaint(corrupted,runs),/Street relief mismatch/);
+});
+
+test("two village facades keep the same solids, lights, draw order and legacy pavement packets",t=>{
+  const Streets=require("../js/city-shuttle-streets"),Fabric=require("../js/city-shuttle-fabric");
+  const Upload=require("../scripts/city-shuttle-street-upload.cjs");
+  const Survey=require("../js/city-shuttle-survey"),Skyline=require("../js/city-shuttle-skyline");
+  const hash=x=>require("node:crypto").createHash("sha256").update(x).digest("hex");
+  const ids=["rongqiao","ferry-village"];
+  function build(compact){
+    const b=compact?new G.PacketBuilder("metro",()=>false):new G.Builder("metro"),site=b.site.bind(b);
+    if(compact)b.paintRuns=[];
+    b.site=(id,...rest)=>ids.includes(id)?site(id,...rest):{};
+    Fabric.author(b);
+    if(!compact)return b.finish();
+    const packed=new Float32Array(b.objects.length*G.STRIDE);
+    b.writeTo(packed,0);
+    return {packed,paintRuns:b.paintRuns};
+  }
+  const full=build(false),short=build(true),runs=short.paintRuns;
+  assert.deepEqual(runs.map(r=>[r.alley,r.fronts]),ids.map(id=>[id,1]));
+  const oldRuns=[],old=[];
+  let at=0,removed=0;
+  for(const run of runs){
+    const site=full.sites.find(s=>s.id==="metro/"+run.alley);
+    // Skip only the earlier drainage recipe. The rest of a capture
+    // without a frontage marker contains the entire house inventory.
+    const first=run.at+removed,details=new G.Builder("metro");
+    while(at<first)old.push(full.objects[at++].values);
+    const oldStart=old.length;
+    removed+=run.relief;
+    const legacy=Fabric.replayStreetRelief(details,run.alley,(k,visual,v)=>{
+      assert.deepEqual(v,full.objects[at].values);
+      if(!visual)old.push(v);
+      at++;
+    });
+    oldRuns.push({...legacy,at:oldStart});
+    while(at<site.start+site.count)old.push(full.objects[at++].values);
+    const paint=new G.Builder("metro"),expected=[];
+    let n=first;
+    Fabric.replayStreetRelief(paint,run.alley,(k,visual,v)=>{
+      const o=full.objects[n++];
+      assert.deepEqual(v,o.values);
+      if(visual){
+        assert.ok(!v[17]&&v[16]!==3&&!v[12]&&[10,13,21,22,23,24].includes(v[10]));
+        expected.push(o.id);
+      }
+    },run.fronts);
+    assert.deepEqual(paint.objects.map(o=>o.id),expected);
+  }
+  const previous=Float32Array.from(old.flat()),canonical=hash(full.packed);
+  assert.equal(hash(Streets.expandPaint(previous,oldRuns)),canonical);
+  assert.equal(hash(Streets.expandPaint(short.packed,runs)),canonical);
+  const saved=(previous.length-short.packed.length)/G.STRIDE;
+  assert.ok(saved>=2700);
+  const required=data=>{
+    const out=[];
+    for(let i=0;i<data.length;i+=G.STRIDE)if(data[i+17]||data[i+(data[i+16]===3?14:12)])
+      out.push(...data.subarray(i,i+G.STRIDE));
+    return hash(Float32Array.from(out));
+  };
+  assert.equal(required(short.packed),required(full.packed));
+  assert.deepEqual(Survey.footprints(short.packed,G.STRIDE),Survey.footprints(full.packed,G.STRIDE));
+  assert.deepEqual(Skyline.heightField(short.packed),Skyline.heightField(full.packed));
+  const before=Upload.compile(full),after=Upload.compile(short);
+  assert.equal(hash(before.data),hash(after.data));
+  assert.equal(hash(JSON.stringify(before.batches)),hash(JSON.stringify(after.batches)));
+  for(const bad of [{fronts:undefined},{fronts:2},{alley:"north-courts"}])
+    assert.throws(()=>Streets.expandPaint(short.packed,[{...runs[0],...bad}]),/street relief/i);
+  t.diagnostic(JSON.stringify({saved,canonical,legacy:previous.length/G.STRIDE,base:short.packed.length/G.STRIDE}));
 });
 
 test("the original 96 market counters reassemble byte for byte with all physical fittings on the Worker",()=>{

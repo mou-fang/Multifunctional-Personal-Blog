@@ -1047,7 +1047,10 @@
           pose.yaw=controls.soupGuest.yaw;pose.handTargets=controls.soupGuest.handTargets;
           pose.name="罗阿鹭";mode="talk";speed=0;
         }
-        if(mode==="photograph"){pose.yaw=p.photoYaw;pose.lookYaw=0;}
+        if(mode==="photograph"){
+          if(p.photoTime>0)pose.yaw=p.photoYaw;
+          pose.lookYaw=0;
+        }
         else pose.lookYaw=this.pets.glance(pose)??this.wetland.glance(pose)??this.deerEscape.glance(pose)??this.linen.glance(pose)??this.opening.glance(pose);
         if(original)RiverDuty.decorate(p.activityTrip,pose,p.profile);
         if(original&&this.riverMorning&&((p.id==="river-cove-fish-keeper"&&mode==="talk")||

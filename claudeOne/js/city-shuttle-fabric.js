@@ -1867,11 +1867,20 @@
     var yaw=Math.atan2(v.left-u.left,v.z-u.z);
     b.part(lane.id+"-wall-junction-box",x,1.54,z,.16,.48,.37,[.31,.34,.31],{yaw:yaw,material:21,glyph:"-"});
   }
+  function streetHouses(b,plan,detailed){
+    var district=plan.district,finish=BlockBuildings.FINISHES[district.id];
+    plan.rows.forEach(function(row){row.lots.forEach(function(lot){
+      var shutterPaint=district.id==="dock-village"?Frontages.paintFor(lot.id):undefined;
+      if(shutterPaint!=null)lot=Object.assign({},lot,{shutterPaint:shutterPaint});
+      building(b,lot,detailed,finish);
+    });});
+  }
+  function replayFacades(id){return id==="rongqiao"||id==="ferry-village";}
   // A paving run mixes real slabs, cabinets and light sources with
   // non-colliding grates and shallow surface courses. A single compact
   // marker describes a district; no list of per-instance data is sent.
   // The original draw order is the recipe on both sides of the Worker.
-  function streetRelief(b,plan,visit){
+  function streetRelief(b,plan,visit,fronts){
     var district=plan.district,finish=BlockBuildings.FINISHES[district.id],out=b;
     var services=district.id==="tangxi"||district.id==="dock-village"||district.id==="loom-court";
     // The market gets a late StreetCare colour pass. Keep its complete
@@ -1879,7 +1888,7 @@
     if(plan!==MARKET_QUARTER_LAYOUT&&(visit||b.paintRuns)){
       var batch=streetBatch(b,district.id,visit,function(label,v){
         return !v[17]&&v[16]!==3&&v[12]===0&&(v[10]===21||v[10]===22||v[10]===24||
-          services&&(v[10]===10||v[10]===13||v[10]===23));
+          (services||fronts)&&(v[10]===10||v[10]===13||v[10]===23));
       });
       out=batch.out;
     }
@@ -1892,18 +1901,27 @@
     // physics packet, interleaved in the identical full drawing order.
     if(services)for(var row of plan.rows)for(var lot of row.lots)
       if(lot.reliefServices)Alley.wallServices(out,lot);
-    if(batch)return batch.finish();
+    // Extend the same ordered run across these two villages. Keep walls,
+    // fittings with collision, triangles and all light sources in place.
+    if(fronts)streetHouses(out,plan,true);
+    if(batch){
+      var run=batch.finish();
+      if(fronts)run.fronts=1;
+      return run;
+    }
   }
-  function replayStreetRelief(b,key,visit){
+  function replayStreetRelief(b,key,visit,fronts){
+    // Old captures end after the pavement, with all houses in the base.
+    if(fronts!==undefined&&(fronts!==1||!replayFacades(key)))
+      throw new Error("Invalid street relief frontage: "+key);
     if(key==="oldtown-market-hall")return oldtownMarket(b,visit);
     var plan=PARCELS.find(p=>p.district.id===key),run;
     if(!plan||plan===MARKET_QUARTER_LAYOUT)throw new Error("Unknown street relief: "+key);
-    b.site(key,plan.district.name,0,0,"",function(){run=streetRelief(b,plan,visit);});
+    b.site(key,plan.district.name,0,0,"",function(){run=streetRelief(b,plan,visit,fronts);});
     return run;
   }
   function authorDistrict(b,plan,village){
     var district=plan.district,rows=plan.rows,detailed=village||district.detailed;
-    var finish=BlockBuildings.FINISHES[district.id];
     var bounds=district.bounds||district.rows.reduce(function(bounds,row){
       row.slice(3).forEach(function(strip){bounds[0]=Math.min(bounds[0],strip[0]-2);bounds[1]=Math.max(bounds[1],strip[1]+2);});
       bounds[2]=Math.min(bounds[2],row[0]-2);bounds[3]=Math.max(bounds[3],row[1]+2);
@@ -1925,12 +1943,9 @@
             strip[1]-strip[0],.488,vergeSouth-vergeNorth,[.25,.34,.26],{material:7});
         });
       }
-      streetRelief(b,plan);
-      rows.forEach(function(row){row.lots.forEach(function(lot){
-        var shutterPaint=district.id==="dock-village"?Frontages.paintFor(lot.id):undefined;
-        if(shutterPaint!=null)lot=Object.assign({},lot,{shutterPaint:shutterPaint});
-        building(b,lot,detailed,finish);
-      });});
+      var fronts=replayFacades(district.id);
+      streetRelief(b,plan,null,fronts);
+      if(!fronts)streetHouses(b,plan,detailed);
       if(village){
         ROOF_LINKS.filter(function(link){return link.district===district.id;}).forEach(function(link){Alley.roofBridge(b,link);});
         GALLERIES.filter(function(site){return site.district===district.id;}).forEach(function(site){

@@ -856,7 +856,7 @@
             for(var k=0;k<G.STRIDE;k++)if(Math.fround(v[k])!==packed[start+k])
               throw new Error("Street relief mismatch: "+run.alley+" at "+kept+"/"+k);
           }
-        });
+        },run.fronts);
         if(rebuilt.kept!==run.kept||rebuilt.relief!==run.relief)
           throw new Error("Street relief count mismatch: "+run.alley);
         paintUntilNow(run);solidUntil(at+run.kept*G.STRIDE);
