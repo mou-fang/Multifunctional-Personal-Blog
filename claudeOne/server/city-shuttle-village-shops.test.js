@@ -18,7 +18,9 @@ const streets=[
   ["nancang-south-row",[-1048,2035,-943,2050]]
 ];
 const routes=new Set(streets.map(([id])=>id)),layer=[.12,.82];
+const branch="shidong-south-market-4";
 const trades={tea:1,noodle:2,key:3,sew:4,fishball:5,fan:6,ice:8,store:0,barber:14,shoe:18};
+const marketTrades={...trades,soap:0,ginger:0,egg:0,blueBowl:2,redBowl:2};
 const external=process.env.CITY_SHUTTLE_VILLAGE_EVIDENCE,full=process.env.CITY_SHUTTLE_VILLAGE_FULL==="1";
 const periods=external?[460,720,1040]:[720];
 const sampleId=(id,minute)=>"village-shops/"+id+"/"+minute;
@@ -48,13 +50,14 @@ function separated(p,others){
   return !others.some(q=>q!==p&&!q.hidden&&Math.abs(y-q.pose.y)<1.1&&
     (x-q.pose.x)**2+(z-q.pose.z)**2<(.43*(p.profile.height+q.profile.height)/1.77+.12-1e-6)**2);
 }
-test("55 existing keepers and their signs, swept approaches, shelter and line of sight match the native street",t=>{
+test("63 existing keepers and their signs, swept approaches, shelter and line of sight match the native street",t=>{
   const w=new Life.World(),sites=shops(w);
   const residents=new Map(w.people.map(p=>[p.id,p]));
-  assert.equal(sites.length,55);
-  assert.equal(new Set(sites.map(a=>a.shop.keeper)).size,55);
+  assert.equal(sites.length,63);
+  assert.equal(new Set(sites.map(a=>a.shop.keeper)).size,63);
   assert.equal(w.people.filter(p=>routes.has(p.path?.id)).length,121);
-  assert.deepEqual(new Set(sites.map(a=>a.gate.route)),routes);
+  assert.equal(w.people.filter(p=>p.path?.id===branch).length,13);
+  assert.deepEqual(new Set(sites.map(a=>a.gate.route)),new Set([...routes,branch]));
   for(const id of ["loom-court-parcel-7-1-1-vendor","north-covered-gallery-drying-deck-walk-0"]){
     const p=residents.get(id);
     assert.ok(p&&!p.shopCounter&&!sites.some(a=>a.gate.route===p.path?.id),id);
@@ -65,7 +68,7 @@ test("55 existing keepers and their signs, swept approaches, shelter and line of
     const {keeper,trade}=a.shop,k=residents.get(keeper);
     assert.ok(k.shopCounter===a.id&&k.mode==="vendor"&&!w.activityAnchors.match(k));
     assert.equal(items.get(a.facilityId)?.[17],1,a.id);
-    assert.equal(items.get(a.facilityId.replace("-steel-countertop","-fascia"))?.[18],trades[trade],a.id);
+    assert.equal(items.get(a.facilityId.replace("-steel-countertop","-fascia"))?.[18],marketTrades[trade],a.id);
     const [x,y,z]=a.slots[0].pose,host=k.pose;
     assert.ok(roofed(x,y+1.53,z)&&roofed(host.x,host.y+k.profile.height,host.z));
     assert.ok(engine.static_camera_distance(x,y+1.32,z,host.x,host.y+1.42,host.z)>.98);
@@ -102,7 +105,11 @@ function simulate(minute,control=false){
   const w=new Life.World({streetShift:true}),worldRoster=w.people.length;
   if(!full)w.people=w.people.filter(p=>streets.some(([,bounds])=>inRange(p,bounds)));
   const a=w.activityAnchors,locals=w.people.filter(p=>routes.has(p.path?.id));
-  const keepers=new Map(w.people.filter(p=>p.shopCounter).map(p=>[p.id,p]));
+  // Retain the original seven census windows, including when the whole
+  // population is loaded. The new street is sampled separately.
+  const scoped=shops(w).filter(s=>routes.has(s.gate.route));
+  const hosts=new Set(scoped.map(s=>s.shop.keeper));
+  const keepers=new Map(w.people.filter(p=>hosts.has(p.id)&&p.shopCounter).map(p=>[p.id,p]));
   assert.equal(keepers.size,55);
   assert.equal(locals.length,121);
   if(control)for(const id of routes){
@@ -171,7 +178,7 @@ function simulate(minute,control=false){
   }
   assert.equal(inFlight.size,0);assert.equal(started,finished);
   assert.equal(resumed.size,0,"returned to their original walks");
-  for(const site of shops(w))assert.equal(a.reserved.has(site.slots[0].id),false);
+  for(const site of scoped)assert.equal(a.reserved.has(site.slots[0].id),false);
   const areas=samples.map(({id,bounds,audit})=>{
     const r=audit.report();
     assert.equal(r.coverage,"partial");assert.equal(r.fixedSeconds,0);assert.equal(r.skippedSeconds,0);
@@ -188,7 +195,7 @@ function simulate(minute,control=false){
   const personSeconds=areas.reduce((s,r)=>s+r.personSeconds,0);
   const purposefulSeconds=areas.reduce((s,r)=>s+r.purposefulSeconds,0);
   return {minute,control,coverage:"partial",worldRoster,simulatedRoster:w.people.length,started,finished,aborted,detours,
-    maxBlocked,maxHeld,steps,guests:participants.size,visited:observed.size,unvisited:shops(w).filter(s=>!observed.has(s.id)).map(s=>s.id),
+    maxBlocked,maxHeld,steps,guests:participants.size,visited:observed.size,unvisited:scoped.filter(s=>!observed.has(s.id)).map(s=>s.id),
     personSeconds,purposefulSeconds,scopedShare:purposefulSeconds/personSeconds,areas,
     exchanges:[...exchanges.values()].map(v=>v.lines)};
 }
@@ -369,7 +376,7 @@ test("a briefly hidden guest releases the till before walking back to the same s
   assert.equal(trip.anchor.shop.regulars.has(p),false);
 });
 
-test("all 55 shopfronts leave room to sidestep a player standing near the guest, including the two east loom jambs",t=>{
+test("all 63 shopfronts leave room to sidestep a player standing near the guest, including the two east loom jambs",t=>{
   const {sample}=require("../js/city-shuttle-streets");
   const w=new Life.World({streetShift:true}),roster=w.people,a=w.activityAnchors;
   w.routes=[];w.vehicles=[];
@@ -413,7 +420,7 @@ test("all 55 shopfronts leave room to sidestep a player standing near the guest,
     assert.ok(Math.hypot(p.pose.x-onWalk.x,p.pose.z-onWalk.z)<.001,site.id);
     cleared++;
   }
-  assert.ok(nearest>=.92);assert.equal(cleared,275);
+  assert.ok(nearest>=.92);assert.equal(cleared,315);
   t.diagnostic(JSON.stringify({cleared,nearest}));
 });
 
@@ -446,4 +453,55 @@ test("the original fitting survives a browser save and a fresh city without rest
   assert.doesNotThrow(()=>saveRegulars(records,denied));
   assert.equal(loadRegulars({getItem:()=>"{bad"}),null);
   assert.equal(loadRegulars({getItem:()=>"{}"}),null);
+});
+
+test("the two Shidong noodle windows serve neighbours in different bowls and recognise them after a reload",t=>{
+  const w=new Life.World({streetShift:true}),sites=shops(w).filter(a=>a.gate.route===branch);
+  const hosts=new Set(sites.map(a=>a.shop.keeper));
+  w.people=w.people.filter(p=>p.path?.id===branch||hosts.has(p.id));
+  w.vehicles=[];w.routes=[];w.preparePeople(h);
+  assert.equal(w.people.length,21);
+  const env={weather:{rain:0},clock:{minutes:720,quiet:0},reducedMotion:true,roofed};
+  env.visibleWeather=env.weather;
+  const bowls={redBowl:[.62,.22,.17],blueBowl:[.21,.45,.61]},visits=new Map();
+  // No position injection. Only watch the original walkers from the street.
+  for(let i=0;i<1270;i++){
+    if(i===1010)env.clock.minutes=1380;
+    w.time+=.1;
+    w.walk(.1,h,[-612,2,2059.6],null,env.weather,env.clock);
+    for(const p of w.people){
+      const trip=p.activityTrip;
+      if(trip?.phase!=="dwell")continue;
+      const site=trip.anchor,trade=site.shop.trade;
+      assert.ok(supported(p.pose.x,p.pose.y,p.pose.z,p.profile.height/1.77));
+      if(!visits.has(trade))visits.set(trade,{site,guest:p.id,lines:[]});
+      const v=visits.get(trade),turn=v.lines.length;
+      if(v.guest!==p.id||turn===3||trip.seconds/trip.slot.seconds<[.12,.48,.8][turn])continue;
+      v.lines.push(checkExchange(w,p,env,turn));
+      if(turn===0&&bowls[trade]){
+        const rim=frame(w,p,env).props.find(o=>o.id.endsWith("/rim"));
+        assert.deepEqual(rim.values.slice(7,10),bowls[trade]);
+        assert.ok(v.lines[0].props.includes("broth"));
+      }
+    }
+  }
+  assert.equal(visits.size,8);
+  for(const v of visits.values())assert.equal(v.lines.length,3,v.site.id);
+  assert.equal(w.activityAnchors.reserved.size,0);
+  const records=w.activityAnchors.takeRegulars();
+  for(const trade of Object.keys(bowls)){
+    const {site,guest}=visits.get(trade);
+    assert.ok(records.some(([id,p])=>id===site.id&&p===guest));
+    for(const rain of [0,.34]){
+      const f=pair(guest,site.shop.keeper,records);
+      f.env.weather.rain=rain;
+      f.until(()=>f.p.activityTrip?.seconds>.4);
+      assert.equal(f.p.activityTrip.anchor,f.site);
+      const first=checkExchange(f.w,f.p,f.env,0);
+      if(rain)assert.ok(first.props.includes("lid")&&first.label.includes("碗"));
+      else assert.ok(first.label.includes(site.shop.returnLines[0]));
+    }
+  }
+  t.diagnostic(JSON.stringify({stalls:visits.size,turns:[...visits.values()].flatMap(v=>v.lines).length,
+    diners:Object.keys(bowls).map(key=>visits.get(key).guest)}));
 });

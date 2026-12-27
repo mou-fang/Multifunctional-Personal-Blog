@@ -148,7 +148,7 @@
     return next<.92**2&&next<(player.x-from.x)**2+(player.z-from.z)**2;
   }
   // A player can stop on the way back after the shopper left the pavement.
-  // Only the seven straight market walks have these lateral exits. Walk a
+  // Only the straight market walks have these lateral exits. Walk a
   // checked dogleg to the same lane, then move its cursor on physical arrival.
   function passBlockedExit(p,trip,ctx){
     if(!ctx.shopExit||trip.blocked<(trip.retryAt??1.1))return;
@@ -158,7 +158,7 @@
     // side before testing a wider arc around a crowded entry.
     const options=[[p.distance,2.1],[p.distance,1.2],[p.distance,3.1]],player=ctx.seatPlayer;
     if(player&&Math.abs(player.y-p.pose.y)<1&&Math.hypot(player.x-p.pose.x,player.z-p.pose.z)<1.6){
-      // All seven walks run east. A visitor can arrive off centre, so
+      // These market walks run east. A visitor can arrive off centre, so
       // also check each side of the actual obstruction. The last option
       // takes a diagonal first step past a projecting door jamb.
       const centred=p.distance+player.x-trip.entry[0];
@@ -320,7 +320,7 @@
     var fixed=this.index.fixed.get(p.id);
     return fixed&&p.activityAnchor===fixed.anchor.id&&p.mode===fixed.slot.mode?fixed:null;
   };
-  // Seven existing walks. Match trades to the visible fascia. Keep the tea
+  // Existing market walks. Match trades to the visible fascia. Keep the tea
   // passage, the cycle rack, two blocked thresholds and the loom delivery
   // counter (7-1-1) free of reservations.
   const SHOP_ROWS=[
@@ -343,9 +343,19 @@
     ["nancang","nancang-tailor-row",1815.9,[
       ["6-0-0","sew"],["6-0-2","tea"],["6-1-1","fishball"],["7-0-0","barber"],["7-0-2","store"]]],
     ["nancang","nancang-south-row",2042.6,[
-      ["11-0-0","sew"],["11-0-2","tea"],["11-1-1","fishball"],["12-0-0","barber"]]]
+      ["11-0-0","sew"],["11-0-2","tea"],["11-1-1","fishball"],["12-0-0","barber"]]],
+    // The north and south noodle shops share a fascia, but use different
+    // bowls. The opening in the middle remains clear for the school crossing.
+    ["shidong-south","shidong-south-market-4",2059.6,[
+      ["3-0-0","barber"],["3-0-2","soap"],["3-1-1","fan"],["3-1-3","redBowl"],
+      ["4-0-0","blueBowl"],["4-0-2","ginger"],["4-1-1","key"],["4-1-3","egg"]]]
   ];
   const ERRANDS={
+    redBowl:["buy","bowl",10.8,[365,1275],"红边的碗，还是给夜班那位？","对，葱花另放，他快下班了。","把空碗带去街西头也行。"],
+    blueBowl:["buy","bowl",11.4,[340,1260],"东头又借了咱家几个碗？","三个。蓝边的先还你。","蓝边的给你，装干挑面。"],
+    soap:["buy","count",9.4,[415,1160],"要桂花皂还是洗衣皂？","桂花的，给楼上裁缝留一块。","写在纸上了，带花的那块归她。"],
+    ginger:["buy","count",9.1,[380,1250],"豆花的姜汁要另装吗？","小瓶就行。隔壁那碗怕辣。","在单子上画了个圈。"],
+    egg:["buy","count",10.6,[365,1190],"鸡蛋装满一格，还剩两个。","留给对街煮面的师傅吧。","好，凭这张票取。"],
     tea:["buy","cup",8.6,[350,1100],"奶茶照旧？","少甜，多士切两半。","另一半给看摊的阿姨。"],
     noodle:["buy","bowl",10.2,[390,1280],"两碗面，都要细的吗？","一碗宽的，一碗细的。","碗沿有蓝花的是宽面。"],
     ice:["buy","cup",9.4,[580,1320],"球场那桌还要一杯？","冰块分开装，走过去要化了。","带上这个冰袋。"],
@@ -358,11 +368,15 @@
     sew:["talk","measure",13.8,[495,1120],"袖口照单子收两指？","举手晾衣还得够得着。","那就只收一指，留点余量。"]
   };
   const RAIN_LINES={
+    redBowl:["雨大，换个带盖的红碗？","好，等车的人怕汤洒了。","拎稳这只提篮，碗底烫。"],
+    blueBowl:["蓝碗扣紧了，面要拌开吗？","别，等雨小一点再拌。","油纸压在盖子下头。"],
     tea:["下雨了，多士另外包？","对，别让奶茶洇湿了。","杯盖替你扣好了。"],
     ice:["冰袋挂在伞把上？","装杯子里吧，雨大路滑。","盖拧紧了，慢走。"],
     noodle:["雨没停，汤面分开装？","好，汤碗给个盖。","这边压一下，听到响就好了。"]
   };
   const RETURN_LINES={
+    redBowl:["他下了夜班还吃得惯吗？","连葱花都拌进去了。","那今天给你多包一小勺。"],
+    blueBowl:["上回带去的蓝碗呢？","东头在用，说好今晚送回来。","这两家哪还分得清！"],
     sew:["上次留的袖口还合适吗？","晾衣够得着，再照着改一件。","老样子，收一指。"],
     shoe:["再试试这双，后跟垫平了。","这回两边一样高了。","明天下雨，记得绕开水洼。"],
     fan:["那台风扇还唱歌吗？","不响了，倒是屋里太静了。","那就开着收音机吧。"],
@@ -378,7 +392,7 @@
     for(const p of people){
       if(p.mode==="vendor")vendors.set(p.id,p);
       // A customer may return past the same player seconds or minutes
-      // later. Apply clearance on the seven original walks for as long
+      // later. Apply clearance on the original walks for as long
       // as they use that street, including the turn at either end.
       if(streets.has(p.path?.id))p.shopStreet=p.path;
     }
@@ -420,7 +434,7 @@
   }
   // Each object follows the actual vendor's wrist. Its short draw distance
   // and non-solid material keep the visit out of the static street packet.
-  function shopProp(e,gesture,hands,s,rainWrap){
+  function shopProp(e,gesture,hands,s,rainWrap,trade){
     const [left,right]=hands,[x,y,z]=right;
     if(gesture==="measure"){
       e.beam("ribbon",left,right,.028*s,"warm");
@@ -438,7 +452,7 @@
     }else{
       const bowl=gesture==="bowl",r=bowl?.118:.058,h=bowl?.098:.163;
       e.part(gesture,[x,y+.046,z+r],[2*r,h,2*r],"white",{shape:2,parameter:bowl?.57:.82});
-      e.part("rim",[x,y+.046+h*.42,z+r],[2*r+.01,.02,2*r+.01],bowl?"blue":"teal",{shape:2});
+      e.part("rim",[x,y+.046+h*.42,z+r],[2*r+.01,.02,2*r+.01],bowl?(trade==="redBowl"?"red":"blue"):"teal",{shape:2});
       if(rainWrap)e.part("lid",[x,y+.046+h*.54,z+r],[2*r+.018,.022,2*r+.018],"ivory",{shape:2});
       else e.part("broth",[x,y+.046+h*.50,z+r],[1.86*r,.008,1.86*r],"warm",{shape:2});
     }
@@ -464,7 +478,7 @@
       const span=gesture==="measure"?.17+.165*offer:.165;
       pose.handTargets=[hand(-span,1.11+lift,.31),hand(span,1.11+lift,.31+.105*offer)];
       if(gear!=="umbrella"&&distance<19)b.site(site.id,"街坊看货",pose.x,pose.z,lines[turn],()=>{
-        shopProp(new Emitter(b,pose),gesture,pose.handTargets,s,trip.rainWrap);
+        shopProp(new Emitter(b,pose),gesture,pose.handTargets,s,trip.rainWrap,trade);
       });
     }else{
       const show=trade==="barber"&&speaking;
