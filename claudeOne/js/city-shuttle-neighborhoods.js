@@ -561,8 +561,42 @@
         }
       },"park");
   }
+  // The northern stadium apron ends at z=-1911.5. A raised forecourt
+  // meets the actual sidewalk, leaving the through path under the eaves.
+  function supportersGate(b){
+    const gate=Streets.STADIUM_GATE,road=Streets.ROADS.find(r=>r.id==="civic-north-west");
+    const z=gate.z+road.width*.5+4;
+    const end=-1911.5;
+    site(b,"stadium-north-gate","体育场 · 北门热身廊",gate.x,z,
+      "一边压腿热身，一边给交错钢梁取景。中间的白线通向体育场外圈，檐下保留两侧通道。",function(b){
+        b.part("fan-apron",0,.135,(end-z)/2,34,.49,end-z+.16,"ivory",{material:2,wx:1.6,wy:2.45});
+        b.part("spine",0,.391,5.5,.17,.012,10,"white",{material:24,solid:false});
+        for(const s of [-1,1]){
+          const team=s<0?"teal":"brick",x=s*9.6;
+          b.part("low-step-"+s,s*17.4,.015,5.25,1.04,.23,10.5,"stone");
+          for(const side of [-1,1]){
+            const i="truss-"+s+"-"+side,k=5+side*2.26;
+            b.part(i+"-base",x,.61,k,.72,.46,.72,"stone",{material:2});
+            b.beam(i+"-outer",[x,.74,k],[x+s*2.8,4.74,k],.22,team);
+            b.beam(i+"-inner",[x,.74,k],[x-s*4.2,5.63,k],.18,"ivory");
+            b.beam(i+"-span",[x+s*2.8,4.74,k],[0,6.36,k],.24,"silver");
+          }
+          const angle=-s*Math.atan2(1.62,12.4);
+          b.part("awning-"+s,s*6.2,5.65,5,12.56,.136,6.9,team,{roll:angle,material:21});
+          b.part("fan-light-"+s,s*6.2,5.44,1.58,12.48,.11,.105,"warm",{roll:angle,material:6,emission:.74,solid:false});
+          b.light("fan-pool-"+s,s*6.2,4.76,5,"warm",13,{emission:.65});
+          bench(b,"fan-bench-"+s,s*13.3,5.5,-s*Math.PI/2,team,.38);
+          plant(b,"plane-"+s,s*21,6.5,6.5,3.9,4.1,s*.51,"leaf",-.10);
+          // Painted warm-up and photography marks face the original ring.
+          b.part("team-line-"+s,s*4,.366,14,.16,.009,6.4,team,{solid:false,material:24});
+          for(const j of [-1,1])b.part("sole-"+s+"-"+j,s*4+j*.15,.37,17,.12,.009,.29,team,{solid:false,material:24});
+        }
+        b.part("home-panel",0,5.33,1.95,5.62,1.22,.185,"ink",{material:21});
+        b.text("north","N  04",0,5.38,1.80,"warm",.49,{yaw:Math.PI});
+      },"park");
+  }
   function civic(b){
-    relayGarden(b);
+    relayGarden(b);supportersGate(b);
     site(b,"civic-hospital","北城综合医院",1140,-1818,"北门雨棚下的双门候诊厅，担架旁取号，薄荷绿 A 窗和橘色 B 窗分朝两向，南侧保留病房与院内花园",function(b){
       paving(b,"hospital-court",0,0,449,349);waitingHall(b);volume(b,"west-ward",-136,8,54,139,.36,91,"silver");volume(b,"east-ward",131,24,57,164,.36,112,"blue");volume(b,"south-treatment",-11,110,219,48,.36,41,"ivory");
       volume(b,"east-ward-setback",125,10,43,116,112.36,19,"silver");b.part("arrival-canopy",-13,6.4,-141,258,.6,31,"gold");b.part("emergency-canopy",167,5.6,88,53,.5,21,"red");b.text("hospital-title","CITY HOSPITAL",-18,15,-129,"white",4);b.text("emergency-title","ER",165,7.4,101,"white",2);

@@ -125,6 +125,24 @@
   }
   // Append new routes so existing pedestrians keep the body profiles assigned by route index.
   // Keep the original route indices for residents whose profile is assigned by route order.
+  function stadiumApproach(side){
+    const road=S.ROADS.find(r=>r.id==="civic-north-west"),path=S.segments(road);
+    const gate=S.STADIUM_GATE;
+    const edge=path.segments.filter(s=>{
+      const d=(s.a[0]-gate.x)*side;
+      return d>=gate.half&&d<=(side<0?158:144);
+    });
+    if(side>0)edge.reverse();
+    const points=edge.map(s=>{
+      const p=S.sample(road,s.start,-17.62);
+      return [p.x,p.y+gate.rise,p.z];
+    });
+    const x=gate.x+side*4;
+    points.push([x+side*3,.08+gate.rise,gate.z+17.62],[x,.38,-1920.8],[x,.38,-1912],[x,.36,-1905]);
+    return {id:side<0?"stadium-warmup":"stadium-photo",points,appendRoster:true,miterOffset:true,
+      people:1,phase:.27,profiles:[side<0?1:3],mode:side<0?"run":"walk",speed:side<0?2.43:1.28,
+      corridor:.58,laneOffset:.22,visit:side<0?{mode:"stretch",seconds:11.8}:{mode:"photograph",seconds:8.6}};
+  }
   var WALK_PATHS=Object.freeze([
     {id:"tower-axis",points:[[1000,.36,1445],[1000,.36,2030]],speed:1.28,people:52,crossings:true},
     {id:"tower-east-sidewalk",points:[[1129.45,.39,1430],[1129.45,.39,2075]],speed:1.34,people:32,crossings:true,spread:.25},
@@ -181,7 +199,7 @@
     {id:"dock-river-walk",points:[[2134,.37,277],[2134,.37,475],[2117,.37,549],[2117,.37,640]],speed:1.25,people:20},
     {id:"culture-quay-walk",points:[[730,.37,548],[730,.37,617],[829,.37,617]],speed:1.19,people:18},
     {id:"rain-riverfront-walk",points:[[32,.37,534],[32,.37,639],[145,.37,639]],speed:1.17,people:15}
-  ].concat(Fabric.WALK_PATHS,Zoo.WALKS,Club.WALKS,WetlandWalks.WALKS,StreetCareSites.WALKS,Fabric.STEPS_WALKS,Fabric.WELLBACK_WALKS,BoardroomSites.WALKS,RainSites.WALKS,WoodlandSites.WALKS,LinenSites.WALKS,Fabric.EAVES_WALKS,Capybaras.WALKS,Fabric.SUPPER.walks,FerrySites.WALKS,Fabric.MILL.walks,RiverTerrace.WALKS,StreetVisits.WALKS,DailyStreet.WALKS,DailyStreet.MARKET_WALKS,BalloonSites.WALKS,Fabric.STOOL_LANE.walks,Fabric.LITCHI_COURT_WALK,SouthShore.WALKS,Sky.helipads.ROUTES,Geese.WALKS,IceyResidentSites.WALKS,IceyServiceLanes.WALKS,IceyArrowMarket.WALKS)
+  ].concat(Fabric.WALK_PATHS,Zoo.WALKS,Club.WALKS,WetlandWalks.WALKS,StreetCareSites.WALKS,Fabric.STEPS_WALKS,Fabric.WELLBACK_WALKS,BoardroomSites.WALKS,RainSites.WALKS,WoodlandSites.WALKS,LinenSites.WALKS,Fabric.EAVES_WALKS,Capybaras.WALKS,Fabric.SUPPER.walks,FerrySites.WALKS,Fabric.MILL.walks,RiverTerrace.WALKS,StreetVisits.WALKS,DailyStreet.WALKS,DailyStreet.MARKET_WALKS,BalloonSites.WALKS,Fabric.STOOL_LANE.walks,Fabric.LITCHI_COURT_WALK,SouthShore.WALKS,Sky.helipads.ROUTES,Geese.WALKS,IceyResidentSites.WALKS,IceyServiceLanes.WALKS,IceyArrowMarket.WALKS,stadiumApproach(-1),stadiumApproach(1))
     .sort(function(a,b){return Number(Boolean(a.appendRoster))-Number(Boolean(b.appendRoster));}));
   var RIVER_VISITS=StreetVisits.riverVisits(S.RIVER_COVES);
   var SOCIAL=Object.freeze([

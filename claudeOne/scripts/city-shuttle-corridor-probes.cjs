@@ -21,8 +21,8 @@ function hooks(e){
     placePlayer:p=>e.reset_player(p.x,p.y,p.z,p.yaw,p.pitch)===1};
 }
 
-function driveBothWays(roads,limit=3500){
-  const engine=physics(),world=hooks(engine);
+function driveBothWays(roads,limit=3500,engine=physics()){
+  const world=hooks(engine);
   let distance=0,turns=0,worst=0;
   for(const road of roads)for(const dir of [1,-1]){
     const length=Streets.segments(road).length;

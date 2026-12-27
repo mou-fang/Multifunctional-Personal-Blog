@@ -115,6 +115,22 @@
     for(var point of r)point[1]=Math.max(.08,point[1]);
     return r;
   }
+  // The terminal forecourt, west ramp, two station mouths, north tunnel
+  // and the canal bus route retain their original straight approaches.
+  // Sweep round the rail grounds and bring the boulevard to the stadium.
+  const STADIUM_GATE=Object.freeze({x:-664,z:-1941,half:26,rise:.33});
+  function stadiumBoulevard(){
+    var gate=STADIUM_GATE;
+    var east=[1,0,0],road=[[-2475,.08,-2010],[-2178,.08,-2010]];
+    contour(road,east,east,[[-2052,.08,-2042],[-1944,.08,-2034],[-1855,.08,-2010]]);
+    road.push([-1610,.08,-2010]);
+    contour(road,east,east,[[-1500,.08,-1979],[-1320,.08,-1896],[-1170,.08,-1920],
+      [-955,.08,-2024],[-827,.08,-1998],[gate.x-gate.half,.08,gate.z]]);
+    road.push([gate.x+gate.half,.08,gate.z]);
+    contour(road,east,east,[[-522,.08,-1976],[-378,.08,-2030],[-267,.08,-2010]]);
+    road.push([220,.08,-2010]);
+    return road;
+  }
   function bankAvenue(){
     var east=[1,0,0],r=[[-1800,.08,-1380],[-1716,.08,-1380]];
     contour(r,east,east,[[-1648,.08,-1397],[-1542,.08,-1363],[-1395,.08,-1408],
@@ -438,7 +454,8 @@
     {id:"old-west-extension",name:"旧城北延路",type:"street",width:19,lanes:2,points:[[-215,.08,-586],[-215,.08,-2170]],description:"接续旧工坊原有窄巷，经科创区和媒体区抵达车站"},
     {id:"rain-west-detour",name:"折环总部西侧街",type:"street",width:18,lanes:2,points:[[-215,.04,-140],[-236,.04,-125],[-241,.04,-95],[-241,.04,-60],[-236,.04,-27],[-215,.04,-12]],description:"绕开折环总部基座，衔接旧城区南北生活街的实际支路"},
     {id:"rain-river-approach",name:"雨巷滨江街",type:"street",width:18,lanes:2,points:[[0,.08,410],[0,.08,610]],description:"将雨巷大道的街巷、滨江小市和北岸步道接在一起"},
-    {id:"civic-north-west",sidewalkGaps:[[-1750,-2010,28]],lampSetouts:{712:{at:697,base:.41}},name:"北城大道 · 西岸",type:"arterial",width:30,lanes:4,points:[[-2475,.08,-2010],[220,.08,-2010]],description:"西城终点站、金融区、体育场和媒体区的北部街道"},
+    {id:"civic-north-west",sidewalkGaps:[[-1750,-2010,28]],lampSetouts:{712:{at:697,base:.41}},name:"北城大道 · 西岸",type:"arterial",width:30,lanes:4,points:stadiumBoulevard(),smoothLane:true,
+      frontStreet:{axis:0,walkRise:STADIUM_GATE.rise,mouths:[[-1750,28],[-215,19]]},description:"西城终点站、金融区、体育场和媒体区的北部街道"},
     {id:"civic-north-bridge",gradeSkin:true,name:"北城大道 · 运河桥",type:"bridge",width:30,lanes:4,points:[[220,.08,-2010],[248,.08,-2010],[295,8.2,-2010],[474,8.2,-2010],[530,.08,-2010],[560,.08,-2010]],description:"北城公交沿带桥台和防护栏的桥面跨越运河"},
     {id:"civic-north",name:"北城公共服务大道",type:"arterial",width:30,lanes:4,sidewalkGaps:[[1740,-2010,28,-1,0]],points:[[560,.08,-2010],[1740,.08,-2010]],description:"连接东岸桥头、学校、医院和公共交通枢纽"},
     {id:"civic-south",sidewalkGaps:[[1740,-1390,28]],name:"北城南横街",type:"street",width:22,lanes:2,points:[[547,.08,-1390],[1770,.08,-1390]],description:"中国尊、社区服务与文化区相连的横街"},
@@ -508,6 +525,7 @@
     var avenue=ROADS.find(function(r){return r.id===spur.station.host;});
     if(!avenue.stationMouths)avenue.stationMouths=[];
     avenue.stationMouths.push({x:spur.points.at(-1)[0],z:spur.points.at(-1)[2],half:spur.width*.5});
+    if(avenue.frontStreet)avenue.frontStreet.mouths.push([spur.points.at(-1)[0],spur.width,1]);
   }
   var JUNCTIONS=Object.freeze([
     {id:"flower-east-cross",x:1145,z:1630,phase:0,width:30},
@@ -601,6 +619,9 @@
     arcadeJunction(axis[0],1200,"oldtown-north",axis[1]);
     arcadeJunction(axis[0],2170,"oldtown-south",axis[1]);
   }
+  // The old north extension's two raised footways used to run
+  // straight across all four lanes of the civic carriageway.
+  arcadeJunction(-215,-2010,"civic-north-west","old-west-extension");
   arcadeJunction(-530,1552,"oldtown-centre-local","oldtown-spine");
   arcadeJunction(-530,1950,"oldtown-south-local","oldtown-spine");
   function curbPieces(b,id,a,c,road,side,corner){var dx=c[0]-a[0],dz=c[2]-a[2],length=Math.hypot(dx,dz),cuts=[];
@@ -693,7 +714,10 @@
   }
   function viaductPier(b,road,survey,d){
     var express=road.type==="express",offset=road.width*.07+1.1;
-    var p=sample(survey,d,offset);
+    // At the civic crossing the western ramp bears on the south verge,
+    // past both lanes and the tree walk. Keep the lamp and deck in place.
+    var bearing=road.id==="north-ramp-west"&&d===483?d+20:d;
+    var p=sample(survey,bearing,offset);
     if(express){
       // No columns in the two navigation channels. A pair of arched ribs
       // connects the actual shore bearings in each case.
@@ -999,13 +1023,13 @@
   }
 
   function bankWalk(b,road,seg,i,side){
-    var street=road.frontStreet,axis=street.axis,across=2-axis;
+    var street=road.frontStreet,axis=street.axis,across=2-axis,rise=street.walkRise??.35;
     var flat=axis?{x:1,z:0}:{x:0,z:-1},edge=side*road.width*.5,out=edge+4*side;
     var key="bank-walk-"+i+"-"+side+"-",pieces=0,stone={material:24,wx:1.7,wy:.88};
     function tile(a,c,from,to){
       if(c[axis]-a[axis]<.001)return;
-      var label=key+pieces++,p=section(a,from,edge,.35),q=section(c,to,edge,.35);
-      var u=section(a,from,out,.35),v=section(c,to,out,.35);
+      var label=key+pieces++,p=section(a,from,edge,rise),q=section(c,to,edge,rise);
+      var u=section(a,from,out,rise),v=section(c,to,out,rise);
       if(a[across]===c[across]&&from.x===flat.x&&to.x===flat.x&&from.z===flat.z&&to.z===flat.z){
         // The old cut-and-cover tunnel is a single long, level slab.
         // Avoid a thin strip triangle at its north entrance.
@@ -1015,7 +1039,7 @@
         b.triangle(label+"-a",[p,q,v],"stone",stone);
         b.triangle(label+"-b",[p,v,u],"stone",stone);
       }
-      b.beam(label+"-lip",section(a,from,edge+side*.08,.27),section(c,to,edge+side*.08,.27),
+      b.beam(label+"-lip",section(a,from,edge+side*.08,rise-.08),section(c,to,edge+side*.08,rise-.08),
         .16,"ivory",{material:23});
       if(street.bank&&side===1)courtApron(b,label,u,v);
       if(street.river&&side===1){
@@ -1450,7 +1474,7 @@
       }
       var setout=road.lampSetouts&&road.lampSetouts[d];
       if(setout)p=sample(survey,setout.at,road.width/2+1.1);
-      var lift=setout?setout.base-p.y:(road.frontStreet ? .35 : 0);
+      var lift=setout?setout.base-p.y:(road.frontStreet ? road.frontStreet.walkRise??.35 : 0);
       if(road.dockOpenings)lift=road.id==="port-gate"&&d<580?.33:.35;
       b.cylinder("lamp-post-"+Math.round(d),p.x,p.y+4.8+lift*.5,p.z,.17,9.6-lift,.17,"silver");
       b.part("lamp-head-"+Math.round(d),p.x-1.3*Math.cos(p.yaw),p.y+9.6,p.z+1.3*Math.sin(p.yaw),.73,.125,.28,lampTint,
@@ -1942,6 +1966,6 @@
     return !occupied&&this.age>2.2;
   };
   YieldCrossing.prototype.release=function(){this.waiting=false;this.age=0;this.pass.clear();this.stopped=0;};
-  return Object.freeze({DOCK_YARDS:DOCK_YARDS,STATION_CARS:STATION_CARS,RIVER_COVES:Object.freeze(RIVER_COVES),ROADS:ROADS,JUNCTIONS:JUNCTIONS,WOODLAND_CROSSING:WOODLAND_CROSSING,WOODLAND_ROUTE:WOODLAND_ROUTE,GOOSE_CROSSING:GOOSE_CROSSING,
+  return Object.freeze({STADIUM_GATE:STADIUM_GATE,DOCK_YARDS:DOCK_YARDS,STATION_CARS:STATION_CARS,RIVER_COVES:Object.freeze(RIVER_COVES),ROADS:ROADS,JUNCTIONS:JUNCTIONS,WOODLAND_CROSSING:WOODLAND_CROSSING,WOODLAND_ROUTE:WOODLAND_ROUTE,GOOSE_CROSSING:GOOSE_CROSSING,
     author:author,yardRim:yardRim,dockSpan:dockSpan,bankSpan:bankSpan,paintLayers:paintLayers,expandPaint:expandPaint,segments:segments,sample:sample,YieldCrossing:YieldCrossing});
 });

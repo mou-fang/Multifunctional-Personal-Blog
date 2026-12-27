@@ -156,14 +156,14 @@ return Object.freeze({
       "js/city-shuttle-lighting.js?v=20261202-market-hall-shift",
       "js/city-shuttle-weather.js?v=20261203-city-thunder",
       "js/city-shuttle-weather-visual.js?v=20261203-city-tornado",
-      "js/city-shuttle-streets.js?v=20261217-pta-science-throat",
+      "js/city-shuttle-streets.js?v=20261227-pta-stadium-v28",
       "js/city-shuttle-goose-sites.js?v=20261201-flower-geese",
       "js/city-shuttle-airport.js?v=20261128-airport-scenic-fit",
       "js/city-shuttle-longlight-mart.js?v=20261217-pta-mart-return",
       "js/city-shuttle-longlight-mart-lot.js?v=20261217-pta-mart",
       "js/city-shuttle-vending.js?v=20261217-pta-tin-revisit",
       "js/city-shuttle-vending-lot.js?v=20261217-pta-empty-tin",
-      "js/city-shuttle-neighborhoods.js?v=20261227-pta-relay-v26",
+      "js/city-shuttle-neighborhoods.js?v=20261227-pta-stadium-v28",
       "js/city-shuttle-wardrobe.js?v=20261117-balloon-coach",
       "js/city-shuttle-street-visits.js?v=20261226-pta-night-boat-v25",
       "js/city-shuttle-barber.js?v=20261217-pta-shiqu-cut",
@@ -317,7 +317,7 @@ return Object.freeze({
       "js/city-shuttle-shift-parking-lot.js?v=20261217-pta-shift-parking",
       "js/city-shuttle-river-duty.js?v=20261217-pta-river-window-host",
       "js/city-shuttle-park-gym-lot.js?v=20261227-pta-tray-v27",
-      "js/city-shuttle-park-gym.js?v=20261227-pta-tray-v27",
+      "js/city-shuttle-park-gym.js?v=20261227-pta-stadium-v28",
       "js/city-shuttle-scene.js?v=20261226-pta-foam-v25",
       "js/city-shuttle-people.js?v=20261202-icey-cut-lanes",
       "js/city-shuttle-skyline.js?v=20261118-village-frontage",
@@ -367,7 +367,7 @@ return Object.freeze({
       "js/city-shuttle-paper-ui.js?v=20261217-pta-paper-dragon",
       "js/city-shuttle-shift-parking-ui.js?v=20261217-pta-shift-parking",
       "js/city-shuttle-sign-mixup-ui.js?v=20261217-pta-noodle-sign",
-      "js/city-shuttle.js?v=20261227-pta-tray-v27"
+      "js/city-shuttle.js?v=20261227-pta-stadium-v28"
     ]
   },
   "anomaly-bureau": {

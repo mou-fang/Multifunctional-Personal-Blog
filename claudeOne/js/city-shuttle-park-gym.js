@@ -186,7 +186,7 @@
       const aim=target||(!site&&lesson?(board()?guide.desk:progress(lesson)):
         !site&&data.marks!==3?data.marks&1?guide.balance:guide.steps:
         !site&&coat&&help?guide.wide:null);
-      current={at:site,serial,title,line:line||notice,e,f,target:aim,coat,marks:data.marks,
+      current={at:site,serial,title,line:line||notice,e,f,target:aim,coat,marks:lesson?lesson.completed:data.marks,
         cue:game?.kind==="step"&&opening()?(SEQ[game.round]<0?"gold":"mint"):"",blocked:wearHint>0,rounds:data.rounds};
       return current;
     }

@@ -293,6 +293,7 @@ test("coach loan uses the real scale, fresh stamps, a worn board and a return to
     a.press("F");a.hold(10);
   }
   assert.equal(c.world().tray.placed,3);
+  assert.equal(c.view().marks,0,"an old stamp does not light the borrowed board");
   a.go([x+3.65,z]);a.go(plain);a.go(p.rack);
   assert.equal(c.view().e,"","old badges must not authorize the new loan");
   a.go(plain);a.go(p.step);a.press("E");
