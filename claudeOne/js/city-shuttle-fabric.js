@@ -166,8 +166,10 @@
       shops:[["SEW","BUN","TEA","FISH","HERB"],["BARBER","SOAP","SHOE","NOOD","MEND"]],
       wires:[[-1027,1669,9.9,7.54],[-1005,1669,10.0,8.63],[-977,1669,9.6,8.37],
         [-1028,1815.9,7.2,7.79],[-974,1815.9,7.2,8.21],[-1022,2042.6,7.8,7.25],[-973,2042.6,7.8,8.16]],
+      // Keep the two fruit stalls clear of the turns. The tailor row basket
+      // fits on the lower rack beside the box, away from the next doorway.
       stalls:[[-1034.1,1665.52,"vegetables"],[-1007,1672.46,"fruit"],[-976,1665.53,"fish"],
-        [-1018,1813.43,"tools"],[-972,1818.39,"fruit"],[-1027,2039.83,"fruit"],[-967,2045.39,"vegetables"]]}
+        [-1018,1813.43,"tools"],[-971.22,1818.39,"fruit",null,"rack"],[-1025.55,2039.83,"fruit"],[-967,2045.39,"vegetables"]]}
   ];
   var BLOCKS=[
     {id:"oldtown-courts",name:"骑楼南院",gap:7.5,northSidewalk:2182.45,rows:[
@@ -597,6 +599,23 @@
   // The old market stays straight. Its southerly cuts start with a drying
   // court, reverse under the next set of eaves, then open at the washroom.
   var VILLAGE_COURTS={
+    // The school crossing connects the two halves of the neighbourhood.
+    // Preserve the market rows, gallery axis and four side rooms.
+    nancang:{
+      0:["米篩里",[ 3.84,-3.98,0, 4.16]],
+      1:["南倉北弄",[-3.65, 3.78,0,-3.82, 3.74]],
+      4:["簷下巷",[-4.08,0, 3.73,-3.80]],
+      5:["曬衣里",[ 3.86,0,0,0]],
+      6:["剪花里",[0,0,0,-4.22]],
+      7:["針線坊",[-3.91, 3.82,0, 3.78,-3.77]],
+      8:["竹尺巷",[ 3.88,-4.18,0, 4.30]],
+      9:["硯池里",[-4.12, 3.97,0,-4.22]],
+      10:["粉筆巷",[ 4.10,-4.16,0, 4.28]],
+      11:["書袋里",[-3.74, 3.91,0,-4.10]],
+      12:["南榕坊",[ 4.24,0,0,0]],
+      13:["瓦窯巷",[-4.02, 3.86,0, 4.21]],
+      14:["南倉尾",[ 3.93,-3.88,0,-4.09]]
+    },
     // Keep the full mill spine, fish cart, bike shop, side rooms and
     // covered market corners on their original property lines.
     "loom-court":{
@@ -673,11 +692,6 @@
     var deep=(advance+outer)/2,throat=(c+d)/2,centre=(advance+half)/2;
     var profile=[[0,-1.45,gate],[p,-1.45,outer],[a,-half,outer],[b,advance,outer],
       [c,-1.89,outer],[d,-1.89,half],[e,-1.89,1.33]];
-    var bays=profile.map(function([t,left,right],j){
-      var u=profile[j+1]?.[0]??span;
-      return sign>0?{from:road.start+t,to:road.start+u,left:road.cross+left,right:road.cross+right}:
-        {from:road.end-u,to:road.end-t,left:road.cross-right,right:road.cross-left};
-    });
     // At a free market back door the resident turns just 45 cm
     // inside the alley. Leave the first step square to that doorway.
     var tight=first-p<2.5,lead=tight?(sign===shop.street?0:.08):-.13;
@@ -693,15 +707,50 @@
     var pivot=span<15?.27:.49;
     path.push([(b+c)/2,deep],[throat-pivot,centre+1.46],[throat+pivot,centre-1.46],
       [last+1.47,-.12],[span,0]);
+    shop.enamelBench=true;
+    pairedCourt(road,strip,i,west,east,profile,path);
+  }
+  // The longer school alleys open under two different houses. Keep a
+  // short pier beside each old shop and cross the first yard towards the
+  // window. Beyond the projecting room, the opposite wall recedes into
+  // a covered waiting space facing the second house's original side door.
+  function nancangCourt(road,strip,i,west,east){
+    var span=road.end-road.start,depth=strip[1][i],sign=Math.sign(depth);
+    var shop=sign>0?west:east,bay=sign>0?east:west;
+    var north=span*(west.type==="b"?.26:.35),south=span*(east.type==="w"?.68:.74);
+    var first=sign>0?north:span-south,last=sign>0?south:span-north;
+    var p=bay.street===-sign?2.62:1.92,a=p+1.62,b=first+(shop.street?1.34:1.21);
+    var d=last-1.31,c=d-3.54,e=span-(shop.street===sign?2.64:2.32);
+    if(b-a<2||c-b<1.25||e-d<5.5||[west,east].some(l=>l.sideRoom||l.court||l.utility||l.lowerHallHeight))
+      throw new Error("Insufficient warehouse clearance: "+road.id);
+    var half=road.width/2,face=shop.street?.94:1.03,outer=half+Math.abs(depth);
+    var porch=Math.min(3.35,shop.w*.26),shoulder=half+(bay.street?2.13:1.72);
+    var profile=[[0,-half,half],[p,-half,shoulder],[a,-half,outer],[b,face,outer],
+      [c,-half-porch,outer],[d,-half-porch,half],[e,-half,half]];
+    var deep=(face+outer)/2,throat=(c+d)/2,centre=(face+half)/2;
+    var path=[[0,0],[p-1.02,-.06],[p+.72,.12],[a+.48,1.18],[b-.78,deep-.64]];
+    if(c-b>3.60)path.push([b+.72,deep-.50],[c-.94,deep+.54]);
+    else path.push([(b+c)/2,deep]);
+    path.push([throat-1.02,centre+1.19],[throat+1.02,centre-1.17],
+      [d+1.55,-porch*.46],[e-3.46,-porch*.67],[e-1.25,-.05],[span,0]);
+    if(shop.street)shop.enamelBench=true;
+    pairedCourt(road,strip,i,west,east,profile,path);
+  }
+  function pairedCourt(road,strip,i,west,east,profile,path){
+    var span=road.end-road.start,sign=Math.sign(strip[1][i]);
+    var bays=profile.map(function([t,left,right],j){
+      var u=profile[j+1]?.[0]??span;
+      return sign>0?{from:road.start+t,to:road.start+u,left:road.cross+left,right:road.cross+right}:
+        {from:road.end-u,to:road.end-t,left:road.cross-right,right:road.cross-left};
+    });
     if(sign<0){bays.reverse();path.reverse();}
     road.name=strip[0]+" · "+(i+1)+"弄";
     road.bays=bays;
     road.points=path.map(([t,x])=>[road.cross+x*sign,.3775,sign>0?road.start+t:road.end-t]);
-    loomWall(west,1,bays);
-    loomWall(east,-1,bays);
-    shop.enamelBench=true;
+    courtWall(west,1,bays);
+    courtWall(east,-1,bays);
   }
-  function loomWall(lot,side,bays){
+  function courtWall(lot,side,bays){
     if(!lot.steps)lot.steps=[];
     var edge=side>0?"left":"right",wall=side>0?lot.right:lot.left;
     var prev;
@@ -715,7 +764,7 @@
       }
     }
   }
-  function loomOutline(lot){
+  function courtOutline(lot){
     var corners=[];
     for(var side of [1,-1]){
       var steps=lot.steps.filter(s=>s.side===side),wall=side>0?lot.right:lot.left;
@@ -841,8 +890,9 @@
           ![west,east].some(l=>l.sideRoom||l.court||l.utility||l.lowerHallHeight):
           half>=(south?3.74:elm?3.99:4.4)&&half<=(southBank?7.51:5.1)&&span>=(river?29.79:elm?25:31);
         if(!walker||!fits)throw new Error("Unsupported court: "+id);
-        if(district.id==="loom-court"){
-          loomCourt(road,courts[index],i,west,east);
+        if(district.id==="loom-court"||district.id==="nancang"){
+          var buildCourt=district.id==="nancang"?nancangCourt:loomCourt;
+          buildCourt(road,courts[index],i,west,east);
           joinResident(road,walker);
           return;
         }
@@ -969,12 +1019,19 @@
         for(var side of [-1,1])reserve(row,side,left,right);
       });
       for(var lot of row.lots){
+        if(district.id==="nancang"){
+          if(lot.steps){
+            lot.steppedOutline=courtOutline(lot);
+            lot.reliefServices=true;
+          }
+          continue;
+        }
         if(district.id==="loom-court"){
           // The bend and grocery approach use the western jamb. Tie
           // each pipe and collar to the clear east pier instead.
           if(lot.id==="parcel-2-1-1"||lot.id==="parcel-7-2-0")lot.eastRiser=true;
           lot.reliefServices=true;
-          if(lot.steps)lot.steppedOutline=loomOutline(lot);
+          if(lot.steps)lot.steppedOutline=courtOutline(lot);
           continue;
         }
         if(!lot.steps){
@@ -1882,7 +1939,7 @@
   // The original draw order is the recipe on both sides of the Worker.
   function streetRelief(b,plan,visit,fronts){
     var district=plan.district,finish=BlockBuildings.FINISHES[district.id],out=b;
-    var services=district.id==="tangxi"||district.id==="dock-village"||district.id==="loom-court";
+    var services=district.id==="tangxi"||district.id==="dock-village"||district.id==="loom-court"||district.id==="nancang";
     // The market gets a late StreetCare colour pass. Keep its complete
     // district in the base rather than re-authoring pre-paint colours.
     if(plan!==MARKET_QUARTER_LAYOUT&&(visit||b.paintRuns)){

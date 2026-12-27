@@ -21,6 +21,8 @@ const blocks=[
   ['dock-village',47,276,'aa7e9b9bea2ce262c728e3b3',69,183,'4f927b6ba3eea704cfb8fd61'],
   // Preserve every original market and mill threshold at cccec49.
   ['loom-court',21,233,'31c5a8c4de5c26192b70d785',60,162,'d59f27c14cd551ec1f30d660'],
+  // Nancang houses only. Market, school and gallery approaches at 7d15c08.
+  ['nancang',35,308,'1c23561d8da2d24633c0404b',73,291,'a18d9378f20d380d8b6b7106'],
   // Before the courts at 6645212. Includes the markets, upper galleries,
   // original perimeter loops, service passages and the protected shortcuts.
   ['rongqiao',96,570,'d8928affc6bab6f999fc834e',144,326,'55295d034fab59c03c8646a6'],
@@ -84,6 +86,7 @@ function verifyVillage(id,lanes,walks,plans,masonry,t){
     'ferry-village':[103,'ec71a523b68e833d2b852f97'],
     tangxi:[155,'8bb7d96aabdbd9fee544db10'],
     'dock-village':[64,'c4c7dd38355cda9db4c2ce0a'],
+    nancang:[58,'78558e4b1ddd4e47909176b3'],
     'loom-court':[38,'fb32e95909d6273a58f97186']
   }[id];
   const changed=new Map(lanes.map(l=>[l.id,l]));
@@ -168,7 +171,7 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
     const lanes=Fabric.LANES.filter(l=>l.id.startsWith(id+'-side-alley-')&&l.bays);
     const prefix=id==='loom-court'?'loom-':id+'-';
     const walks=Life.WALK_PATHS.filter(w=>w.id.startsWith(prefix));
-    const village=id==='rongqiao'||id==='ferry-village'||id==='tangxi'||id==='dock-village'||id==='loom-court';
+    const village=id==='rongqiao'||id==='ferry-village'||id==='tangxi'||id==='dock-village'||id==='loom-court'||id==='nancang';
     const sills=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&
       (village?o.id.includes('/parcel-')&&/(recess-floor|threshold)$/.test(o.id):o.id.endsWith('-threshold')));
     assert.equal(lanes.length,n);
@@ -566,6 +569,43 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
       assert.equal(district.nonOrthogonalMeters.toFixed(3),"307.321");
       assert.equal(district.meters.toFixed(3),"2457.352");
       t.diagnostic(JSON.stringify({loom:crossing,district}));
+    }
+    if(id==='nancang'){
+      // Keep the covered market, school, gallery, four annexes, all other
+      // original doors and the residential walks at their existing addresses.
+      const fixed=Fabric.LANES.filter(r=>r.id.startsWith(id+'-')&&!r.bays);
+      assert.equal(fixed.length,49);
+      assert.equal(digest(fixed),'7383e69d0e749dfb75082a91');
+      assert.equal(digest(Fabric.SPAWNS.filter(r=>r.id.startsWith('nancang-'))),'56b80c47930aa2b6e2fe6764');
+      const cuts=new Set(lanes.map(l=>l.id));
+      const retained=scene.objects.filter(o=>o.owner==='metro/'+id&&o.values[17]&&
+        !/\/stall-[45]-/.test(o.id)&&!cuts.has(o.id.match(/\/(nancang-side-alley-\d+-\d+)-/)?.[1])&&
+        !villageLots.has(o.id.match(/^(.*?)-(ground-wall|winding)-/)?.[1])).sort((a,b)=>a.id>b.id?1:-1);
+      assert.equal(retained.length,8514);
+      assert.equal(digest(retained.map(o=>[o.id,...o.values])),'0d7fdcddf7e2115b352950ac');
+      // Both yards carry the walking line underneath real upper storeys
+      // on opposite sides of the former straight lane.
+      for(const lane of lanes)for(const side of [-1,1]){
+        const point=lane.points.find(([x])=>(x-lane.cross)*side>lane.width/2+.24);
+        assert.ok(point,lane.id+' misses yard '+side);
+        const [x,,z]=point;
+        assert.equal(e.static_space_clear(x,1.32,z,.34),1);
+        assert.equal(e.static_space_clear(x,4.15,z,.12),0);
+      }
+      const crossing=keepRoutes(e,walks);
+      assert.equal(crossing.checks,42);
+      assert.ok(crossing.distance>153&&crossing.worst<.13);
+      const streets=walks.filter(w=>/^nancang-(tailor-row|south-row)$/.test(w.id));
+      assert.equal(streets.length,2);
+      for(const street of streets){
+        const path=street.points.map(([x,,z])=>[x,z]);
+        through(e,player,path);through(e,player,path.reverse());
+      }
+      const district=Audit.roadAudit([],lanes.concat(fixed)).fabric;
+      assert.deepEqual([district.nonOrthogonalRoutes,district.routes],[35,84]);
+      assert.equal(district.nonOrthogonalMeters.toFixed(3),"1124.140");
+      assert.equal(district.meters.toFixed(3),"5086.247");
+      t.diagnostic(JSON.stringify({nancang:crossing,district}));
     }
     if(id==='ferry-village'){
       const crossing=keepRoutes(e,walks.filter(w=>w.id==='ferry-village-terrace'));

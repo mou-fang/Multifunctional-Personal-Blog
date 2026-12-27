@@ -67,7 +67,7 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
           recipe.packed[i+16]===1&&[0,4,21].includes(recipe.packed[i+10]));
         produce++;
       }else if(run.alley){
-        const kinds=run.fronts||["tangxi","dock-village","loom-court"].includes(run.alley)?[10,13,21,22,23,24]:[21,22,24];
+        const kinds=run.fronts||["tangxi","dock-village","loom-court","nancang"].includes(run.alley)?[10,13,21,22,23,24]:[21,22,24];
         assert.ok(!triangle&&kinds.includes(recipe.packed[i+10]));
         assert.equal(recipe.packed[i+12],0);
         relief++;
@@ -179,7 +179,7 @@ test("district drainage interleaves the original owners, IDs and floats; lamps s
   const Streets=require("../js/city-shuttle-streets"),Fabric=require("../js/city-shuttle-fabric");
   const Upload=require("../scripts/city-shuttle-street-upload.cjs");
   const sha=value=>require("node:crypto").createHash("sha256").update(value).digest("hex");
-  const districts=["north-courts","oldtown-courts","rongqiao","tangxi","dock-village","loom-court","banyan-lanes"];
+  const districts=["north-courts","oldtown-courts","rongqiao","tangxi","dock-village","loom-court","nancang","banyan-lanes"];
   const source=new G.Builder("metro"),compact=new G.Builder("metro");
   compact.paintRuns=[];
   for(const b of [source,compact]){
