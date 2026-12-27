@@ -221,41 +221,43 @@ test("district drainage interleaves the original owners, IDs and floats; lamps s
   assert.throws(()=>Streets.expandPaint(corrupted,runs),/Street relief mismatch/);
 });
 
-test("two village facades keep the same solids, lights, draw order and legacy pavement packets",t=>{
+function checkFacadePackets(t,ids,{legacyPaving,minimum}){
   const Streets=require("../js/city-shuttle-streets"),Fabric=require("../js/city-shuttle-fabric");
   const Upload=require("../scripts/city-shuttle-street-upload.cjs");
   const Survey=require("../js/city-shuttle-survey"),Skyline=require("../js/city-shuttle-skyline");
   const hash=x=>require("node:crypto").createHash("sha256").update(x).digest("hex");
-  const ids=["rongqiao","ferry-village"];
   function build(compact){
     const b=compact?new G.PacketBuilder("metro",()=>false):new G.Builder("metro"),site=b.site.bind(b);
     if(compact)b.paintRuns=[];
-    b.site=(id,...rest)=>ids.includes(id)?site(id,...rest):{};
+    // A skipped parking site still receives metadata from the car author.
+    b.site=(id,...rest)=>ids.includes(id)?site(id,...rest):site(id,id,0,0,"",()=>{});
     Fabric.author(b);
     if(!compact)return b.finish();
     const packed=new Float32Array(b.objects.length*G.STRIDE);
     b.writeTo(packed,0);
-    return {packed,paintRuns:b.paintRuns};
+    return {packed,paintRuns:b.paintRuns,ids:[...b.ids]};
   }
   const full=build(false),short=build(true),runs=short.paintRuns;
+  assert.deepEqual(short.ids,full.objects.map(o=>o.id));
   assert.deepEqual(runs.map(r=>[r.alley,r.fronts]),ids.map(id=>[id,1]));
   const oldRuns=[],old=[];
   let at=0,removed=0;
   for(const run of runs){
-    const site=full.sites.find(s=>s.id==="metro/"+run.alley);
-    // Skip only the earlier drainage recipe. The rest of a capture
-    // without a frontage marker contains the entire house inventory.
-    const first=run.at+removed,details=new G.Builder("metro");
-    while(at<first)old.push(full.objects[at++].values);
-    const oldStart=old.length;
+    const first=run.at+removed;
     removed+=run.relief;
-    const legacy=Fabric.replayStreetRelief(details,run.alley,(k,visual,v)=>{
-      assert.deepEqual(v,full.objects[at].values);
-      if(!visual)old.push(v);
-      at++;
-    });
-    oldRuns.push({...legacy,at:oldStart});
-    while(at<site.start+site.count)old.push(full.objects[at++].values);
+    if(legacyPaving){
+      // Older packets for Rongqiao and Ferry already replayed drainage.
+      const site=full.sites.find(s=>s.id==="metro/"+run.alley);
+      while(at<first)old.push(full.objects[at++].values);
+      const oldStart=old.length;
+      const legacy=Fabric.replayStreetRelief(new G.Builder("metro"),run.alley,(k,visual,v)=>{
+        assert.deepEqual(v,full.objects[at].values);
+        if(!visual)old.push(v);
+        at++;
+      });
+      oldRuns.push({...legacy,at:oldStart});
+      while(at<site.start+site.count)old.push(full.objects[at++].values);
+    }
     const paint=new G.Builder("metro"),expected=[];
     let n=first;
     Fabric.replayStreetRelief(paint,run.alley,(k,visual,v)=>{
@@ -268,11 +270,11 @@ test("two village facades keep the same solids, lights, draw order and legacy pa
     },run.fronts);
     assert.deepEqual(paint.objects.map(o=>o.id),expected);
   }
-  const previous=Float32Array.from(old.flat()),canonical=hash(full.packed);
+  const previous=legacyPaving?Float32Array.from(old.flat()):full.packed,canonical=hash(full.packed);
   assert.equal(hash(Streets.expandPaint(previous,oldRuns)),canonical);
   assert.equal(hash(Streets.expandPaint(short.packed,runs)),canonical);
   const saved=(previous.length-short.packed.length)/G.STRIDE;
-  assert.ok(saved>=2700);
+  assert.ok(saved>=minimum);
   const required=data=>{
     const out=[];
     for(let i=0;i<data.length;i+=G.STRIDE)if(data[i+17]||data[i+(data[i+16]===3?14:12)])
@@ -288,6 +290,14 @@ test("two village facades keep the same solids, lights, draw order and legacy pa
   for(const bad of [{fronts:undefined},{fronts:2},{alley:"north-courts"}])
     assert.throws(()=>Streets.expandPaint(short.packed,[{...runs[0],...bad}]),/street relief/i);
   t.diagnostic(JSON.stringify({saved,canonical,legacy:previous.length/G.STRIDE,base:short.packed.length/G.STRIDE}));
+}
+
+test("two village facades keep the same solids, lights, draw order and legacy pavement packets",t=>{
+  checkFacadePackets(t,["rongqiao","ferry-village"],{legacyPaving:true,minimum:2700});
+});
+
+test("Shijing East and both Shidong blocks replay from the original unmarked street inventory",t=>{
+  checkFacadePackets(t,["shijing-east","shidong-north","shidong-south"],{legacyPaving:false,minimum:3300});
 });
 
 test("the original 96 market counters reassemble byte for byte with all physical fittings on the Worker",()=>{

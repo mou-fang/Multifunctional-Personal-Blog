@@ -70,7 +70,7 @@
     [WEAVERS,MARKET_NORTH,MARKET_SOUTH].forEach(function(district){
       var rows=Alley.parcels(district,styles),net=Alley.network(district,rows);
       var links=[],spine=[],markets=[],marketRows=[],[left,right,front,back]=district.bounds;
-      var plan={id:district.id,district:district,rows:rows,lanes:net.roads,links:links};
+      var plan={id:district.id,district:district,rows:rows,network:net,links:links};
       plans.push(plan);lanes.push(...net.roads);walks.push(...net.walks);
       var road=function(id){return net.roads.find(function(r){return r.id===district.id+"-"+id;});};
       if(district===WEAVERS){
@@ -170,7 +170,8 @@
         pass(plan,"shidong-school-crossing",signal);
       }
     });
-    return {author:function(b,building){plans.forEach(function(plan){author(b,plan,building);});},
+    return {author:function(b,drawStreet){plans.forEach(function(plan){author(b,plan,drawStreet);});},
+      planFor:function(id){return plans.find(function(plan){return plan.id===id;});},
       districts:plans.map(function(plan){return {id:plan.id,name:plan.district.name,bounds:plan.district.bounds};}),
       lanes:lanes,walks:walks,vendors:vendors,passages:passages,spawns:spawns,mill:mill,mendingHall:mendingHall};
   }
@@ -193,17 +194,16 @@
     b.part(id+"-hanging-apron",x-.16,4.15,z+length*.5+.62,.57,.51,.035,[.56,.61,.50],
       {material:13,glyph:"~",solid:false});
   }
-  function author(b,plan,building){
+  function author(b,plan,drawStreet){
     var district=plan.district,[left,right,front,back]=district.bounds;
     b.site(plan.id,district.name,0,0,"门面、窄巷、架空房和错落屋顶沿街巷连接的城中村街坊",function(){
       b.part("foundation",(left+right)/2,.18,(front+back)/2,right-left,.36,back-front,CONCRETE,{material:24,wx:1.35,wy:1.62});
-      Alley.pavement(b,plan.lanes);
-      plan.links.forEach(function(ramp){Alley.approach(b,ramp);});
-      plan.rows.forEach(function(row){row.lots.forEach(function(lot){building(b,lot,true);});});
+      // Stop the shared street run before the mill, mending hall and bridges.
+      drawStreet(b,plan);
       if(plan.mill)plan.mill.author(b);
       if(plan.mendingHall)plan.mendingHall.author(b);
       for(var i=0;i<plan.rows.length;i+=2){
-        var lane=plan.lanes.find(function(l){return l.id===plan.id+"-side-alley-"+i+"-1";});
+        var lane=plan.network.roads.find(function(l){return l.id===plan.id+"-side-alley-"+i+"-1";});
         Alley.overheadCable(b,lane,"service-wire-"+i,.43+(i%3)*.085,7.1+i*.18,8.06+i*.14,.59);
       }
       if(plan.cover)overheadRoom(b,plan.cover);

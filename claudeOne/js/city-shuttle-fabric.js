@@ -2007,14 +2007,15 @@
     }
     Alley.pavement(out,plan.network.roads.filter(function(road){return !road.sections;}),finish);
     plan.network.roads.filter(function(road){return road.sections;}).forEach(function(road){elmPaving(out,road,finish);});
-    Alley.pavement(out,plan.frontage.roads,finish);
+    if(plan.frontage)Alley.pavement(out,plan.frontage.roads,finish);
+    if(plan.links)plan.links.forEach(function(ramp){Alley.approach(out,ramp);});
     if(district.id==="oldtown-east-courts")elmCrossings(out,plan,finish);
     // The wall cables, grilles and washing share the existing
     // replay with their own street. Solid sills and lights stay in the
     // physics packet, interleaved in the identical full drawing order.
     if(services)for(var row of plan.rows)for(var lot of row.lots)
       if(lot.reliefServices)Alley.wallServices(out,lot);
-    // Extend the same ordered run across these two villages. Keep walls,
+    // Extend the ordered run through the street houses. Keep walls,
     // fittings with collision, triangles and all light sources in place.
     if(fronts)streetHouses(out,plan,true);
     if(batch){
@@ -2024,11 +2025,13 @@
     }
   }
   function replayStreetRelief(b,key,visit,fronts){
-    // Old captures end after the pavement, with all houses in the base.
-    if(fronts!==undefined&&(fronts!==1||!replayFacades(key)))
+    // Shijing East and Shidong had no markers in old captures. Other
+    // villages may have a pavement-only marker with houses in the base.
+    var market=MARKET_VILLAGES.planFor(key);
+    if(market?fronts!==1:fronts!==undefined&&(fronts!==1||!replayFacades(key)))
       throw new Error("Invalid street relief frontage: "+key);
     if(key==="oldtown-market-hall")return oldtownMarket(b,visit);
-    var plan=PARCELS.find(p=>p.district.id===key),run;
+    var plan=market||PARCELS.find(p=>p.district.id===key),run;
     if(!plan||plan===MARKET_QUARTER_LAYOUT)throw new Error("Unknown street relief: "+key);
     b.site(key,plan.district.name,0,0,"",function(){run=streetRelief(b,plan,visit,fronts);});
     return run;
@@ -2170,7 +2173,7 @@
     Litchi.author(b);
     SHIJING.author(b,building);
     Frontages.author(b,Alley);
-    MARKET_VILLAGES.author(b,building);
+    MARKET_VILLAGES.author(b,function(out,plan){streetRelief(out,plan,null,true);});
     STEPS_QUARTER.author(b,building);
     WELLBACK.author(b,building);
     EAVES.author(b,building);
