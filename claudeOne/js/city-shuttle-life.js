@@ -81,7 +81,7 @@
     {id:"port",points:[[1740,.08,-2010],...S.dockSpan(-2010,-860,true),[2380,.08,-860],[1740,.08,-860],...S.dockSpan(-860,-2010)],smoothLane:true,lane:4.0,speed:10.5,units:13,freight:true},
     {id:"civic",points:[[-215,.08,-2010],...northCanalBridge,[900,.08,-2010],[900,.08,-1390],...southCanalBridge,
       [-215,.08,-1390],...S.bankSpan("old-west-extension",-1390,-2010)],smoothLane:true,lane:3.25,speed:10.3,units:18,bus:3},
-    {id:"port-shift",points:[[1740,.08,-1190],[2380,.08,-1190],...S.dockSpan(-1190,254,true),[2380,.08,254],[1740,.08,254],...S.dockSpan(254,-1190)],smoothLane:true,lane:3.5,speed:9.7,units:13,bus:2,freight:true},
+    {id:"port-shift",points:[[1740,.08,-1190],[2380,.08,-1190],...S.dockSpan(-1190,254,true),[2380,.08,254],...S.bankSpan("port-waterfront",2380,1740),[1740,.08,254],...S.dockSpan(254,-1190)],smoothLane:true,lane:3.5,speed:9.7,units:13,bus:2,freight:true},
     {id:"airport",points:[[-2085,.08,1419],[-1715,.08,1419],[-1715,.08,2210],[-2085,.08,2210]],lane:2.4,speed:7.5,units:14,bus:3,busStops:[{id:"airport",x:-1715,z:1827,direction:1}]},
     {id:"waterfront",points:[[1740,.08,1890],...eastBank,[1740,.08,2200]],smoothLane:true,lane:2.5,speed:8.0,units:16,bus:4},
     {id:"rain-avenue",points:[[0,.04,-359],[0,.04,183],[-215,.04,183],[-215,.04,-12],[-236,.04,-27],[-241,.04,-60],[-241,.04,-95],[-236,.04,-125],[-215,.04,-140],[-215,.04,-359]],lane:3.2,speed:7.4,units:16,bus:4},

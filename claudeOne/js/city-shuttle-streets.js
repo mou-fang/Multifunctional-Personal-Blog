@@ -89,6 +89,20 @@
     }
     return r;
   }
+  // Keep 40 m of tangent at both freight junctions for the existing
+  // coach turn. The long sweep runs up to the workers' shortcut. The
+  // shallower bow returns to the logistics road past the quay houses.
+  const QUAY_CUTS=[{x:1936,z:203},{x:2134,z:254}];
+  function quayStreet(){
+    var east=[1,0,0],p=[[1740,.08,254],[1780,.08,254]];
+    for(var gate of QUAY_CUTS){
+      contour(p,east,east,[[gate.x-8,.08,gate.z]]);
+      p.push([gate.x+8,.08,gate.z]);
+    }
+    contour(p,east,east,[[2242,.08,230],[2340,.08,254]]);
+    p.push([2380,.08,254]);
+    return p;
+  }
   function dockSpan(start,end,gate){
     var points=ROADS.find(function(r){return r.id===(gate?"port-gate":"port-west");}).points;
     var lo=Math.min(start,end),hi=Math.max(start,end),part=points.filter(function(p,i){
@@ -486,7 +500,8 @@
       dockOpenings:[[-2010,30,-1],[-2010,32,1],[-1730,8.4,-1,"drive"],[-1390,22],
         [-1190,22,1],[-860,23],[-410,28],[254,22,1]],pedestrianCuts:[[1740,-1730,8.4]],driveways:[{x:1740,z:-1730,side:-1,width:8.4}],description:"连接仓储、修造区、文化横街及滨江住区"},
     {id:"port-repair",sidewalkGaps:[[1740,-1190,28],[2380,-1190,32]],name:"东港修造街",type:"street",width:22,lanes:2,points:[[1740,.08,-1190],[2380,.08,-1190]],pedestrianCuts:[[1965,-1190,8.4]],driveways:[{x:1965,z:-1190,side:-1,width:8.4}],description:"修造厂房和物流班车连接港区的两条干道"},
-    {id:"port-waterfront",sidewalkGaps:[[1740,254,28],[2380,254,32]],name:"东港滨江社区路",type:"street",width:22,lanes:2,points:[[1740,.08,254],[2380,.08,254]],description:"连接东港工人住宅、沿江市场和物流大道"},
+    {id:"port-waterfront",name:"东港滨江社区路",type:"street",width:22,lanes:2,points:quayStreet(),smoothLane:true,
+      frontStreet:{axis:0,quay:true,mouths:[[1740,28],[2380,32]]},description:"轮班车沿船坞住区转入物流大道，厂院两条近路通往鱼市和江岸"},
     {id:"oldtown-north",name:"骑楼北街",type:"street",width:22,lanes:2,sidewalkGaps:[[-1450,1200,10,-1],[-1060,1200,10,-1],[-170,1200,10,-1]],points:[[-1450,.08,1200],[560,.08,1200]],description:"两岸桥头、传统街市与骑楼店面的主要街道"},
     {id:"oldtown-south",name:"骑楼南街",type:"street",width:21,lanes:2,sidewalkGaps:[[-1450,2170,10,1],[-1060,2170,10,1],[-160.5,2170,10,1]],points:[[-1450,.08,2170],[470,.08,2170]],
       pedestrianCuts:[[430.71,2170,4.2]],driveways:[{x:430.71,z:2170,side:1,width:4.2},{x:430.71,z:2170,side:-1,width:4.2}],
@@ -1045,6 +1060,46 @@
     strip("land",Math.max(start,463),end);
   }
 
+  // Leave a continuous approach to the market's original north edge
+  // (z=270), including the separate river path at x=2134. On the factory
+  // side the footway falls to grade, with two level paths across the lawn.
+  function quayWalk(b,key,u,v,side,stone){
+    if(side<0){
+      var landing=function(p){
+        // Beyond the ends of the residential block, meet the low ground.
+        return p[0]<1790.5||p[0]>2319.5?[p[0],-.10,p[2]+3.6]:[p[0],.356,270.12];
+      };
+      b.triangle(key+"-court-a",[u,landing(v),v],"stone",stone);
+      b.triangle(key+"-court-b",[u,landing(u),landing(v)],"stone",stone);
+    }else{
+      var heel=function(p){return [p[0],-.10,p[2]-3.6];};
+      var soil={material:7,wx:2.2,wy:3.4};
+      b.triangle(key+"-slope-a",[u,v,heel(v)],"leaf",soil);
+      b.triangle(key+"-slope-b",[u,heel(v),heel(u)],"leaf",soil);
+    }
+  }
+  function quayPaths(b){
+    for(var gate of QUAY_CUTS){
+      var from=89.4,to=gate.z-14.8;
+      b.part("factory-path-"+gate.x,gate.x,.18,(from+to)*.5,6,.356,to-from,"stone",
+        {material:24,wx:1.7,wy:.88});
+    }
+    // Gabled rain passage between the west homes and the market. Keep
+    // the six metre line between columns clear all the way to the street.
+    var x=QUAY_CUTS[0].x,z=244;
+    for(var side of [-1,1]){
+      b.part("market-roof-"+side,x+side*2,4.76,z,4.14,.18,44,"teal",{material:21,roll:-side*.21});
+      b.part("market-gutter-"+side,x+side*4,4.27,z,.18,.23,44,"silver",{material:21});
+    }
+    for(var station of [-18,-6,6,18]){
+      for(var side of [-1,1]){
+        b.cylinder("market-post-"+station+"-"+side,x+side*3.46,2.38,z+station,.14,4.16,.14,"brick",{material:21});
+      }
+      b.part("market-tie-"+station,x,4.27,z+station,7.4,.27,.22,"gold",{material:21});
+      b.part("market-light-"+station,x,4.08,z+station,2.4,.12,.17,"warm",
+        {solid:false,material:6,emission:2.2,parameter:7});
+    }
+  }
   function bankWalk(b,road,seg,i,side){
     var street=road.frontStreet,axis=street.axis,across=2-axis,rise=street.walkRise??.35;
     var flat=axis?{x:1,z:0}:{x:0,z:-1},edge=side*road.width*.5,out=edge+4*side;
@@ -1064,6 +1119,7 @@
       }
       b.beam(label+"-lip",section(a,from,edge+side*.08,rise-.08),section(c,to,edge+side*.08,rise-.08),
         .16,"ivory",{material:23});
+      if(street.quay)quayWalk(b,label,u,v,side,stone);
       if(street.bank&&side===1)courtApron(b,label,u,v);
       if(street.river&&side===1){
         // Seven original alleys, thresholds and the long resident path
@@ -1354,6 +1410,7 @@
       }
     }
     if(road.station)stationStop(b,road);
+    if(road.frontStreet?.quay)quayPaths(b);
     if(road.id==="oldtown-east-local")bookCourtEntries(b,road,path);
     function squareCorners(key,x,z){
       for(var u of [-1,1])for(var v of [-1,1]){

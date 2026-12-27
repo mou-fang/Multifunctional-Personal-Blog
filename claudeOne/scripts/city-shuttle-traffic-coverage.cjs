@@ -6,7 +6,7 @@ const {BOARDABLE}=require('../js/city-shuttle-actors');
 const Width=require('./city-shuttle-corridor-width.cjs'),Roads=require('./city-shuttle-road-coverage.cjs');
 const bindings=new Map([['rain-west-detour','rain-avenue'],['woodland-east-link','woodland-bus'],
   ['woodland-return','woodland-bus'],['woodland-west-link','woodland-bus'],
-  ['wetland-east-link','waterfront']]);
+  ['wetland-east-link','waterfront'],['port-waterfront','port-shift']]);
 const eligible=r=>bindings.has(r.id);
 const same=(a,b)=>a.every((x,i)=>x===b[i]);
 function linked(road,circuit){
@@ -38,8 +38,8 @@ function drive(world,id,e){
     if(!r?.closed||!(r._path?.length>0)||!bus)return null;
     const trip={route:r.id,vehicle:bus.id,length:r._path.length,samples:0,tyres:0,maxError:0};
     // A native bus can stay supported on intersecting pavement. Do not
-    // let that become affirmative evidence for this 19m curved road.
-    const strict=id==='waterfront';
+    // let that become affirmative evidence for a bend on the host road.
+    const strict=id==='waterfront'||id==='port-shift';
     if(strict)trip.supportOnly=0;
     for(let d=.125;d<r._path.length-.01;d+=.5){
       const state=wheelProbe(e,r,d,strict?BOARDABLE:undefined);
