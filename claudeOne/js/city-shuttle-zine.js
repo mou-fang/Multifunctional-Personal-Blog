@@ -51,10 +51,12 @@
     const target=frame.interaction?.nearby;
     if (target) {
       if (touch && (/^dial-tangxi-(radio|tea|parcels)$/.test(target.id) ||
+          /^wx-six-(host|sun|rain|ice|rec)$/.test(target.id) ||
           /^wind-fare-(ticket|a|b|read|runner|post)$/.test(target.id) ||
           /^rub-dock-(yard-tea-counter|village-(reel|rim|lamp))$/.test(target.id))) return target.label || "";
       return "";
     }
+    if(frame.studioHint)return frame.studioHint;
     let closest=5.5, line="";
     for (const e of frame.events || []) {
       if (e.kind!=="street-life" || e.phase!=="shop-chat" || !e.label || !(Math.abs(p.y+1.4-e.y)<1)) continue;

@@ -387,7 +387,7 @@
       }else if(cmd==="leave"&&active)end("cancel","你先走了，摊子留给街坊收。");
       else if(!actionLock&&cmd==="help")help(ctx);
       else if(!actionLock&&cmd==="mischief")prank(ctx);
-      else if(cmd==="hunt"||(!cmd&&dt>0&&!vehicle&&!active&&!order&&!readyIn&&Math.abs(player.speed)<1.9)){
+      else if(cmd==="hunt"||(!cmd&&!ctx.deferAmbient&&dt>0&&!vehicle&&!active&&!order&&!readyIn&&Math.abs(player.speed)<1.9)){
         begin(ctx,kind,cmd==="hunt");
       }
       refresh();

@@ -1243,6 +1243,10 @@
       var attenuation=s.kind==="birds"?.90:s.kind==="crowd"?.74:0;
       audio.push(attenuation&&quiet?{...s,gain:s.gain*(1-attenuation*quiet)}:s);
     });
+    if(original&&this.weatherStudio){
+      metrics.people++;
+      metrics.visiblePeople+=this.weatherStudio.draw(b,audio,windowVisits,camera,A,this.time,controls?.reducedMotion);
+    }
     if(original&&this.redRunner){
       const performer=this.redRunner.draw(b,audio,windowVisits,camera,A,controls?.reducedMotion);
       metrics.people+=performer;metrics.visiblePeople+=performer;
