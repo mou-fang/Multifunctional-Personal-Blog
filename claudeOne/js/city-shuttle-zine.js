@@ -24,9 +24,17 @@
     const leave = !!vehicle.canLeave;
     return {ready, leave, label: !ready ? "移步" : leave ? "下车" : vehicle.phase === "driving" ? "交还" : "见习"};
   }
+  function runnerCue(f) {
+    const q=f?.redRunner;
+    if (!q || f.duel || f.interaction?.nearby || f.interaction?.dialogue || f.vehicle || f.vehicleNearby ||
+        f.railStatus || f.railEvent || f.ferryStatus || f.busStatus || f.planeStatus || f.nightStreet ||
+        f.sandbox?.active || f.sandbox?.wanted || f.parcel || f.soup?.e || f.duelNear && q.e) return null;
+    return q;
+  }
   function modeFor(frame, inWard) {
     if (frame.duel || frame.railEvent?.mode === "invasion" || frame.railEvent?.theme === "gold") return "gold";
     if (["train", "train-ride"].includes(frame.vehicle?.kind)) return "rail";
+    if (runnerCue(frame)?.active) return "gold";
     return inWard || frame.exhibit ? "icey" : "street";
   }
   // A counter exchange shares the short feedback line with street tasks.
@@ -38,6 +46,8 @@
         frame.ferryStatus || frame.planeStatus || frame.sandbox?.active || frame.sandbox?.wanted || frame.duel) return "";
     // On touch screens the full E prompt is hidden and the button keeps
     // its short label. Show the actual dial side or tap state in the HUD.
+    const runner=runnerCue(frame);
+    if (runner?.line) return runner.line+(runner.e?(touch?" 点互动":" 按 E"):"");
     const target=frame.interaction?.nearby;
     if (target) {
       if (touch && (/^dial-tangxi-(radio|tea|parcels)$/.test(target.id) ||
@@ -282,10 +292,37 @@
     let focused = 0, isRunning = false, oldCash, previousGear = "", lastRank = -1;
     let lastFrame = null, leftWard = true, captionUntil = -1, oldZone = "", oldTask = "", taskUntil = -1;
     let openPanel = null, oldFocus = null, feedbackUntil = 0, selectedStreetAction = null, geo = "";
-    let inert = [];
+    let inert = [], runnerBoard = null;
+    // Mirror steps run in the street. Borrow the gold score styling without
+    // entering arena input mode or replacing the ordinary movement buttons.
+    function paintRunner(q) {
+      if (!q?.active || !isRunning) {
+        if (runnerBoard) runnerBoard.hidden=true;
+        return;
+      }
+      if (!runnerBoard) {
+        runnerBoard=doc.createElement("aside");
+        runnerBoard.className="cs-duel-hud";
+        runnerBoard.setAttribute("aria-label","北门红灵跟步");
+        runnerBoard.innerHTML='<div class="cs-duel-score">'+
+          '<div class="cs-duel-vital"><b data-runner-score></b><progress max="4" aria-label="合拍数"></progress></div>'+
+          '<div class="cs-duel-title"><h2></h2><p role="status"></p></div>'+
+          '<div class="cs-duel-vital cs-duel-vital--rival"><b data-runner-guide></b><progress max="1" aria-label="本拍余时"></progress></div></div>';
+        stage.append(runnerBoard);
+      }
+      runnerBoard.hidden=false;
+      paint(runnerBoard.querySelector("[data-runner-score]"),"合拍 "+q.score+"/4");
+      paint(runnerBoard.querySelector("h2"),"红灵 "+q.beat);
+      paint(runnerBoard.querySelector("p"),q.phase==="judge"?q.guide:q.low?
+        (root.dataset.touch==="true"?"按住蹲伏":"按住 C"):"站稳");
+      paint(runnerBoard.querySelector("[data-runner-guide]"),q.phase==="judge"?"阿绫":q.guide);
+      const [score,time]=runnerBoard.querySelectorAll("progress");
+      score.value=q.score;time.value=q.left;
+    }
     flag(root,"zine",true);flag(root,"zineMode","street");flag(root,"zRunning",false);
     function running(value) {
       isRunning = !!value;
+      if (!isRunning) paintRunner(null);
       flag(root,"zRunning", isRunning);
       if (isRunning && lastFrame) {
         update(lastFrame);
@@ -522,6 +559,7 @@
       const inWard=p && Math.abs(p.y)<18 && win.CityShuttleIceyExhibit?.contains(p.x,p.z);
       const mode=modeFor(f,inWard);
       flag(root,"zineMode",mode);
+      paintRunner(runnerCue(f));
       flag(root,"zRailEvent",!!f.railEvent);
       flag(root,"zRide",railControls(f.vehicle)?.ready ? f.vehicle.phase : "");
       const waiting = !!f.railStatus?.lineId && !f.vehicle && mode !== "gold";
@@ -563,6 +601,7 @@
     }
     function reset() {
       leftWard=true;geo="";feedbackUntil=0;oldTask="";
+      paintRunner(null);
       stats.reset();lastFrame=null;
     }
     function dispose() {
@@ -572,10 +611,11 @@
       if (wallet) nav.prepend(wallet);
       miniMark.replaceWith(mini);pauseMark.replaceWith(menu);tuner(null);
       for (const {home,panel} of alerts) home.replaceWith(panel);
+      runnerBoard?.remove();
       notices.remove();streetCommands.remove();frame.remove();wheelPanel.remove();shade.remove();
       for (const prop of ["zine","zineMode","zRunning","zTask","zRailEvent","zPlatform","zRide"]) delete root.dataset[prop];
     }
     return {running,show,closed,modalKey,wheel,tuner,update,reset,rest:stats.reset,supply:stats.supply,dispose};
   }
-  return Object.freeze({mount, railControls, railText, modeFor, shopCaption, streetVitals});
+  return Object.freeze({mount, railControls, railText, modeFor, runnerCue, shopCaption, streetVitals});
 });

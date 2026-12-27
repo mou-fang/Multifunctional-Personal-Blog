@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var Core=window.CityShuttleCore,Scene=window.CityShuttleScene,Lighting=window.CityShuttleLighting,Weather=window.CityShuttleWeather;
-  var workerUrl=new URL("city-shuttle-worker.js?v=20261227-pta-media-v31",document.currentScript.src).href;
+  var workerUrl=new URL("city-shuttle-worker.js?v=20261227-pta-runner-v32",document.currentScript.src).href;
   var root=null,canvas=null,stage=null,worker=null,renderer=null,audio=null,controller=null,observer=null,touch=null;
   var ready=false,active=false,paused=false,busy=false,raf=0,lastTime=0,serial=0,ticket=0;
   var keys=Object.create(null),pressedFlags=0,look={x:0,y:0},detailed=false,hudVisible=true,sensitivity=1;
@@ -1064,7 +1064,9 @@
           mining.upgrade?.available?"换装 "+mining.upgrade.name+" · "+mining.upgrade.price+" 券":"查看清理台"};
       return {action:"talk",label:target.label,id:target.id};
     }
-    return duelNear?{action:"duel-talk",label:"与"+duelNear.name+"交谈",id:duelNear.id}:null;
+    if(duelNear)return {action:"duel-talk",label:"与"+duelNear.name+"交谈",id:duelNear.id};
+    const invitation=window.CityShuttleZine?.runnerCue?.(lastFrame);
+    return invitation?.e?{action:"red-runner",label:invitation.e,serial:invitation.serial}:null;
   }
   function interact(){
     if(!ready||!active||paused||modal)return;
@@ -1089,6 +1091,11 @@
     if(target.action==="paper-dragon")return paperAction("E");
     if(target.action==="sign-mixup")return signMixupAction("E");
     if(target.action==="park-gym")return parkGymAction("E");
+    if(target.action==="red-runner"){
+      if(photoView||tsunamiFeedOpen)return;
+      worker.postMessage({type:"red-runner",serial:target.serial});
+      canvas.focus({preventScroll:true});requestFrame(0);return;
+    }
     if(target.action==="rain-soup"){
       const {id,serial,at}=lastFrame.soup;
       soupAction={id,serial,at};
@@ -1475,6 +1482,7 @@
       gymLedger:onFoot?window.CityShuttleParkGym?.load():null,
       shopRegulars:onFoot?window.CityShuttleStreetVisits?.loadRegulars():null,
       hallLedger:onFoot?window.CityShuttleWaitingRoom?.load():null,
+      runnerLedger:onFoot?window.CityShuttleRedRunner?.load():null,
       dockRubbing:onFoot?window.CityShuttleStreetVisits?.readRubbing():0,
       tangxiTape:onFoot?window.CityShuttleStreetVisits?.readTape():0,
       checkSources:!!(onFoot&&window.CityShuttleQuality&&window.CityShuttleQualitySnapshot),cartLedger:onFoot?window.CityShuttleCartCard?.load():null,barberLedger:onFoot?window.CityShuttleBarberCard?.load():null,martLedger:onFoot?window.CityShuttleLonglightMartCard?.load():null,fishLedger:onFoot?window.CityShuttleToxicFishingCard?.load():null,nightLedger:onFoot?window.CityShuttleNightCard?.load():null,railLedger:ui.carriage?.ledger?.(),arenaState:ui.arena?.state(),wasmUrl:new URL(window.CityShuttleEngineUrl,document.baseURI).href,stride:Scene.STRIDE,spawn:starts[0],
@@ -1532,6 +1540,7 @@
       else if(message.type==="frame"){busy=false;
         if(message.nightLedger)window.CityShuttleNightCard?.save(message.nightLedger);
         if(message.gymLedger)window.CityShuttleParkGym?.save(message.gymLedger);
+        if(message.runnerLedger)window.CityShuttleRedRunner?.save(message.runnerLedger);
         if(message.shopRegulars)window.CityShuttleStreetVisits?.saveRegulars(message.shopRegulars);
         if(message.dockRubbing)window.CityShuttleStreetVisits?.fileRubbing(message.dockRubbing);
         if(message.tangxiTape)window.CityShuttleStreetVisits?.fileTape(message.tangxiTape);
