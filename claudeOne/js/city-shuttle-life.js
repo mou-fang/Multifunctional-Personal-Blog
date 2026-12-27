@@ -1222,7 +1222,7 @@
       audio.push(attenuation&&quiet?{...s,gain:s.gain*(1-attenuation*quiet)}:s);
     });
     if(original&&this.waitingRoom){
-      metrics.people+=2;
+      metrics.people+=3;
       metrics.visiblePeople+=this.waitingRoom.draw(b,audio,windowVisits,camera,A,this.time,controls?.reducedMotion);
     }
     if(original)this.dockRubbing?.draw(b,audio,windowVisits,camera,this.activityAnchors,controls?.reducedMotion);

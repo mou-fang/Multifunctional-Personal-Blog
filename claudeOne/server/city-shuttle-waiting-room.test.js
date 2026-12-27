@@ -9,12 +9,16 @@ const {liveMarkers}=require("../js/city-shuttle-atlas");
 
 function clinic(){
   const b=new G.Builder("metro"),add=b.site;
-  b.site=function(id,...args){if(id==="block-civic-hospital")return add.call(this,id,...args);};
+  b.site("ground","北城",0,0,"",()=>b.part("land",1640,-1.1,-950,2340,2,3250,"green",{material:7}));
+  const allowed=new Set(["block-civic-hospital","block-civic-relay","block-civic-fire-police","road-civic-north","fire-station-lane"]);
+  b.site=function(id,...args){return allowed.has(id)?add.call(this,id,...args):{};};
   N.author(b);
+  require("../js/city-shuttle-streets").author(b);
+  require("../js/city-shuttle-fabric").author(b);
   const asset=fs.readFileSync(require.resolve("../js/city-shuttle-engine-url"),"utf8").match(/"([^"]+\.wasm)"/)[1];
   const e=new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.resolve(__dirname,"..",asset)))).exports;
   require("../scripts/city-shuttle-audit-physics.cjs").upload(e,b.finish());
-  return {canReach:(p,q)=>e.static_camera_distance(p.x,p.y,p.z,q.x,q.y,q.z)>.98};
+  return {e,canReach:(p,q)=>e.static_camera_distance(p.x,p.y,p.z,q.x,q.y,q.z)>.98};
 }
 const scene=clinic(),key=s=>Room.ID+"-"+s;
 const eye=node=>({...H[node],y:H[node].y+1.64});
@@ -99,4 +103,58 @@ test("paper halves survive re-entry, both distinct postings persist and late tap
   assert.equal(c.tap("take"),null);
   assert.equal(c.room.takeLedger(),null);
   assert.equal(data.size,1);
+});
+
+test("relay garden connects both yards, the stand and public pavement without a jump",t=>{
+  const {e}=scene,player=require("../scripts/city-shuttle-corridor-probes.cjs").pedestrian(e);
+  const walk=points=>points.forEach(([x,z])=>player.walk(x,z));
+  const spawn=require("../js/city-shuttle-scene").PLAYER_SPAWNS.find(s=>s.id==="road-truck-start");
+  assert.equal(e.reset_player(spawn.x,spawn.y,spawn.z,spawn.yaw,spawn.pitch),1);
+  const turn=[1420,-1968],link=[[1483,spawn.z],[1483,-1948],...N.RELAY.slice(0,5),turn,
+    [1420,-1993],turn,[1420,H.runner.z],[H.runner.x,H.runner.z],[H.post.x,H.post.z],[1420,H.post.z],
+    turn,...N.RELAY.slice(5),[H.outside.x,H.outside.z]];
+  walk(link);
+  walk(H.route.slice(1).map(p=>[p.x,p.z]));
+  walk(link.reverse());
+  player.walk(spawn.x,spawn.z);
+  const report=player.report();
+  assert.ok(report.distance>1500&&report.worstStep<.1);
+  t.diagnostic(JSON.stringify(report));
+});
+
+test("relay epilogues wait for the letter and keep both props after a return visit",()=>{
+  const box=new Map(),store={getItem:k=>box.get(k),setItem:(k,v)=>box.set(k,v)};
+  const unread={v:1,stage:3,marks:2,last:2};
+  const first=desk(unread);
+  assert.match(first.open("runner").text,/搭上演练车/);
+  assert.equal(first.tap("seat"),null);
+  assert.equal(first.room.trackMarker(),null);
+  first.open("read");first.tap("read-note");
+  assert.equal(first.room.trackMarker().station,key("runner"));
+  assert.match(first.open("runner").speaker,/阿津/);
+  assert.match(first.tap("seat").text,/夜班车/);
+  assert.equal(first.tap("seat"),null);
+  Room.save(first.room.takeLedger(),store);
+  const second=desk(Room.load(store));
+  assert.equal(second.room.trackMarker(),null);
+  second.open("ticket");second.tap("take");
+  second.open("a");second.tap("round");second.open("b");second.tap("keep");
+  second.open("read");second.tap("read-note");
+  assert.equal(second.room.trackMarker().station,key("post"));
+  second.open("post");
+  assert.match(second.tap("tie").text,/顺风/);
+  Room.save(second.room.takeLedger(),store);
+  Room.save({v:1,stage:0,marks:3,last:1},store);
+  const back=desk(Room.load(store));
+  assert.equal(back.room.trackMarker(),null);
+  assert.match(back.open("runner").text,/夜班车/);
+  assert.match(back.open("post").text,/顺风/);
+  assert.equal(back.tap("tie"),null);
+  for(const reduced of [false,true]){
+    const b=new G.Builder("living"),events=[];
+    assert.equal(back.room.draw(b,[],events,[1420,2,-1968],A,40,reduced),1);
+    assert.ok(b.objects.every(o=>o.values.every(Number.isFinite)));
+    assert.equal(b.objects.filter(o=>o.id.includes("/paper-")).length,6);
+    assert.ok(b.objects.some(o=>o.id.endsWith("/bib")));
+  }
 });

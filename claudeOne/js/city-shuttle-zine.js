@@ -41,7 +41,7 @@
     const target=frame.interaction?.nearby;
     if (target) {
       if (touch && (/^dial-tangxi-(radio|tea|parcels)$/.test(target.id) ||
-          /^wind-fare-(ticket|a|b|read)$/.test(target.id) ||
+          /^wind-fare-(ticket|a|b|read|runner|post)$/.test(target.id) ||
           /^rub-dock-(yard-tea-counter|village-(reel|rim|lamp))$/.test(target.id))) return target.label || "";
       return "";
     }

@@ -179,7 +179,7 @@ test("district drainage interleaves the original owners, IDs and floats; lamps s
   const Streets=require("../js/city-shuttle-streets"),Fabric=require("../js/city-shuttle-fabric");
   const Upload=require("../scripts/city-shuttle-street-upload.cjs");
   const sha=value=>require("node:crypto").createHash("sha256").update(value).digest("hex");
-  const districts=["north-courts","oldtown-courts","rongqiao","tangxi","dock-village","banyan-lanes"];
+  const districts=["north-courts","oldtown-courts","rongqiao","tangxi","dock-village","loom-court","banyan-lanes"];
   const source=new G.Builder("metro"),compact=new G.Builder("metro");
   compact.paintRuns=[];
   for(const b of [source,compact]){

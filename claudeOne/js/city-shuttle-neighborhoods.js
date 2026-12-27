@@ -415,6 +415,8 @@
       bounds:Object.freeze({left:1110,right:1134,north:entry.z,south:-1928.5}),
       outside,entry,exit,ticket,a,b,read,
       kiosk,board,kioskReach,boardReach,
+      runner:point(1416.22,-1963.72,Math.PI),athlete:point(1416.22,-1962.46,Math.PI,.41),
+      post:point(1424.8,-1964.26),postReach:point(1424.8,-1964.88,0,1.64),
       clerkA:point(1114.45,a.z,Math.PI/2),clerkB:point(b.x,-1931.3,Math.PI),
       route:Object.freeze([outside,entry,ticket,a,b,point(1123.7,-1934.2),read,
         point(1123.7,-1934.2),point(exit.x,-1937),exit,point(exit.x,outside.z)])
@@ -517,7 +519,50 @@
       part("back-"+i,row+.30,1.15,z,.12,.65,.78,tint,{...enamel,roll:-.14});
     }
   }
+  // The two existing yards stand 46 cm above the grass. The handover
+  // path also meets the back of the public avenue pavement at its bend.
+  const RELAY=Object.freeze([[1476.4,-1948],[1463,-1948],[1451,-1953],[1438,-1963],
+    [1428,-1968],[1413,-1968],[1392,-1956],[1377,-1950],[1363.6,-1950]].map(Object.freeze));
+  function relayGarden(b){
+    site(b,"civic-relay","北城 · 接力赛终点",1420,-1968,
+      "北城大道南侧的接力赛交班点，西边通向医院雨棚，东边去消防站。最后一组人的号码布还没找齐。",function(b){
+        // A low grass-side apron takes the 46 cm edge in two steps.
+        function strip(id,ax,az,bx,bz){
+          const x=(ax+bx)*.5-1420,z=(az+bz)*.5+1968,yaw=Math.atan2(bx-ax,bz-az);
+          const length=Math.hypot(bx-ax,bz-az);
+          b.part(id+"-step",x,.015,z,6.12,.23,length+1.65,"stone",{material:2,yaw});
+          b.part(id,x,.244,z,4.56,.228,length+1.16,"ivory",{material:2,yaw,wx:1.52,wy:2.4});
+          for(const side of [-1,1]){
+            b.part(id+"-edge-"+side,x+side*1.66*Math.cos(yaw),.364,z-side*1.66*Math.sin(yaw),
+              .082,.009,length+.12,side<0?"teal":"gold",{material:24,yaw,solid:false});
+          }
+        }
+        for(let i=1;i<RELAY.length;i++)strip("bend-"+i,...RELAY[i-1],...RELAY[i]);
+        strip("avenue",1420,-1968,1420,-1992.4);
+        b.part("stand",0,.13,4.95,15,.46,5.8,"brick",{material:2,wx:2.5,wy:2.9});
+        b.part("stand-step",0,.015,7.99,16.6,.23,1.55,"stone",{material:2});
+        for(const side of [-1,1]){
+          const x=side*6.6;
+          b.part("finish-post-"+side,4.8,2.14,side*2.64,.14,3.56,.14,"silver",{material:21});
+          b.part("roof-arm-"+side,x,1.86,6.92,.17,3,.17,"teal",{material:21});
+          b.beam("cantilever-"+side,[x,2.53,6.92],[x,3.29,4.17],.105,"teal");
+          b.light("stand-lamp-"+side,x,3.12,4.53,"warm",11,{emission:.67});
+          bench(b,"spectator-"+side,side*3.78,5.62,Math.PI,"gold");
+          plant(b,"plane-"+side,side*12,6.74,6.1,3.3,3.6,side*.48,"leaf",-.1);
+        }
+        b.part("shade",0,3.36,5.5,14.75,.13,4.3,"teal",{material:21});
+        b.part("finish",4.8,3.59,0,.11,.61,5.48,"teal",{material:24});
+        b.text("finish-west","4 X 100",4.731,3.58,0,"ivory",.32,{yaw:-Math.PI/2});
+        b.text("finish-east","4 X 100",4.869,3.58,0,"ivory",.32,{yaw:Math.PI/2});
+        b.part("tape",4.8,.374,0,.24,.008,4.46,"white",{solid:false,material:24});
+        for(const x of [-38,36]){
+          plant(b,"grove-"+x,x,3.3,7.6,4.8,4.3,x*.02,"gold",-.1);
+          plant(b,"lime-"+x,x,20.5,5.4,3.8,2.6,-x*.01,"leaf",-.1);
+        }
+      },"park");
+  }
   function civic(b){
+    relayGarden(b);
     site(b,"civic-hospital","北城综合医院",1140,-1818,"北门雨棚下的双门候诊厅，担架旁取号，薄荷绿 A 窗和橘色 B 窗分朝两向，南侧保留病房与院内花园",function(b){
       paving(b,"hospital-court",0,0,449,349);waitingHall(b);volume(b,"west-ward",-136,8,54,139,.36,91,"silver");volume(b,"east-ward",131,24,57,164,.36,112,"blue");volume(b,"south-treatment",-11,110,219,48,.36,41,"ivory");
       volume(b,"east-ward-setback",125,10,43,116,112.36,19,"silver");b.part("arrival-canopy",-13,6.4,-141,258,.6,31,"gold");b.part("emergency-canopy",167,5.6,88,53,.5,21,"red");b.text("hospital-title","CITY HOSPITAL",-18,15,-129,"white",4);b.text("emergency-title","ER",165,7.4,101,"white",2);
@@ -1282,5 +1327,5 @@
     });
   }
   function author(b){flower(b);financial(b);oldtown(b);civic(b);culture(b);parks(b);harbor(b);airport(b);infill(b);fabric(b);connectedDistricts(b);}
-  return Object.freeze({author:author,WAIT_HALL:WAIT_HALL,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET,VENDING_MARK:Vending.MARK});
+  return Object.freeze({author:author,RELAY:RELAY,WAIT_HALL:WAIT_HALL,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET,VENDING_MARK:Vending.MARK});
 });
