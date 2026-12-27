@@ -299,7 +299,8 @@
         // Freeze the exchange at arrival. A shower should not swap lines
         // halfway through an answer, or turn an interrupted visit into a sale.
         trip.rainWrap=context.rain>.16&&!!RAIN_LINES[shop.trade];
-        trip.lines=trip.rainWrap?RAIN_LINES[shop.trade]:shop.regulars?.has(p)?shop.returnLines:shop.lines;
+        trip.lines=trip.rainWrap?RAIN_LINES[shop.trade]:shop.regulars?.has(p)?shop.returnLines:
+          shop.special?.(context.minute)||shop.lines;
       }
     }else{
       if(trip.rejoin){
@@ -421,7 +422,7 @@
         const player=ctx.seatPlayer;
         if(player&&Math.abs(player.y-pose[1])<1&&Math.abs(player.x-gateX)<1.13&&
           (street-player.z)*side>-.35&&(pose[2]-player.z)*side<.96)return false;
-        return shop.staffed(ctx);
+        return !shop.talkingToPlayer&&shop.staffed(ctx);
       }};
       const site={id,shop,facilityId:"metro/"+district+"/parcel-"+address+"-steel-countertop",
         group:id,groupCapacity:1,capacity:1,gate,hours,slots:[slot]};
