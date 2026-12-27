@@ -19,6 +19,8 @@ const blocks=[
   // The west/east approaches, four service rooms and roof link predate
   // the seven rows of dock courts. Freeze each doorstep from dd489ce.
   ['dock-village',47,276,'aa7e9b9bea2ce262c728e3b3',69,183,'4f927b6ba3eea704cfb8fd61'],
+  // Preserve every original market and mill threshold at cccec49.
+  ['loom-court',21,233,'31c5a8c4de5c26192b70d785',60,162,'d59f27c14cd551ec1f30d660'],
   // Before the courts at 6645212. Includes the markets, upper galleries,
   // original perimeter loops, service passages and the protected shortcuts.
   ['rongqiao',96,570,'d8928affc6bab6f999fc834e',144,326,'55295d034fab59c03c8646a6'],
@@ -81,12 +83,19 @@ function verifyVillage(id,lanes,walks,plans,masonry,t){
     rongqiao:[118,'cf89953da3b69df6aa7a0047'],
     'ferry-village':[103,'ec71a523b68e833d2b852f97'],
     tangxi:[155,'8bb7d96aabdbd9fee544db10'],
-    'dock-village':[64,'c4c7dd38355cda9db4c2ce0a']
+    'dock-village':[64,'c4c7dd38355cda9db4c2ce0a'],
+    'loom-court':[38,'fb32e95909d6273a58f97186']
   }[id];
   const changed=new Map(lanes.map(l=>[l.id,l]));
   // Strip ONLY the newly inserted segment between the original turns.
   // Compare every waypoint in both cross streets and every unaffected walk.
   const restored=walks.map(({points,miterOffset,...original})=>{
+    if(original.id==='loom-workers-terrace'){
+      // Move only the two level crossing points 1.19 m north of
+      // the laundry turn. Compare both original stair flights below.
+      assert.deepEqual(points.slice(2,4),[[-1102.6,5.65,2043.7-1.19],[-1098.5,5.65,2043.7-1.19]]);
+      points=points.map((p,i)=>i===2||i===3?[p[0],p[1],2043.7]:p);
+    }
     if(original.id==='ferry-village-terrace'||original.id==='dock-village-terrace'){
       // The old west stair began in front of a side entrance. Only the
       // new level approaches may intervene between original waypoints.
@@ -157,8 +166,9 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
   let walkSamples=0,doorSamples=0,doorCount=0;
   for(const [id,n,doors,doorHash,routes,people,routeHash] of blocks){
     const lanes=Fabric.LANES.filter(l=>l.id.startsWith(id+'-side-alley-')&&l.bays);
-    const walks=Life.WALK_PATHS.filter(w=>w.id.startsWith(id+'-'));
-    const village=id==='rongqiao'||id==='ferry-village'||id==='tangxi'||id==='dock-village';
+    const prefix=id==='loom-court'?'loom-':id+'-';
+    const walks=Life.WALK_PATHS.filter(w=>w.id.startsWith(prefix));
+    const village=id==='rongqiao'||id==='ferry-village'||id==='tangxi'||id==='dock-village'||id==='loom-court';
     const sills=scene.objects.filter(o=>o.id.startsWith('metro/'+id+'/')&&
       (village?o.id.includes('/parcel-')&&/(recess-floor|threshold)$/.test(o.id):o.id.endsWith('-threshold')));
     assert.equal(lanes.length,n);
@@ -471,7 +481,7 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
       assert.ok(points.slice(1,-1).every(p=>resident.points.includes(p)));
       changed.add(id+'-0');
       // The obsolete route runs into solid workshop rooms, not a bollard.
-      const wing=bays[2],middle=(wing.from+wing.to)/2;
+      const wing=bays[(bays.length-1)/2],middle=(wing.from+wing.to)/2;
       assert.ok(wing.left-cross>.7||cross-wing.right>.7);
       for(const h of [.9,1.48,3.30])for(const z of [wing.from+.31,middle,wing.to-.31])
         assert.equal(e.static_space_clear(cross,h,z,.18),0,id+' missing room');
@@ -526,6 +536,36 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
       assert.equal(crossing.checks,52);
       assert.ok(crossing.distance>182&&crossing.worst<.13);
       t.diagnostic(JSON.stringify({dock:crossing}));
+    }
+    if(id==='loom-court'){
+      // The two markets, the steps, the bicycle and aquarium passages
+      // and the school throughway stay in use while the side alleys bend.
+      const fixed=Fabric.LANES.filter(r=>r.id.startsWith(id+'-')&&!r.bays);
+      assert.equal(fixed.length,49);
+      assert.equal(digest(fixed),'e163eda6aee0f38b285c520f');
+      assert.equal(digest(Fabric.SPAWNS.filter(r=>r.id.startsWith('loom-'))),'290845341e8082db0bea2a43');
+      const cuts=new Set(lanes.map(l=>l.id));
+      const retained=scene.objects.filter(o=>o.owner==='metro/'+id&&o.values[17]&&
+        !/\/(stall-[13]-|cobbler-shed-)|parcel-(2-1-1|7-2-0)-(roof-downpipe|offset-drain|pipe-collar)/.test(o.id)&&
+        !cuts.has(o.id.match(/\/(loom-court-side-alley-\d+-\d+)-/)?.[1])&&
+        !villageLots.has(o.id.match(/^(.*?)-(ground-wall|winding)-/)?.[1])).sort((a,b)=>a.id>b.id?1:-1);
+      assert.equal(retained.length,7015);
+      assert.equal(digest(retained.map(o=>[o.id,...o.values])),'9ac8428f4ae5f365edb7e72a');
+      const crossing=keepRoutes(e,walks);
+      assert.equal(crossing.checks,48);
+      assert.ok(crossing.distance>170&&crossing.worst<.13);
+      const spawn=Fabric.SPAWNS.find(s=>s.id==='loom-court-market');
+      const soup=[[spawn.x,spawn.z],[-1223,2136.2],[-1223,2157.15]];
+      const streets=walks.filter(w=>/^loom-(market-|cycle-)/.test(w.id));
+      assert.equal(streets.length,3);
+      for(const path of [soup,...streets.map(w=>w.points.map(([x,,z])=>[x,z]))]){
+        through(e,player,path);through(e,player,path.reverse());
+      }
+      const district=Audit.roadAudit([],lanes.concat(fixed)).fabric;
+      assert.deepEqual([district.nonOrthogonalRoutes,district.routes],[21,70]);
+      assert.equal(district.nonOrthogonalMeters.toFixed(3),"307.321");
+      assert.equal(district.meters.toFixed(3),"2457.352");
+      t.diagnostic(JSON.stringify({loom:crossing,district}));
     }
     if(id==='ferry-village'){
       const crossing=keepRoutes(e,walks.filter(w=>w.id==='ferry-village-terrace'));

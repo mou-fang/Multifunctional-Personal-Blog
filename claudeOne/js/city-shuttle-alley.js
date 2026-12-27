@@ -330,8 +330,8 @@
         }
       }
     });
-    var gate=road.bays[0],window=road.bays[2];
-    b.part(id+"-inspection-grate",gate.right-.31,.387,gate.from+2.25,.38,.016,.64,
+    var gate=road.bays[0],window=road.bays[last/2];
+    b.part(id+"-inspection-grate",gate.right-.31,.387,gate.from+(last===6?(gate.to-gate.from)*.60:2.25),.38,.016,.64,
       [.24,.29,.28],{material:21,wx:.075,wy:.075,glyph:"=",solid:false});
     // Cabinets go on the opposite masonry, never across a shutter or
     // the glazing of the projecting workshop.
@@ -1165,7 +1165,7 @@
       b.part(id+"-terrace-rail",x-w*.46,terrace+.55,z+d*.14,.105,.90,d*.61,PIPE,{material:10,wx:1.19,wy:1.24,glyph:"|"});
     }
     b.part(id+"-belt-course",x,FLOOR+a.ground+.16,z,w+.09,.16,d+.09,MORTAR,COAT);
-    var face=a.front,riserX=x-w*.38,riserZ=face+side*.092;
+    var face=a.front,riserX=x+(lot.eastRiser?.38:-.38)*w,riserZ=face+side*.092;
     b.beam(id+"-roof-downpipe",[riserX,top+.34,riserZ],[riserX,1.11,riserZ],.115,PIPE,STEEL);
     b.beam(id+"-offset-drain",[riserX,1.11,riserZ],[riserX+.18,.45,riserZ+side*.10],.116,PIPE,STEEL);
     b.part(id+"-pipe-collar",riserX,2.78,riserZ,.16,.12,.15,[.50,.49,.42],STEEL);

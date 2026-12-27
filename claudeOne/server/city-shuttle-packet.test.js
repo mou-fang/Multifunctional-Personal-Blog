@@ -67,7 +67,7 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
           recipe.packed[i+16]===1&&[0,4,21].includes(recipe.packed[i+10]));
         produce++;
       }else if(run.alley){
-        const kinds=run.alley==="tangxi"||run.alley==="dock-village"?[10,13,21,22,23,24]:[21,22,24];
+        const kinds=["tangxi","dock-village","loom-court"].includes(run.alley)?[10,13,21,22,23,24]:[21,22,24];
         assert.ok(!triangle&&kinds.includes(recipe.packed[i+10]));
         assert.equal(recipe.packed[i+12],0);
         relief++;

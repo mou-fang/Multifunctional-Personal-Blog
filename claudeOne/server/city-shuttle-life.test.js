@@ -442,8 +442,9 @@ test("the passages between adjacent blocks have physical paving, drainage, servi
         }
       }
     }else if(lane.bays){
-      assert.equal(lane.bays.length,5);
-      const cabinet=part("wall-junction-box"),central=lane.bays[2];
+      // The 2.28 m loom alleys have a second shoulder at each end.
+      assert.equal(lane.bays.length,lane.id.startsWith("loom-court-")?7:5);
+      const cabinet=part("wall-junction-box"),central=lane.bays[(lane.bays.length-1)/2];
       const service=central.left>lane.cross?central.right-.076:central.left+.076;
       assert.ok(Math.abs(service-cabinet[0])<.001&&Math.abs(cabinet[2]-(central.from+central.to)/2)<.001);
       for(const [i,bay] of lane.bays.entries()){
