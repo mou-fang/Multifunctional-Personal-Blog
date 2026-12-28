@@ -14,7 +14,6 @@
     s:{wall:[.48,.57,.64],trim:[.64,.72,.76],roof:[.37,.47,.55],form:"pavilion",pitch:5.3,floor:4.15},
     a:{wall:[.62,.54,.42],trim:[.77,.69,.53],roof:[.54,.47,.37],form:"terrace",pitch:4.65,floor:3.65}
   };
-  var SHIJING=Shijing.create(STYLES,Litchi.LANES.find(function(lane){return lane.id==="litchi-lanes-north-door";}));
   var MARKET_VILLAGES=MarketVillages.create(STYLES);
   var STEPS_QUARTER=StepsQuarter.create(STYLES);
   var WELLBACK=Wellback.create(STYLES);
@@ -599,6 +598,16 @@
   // The old market stays straight. Its southerly cuts start with a drying
   // court, reverse under the next set of eaves, then open at the washroom.
   var VILLAGE_COURTS={
+    // Match the west herb yards to the dye quarter's narrow piers.
+    // Keep the five through lanes to the flower gate, the water meters
+    // and the stock loft over alley 2-1 on their surveyed axes.
+    "shijing-wai-herbs":{
+      0:["果筐里",[ 3.79,-3.87, 3.84,0,-3.89, 3.76,-3.78,-3.71]],
+      1:["剥橘巷",[-3.80, 4.14,-3.75,0, 3.97,-3.74,-3.80, 3.86],[4]],
+      2:["晒皮埕",[-4.10,    0,    0, 4.55,-3.88, 3.95],[3,5]],
+      3:["铜秤里",[ 3.99,-4.19,    0,-4.12, 3.81,-3.97]],
+      4:["茶砖弄",[-3.71, 3.79,-3.73,0,-3.84, 4.31, 3.74,-3.89],[1]]
+    },
     // Leave the short loading row behind the garment stalls intact.
     // The two mill passages and the covered crossing south of the mill
     // also keep their 1.92 m wall-to-wall alignment.
@@ -845,7 +854,11 @@
     var profile=[[0,-gate,gate],[p,-gate,outer+apron],[a,-half,outer+apron],[b,-half,outer],
       [c,face,outer],[d,-porch,outer],[e,-porch,half],[f,-porch,gate],[g,-gate,gate]];
     var deep=(face+outer)/2,turn=(d+e)/2,centre=(face+half)/2;
-    var path=[[0,0],[.73,0],[a+.46,.64],[c-.87,deep-.44]];
+    var path=[[0,0],[.73,0]];
+    // A loading apron turns toward the herb stalls before returning
+    // beside the recessed door, clear of a customer at the worktop.
+    if(strip[2]?.includes(i))path.push([p+.72,.07],[p+2.52,1.42]);
+    path.push([a+.46,.64],[c-.87,deep-.44]);
     if(d-c>3.15)path.push([c+.63,deep+.17],[d-.74,deep-.17]);
     else path.push([(c+d)/2,deep]);
     path.push([turn-.70,centre+1.47],[turn+.70,centre-1.47],
@@ -969,7 +982,7 @@
   function pocketBlocks(plan){
     var courts=VILLAGE_COURTS[plan.district.id],village=!!courts,lip=village?0:.06;
     var district=plan.district,roads=plan.network.roads,walks=plan.network.walks;
-    var shidong=district.id==="shidong-south"||district.id==="shidong-north",weaving=district.id==="shijing-east";
+    var shidong=district.id==="shidong-south"||district.id==="shidong-north",weaving=district.id==="shijing-east"||district.id==="shijing-wai-herbs";
     function flank(lot,side,wall,face,from,to){
       if(!lot.steps)lot.steps=[];
       if(lot.steps.some(s=>s.side===side))throw new Error("Reused party wall: "+lot.id);
@@ -1208,6 +1221,7 @@
     return plan;
   }
   for(var plan of LAYOUTS)if(VILLAGE_COURTS[plan.district.id])pocketBlocks(plan);
+  var SHIJING=Shijing.create(STYLES,Litchi.LANES.find(function(lane){return lane.id==="litchi-lanes-north-door";}),pocketBlocks);
   // In the deeper courts a side bay opens before the wall
   // changes direction. Measure the desk, queue and return from the
   // new outer wall. A single passer-by can step off a cross street while
@@ -1249,7 +1263,7 @@
     bay.anchor.gate.accepts=p=>!p.profile.child&&!p.profile.wardrobeGear?.carry;
   }
   var ACTIVITY_ANCHORS=Object.freeze(Frontages.YARD_ACTIVITY_SITES.concat(
-    TANGXI_BAYS.map(q=>q.anchor),DOCK_BAYS.map(q=>q.anchor)));
+    TANGXI_BAYS.map(q=>q.anchor),DOCK_BAYS.map(q=>q.anchor),SHIJING.herbs.counters));
   function tangxiCounter(b,bay){
     var {id,trade,sign,edge,z,signboard}=bay;
     var enamel=[.35,.55,.54],wood=[.45,.31,.18],cream=[.86,.78,.57],dark=[.16,.20,.21];
@@ -1312,7 +1326,7 @@
   function groundOutlines(plans){return Object.freeze(plans.flatMap(function(plan){
     return plan.rows.flatMap(function(row){
       return row.lots.filter(function(lot){return lot.elmGround||lot.steppedOutline;}).map(function(lot){
-        return Object.freeze({id:"metro/"+plan.district.id+"/"+lot.id,points:lot.steppedOutline||lot.elmGround.contour});
+        return Object.freeze({id:(plan.parcelPrefix||"metro/"+plan.district.id+"/")+lot.id,points:lot.steppedOutline||lot.elmGround.contour});
       });
     });
   }));}
@@ -1365,7 +1379,7 @@
   }
   var SHIDONG_SOUTH=shidongLayout("shidong-south"),SHIDONG_NORTH=shidongLayout("shidong-north");
   var WEAVERS=pocketBlocks(MARKET_VILLAGES.planFor("shijing-east"));
-  var GROUND_OUTLINES=groundOutlines(INFILL),VILLAGE_OUTLINES=groundOutlines(LAYOUTS.concat(MARKET_QUARTER_LAYOUT,SHIDONG_SOUTH,SHIDONG_NORTH,WEAVERS));
+  var GROUND_OUTLINES=groundOutlines(INFILL),VILLAGE_OUTLINES=groundOutlines(LAYOUTS.concat(MARKET_QUARTER_LAYOUT,SHIDONG_SOUTH,SHIDONG_NORTH,WEAVERS,SHIJING.herbs));
   var PARCELS=LAYOUTS.concat(INFILL,[MARKET_QUARTER_LAYOUT]);
   var NANCANG_LAYOUT=LAYOUTS.find(function(plan){return plan.district.id==="nancang";});
   var EARLIER_PARCELS=PARCELS.filter(function(plan){return plan!==NANCANG_LAYOUT&&plan!==MARKET_QUARTER_LAYOUT;});
@@ -2363,7 +2377,7 @@
       "沿现有面馆玻璃面安装的两片字、翻面卡榫、汤锅、芝麻罐和空碗架。",function(b){SignMixup.staticArt(b);},{kind:"street-equipment"});
   }
   var DISTRICTS=Object.freeze(VILLAGES.map(function(d){return {id:d.id,name:d.name,bounds:d.bounds,regions:d.regions};}).concat(Litchi.DISTRICT,SHIJING.district,MARKET_VILLAGES.districts,STEPS_QUARTER.district,WELLBACK.district,EAVES.district));
-  return Object.freeze({author:author,dockWork:Frontages.dockWork,authorElmSigns:authorElmSigns,replayStreetRelief:replayStreetRelief,BARBER_MARK:STEPS_QUARTER.barberMark,PAPER_MARK:Paper.MARK,SIGN_MIXUP_MARK:SignMixup.MARK,SPAWNS:Object.freeze(EAVES.spawns.concat(WELLBACK.spawns,MARKET_VILLAGES.spawns,SHIJING.spawns,Litchi.SPAWNS,STEPS_QUARTER.spawns,SPAWNS,AQUARIUM.spawns,MARKET_VILLAGES.mill.spawns,BlockBuildings.SPAWNS,Frontages.SPAWNS)),DISTRICTS:DISTRICTS,
+  return Object.freeze({author:author,dockWork:Frontages.dockWork,herbWork:Shijing.herbWork,authorElmSigns:authorElmSigns,replayStreetRelief:replayStreetRelief,BARBER_MARK:STEPS_QUARTER.barberMark,PAPER_MARK:Paper.MARK,SIGN_MIXUP_MARK:SignMixup.MARK,SPAWNS:Object.freeze(EAVES.spawns.concat(WELLBACK.spawns,MARKET_VILLAGES.spawns,SHIJING.spawns,Litchi.SPAWNS,STEPS_QUARTER.spawns,SPAWNS,AQUARIUM.spawns,MARKET_VILLAGES.mill.spawns,BlockBuildings.SPAWNS,Frontages.SPAWNS)),DISTRICTS:DISTRICTS,
     ELM_MENU:ELM_MENU,GROUND_OUTLINES:GROUND_OUTLINES,VILLAGE_OUTLINES:VILLAGE_OUTLINES,FRONTAGE_ACTIVITIES:Frontages.YARD_ANCHORS,ACTIVITY_ANCHORS:ACTIVITY_ANCHORS,WALK_PATHS:Object.freeze(WALK_PATHS.concat(Litchi.WALK_PATHS,SHIJING.walks,MARKET_VILLAGES.walks)),STEPS_WALKS:STEPS_QUARTER.walks,WELLBACK_WALKS:WELLBACK.walks,EAVES_WALKS:EAVES.walks,
     SUPPER:EAVES.supper,FAN_REPAIR:EAVES.fanRepair,AQUARIUM:AQUARIUM,MILL:MARKET_VILLAGES.mill,MENDING_HALL:MARKET_VILLAGES.mendingHall,
     MARKET_COUNTERS:MARKET_COUNTERS,VENDORS:Object.freeze(VENDORS.concat(Litchi.VENDORS,SHIJING.vendors,MARKET_VILLAGES.vendors,STEPS_QUARTER.vendors,WELLBACK.vendors,EAVES.vendors)),

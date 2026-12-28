@@ -77,8 +77,8 @@
     {id:"herb-entry",axis:"z",start:1607,end:1631,cross:427,low:.36,high:.36,width:4.15},
     {id:"flower-bend",axis:"x",start:424,end:433.2,cross:1630,low:.36,high:.36,width:3.55}
   ];
-  function create(styles,litchiGate){
-    var lanes=[],walks=[],spawns=[],passages=[],vendors=[],bridge,water,stoolLane;
+  function create(styles,litchiGate,cutCourts){
+    var lanes=[],walks=[],spawns=[],passages=[],vendors=[],bridge,water,stoolLane,herbs;
     function walk(id,points,people,corridor,phase){
       walks.push({id:ID+"-"+id,points:points,people:people,speed:1.09,spread:Math.min(.57,corridor*.72),corridor:corridor,phase:phase});
     }
@@ -125,6 +125,14 @@
         return Object.assign({x:lane.cross,width:lane.width},room);
       });
       var plan={sector:sector,district:district,rows:rows,lanes:network.roads,rooms:rooms};
+      if(sector.id==="herbs"&&cutCourts){
+        // The four blocks share one scene owner. Keep each old building
+        // and each original walk under its existing name on the map.
+        plan.network=network;
+        plan.parcelPrefix="metro/"+ID+"/"+sector.id+"-";
+        herbs=cutCourts(plan);
+        plan.counters=herbCounters(plan);
+      }
       var services=SERVICE_LANES[sector.id];
       if(services){
         var stretch=network.roads.find(function(r){return r.id===district.id+"-side-alley-"+services.lane;});
@@ -176,7 +184,110 @@
     });
     return Object.freeze({author:function(b,building){author(b,plans,bridge,water,litchiGate.cross,building);},
       district:{id:ID,name:NAME,regions:SECTORS.map(function(s){return s.bounds;})},
-      lanes:lanes,walks:walks,vendors:vendors,passages:passages,spawns:spawns,stoolLane:stoolLane});
+      lanes:lanes,walks:walks,vendors:vendors,passages:passages,spawns:spawns,stoolLane:stoolLane,herbs:herbs});
+  }
+
+  // Three worktops occupy only the deep, east-facing bays. A visitor
+  // steps off the old cross street and follows the open edge of the yard.
+  function herbCounters(plan){
+    function counter(row,col,trade,hours,seconds){
+      var prefix=plan.district.id+"-",id=prefix+trade;
+      var lane=plan.lanes.find(q=>q.id===prefix+"side-alley-"+row+"-"+col);
+      var cross=plan.lanes.find(q=>q.id===prefix+"cross-street-"+row);
+      var bay=lane.bays[1],x=lane.cross,z=bay.from+2.10,edge=bay.right;
+      if(bay.to-z<1.25||edge-x<5.35||cross.kind==="market")throw new Error("No worktop clearance: "+id);
+      var path=[point(x+.62,lane.start),point(x+.66,bay.from-.32),point(x+.93,bay.from+.71),point(x+2.65,z)];
+      var slot={id:id+"/guest",pose:point(edge-1.17,z),yaw:Math.PI/2,mode:"buy",seconds,covered:true,
+        inbound:path,outbound:path.slice().reverse()};
+      return {id,facilityId:"metro/"+ID+"/"+id,herbJob:trade,counter:true,hours,
+        capacity:1,group:id,groupCapacity:1,slots:[slot],gate:{route:cross.id,pose:point(x,cross.cross),radius:1.10,
+          accepts:p=>!p.profile.child&&!p.profile.wardrobeGear?.carry}};
+    }
+    return [counter(1,4,"orange",[385,1080],8.6),counter(2,3,"rind",[435,1035],10.4),counter(4,1,"tea",[635,1275],9.6)];
+  }
+  var ORANGE=[.95,.40,.08],RIND=[.67,.26,.09],BAMBOO=[.69,.48,.25],JADE=[.18,.43,.35],PAPER=[.91,.79,.55];
+  function herbCounter(b,anchor){
+    var {id,herbJob:job}=anchor,[x,,z]=anchor.slots[0].pose;
+    var wood={material:26,wx:.18,wy:.23},steel={material:21},cloth={material:13},peel=job==="orange",tea=job==="tea";
+    var strip=peel?JADE:tea?RIND:BAMBOO;
+    // The plank runs from 45 cm in front of the worker to the masonry.
+    b.part(id,x+.81,1.212,z,.74,.086,2.25,BAMBOO,wood);
+    for(var end of [-1,1]){
+      b.part(id+"-leg-"+end,x+.55,.774,z+end*.99,.106,.81,.10,strip,wood);
+      b.beam(id+"-knee-"+end,[x+.51,1.19,z+end*.99],[x+1.19,.705,z+end*.99],.062,IRON,steel);
+      b.part(id+"-upright-"+end,x+1.13,2.13,z+end*1.03,.11,1.82,.076,strip,wood);
+    }
+    b.part(id+"-shelf",x+.97,2.36,z,.42,.057,2.18,BAMBOO,wood);
+    b.part(id+"-shade",x+.61,3.04,z,1.16,.12,2.46,strip,{material:22,wx:.16,wy:.11});
+    b.part(id+"-glow",x+.48,2.968,z,.16,.047,1.32,[1,.74,.42],{material:6,emission:1.66,parameter:4,solid:false});
+    for(var i=0;i<3;i++){
+      var at=z+(i-1)*.58;
+      b.cylinder(id+"-jar-"+i,x+.943,2.584,at,.16,.40,.16,i===1?PAPER:strip,steel);
+      b.cylinder(id+"-lid-"+i,x+.943,2.80,at,.17,.043,.17,IRON,steel);
+      b.part(id+"-ticket-"+i,x+.78,2.61,at,.015,.19,.096,i===1?RIND:PAPER,cloth);
+    }
+    if(tea){
+      b.cylinder(id+"-stove",x+.84,1.356,z+.72,.218,.202,.218,IRON,steel);
+      b.cylinder(id+"-pot",x+.84,1.611,z+.72,.186,.323,.186,JADE,steel);
+      b.cylinder(id+"-pot-lid",x+.84,1.785,z+.72,.194,.034,.194,BAMBOO,wood);
+      b.beam(id+"-spout",[x+.84,1.61,z+.64],[x+.81,1.73,z+.39],.066,JADE,steel);
+      for(var i=0;i<4;i++)b.part(id+"-brick-"+i,x+.837,1.312+i*.114,z-.743,.38,.114,.51,i%2?PAPER:RIND,cloth);
+    }else{
+      for(var side of [-1,1]){
+        var middle=z+side*.66;
+        b.cylinder(id+"-basket-"+side,x+.802,1.30,middle,.298,.092,.298,BAMBOO,wood);
+        b.cylinder(id+"-weave-"+side,x+.802,1.347,middle,.271,.012,.271,[.41,.29,.15],wood);
+        for(var k=0;k<7;k++){
+          var a=k*Math.PI/3,r=k?.167:0,dx=r*Math.cos(a),dz=r*Math.sin(a);
+          b.ball(id+"-fruit-"+side+"-"+k,x+.802+dx,peel?1.42:1.37,middle+dz,.078,peel?.076:.021,.078,
+            peel?ORANGE:k%2?RIND:BAMBOO,cloth);
+        }
+      }
+      if(!peel){
+        b.part(id+"-rack",x+.995,2.04,z,.39,.066,2.13,BAMBOO,wood);
+        for(var k=0;k<5;k++)b.part(id+"-ribbon-"+k,x+.84,1.88,z+(k-2)*.36,.037,.35,.152,k%2?ORANGE:RIND,
+          {material:13,pitch:k%2?.15:-.16});
+      }
+    }
+  }
+
+  // The worker's hands and the item share one pose. Keep the cup or
+  // peel at rest on the worktop during the turn to face it and on exit.
+  function herbWork(p,pose,mode,b,events,audio,distance,still){
+    var trip=p.activityTrip;
+    if(trip.phase!=="dwell"||mode!==trip.slot.mode||p.eventOwned||p.blocked)return false;
+    var {anchor,slot,seconds}=trip,[x,,z]=slot.pose;
+    var orange=anchor.herbJob==="orange",tea=anchor.herbJob==="tea";
+    var title=orange?"剥橘巷":tea?"茶砖弄":"晒皮埕";
+    var label=orange?"「果肉留给娃，皮送去晒皮埕。」":tea?"「那股柑香，是北边剥橘巷来的。」":"「白瓤朝上晒，别把皮压折了。」";
+    var reach=Math.max(0,Math.min(1,(seconds-.45)/.65,(slot.seconds-seconds)/.65));
+    var phase=still?.5:.5-.5*Math.cos(seconds*(tea?1.75:3.4));
+    // The tabletop is fixed. Raise the rim to the current visitor's lip,
+    // while the thin piece of rind starts flush with the same board.
+    var lift=reach*phase,scale=p.profile.height/1.77;
+    var h=tea?1.345+lift*(pose.y+1.576*scale-.09-1.345):(orange?1.333:1.283)+lift*.24;
+    var forward=tea?.56+lift*(.078+.094*scale-.56):.56-lift*.13;
+    var shift=orange?.08*phase:tea?.02:.15*(2*phase-1);
+    pose.handTargets=[[-.26,1.39-pose.y,.47],[shift+.086,h-pose.y,forward]];
+    pose.lookPitch=.21-(tea?.21:.13)*lift;
+    if(distance>18)return true;
+    b.site(anchor.id,title,x,z,"",function(){
+      if(tea){
+        b.cylinder("cup",forward,h,-shift,.078,.18,.078,PAPER,{material:21,solid:false});
+        b.cylinder("tea",forward,h+.088,-shift,.066,.009,.066,RIND,{solid:false});
+      }else{
+        b.ball("peel",forward,h,-shift,.072,orange?.078:.028,.084,ORANGE,{material:13,solid:false});
+        if(orange)b.part("strip",forward,h-.028-.031*lift,-shift+.088,.06,.094+.066*lift,.018,PAPER,{pitch:-.33,solid:false});
+        else b.ball("pith",forward,h+.02,-shift,.061,.012,.077,PAPER,{material:13,solid:false});
+      }
+    });
+    if(seconds>.65&&seconds<3.6){
+      events.push({id:anchor.id,kind:"street-life",phase:"shop-chat",speaker:p.id,label,x,y:pose.y+1.4,z,range:5.5});
+      audio.push({id:p.id,kind:"voice",x,y:pose.y+1.36,z,gain:.18,radius:7,pitch:p.profile.elder?.85:1});
+    }
+    if(seconds>1)audio.push({id:anchor.id+"-"+p.id,kind:tea?"neon-cup":"paper-rustle",x:x+.53,y:1.42,z,
+      radius:7,gain:.17,oneShot:true,event:Math.floor(seconds/(tea?3.59:1.85)),pitch:tea?.78:1});
+    return true;
   }
 
   function coveredRoom(b,room){
@@ -270,7 +381,7 @@
   }
 
   function author(b,plans,bridge,water,litchiX,building){
-    b.site(ID,NAME,0,0,"四片旧商住街坊，夹巷从悬出的住家下穿过，再转进市集。",function(){
+    b.site(ID,NAME,0,0,"四坊夹巷从住家下穿过。药材坊从剥橘巷经晒皮埕到茶砖弄，市集向东接车衣街。",function(){
       plans.forEach(function(plan){
         var [x0,x1,z0,z1]=plan.sector.bounds,id=plan.sector.id;
         b.part(id+"-foundation",(x0+x1)*.5,.18,(z0+z1)*.5,x1-x0,.36,z1-z0,CONCRETE,{material:24,wx:1.49,wy:1.75});
@@ -282,6 +393,7 @@
           var roofStock=joinsBridge?undefined:Alley.villageRoofStock(lot);
           building(b,Object.assign({},lot,{id:id+"-"+lot.id,roofStock:roofStock}),true);
         });});
+        if(plan.counters)plan.counters.forEach(function(anchor){herbCounter(b,anchor);});
         plan.rooms.forEach(function(room){coveredRoom(b,room);});
         if(plan.serviceLane)for(var wall of plan.serviceLane.walls)serviceWall(b,plan.serviceLane.road,wall);
         if(id==="mill")millSconces(b,plan.lanes.find(function(lane){return lane.id===plan.district.id+"-side-alley-3-0";}));
@@ -318,5 +430,5 @@
     },{kind:"urban-village",bounds:[363.85,521.8,1245.7,2092.4],regions:SECTORS.map(function(s){return s.bounds;})});
   }
 
-  return Object.freeze({create:create});
+  return Object.freeze({create:create,herbWork:herbWork});
 });
