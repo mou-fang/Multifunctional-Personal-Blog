@@ -94,6 +94,7 @@
   var ATMOSPHERE=`
     uniform vec3 sun;
     uniform vec3 moon;
+    uniform float harvest;
     uniform vec4 lightWeights;
     uniform float weatherRain,weatherSnow,weatherAurora,weatherAsh,weatherHailCloud;
     uniform vec2 auroraPole;
@@ -186,7 +187,11 @@
         atmosphere+=auroraGlow(ray,auroraTime,weatherAurora*openSky,weatherStill,auroraPole);
         atmosphere+=openSky*vec3(.50,.65,.89)*stars(uv)*smoothstep(.11,.49,ray.y);
         float phase=1.-smoothstep(.99991,.99997,dot(ray,normalize(moon+vec3(-.005,.001,-.003))));
-        atmosphere+=openSky*vec3(.69,.77,.87)*smoothstep(.99993,.99998,dot(ray,moon))*phase;
+        float lunar=dot(ray,moon);
+        vec3 thin=vec3(.69,.77,.87)*smoothstep(.99993,.99998,lunar)*phase;
+        vec3 copper=vec3(1.,.36,.13)*smoothstep(.99948,.99961,lunar)
+          *(.64+.36*smoothstep(.99961,1.,lunar)) + vec3(.23,.047,.015)*exp(-max(0.,1.-lunar)*388.);
+        atmosphere+=openSky*mix(thin,copper,harvest);
       }
       if(skyLoaded){
         vec2 dx=dFdx(uv),dy=dFdy(uv);
@@ -2022,7 +2027,7 @@
         return u;
       }
       var u=materialUniforms(geometry),w=materialUniforms(windows);
-      var s=uniforms(skyProgram,["view","lens","skyMap","skyLoaded","sun","moon","lightWeights",
+      var s=uniforms(skyProgram,["view","lens","skyMap","skyLoaded","sun","moon","harvest","lightWeights",
         "weatherRain","weatherSnow","weatherAurora","weatherAsh","weatherHailCloud","stormDirection","stormCloud","stormFlash","auroraTime","auroraPole","weatherStill",
         "blackSky","trailerMeteorHead","trailerMeteorTail","trailerMeteorOpacity","trailerSkyLight","nightGamma"]);
       var contact=contactProgram&&uniforms(contactProgram,["frameColor","frameDepth","lens","pixel","deepView",
@@ -2235,6 +2240,7 @@
         gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,skyTexture);
         gl.uniform1i(s.skyMap,0);gl.uniform1i(s.skyLoaded,skyReady?1:0);
         gl.uniform3fv(s.sun,light.sun);gl.uniform3fv(s.moon,light.moon);gl.uniform4fv(s.lightWeights,light.weights);
+        gl.uniform1f(s.harvest,frame.redMoon||0);
         gl.uniform1f(s.weatherAsh,weather?.volcanicAsh?.local||0);
         gl.uniform1f(s.weatherHailCloud,Math.max(weather?.hailCloud||0,(weather?.windstorm?.cloud||0)*.92));
         gl.uniform1f(s.weatherRain,weather?.rain||0);

@@ -134,6 +134,10 @@
     p.activityTrip=null;
     if(p.activity===trip.slot.mode)p.activity=null;
     if(!external)p.blocked=false;
+    // A late order counts only once the visitor has actually rejoined
+    // the street. Displaced or interrupted guests never hand in a slip.
+    if(!external&&trip.supper&&trip.supper===trip.anchor.shop?.supper&&trip.phase==="return"&&
+      trip.seconds+1e-8>=trip.slot.seconds)trip.supper.served();
   };
   function shelterAllows(slot,context){
     if(!context.heavyRain)return true;
@@ -195,7 +199,7 @@
     for(var i=0;i<list.length;i++){
       var option=list[(cursor+i)%list.length],a=option.anchor,s=option.slot;
       var clock=context.minute;
-      if(a.hours&&(!Number.isFinite(clock)||clock<a.hours[0]||clock>=a.hours[1]))continue;
+      if(a.hours&&(!Number.isFinite(clock)||clock<a.hours[0]||clock>=(a.shop?.supper?.until??a.hours[1])))continue;
       var g=this.index.groups.get(a.group);
       if(g.holders.size>=g.capacity||this.reserved.has(s.id)||
           (a.gate.accepts&&!a.gate.accepts(p,context))||(s.accepts&&!s.accepts(p,context))||
@@ -208,6 +212,7 @@
       this.reserved.set(s.id,p.id);g.holders.add(p.id);
       var trip={anchor:a,slot:s,entry:[p.pose.x,p.pose.y,p.pose.z],route:p.path.id,
         phase:"approach",points:s.inbound.concat([s.motion?.stand||s.pose]),index:0,blocked:0,seconds:0};
+      if(a.shop?.supper)trip.supper=a.shop.supper;
       if(s.motion)trip.seatService=s.motion.initial(context);
       p.activityTrip=trip;
       this.active.set(p.id,p);
@@ -249,6 +254,7 @@
     }
     const motion=trip.slot.motion,interrupted=!!p.shopDeparture||context.returnAnchor===trip.anchor||!shelterAllows(trip.slot,context)||
       (context.interrupt&&!context.allowDistantEvent?.(trip.anchor)&&!riverDuringRain(trip.anchor,trip.slot,context))||
+      (trip.supper&&trip.supper!==trip.anchor.shop?.supper)||
       (trip.anchor.shop&&!trip.anchor.shop.staffed(context))||motion?.interrupted(trip,context);
     if(motion?.step(p,trip,dt,context,interrupted))return true;
     if(trip.phase==="dwell"){
@@ -299,7 +305,7 @@
         // Freeze the exchange at arrival. A shower should not swap lines
         // halfway through an answer, or turn an interrupted visit into a sale.
         trip.rainWrap=context.rain>.16&&!!RAIN_LINES[shop.trade];
-        trip.lines=trip.rainWrap?RAIN_LINES[shop.trade]:shop.regulars?.has(p)?shop.returnLines:
+        trip.lines=trip.supper?trip.supper.lines:trip.rainWrap?RAIN_LINES[shop.trade]:shop.regulars?.has(p)?shop.returnLines:
           shop.special?.(context.minute)||shop.lines;
       }
     }else{
@@ -418,7 +424,7 @@
           (street-p.pose.z)*side<.20)return false;
         const number=Number(p.id.slice(route.length+1));
         const errands=(number+Math.floor(ctx.minute/120))%5;
-        if(!errands||errands===SETTLED[gesture])return false;
+        if(!shop.supper&&(!errands||errands===SETTLED[gesture]))return false;
         const player=ctx.seatPlayer;
         if(player&&Math.abs(player.y-pose[1])<1&&Math.abs(player.x-gateX)<1.13&&
           (street-player.z)*side>-.35&&(pose[2]-player.z)*side<.96)return false;
@@ -458,6 +464,31 @@
       else e.part("broth",[x,y+.046+h*.50,z+r],[1.86*r,.008,1.86*r],"warm",{shape:2});
     }
   }
+  // The last bowl changes hands once. Both bites and the empty dish
+  // use the visit clock, so an off-camera diner keeps the same schedule.
+  function eatNoodles(b,Emitter,site,pose,s,progress,still,distance){
+    const phase=Math.min(1,(progress-.5)*2);
+    const bite=still?.35:Math.sin(Math.PI*2*phase)**2;
+    const left=[-.066*s,(1.125+.142*bite)*s,.302*s];
+    const tip=[(-.053+.055*bite)*s,(1.22+.348*bite)*s,(.304-.18*bite)*s];
+    const right=[tip[0]+.187*s,tip[1]+(.104-.077*bite)*s,tip[2]+.047*s];
+    pose.handTargets=[left,right];
+    pose.lookPitch=.18-.09*bite;
+    if(distance>=19)return;
+    b.site(site.id,"街坊吃面",pose.x,pose.z,"一碗留给夜归的人",()=>{
+      const e=new Emitter(b,pose),x=left[0],y=left[1]+.057*s,z=left[2];
+      const rim=site.shop.trade==="redBowl"?"red":"blue";
+      e.part("bowl",[x,y,z],[.14*s,.103*s,.14*s],"white",{shape:2,parameter:1.72});
+      e.part("rim",[x,y+.05*s,z],[.251*s,.017*s,.251*s],rim,{shape:2});
+      if(phase<.86)e.part("noodles",[x,y+.062*s,z],[(.212-.16*phase)*s,.009*s,(.212-.16*phase)*s],"warm",{shape:2});
+      for(const j of [-1,1]){
+        e.beam("stick-"+j,[tip[0],tip[1],tip[2]+j*.007*s],
+          [right[0]+.031*s,right[1],right[2]+j*.015*s],.012*s,"ivory");
+        if(bite>.11&&phase<.86)e.beam("strand-"+j,[tip[0],tip[1],tip[2]+j*.005*s],
+          [tip[0]-.014*s,tip[1]-.13*bite*s,tip[2]+j*.015*s],.009*s,"warm");
+      }
+    });
+  }
   ActivityAnchors.prototype.shopChat=function(p,pose,mode,b,Emitter,events,audio,distance,still,gear){
     const host=!!p.shopCounter;
     const site=host?this.index.anchors.get(p.shopCounter):p.activityTrip?.anchor;
@@ -466,7 +497,9 @@
     if(trip?.phase!=="dwell"||trip.anchor!==site||guest.blocked||guest.hidden||guest.eventOwned||
         mode!==(host?"vendor":trip.slot.mode))return false;
     const {gesture,trade}=site.shop,lines=trip.lines,progress=trip.seconds/trip.slot.seconds;
-    const turn=progress<.32?0:progress<.67?1:2,speaking=host===(turn!==1);
+    const eating=trip.supper&&progress>=.5;
+    const turn=trip.supper?(progress<.18?0:progress<.38?1:2):(progress<.32?0:progress<.67?1:2);
+    const speaking=!eating&&host===(turn!==1);
     // The shopkeeper shows the item, listens, then raises it to confirm.
     // The visitor keeps a carrying hand free while pointing or measuring.
     const s=p.profile.height/1.77,beat=still?0:Math.sin(trip.seconds*4.8);
@@ -475,6 +508,10 @@
     pose.lookPitch=(speaking?.045:.105)+.026*beat;
     pose.lookYaw=host?Math.sign(Math.cos(pose.yaw))*.2:0;
     const hand=(x,y,z)=>[x*s,y*s,z*s];
+    if(eating){
+      if(!host&&gear!=="umbrella")eatNoodles(b,Emitter,site,pose,s,progress,still,distance);
+      return true;
+    }
     if(host){
       const span=gesture==="measure"?.17+.165*offer:.165;
       pose.handTargets=[hand(-span,1.11+lift,.31),hand(span,1.11+lift,.31+.105*offer)];

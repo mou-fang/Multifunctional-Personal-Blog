@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var Core=window.CityShuttleCore,Scene=window.CityShuttleScene,Lighting=window.CityShuttleLighting,Weather=window.CityShuttleWeather;
-  var workerUrl=new URL("city-shuttle-worker.js?v=20261228-pta-north-v44",document.currentScript.src).href;
+  var workerUrl=new URL("city-shuttle-worker.js?v=20261228-pta-supper-v45",document.currentScript.src).href;
   var root=null,canvas=null,stage=null,worker=null,renderer=null,audio=null,controller=null,observer=null,touch=null;
   var ready=false,active=false,paused=false,busy=false,raf=0,lastTime=0,serial=0,ticket=0;
   var keys=Object.create(null),pressedFlags=0,look={x:0,y:0},detailed=false,hudVisible=true,sensitivity=1;
@@ -1169,7 +1169,7 @@
     // accumulated ride/wait interval on a post the Worker cannot advance.
     var railElapsed=railNow===null||railLast===null||!(dt>0)?0:Math.max(0,(railNow-railLast)/1000);
     if(railNow===null||railLast===null||dt>0)railLast=railNow;
-    worker.postMessage({type:"frame",railElapsed:railElapsed,sandboxAction:cityAction,phoneFamous:!!phone?.famous?.(),view:"original",weather:weather,clockMinute:clockMinute,dt:active&&!paused?dt:0,flags:photoView?0:flags|pressedFlags,golfTurn:golfTurn,pilot:pilot,
+    worker.postMessage({type:"frame",railElapsed:railElapsed,sandboxAction:cityAction,phoneFamous:!!phone?.famous?.(),view:"original",cityLight:lighting,weather:weather,clockMinute:clockMinute,dt:active&&!paused?dt:0,flags:photoView?0:flags|pressedFlags,golfTurn:golfTurn,pilot:pilot,
       soupOrder:phone?.soupOrder?.(),soupAction:active&&!paused&&!modal?soupAction:null,
       perspective:shiftLens?"first":perspective,turnX:photoView?0:turnX,turnY:photoView?0:turnY,photoShutter:photoView?.take===true&&!photoView.encoding,
       mineHeld:active&&!paused&&!modal&&!photoView&&!tsunamiFeedOpen&&(miningTap||miningPointer||Boolean(keys.KeyQ)),
