@@ -57,10 +57,10 @@ function rounded(v){
   if(v&&typeof v==="object")return Object.fromEntries(Object.entries(v).map(([k,w])=>[k,rounded(w)]));
   return v;
 }
-test("the tea yard, Tangxi desks, herb stalls and dock benches bind unique roles to real facilities",()=>{
+test("the tea yard, Tangxi desks, herb and oil stalls and dock benches bind unique roles to real facilities",()=>{
   const s=scene(),facilities=new Set(s.sites.flatMap(x=>x.streetObjects||[]).map(x=>x.id));
   const collection=new ActivityAnchors(F.ACTIVITY_ANCHORS);
-  assert.equal(collection.index.anchors.size,12);
+  assert.equal(collection.index.anchors.size,15);
   assert.equal([...collection.index.anchors.keys()].filter(id=>id.startsWith("dock-yard-")).length,3);
   assert.equal(collection.index.fixed.size,4);
   assert.equal(collection.index.groups.get("dock-yard-gate").capacity,1);
@@ -68,7 +68,7 @@ test("the tea yard, Tangxi desks, herb stalls and dock benches bind unique roles
   for(const a of F.ACTIVITY_ANCHORS){
     if(a.counter){
       const desk=s.objects.find(o=>o.id===a.facilityId);
-      assert.ok(desk?.values[17]&&desk.owner===(a.herbJob?"metro/shijing-wai":a.dockJob?"metro/dock-village":"metro/tangxi"));
+      assert.ok(desk?.values[17]&&desk.owner===(a.herbJob||a.oilJob?"metro/shijing-wai":a.dockJob?"metro/dock-village":"metro/tangxi"));
     }else assert.ok(facilities.has(a.facilityId));
     assert.equal(a.capacity,a.slots.length);
   }
@@ -81,6 +81,8 @@ test("dock workers leave the cross street, work the real controls and walk back"
   visitCounters(t,"dock-village",["reel","rim","lamp"],[1,2,5],[1591.5,1.78,-773.8],638,900));
 test("Shijing neighbours peel, turn the rind and take tea before returning to the three cross streets",t=>
   visitCounters(t,"shijing-wai-herbs",["orange","rind","tea"],[1,2,4],[449,1.78,1533],715,1020));
+test("the three sesame workers use the sieve, press and bottle then return to the cross streets",t=>
+  visitCounters(t,"shijing-wai-mill",["sieve","press","bottle"],[1,4,5],[444,1.78,1740],490,720));
 async function visitCounters(t,district,desks,streets,eye,close,end){
   const h=await native(),world=new Life.World({streetShift:true}),a=world.activityAnchors;
   // Include the side-alley residents who share each entrance. The market
@@ -115,14 +117,14 @@ async function visitCounters(t,district,desks,streets,eye,close,end){
         assert.equal(record?.anchor,v.site);
         assert.ok(checkPhysical(h,p,record,world.people));
         v.dwell=(v.dwell||0)+.1;
-        if((v.site.herbJob||v.site.dockJob)&&trip.seconds>=1.5&&!v.grip){
+        if((v.site.herbJob||v.site.dockJob||v.site.oilJob)&&trip.seconds>=1.5&&!v.grip){
           assert.ok(!p.profile.child&&!p.profile.wardrobeGear?.carry);
-          v.grip=v.site.herbJob?checkHerb(world,h,p,trip):checkBench(world,h,p,trip);
+          v.grip=v.site.oilJob?checkOil(world,h,p,trip):v.site.herbJob?checkHerb(world,h,p,trip):checkBench(world,h,p,trip);
         }
       }else if(!trip){
         assert.deepEqual(v.phases,["approach","dwell","return","resumed"]);
         assert.ok(Math.abs(v.dwell-v.site.slots[0].seconds)<.11);
-        if(v.site.dockJob||v.site.herbJob)assert.ok(v.grip);
+        if(v.site.dockJob||v.site.herbJob||v.site.oilJob)assert.ok(v.grip);
         assert.ok(Math.hypot(x-v.entry[0],z-v.entry[2])<.035);
         assert.ok(!a.reserved.has(v.site.slots[0].id));
         v.returned=true;
@@ -131,6 +133,24 @@ async function visitCounters(t,district,desks,streets,eye,close,end){
   }
   assert.deepEqual(finished,new Set(sites.map(s=>s.id)));
   t.diagnostic(JSON.stringify([...visits].map(([id,v])=>[id,v.site.id,rounded(v.dwell)])));
+}
+function checkOil(world,h,visitor,{anchor,slot}){
+  const [x,y,z]=slot.pose,eye=[x-2.45,y+1.7,z,slot.yaw,0];
+  let wrists;
+  const frame=world.frame(eye,h.ground,1.7,true,null,{clock:{minutes:720}},(id,pose)=>{
+    if(id===visitor.id)wrists=pose.handTargets;
+  });
+  const prefix="living/"+anchor.id+"/",job=anchor.oilJob;
+  for(const [i,end] of [-1,1].entries()){
+    const tip=frame.objects.find(o=>o.id===prefix+(job==="press"?"grip-"+end:job==="sieve"?"rim":"flask")).values;
+    const wrist=wrists[i],edge=job==="press"?0:tip[5]*end;
+    assert.ok(Math.hypot(x+wrist[2]-tip[0],visitor.pose.y+wrist[1]-tip[1],z-wrist[0]-tip[2]+edge)<.015);
+  }
+  const noise={sieve:"feed-rattle",press:"apiary-crank",bottle:"apiary-pour"}[job];
+  assert.ok(frame.events.some(e=>e.id===anchor.id&&e.speaker===visitor.id&&e.label));
+  assert.ok(frame.audio.some(s=>s.id===anchor.id+"-"+visitor.id&&s.kind===noise));
+  assert.ok(frame.packed.every(Number.isFinite)&&frame.packed.length/Scene.STRIDE<24000);
+  return true;
 }
 function checkHerb(world,h,visitor,{anchor,slot}){
   const [x,y,z]=slot.pose,tea=anchor.herbJob==="tea",eye=[x-2.45,y+1.7,z,slot.yaw,0];

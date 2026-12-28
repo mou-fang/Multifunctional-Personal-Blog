@@ -78,7 +78,7 @@
     {id:"flower-bend",axis:"x",start:424,end:433.2,cross:1630,low:.36,high:.36,width:3.55}
   ];
   function create(styles,litchiGate,cutCourts){
-    var lanes=[],walks=[],spawns=[],passages=[],vendors=[],bridge,water,stoolLane,herbs;
+    var lanes=[],walks=[],spawns=[],passages=[],vendors=[],bridge,water,stoolLane,herbs,mill;
     function walk(id,points,people,corridor,phase){
       walks.push({id:ID+"-"+id,points:points,people:people,speed:1.09,spread:Math.min(.57,corridor*.72),corridor:corridor,phase:phase});
     }
@@ -142,6 +142,14 @@
       }
       if(sector.id==="mill"){
         stoolLane=StoolSites.connect({district:district,rows:rows,network:network});
+        // Attach the four occupied side rooms before cutting the courts.
+        // Their doors and original lanes must stay on the surveyed walls.
+        if(cutCourts){
+          plan.network=network;
+          plan.parcelPrefix="metro/"+ID+"/mill-";
+          mill=cutCourts(plan);
+          mill.oil=oilYards(plan);
+        }
         spawns.push(...stoolLane.spawns);
         passages.push(...stoolLane.passages);
         var marketZ=(rows[2].south+rows[3].north)*.5;
@@ -184,7 +192,7 @@
     });
     return Object.freeze({author:function(b,building){author(b,plans,bridge,water,litchiGate.cross,building);},
       district:{id:ID,name:NAME,regions:SECTORS.map(function(s){return s.bounds;})},
-      lanes:lanes,walks:walks,vendors:vendors,passages:passages,spawns:spawns,stoolLane:stoolLane,herbs:herbs});
+      lanes:lanes,walks:walks,vendors:vendors,passages:passages,spawns:spawns,stoolLane:stoolLane,herbs:herbs,mill:mill});
   }
 
   // Three worktops occupy only the deep, east-facing bays. A visitor
@@ -287,6 +295,168 @@
     }
     if(seconds>1)audio.push({id:anchor.id+"-"+p.id,kind:tea?"neon-cup":"paper-rustle",x:x+.53,y:1.42,z,
       radius:7,gain:.17,oneShot:true,event:Math.floor(seconds/(tea?3.59:1.85)),pitch:tea?.78:1});
+    return true;
+  }
+
+  // The sesame yards face the three cross streets, never the occupied
+  // market. Leave the turning space clear between the workers and the jamb.
+  function oilYards(plan){
+    function yard(row,oilJob,name,hours,seconds){
+      var prefix=plan.district.id+"-",id=prefix+oilJob;
+      var lane=plan.lanes.find(q=>q.id===prefix+"side-alley-"+row+"-4");
+      var cross=plan.lanes.find(q=>q.id===prefix+"cross-street-"+row);
+      var bay=lane.bays[1],x=lane.cross,z=bay.from+2.64;
+      if(bay.to-z<1.58||bay.right-x<5.90||cross.kind==="market")throw new Error("No oil yard: "+id);
+      var path=[point(x+.58,lane.start),point(x+.68,bay.from-.21),point(x+1.08,bay.from+.76),
+        point(x+2.54,z-.45),point(x+3.29,z)];
+      var slot={id:id+"/hand",pose:point(bay.right-1.29,z),yaw:Math.PI/2,mode:"buy",seconds,covered:true,
+        inbound:path,outbound:path.slice().reverse()};
+      return {id,name,oilJob,counter:true,facilityId:"metro/"+ID+"/"+id,hours,group:id,groupCapacity:1,
+        capacity:1,slots:[slot],gate:{route:cross.id,pose:point(x,cross.cross),radius:1.10,
+          accepts:p=>!p.profile.child&&!p.profile.wardrobeGear?.carry}};
+    }
+    return [yard(1,"sieve","筛麻埕",[390,930],8.4),yard(4,"press","木榨里",[480,1110],10.8),
+      yard(5,"bottle","装瓶弄",[585,1230],9.4)];
+  }
+  var WAX=[.93,.56,.12],SEED=[.18,.14,.12],BEAM=[.43,.25,.13],LACQUER=[.62,.15,.11];
+  var GRAIN={material:26,wx:.14,wy:.31},METAL={material:21},TARP={material:13};
+  function oilBench(b,anchor){
+    var {id,oilJob:job}=anchor,[x,,z]=anchor.slots[0].pose;
+    var color=job==="press"?LACQUER:job==="sieve"?BAMBOO:JADE;
+    b.part(id,x+.864,1.05,z,.87,.10,2.68,BEAM,GRAIN);
+    for(var side of [-1,1]){
+      var at=z+side*1.16;
+      b.part(id+"-foot-"+side,x+.56,.69,at,.12,.63,.14,BEAM,GRAIN);
+      b.part(id+"-post-"+side,x+1.23,1.67,at,.14,2.59,.13,BEAM,GRAIN);
+      b.beam(id+"-brace-"+side,[x+.56,.61,at],[x+1.21,1.02,at],.08,BAMBOO,GRAIN);
+      b.beam(id+"-strut-"+side,[x+1.22,2.27,at],[x+.22,2.94,at],.075,IRON,METAL);
+    }
+    b.part(id+"-shed",x+.54,2.99,z,1.52,.13,2.89,color,{material:22,wx:.15,wy:.12});
+    b.part(id+"-valance",x-.19,2.81,z,.046,.26,2.86,color,TARP);
+    b.part(id+"-tube",x+.59,2.9,z,.094,.054,1.44,[1,.78,.48],{material:6,emission:1.78,parameter:3.7,solid:false});
+    b.part(id+"-shelf",x+1.06,2.20,z,.48,.068,2.51,BEAM,GRAIN);
+    // The offcuts still carry the red and green press marks.
+    for(var i=0;i<4;i++){
+      var at=z+(i-1.5)*.49;
+      b.cylinder(id+"-tin-"+i,x+1.036,2.43,at,.183,.393,.183,i%2?color:IRON,METAL);
+      b.cylinder(id+"-lid-"+i,x+1.036,2.642,at,.188,.037,.188,PAPER,METAL);
+      b.part(id+"-seal-"+i,x+.852,2.47,at,.018,.17,.086,i%2?PAPER:color,TARP);
+    }
+    if(job==="sieve"){
+      for(var side of [-1,1]){
+        var at=z+side*.91;
+        b.cylinder(id+"-bushel-"+side,x+.85,1.22,at,.33,.24,.33,BAMBOO,GRAIN);
+        b.ball(id+"-seed-"+side,x+.85,1.323,at,.286,.048,.286,side>0?SEED:PAPER,TARP);
+      }
+      b.cylinder(id+"-basin",x+.75,1.163,z,.31,.126,.39,JADE,METAL);
+      b.cylinder(id+"-screen",x+.75,1.229,z,.27,.011,.35,SEED,{material:22,wx:.032,wy:.032});
+    }else if(job==="press"){
+      // Twin posts carry the gearbox above the stack of press cakes.
+      for(var side of [-1,1]){
+        b.part(id+"-jaw-"+side,x+.89,1.531,z+side*.461,.30,.87,.136,BAMBOO,GRAIN);
+        b.part(id+"-band-"+side,x+.89,1.28,z+side*.461,.33,.076,.16,IRON,METAL);
+      }
+      b.part(id+"-yoke",x+.89,1.975,z,.39,.145,1.228,BEAM,GRAIN);
+      for(var i=0;i<5;i++)b.cylinder(id+"-cake-"+i,x+.897,1.134+i*.066,z,.307,.066,.312,i%2?BAMBOO:SEED,GRAIN);
+      b.cylinder(id+"-plate",x+.897,1.476,z,.338,.097,.325,IRON,METAL);
+      b.cylinder(id+"-shaft",x+.897,1.72,z,.092,.418,.092,BEAM,GRAIN);
+      b.cylinder(id+"-drive",x+.883,1.705,z,.16,.269,.156,IRON,METAL);
+      b.beam(id+"-hub",[x+.461,1.705,z],[x+.89,1.705,z],.094,IRON,METAL);
+      b.cylinder(id+"-catch",x+.807,1.17,z+.893,.226,.14,.228,JADE,METAL);
+      b.cylinder(id+"-oil",x+.807,1.24,z+.893,.197,.011,.204,WAX,METAL);
+      b.beam(id+"-channel",[x+.867,1.319,z+.291],[x+.808,1.273,z+.764],.052,BAMBOO,GRAIN);
+    }else{
+      b.part(id+"-stand",x+1.051,1.23,z,.449,.26,1.24,BEAM,GRAIN);
+      b.cylinder(id+"-vat",x+1.012,1.722,z,.268,.731,.542,JADE,METAL);
+      b.cylinder(id+"-rim",x+1.012,2.086,z,.28,.067,.557,IRON,METAL);
+      b.beam(id+"-tap",[x+.52,1.598,z],[x+.819,1.598,z],.048,IRON,METAL);
+      b.cylinder(id+"-spout",x+.52,1.56,z,.03,.125,.03,IRON,METAL);
+      for(var i=0;i<6;i++){
+        var at=z+(i%3-1)*.207+(i<3?-.92:.92);
+        b.cylinder(id+"-bottle-"+i,x+.796,1.25,at,.085,.30,.085,i<3?WAX:JADE,METAL);
+        b.cylinder(id+"-neck-"+i,x+.796,1.446,at,.037,.094,.037,IRON,METAL);
+        if(i<3)b.cylinder(id+"-cork-"+i,x+.796,1.504,at,.044,.024,.044,LACQUER,GRAIN);
+      }
+    }
+  }
+  // In the last row two trolleys arrive from the cross street and two
+  // from the south rim. Each rests on both wheels and a folding prop.
+  function oilTrolleys(b,plan){
+    for(var col of [0,1,2,5]){
+      var lane=plan.lanes.find(q=>q.id===plan.district.id+"-side-alley-5-"+col);
+      var side=lane.bays[4].left>lane.cross?1:-1,bay=lane.bays.at(side>0?1:-2);
+      var x=(side>0?bay.right:bay.left)-side*1.13,z=(bay.from+bay.to)/2;
+      var id="oil-trolley-"+col,paint=side>0?JADE:LACQUER;
+      b.part(id,x,.919,z,1.06,.108,1.82,paint,GRAIN);
+      b.part(id+"-prop",x,.626,z+side*.758,.092,.50,.096,IRON,METAL);
+      b.part(id+"-axle-box",x,.758,z-side*.346,.93,.256,.165,BEAM,GRAIN);
+      b.beam(id+"-axle",[x-.66,.64,z-side*.346],[x+.66,.64,z-side*.346],.083,IRON,METAL);
+      for(var end of [-1,1]){
+        var cx=x+end*.59,cz=z-side*.346;
+        b.cylinder(id+"-wheel-"+end,cx,.641,cz,.265,.109,.265,SEED,{material:13,roll:Math.PI/2});
+        b.cylinder(id+"-hub-"+end,cx+end*.056,.641,cz,.162,.035,.162,BAMBOO,{material:21,roll:Math.PI/2});
+        b.beam(id+"-shaft-"+end,[x+end*.43,.89,z+side*.46],[x+end*.38,1.27,z+side*1.64],.052,BEAM,GRAIN);
+      }
+      for(var i=0;i<3;i++){
+        var at=z+(i-1)*.533;
+        if(side>0){
+          b.ball(id+"-sack-"+i,x,1.179,at,.468,.206,.274,i===1?PAPER:CANVAS,TARP);
+          b.part(id+"-ties-"+i,x,1.378,at,.098,.033,.24,paint,TARP);
+        }else{
+          b.part(id+"-crate-"+i,x,1.12,at,.842,.295,.48,BEAM,GRAIN);
+          for(var j=0;j<4;j++)b.cylinder(id+"-return-"+i+"-"+j,x+(j-1.5)*.19,1.381,at,.065,.23,.065,JADE,METAL);
+        }
+      }
+    }
+  }
+
+  // Each visitor faces east. Use the same world offsets for the tool
+  // and both wrist targets so the hand stays on the rim or crank.
+  function oilWork(p,pose,mode,b,events,audio,distance,still){
+    var trip=p.activityTrip;
+    if(trip.phase!=="dwell"||mode!==trip.slot.mode||p.eventOwned||p.blocked)return false;
+    var {anchor,slot,seconds}=trip,[x,,z]=slot.pose;
+    var sieve=anchor.oilJob==="sieve",press=anchor.oilJob==="press";
+    var stroke=still?0:Math.sin(seconds*(sieve?6.4:2.65));
+    var progress=still?.5:seconds/slot.seconds;
+    var lift=Math.max(0,Math.min(1,(progress-.73)*6));
+    var turn=stroke*.89,dy=.231*Math.sin(turn),dz=.231*Math.cos(turn);
+    var u=sieve?.514:press?.408:.52-Math.min(1,lift*2)*.202;
+    var v=sieve?1.362+stroke*stroke*.029:press?1.705:1.233+Math.max(0,lift*2-1)*.282;
+    var w=sieve?stroke*.094:0;
+    if(press)pose.handTargets=[[-dz,v-dy-pose.y,u],[dz,v+dy-pose.y,u]];
+    else{
+      var grip=sieve?.236:.078;
+      pose.handTargets=[[-grip-w,v-pose.y,u],[grip-w,v-pose.y,u]];
+    }
+    pose.lookPitch=press?.1:.26-lift*.14;
+    if(distance>18)return true;
+    var wood={material:26,solid:false},steel={material:21,solid:false};
+    b.site(anchor.id,anchor.name,x,z,"",function(){
+      if(sieve){
+        b.cylinder("rim",u,v,w,.208,.068,.236,BAMBOO,wood);
+        b.cylinder("sesame",u,v+.035,w,.192,.014,.219,PAPER,wood);
+        for(var i=0;i<7;i++)b.ball("speck-"+i,u+Math.sin(i*4)*.097,v+.044,w+(i-3)*.045,.014,.007,.018,SEED,wood);
+      }else if(press){
+        b.beam("bar",[.466,v-dy,dz],[.466,v+dy,-dz],.049,BEAM,wood);
+        for(var end of [-1,1])
+          b.beam("grip-"+end,[.337,v+dy*end,-dz*end],[.479,v+dy*end,-dz*end],.051,LACQUER,wood);
+      }else{
+        b.cylinder("flask",u,v,0,.078,.236,.078,JADE,steel);
+        b.cylinder("neck",u,v+.159,0,.039,.084,.039,IRON,steel);
+        var height=.012+Math.min(1,progress/.73)*.197;
+        b.cylinder("measure",u,v-.111+height/2,0,.079,height,.079,WAX,steel);
+        if(progress>.08&&progress<.73)b.cylinder("stream",u,1.466,0,.013,.068,.013,WAX,steel);
+      }
+    });
+    if(seconds>.64&&seconds<3.78){
+      var label=sieve?"「扁的留给自家，圆的送木榨里。」":press?"「听这木头响，一会儿就能接头道油了。」":"「这只老醋瓶，装过三年的芝麻油啦。」";
+      events.push({id:anchor.id,kind:"street-life",phase:"shop-chat",speaker:p.id,label,x,y:pose.y+1.4,z,range:5.5});
+      audio.push({id:p.id,kind:"voice",x,y:pose.y+1.36,z,gain:.18,radius:7,pitch:p.profile.elder?.85:1});
+    }
+    if(sieve||press||progress>.08&&progress<.73)audio.push({id:anchor.id+"-"+p.id,
+      kind:sieve?"feed-rattle":press?"apiary-crank":"apiary-pour",x:x+u,y:v,z:z+w,
+      gain:.19,radius:7,oneShot:sieve,event:Math.floor(seconds/1.96),pitch:press?.72:1});
     return true;
   }
 
@@ -394,6 +564,10 @@
           building(b,Object.assign({},lot,{id:id+"-"+lot.id,roofStock:roofStock}),true);
         });});
         if(plan.counters)plan.counters.forEach(function(anchor){herbCounter(b,anchor);});
+        if(plan.oil){
+          for(var anchor of plan.oil)oilBench(b,anchor);
+          oilTrolleys(b,plan);
+        }
         plan.rooms.forEach(function(room){coveredRoom(b,room);});
         if(plan.serviceLane)for(var wall of plan.serviceLane.walls)serviceWall(b,plan.serviceLane.road,wall);
         if(id==="mill")millSconces(b,plan.lanes.find(function(lane){return lane.id===plan.district.id+"-side-alley-3-0";}));
@@ -430,5 +604,5 @@
     },{kind:"urban-village",bounds:[363.85,521.8,1245.7,2092.4],regions:SECTORS.map(function(s){return s.bounds;})});
   }
 
-  return Object.freeze({create:create,herbWork:herbWork});
+  return Object.freeze({create:create,herbWork:herbWork,oilWork:oilWork});
 });
