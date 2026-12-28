@@ -183,7 +183,7 @@ return Object.freeze({
       "js/city-shuttle-shijing.js?v=20261118-village-frontage",
       "js/city-shuttle-mill-sites.js?v=20261117-balloon-coach",
       "js/city-shuttle-passage-sites.js?v=20261120-city-mending-hall",
-      "js/city-shuttle-market-villages.js?v=20261227-pta-shidong-v38",
+      "js/city-shuttle-market-villages.js?v=20261228-pta-north-v44",
       "js/city-shuttle-flower-bus-sites.js?v=20261201-flower-crew",
       "js/city-shuttle-flower-bus.js?v=20261201-flower-crew",
       "js/city-shuttle-fish-sign.js?v=20261118-foothill-streets",
@@ -201,7 +201,7 @@ return Object.freeze({
       "js/city-shuttle-paper-lot.js?v=20261217-pta-paper-dragon",
       "js/city-shuttle-sign-mixup.js?v=20261217-pta-noodle-sign",
       "js/city-shuttle-sign-mixup-lot.js?v=20261217-pta-noodle-sign",
-      "js/city-shuttle-fabric.js?v=20261227-pta-relief-v41",
+      "js/city-shuttle-fabric.js?v=20261228-pta-north-v44",
       "js/city-shuttle-events.js?v=20261217-pta-dock-curves",
       "js/city-shuttle-cart-race.js?v=20261217-pta-qing-cart",
       "js/city-shuttle-westland.js?v=20261120-city-mending-hall",
@@ -371,7 +371,7 @@ return Object.freeze({
       "js/city-shuttle-paper-ui.js?v=20261217-pta-paper-dragon",
       "js/city-shuttle-shift-parking-ui.js?v=20261217-pta-shift-parking",
       "js/city-shuttle-sign-mixup-ui.js?v=20261217-pta-noodle-sign",
-      "js/city-shuttle.js?v=20261228-pta-lamp-v43"
+      "js/city-shuttle.js?v=20261228-pta-north-v44"
     ]
   },
   "anomaly-bureau": {

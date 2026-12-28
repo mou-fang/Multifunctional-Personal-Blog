@@ -29,11 +29,11 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.equal(checked.worldKey,worldKey);
   const {audit,byKind,pending,disputed,intersections}=checked;
   assert.deepEqual([audit.status,audit.share,checked.evidence.buildings.coverage],['incomplete',null,'partial']);
-  // The two market neighbourhoods retain their addresses. The old soap
-  // shop's end pier closes an opening that used to outrun its west wall.
-  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2072,1108]);
+  // At Shidong's first market the rebuilt south pier recovers one
+  // previously unverified address. Both markets keep their old roster.
+  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2073,1216]);
   assert.deepEqual(new Set(audit.missing),new Set(pending.map(p=>p.id)));
-  assert.equal(pending.length,89);
+  assert.equal(pending.length,88);
   // The old overlapping masonry at this corner was replaced by a full
   // solid ring. Account for its recovered address in the denominator.
   const restored=checked.evidence.buildings.records.find(r=>r.id==='metro/rongqiao/parcel-5-0-6');
@@ -44,7 +44,7 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.equal(disputed.filter(r=>Audit.outline(r.firstFloor).nonRectangular).length,3);
   assert.deepEqual(byKind.elm,{expected:42,verified:42,nonRectangular:42});
   assert.deepEqual(byKind.stepped,{expected:427,verified:427,nonRectangular:427});
-  assert.deepEqual(byKind.workshop,{expected:637,verified:637,nonRectangular:637});
+  assert.deepEqual(byKind.workshop,{expected:745,verified:745,nonRectangular:745});
   assert.equal(byKind.prism.nonRectangular,2);
   assert.equal(byKind.litchi.verified,172);
   for(const kind of ['village','podium','box','litchi'])assert.equal(byKind[kind].nonRectangular,0);
@@ -61,8 +61,15 @@ test('source roster is independent; real packed collision walls, not doors or de
   const workshops=records.filter(r=>plans.get(r.id).kind==='workshop');
   const outlines=new Map(Fabric.VILLAGE_OUTLINES.map(o=>[o.id,o.points]));
   assert.equal(outlines.size,workshops.length);
-  assert.deepEqual(['rongqiao','ferry-village','tangxi','dock-village','loom-court','nancang','banyan-lanes','shidong-south'].map(key=>
-    workshops.filter(r=>r.id.startsWith('metro/'+key+'/')).length),[118,103,155,64,38,58,41,60]);
+  assert.deepEqual(['rongqiao','ferry-village','tangxi','dock-village','loom-court','nancang','banyan-lanes','shidong-south','shidong-north'].map(key=>
+    workshops.filter(r=>r.id.startsWith('metro/'+key+'/')).length),[118,103,155,64,38,58,41,60,108]);
+  // The shop on the first market's south side now has continuous
+  // masonry between both openings. The tailor hall uses a separate mesh.
+  assert.ok(workshops.some(r=>r.id==='metro/shidong-north/parcel-6-0-1'));
+  assert.deepEqual(pending.filter(r=>r.id.startsWith('metro/shidong-north/')).map(r=>[r.id,r.reason]),[
+    ['metro/shidong-north/parcel-11-0-3','out-of-bounds-opening'],
+    ['metro/shidong-north/parcel-11-1-0','special-hall']
+  ]);
   const market=records.filter(r=>r.id.startsWith('metro/banyan-lanes/'));
   assert.equal(market.length,58);
   assert.ok(workshops.some(r=>r.id==='metro/banyan-lanes/parcel-2-2-1'));
@@ -185,7 +192,7 @@ test('village street maps draw the verified court edges in both themes',t=>{
     },{get:(o,k)=>o[k]??(()=>{})});
     const map=Maps.create({clientWidth:320,clientHeight:320,getContext:()=>ctx,
       ownerDocument:{body:{dataset:{theme}},defaultView:{devicePixelRatio:1}}},{range:560});
-    for(const [x,z] of [[-1250,2304],[-700,532],[-801,2296],[1591,-749],[-945,1800],[-990,2040],[-612,2059.6]])assert.ok(map.draw({x,z}));
+    for(const [x,z] of [[-1250,2304],[-700,532],[-801,2296],[1591,-749],[-945,1800],[-990,2040],[-612,2059.6],[-608,1750]])assert.ok(map.draw({x,z}));
     for(const lot of Fabric.VILLAGE_OUTLINES)assert.ok(drawn.has(JSON.stringify(lot.points)),theme+' missed '+lot.id);
     map.dispose();
   }

@@ -599,6 +599,25 @@
   // The old market stays straight. Its southerly cuts start with a drying
   // court, reverse under the next set of eaves, then open at the washroom.
   var VILLAGE_COURTS={
+    // On the long northern strips the pairs open first to the dry
+    // racks, then to the deeper courts between the two markets. Leave
+    // the delivery slots, the mending hall and the school spine intact.
+    "shidong-north":{
+       0:["晒布埕",[ 3.69, 3.86,-3.70,0,-3.76,-4.21, 3.90]],
+       1:["染竹巷",[ 3.78,-3.69,-3.85,0, 3.76,-3.96, 3.68]],
+       2:["梭子里",[-3.77, 3.88,-4.02,0,-3.90, 3.82, 3.91]],
+       3:["小秤街",[-3.68, 3.76, 3.85,0, 3.74, 4.08,-3.69]],
+       4:["艾草巷",[ 3.73,-3.72, 3.76,0,-3.97,-4.18, 3.92]],
+       5:["青石市",[ 3.81,    0,-3.72,0, 4.03,-4.21,-3.71]],
+       6:["豆花后巷",[-3.72, 3.84,    0,0, 3.94, 4.19,-3.69]],
+       7:["灯影里",[-4.04,-4.14, 3.85,0,-3.91, 3.98,-3.80]],
+       8:["风箱巷",[ 4.07,-3.79, 3.96,0,-4.04,-3.91, 4.09]],
+       9:["油纸街",[ 3.74, 3.89,-4.12,0, 4.21,-4.08,-3.79]],
+      10:["米糕市",[-3.70, 3.89, 3.71,0,-4.18, 3.96,    0]],
+      11:["线轴弄",[ 3.84,-3.75,    0,0,    0, 4.03,-3.78]],
+      12:["纽扣里",[-3.89, 3.66,-3.78,0, 3.73,-4.02, 3.86]],
+      13:["书声巷",[ 3.95,-3.82, 3.78,0, 3.84,-3.72,-3.74]]
+    },
     // The school ramp, the market spine and both houses bearing the tin
     // bridge keep their original frontage. Leave a straight goods lane
     // between the narrow jambs beside the repair counter.
@@ -758,11 +777,11 @@
     if(shop.street)shop.enamelBench=true;
     pairedCourt(road,strip,i,west,east,profile,path);
   }
-  // Two staggered undercrofts on either side of the old 2.12 m lane.
+  // Staggered undercrofts flank the 2.02 m and 2.12 m side lanes.
   // Keep the existing side doors and their storm pipes on short returns
   // at the original wall line. Both end piers widen for a turn, but stay
   // clear of the market shutters and the drains at the street fronts.
-  function shidongCourt(road,strip,i,west,east){
+  function shidongCourt(road,strip,i,west,east,longRow){
     var span=road.end-road.start,depth=strip[1][i],sign=Math.sign(depth);
     var shop=sign>0?west:east,bay=sign>0?east:west;
     var north=span*(west.type==="b"?.26:.35),south=span*(east.type==="w"?.68:.74);
@@ -774,14 +793,24 @@
     var e=last-1.22,d=e-(last-first<7.22?2.86:3.10);
     if(a-p<1||d-c<1.24||g-f<1.20||[west,east].some(l=>l.sideRoom||l.court||l.utility||l.lowerHallHeight))
       throw new Error("Insufficient Shidong clearance: "+road.id);
+    // Longer north rows have space for drying cloth behind the outer
+    // door and a wider pause at the opposite porch between market rows.
+    if(longRow){
+      var reach=span>23.3?.76:.42;
+      d-=Math.min(reach,(d-c-1.24)*.65);
+      g-=Math.min(reach,g-f-1.20);
+      porch+=Math.min(.42,shop.w*.03);
+    }
     var profile=[[0,-gate,gate],[p,-gate,outer-.73],[a,-half,outer-.73],[b,-half,outer],
       [c,face,outer],[d,-porch,outer],[e,-porch,half],[f,-porch,gate],[g,-gate,gate]];
     var deep=(face+outer)/2,turn=(d+e)/2,centre=(face+half)/2;
     var path=[[0,0],[.72,0],[a+.47,.67],[c-.96,deep-.63]];
     if(d-c>3)path.push([c+.57,deep-.21],[d-.81,deep+.14]);
     else path.push([(c+d)/2,deep]);
-    path.push([turn-.70,centre+1.48],[turn+.70,centre-1.48],
-      [last+.48,-1.49],[g-.78,-.36],[g+.39,-.07],[span,0]);
+    path.push([turn-.70,centre+1.48],[turn+.70,centre-1.48]);
+    if(longRow)path.push([last-.65,-1.78],[last+.54,-1.57]);
+    else path.push([last+.48,-1.49]);
+    path.push([g-.78,-.36],[g+.39,-.07],[span,0]);
     shop.enamelBench=true;
     pairedCourt(road,strip,i,west,east,profile,path);
   }
@@ -901,6 +930,7 @@
   function pocketBlocks(plan){
     var courts=VILLAGE_COURTS[plan.district.id],village=!!courts,lip=village?0:.06;
     var district=plan.district,roads=plan.network.roads,walks=plan.network.walks;
+    var shidong=district.id==="shidong-south"||district.id==="shidong-north";
     function flank(lot,side,wall,face,from,to){
       if(!lot.steps)lot.steps=[];
       if(lot.steps.some(s=>s.side===side))throw new Error("Reused party wall: "+lot.id);
@@ -950,9 +980,9 @@
           ![west,east].some(l=>l.sideRoom||l.court||l.utility||l.lowerHallHeight):
           half>=(south?3.74:elm?3.99:4.4)&&half<=(southBank?7.51:5.1)&&span>=(river?29.79:elm?25:31);
         if(!walker||!fits)throw new Error("Unsupported court: "+id);
-        if(district.id==="loom-court"||district.id==="nancang"||district.id==="shidong-south"){
-          var buildCourt=district.id==="shidong-south"?shidongCourt:district.id==="nancang"?nancangCourt:loomCourt;
-          buildCourt(road,courts[index],i,west,east);
+        if(district.id==="loom-court"||district.id==="nancang"||shidong){
+          var buildCourt=shidong?shidongCourt:district.id==="nancang"?nancangCourt:loomCourt;
+          buildCourt(road,courts[index],i,west,east,district.id==="shidong-north");
           joinResident(road,walker);
           return;
         }
@@ -1091,10 +1121,10 @@
         if(district!==MARKET_QUARTER)for(var side of [-1,1])reserve(row,side,left,right);
       });
       for(var lot of row.lots){
-        if(district===MARKET_QUARTER||district.id==="nancang"||district.id==="shidong-south"){
+        if(district===MARKET_QUARTER||district.id==="nancang"||shidong){
           // Bridge the 65 mm drop outside the old shutters. Keep street
           // services in the market base for its late StreetCare pass.
-          if(district===MARKET_QUARTER||district.id==="shidong-south"&&lot.street)lot.doorLandings=true;
+          if(district===MARKET_QUARTER||shidong&&lot.street&&!lot.lowerHallHeight)lot.doorLandings=true;
           if(lot.steps){
             lot.steppedOutline=courtOutline(lot);
             if(district.id==="nancang")lot.reliefServices=true;
@@ -1271,11 +1301,12 @@
   var MARKET_QUARTER_LAYOUT=marketQuarterLayout();
   // This quarter owns its existing walks, bridge and school approaches.
   // Modify the shared rows in place without adding duplicate addresses.
-  function shidongSouthLayout(){
-    var plan=pocketBlocks(MARKET_VILLAGES.planFor("shidong-south"));
+  function shidongLayout(id){
+    var plan=pocketBlocks(MARKET_VILLAGES.planFor(id));
     // Measured from the west pier, outside the old corner turns, door
     // reveals, condenser brackets and projecting window cages.
-    var risers={
+    // On the north market, move the stall drain off the counter approach.
+    var risers=id==="shidong-north"?{"5-0-2":7.80}:{
       "0-1-1":6.55,"0-1-2":9.05,
       "1-0-2":6.60,"1-0-3":4.85,"1-1-1":8.45,"1-1-2":9.15,"1-1-3":3.90,
       "2-0-3":8.15,"2-1-1":10.85,"2-1-2":4.95,"2-1-3":5.00,
@@ -1289,12 +1320,12 @@
       if(at)lot.riserX=lot.left+at;
       // The market's narrow back streets double as residential turns.
       // Mount the meter labels above head height on their original drops.
-      if(lot.street)lot.meterLabelHeight=2.74;
+      if(lot.street&&!lot.lowerHallHeight)lot.meterLabelHeight=2.74;
     }
     return plan;
   }
-  var SHIDONG_SOUTH=shidongSouthLayout();
-  var GROUND_OUTLINES=groundOutlines(INFILL),VILLAGE_OUTLINES=groundOutlines(LAYOUTS.concat(MARKET_QUARTER_LAYOUT,SHIDONG_SOUTH));
+  var SHIDONG_SOUTH=shidongLayout("shidong-south"),SHIDONG_NORTH=shidongLayout("shidong-north");
+  var GROUND_OUTLINES=groundOutlines(INFILL),VILLAGE_OUTLINES=groundOutlines(LAYOUTS.concat(MARKET_QUARTER_LAYOUT,SHIDONG_SOUTH,SHIDONG_NORTH));
   var PARCELS=LAYOUTS.concat(INFILL,[MARKET_QUARTER_LAYOUT]);
   var NANCANG_LAYOUT=LAYOUTS.find(function(plan){return plan.district.id==="nancang";});
   var EARLIER_PARCELS=PARCELS.filter(function(plan){return plan!==NANCANG_LAYOUT&&plan!==MARKET_QUARTER_LAYOUT;});

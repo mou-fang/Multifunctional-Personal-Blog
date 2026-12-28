@@ -196,7 +196,8 @@
   }
   function author(b,plan,drawStreet){
     var district=plan.district,[left,right,front,back]=district.bounds;
-    var description=district===MARKET_SOUTH?"过小学横街进学堂里，从铁皮棚连桥下的直巷进市集。沿豆香里与竹扇坊的檐下双院走到南围弄":"门面、窄巷、架空房和错落屋顶沿街巷连接的城中村街坊";
+    var description=district===MARKET_NORTH?"从晒布埕穿过青石市，绕到风箱巷的深檐下。米糕市南面是缝补楼，沿书声巷去小学横街":
+      district===MARKET_SOUTH?"过小学横街进学堂里，从铁皮棚连桥下的直巷进市集。沿豆香里与竹扇坊的檐下双院走到南围弄":"门面、窄巷、架空房和错落屋顶沿街巷连接的城中村街坊";
     b.site(plan.id,district.name,0,0,description,function(){
       b.part("foundation",(left+right)/2,.18,(front+back)/2,right-left,.36,back-front,CONCRETE,{material:24,wx:1.35,wy:1.62});
       // Stop the shared street run before the mill, mending hall and bridges.
