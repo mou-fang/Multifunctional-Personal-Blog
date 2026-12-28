@@ -49,12 +49,12 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
   assert.ok(full.length-packed.length>=14000*Scene.STRIDE);
   assert.ok(JSON.stringify(paintRuns).length<4096);
   const recipe=Streets.paintLayers(packed,paintRuns);
-  let paint=0,guideway=0,sea=0,vault=0,relief=0,produce=0;
+  let paint=0,guideway=0,sea=0,vault=0,relief=0,produce=0,stops=0;
   const spans=recipe.spans.filter(span=>span.paint);
-  // A district run alternates solid and non-solid rows; legacy recipes
+  // Street and stop runs alternate solid and non-solid rows; legacy recipes
   // still contribute one uninterrupted paint interval apiece.
   assert.deepEqual([...new Set(spans.map(span=>span.run))],paintRuns);
-  assert.equal(spans.filter(s=>!s.run.alley).length,paintRuns.filter(r=>!r.alley).length);
+  assert.equal(spans.filter(s=>!s.run.alley&&!s.run.stops).length,paintRuns.filter(r=>!r.alley&&!r.stops).length);
   for(const span of spans){
     const run=span.run;
     for(let i=span.start;i<span.end;i+=Scene.STRIDE){
@@ -71,6 +71,9 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
         assert.ok(!triangle&&kinds.includes(recipe.packed[i+10]));
         assert.equal(recipe.packed[i+12],0);
         relief++;
+      }else if(run.stops){
+        assert.equal(run.stops,"fff");
+        stops++;
       }else if(run.surface==="tideline"){
         assert.ok(triangle&&recipe.packed[i+12]===3);
         sea++;
@@ -91,9 +94,11 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
   assert.ok(paint>=14000);assert.equal(guideway,10664);
   assert.deepEqual([sea,vault],[3412,3266]);
   assert.equal(produce,3996);
-  assert.equal(relief+produce,paintRuns.reduce((n,r)=>n+(r.relief||0),0));
+  assert.equal(relief+produce,paintRuns.filter(r=>r.alley).reduce((n,r)=>n+r.relief,0));
+  assert.equal(stops,6418);
+  assert.deepEqual(paintRuns.filter(r=>r.stops).map(r=>r.relief),[stops]);
   assert.ok(relief>=8900&&paintRuns.filter(r=>r.alley).length>=14);
-  assert.equal(full.length-packed.length,(paint+guideway+sea+vault+relief+produce)*Scene.STRIDE);
+  assert.equal(full.length-packed.length,(paint+guideway+sea+vault+relief+produce+stops)*Scene.STRIDE);
   assert.deepEqual(Survey.footprints(packed,Scene.STRIDE),Survey.footprints(full,Scene.STRIDE));
   assert.deepEqual(Skyline.heightField(packed),Skyline.heightField(full));
   assert.equal(Streets.expandPaint(full,[]),full);
@@ -101,6 +106,51 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
   assert.throws(()=>Streets.expandPaint(packed,[{road:"unknown-road",at:0}]),/Invalid road paint/);
 });
 
+
+test("twelve rail stops replay their scenery between original stairs, sills and the vault",async()=>{
+  const Rail=require("../js/city-shuttle-rail-world"),Streets=require("../js/city-shuttle-streets");
+  const Quality=require("../js/city-shuttle-quality"),Upload=require("../scripts/city-shuttle-street-upload.cjs");
+  const crypto=require("node:crypto"),hash=x=>crypto.createHash("sha256").update(x).digest("hex");
+  const full=new G.Builder("metro"),stream=new G.PacketBuilder("metro",()=>false);
+  stream.paintRuns=[];
+  Rail.author(full);
+  Rail.author(stream);
+  const packed=new Float32Array(stream.objects.length*G.STRIDE),paintRuns=stream.paintRuns;
+  stream.writeTo(packed,0);
+  const original=full.finish(),[run]=paintRuns;
+  assert.deepEqual(paintRuns,[{stops:"fff",at:0,kept:2046,relief:6418},{surface:"vault",at:2064}]);
+  // 33719f3 had the same vault run and no station split.
+  const old=original.packed.subarray(0,8482*G.STRIDE);
+  assert.deepEqual([...stream.ids],original.objects.slice(0,old.length/G.STRIDE).map(o=>o.id));
+  assert.equal(hash(old),"09313ec114289e0acd557983eb07ed9904624ac676e3132b94b96525b1bf27b4");
+  assert.deepEqual(Streets.expandPaint(old,[{surface:"vault",at:8482}]),original.packed);
+  assert.ok(Buffer.from(Streets.expandPaint(packed,paintRuns).buffer).equals(Buffer.from(original.packed.buffer)));
+  const solid=original.objects.filter(o=>o.values[17]);
+  assert.equal(solid.length,run.kept);
+  assert.deepEqual(packed.subarray(0,run.kept*G.STRIDE),Float32Array.from(solid.flatMap(o=>o.values)));
+  const before=Upload.compile(original),after=Upload.compile({packed,paintRuns});
+  assert.equal(hash(before.data),hash(after.data));
+  assert.equal(JSON.stringify(before.batches),JSON.stringify(after.batches));
+  const layers=Streets.paintLayers(packed,paintRuns);
+  const identity=r=>Quality.identity(packed,[r,paintRuns[1]],layers,crypto.webcrypto.subtle);
+  assert.equal((await identity(run)).visualObjects,6418+3266);
+  for(const patch of [{stops:"0"},{stops:"fff0"},{stops:"1g"},{alley:"north-courts"},{v:2},{surface:"vault"}]){
+    const invalid={...run,...patch};
+    assert.throws(()=>Streets.paintLayers(packed,[invalid]),/rail stop|street relief/i);
+    await assert.rejects(identity(invalid),/Unverified/);
+  }
+  for(const patch of [{stops:"ffe"},{at:1},{kept:2045},{relief:6417}])
+    assert.throws(()=>Streets.paintLayers(packed,[{...run,...patch}]),/street relief/i);
+  // A local packet may omit most stops, and starts after another site.
+  const pair=new G.Builder("metro"),site=pair.site.bind(pair);
+  pair.paintRuns=[];
+  site("prefix","",0,0,"",b=>b.part("floor",0,0,0,1,1,1,"stone"));
+  pair.site=(id,...args)=>id==="loop-cbd"||id==="loop-crystal"?site(id,...args):{};
+  Rail.author(pair);
+  assert.equal(pair.paintRuns[0].stops,"41");
+  const expected=[pair.objects[0],...original.objects.filter(o=>["metro/loop-cbd","metro/loop-crystal"].includes(o.owner))];
+  assert.deepEqual(Streets.expandPaint(pair.finish().packed,pair.paintRuns),Float32Array.from(expected.flatMap(o=>o.values)));
+});
 
 test("both original guideways keep labels, trestles, termini and legacy paint-only replay order",()=>{
   const Loops=require("../js/city-shuttle-rail-loops.js"),Streets=require("../js/city-shuttle-streets.js");

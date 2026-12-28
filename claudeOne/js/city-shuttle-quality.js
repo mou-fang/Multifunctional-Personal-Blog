@@ -42,15 +42,16 @@
     let at=0;
     check(Array.isArray(runs)&&runs.length>0);
     return utf8(runs.map(r=>{
-      const kind=["road","surface","rail","alley"].find(k=>Object.hasOwn(r,k));
+      const kind=["road","surface","rail","alley","stops"].find(k=>Object.hasOwn(r,k));
       check(kind&&typeof r[kind]==="string"&&r[kind].length>0&&count(r.at)&&r.at>=at&&r.at<=objects);
       at=r.at;
       const row=[kind,r[kind],at];
-      if(kind==="alley"){
+      if(kind==="alley"||kind==="stops"){
         // Old paving runs have no flag. Commit the exact additional
         // field for facade or glass replay, rejecting mixed versions.
-        const flag=r.v===2?"v":r.fronts===1?"fronts":null;
-        fields(r,"at alley kept relief"+(flag?" "+flag:""));
+        const flag=kind==="stops"?null:r.v===2?"v":r.fronts===1?"fronts":null;
+        if(kind==="stops")check(/^[1-9a-f][0-9a-f]{0,2}$/.test(r.stops));
+        fields(r,"at "+kind+" kept relief"+(flag?" "+flag:""));
         check(positive(r.kept)&&positive(r.relief)&&at+r.kept<=objects);
         row.push(r.kept,r.relief);
         if(flag)row.push(flag,r[flag]);

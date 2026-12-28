@@ -928,11 +928,13 @@
       if(!Number.isInteger(run.at)||at<previous||at>packed.length)
         throw new Error("Invalid road paint / guideway offset: "+run.at);
       solidUntil(at);
-      if(run.alley!=null){
+      if(run.alley!=null||run.stops!=null){
+        var stops=run.stops!=null,key=stops?"rail stops "+run.stops:run.alley;
         if(run.road!=null||run.surface!=null||run.rail!=null||
+           stops&&(run.alley!=null||run.v!==undefined||run.fronts!==undefined)||
            !Number.isInteger(run.kept)||run.kept<=0||!Number.isInteger(run.relief)||run.relief<=0||
-           at+run.kept*G.STRIDE>packed.length)throw new Error("Invalid street relief run: "+run.alley);
-        var rebuilt=fabric().replayStreetRelief(b,run.alley,function(kept,detail,v){
+           at+run.kept*G.STRIDE>packed.length)throw new Error("Invalid street relief run: "+key);
+        var visit=function(kept,detail,v){
           var start=at+kept*G.STRIDE;
           if(detail){
             if(start>previous){paintUntilNow(run);solidUntil(start);}
@@ -940,11 +942,13 @@
             // Reject shifted or stale recipes before a single GPU upload.
             // Actual slabs, bright lamps and collision use the base packet.
             for(var k=0;k<G.STRIDE;k++)if(Math.fround(v[k])!==packed[start+k])
-              throw new Error("Street relief mismatch: "+run.alley+" at "+kept+"/"+k);
+              throw new Error("Street relief mismatch: "+key+" at "+kept+"/"+k);
           }
-        },run.fronts,run.v);
-        if(rebuilt.kept!==run.kept||rebuilt.relief!==run.relief)
-          throw new Error("Street relief count mismatch: "+run.alley);
+        };
+        var rebuilt=stops?railWorld().replayStops(b,run.stops,visit):
+          fabric().replayStreetRelief(b,run.alley,visit,run.fronts,run.v);
+        if(rebuilt.kept!==run.kept||rebuilt.relief!==run.relief||stops&&rebuilt.stops!==run.stops)
+          throw new Error("Street relief count mismatch: "+key);
         paintUntilNow(run);solidUntil(at+run.kept*G.STRIDE);
         continue;
       }

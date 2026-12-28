@@ -22,6 +22,7 @@
     lab:["04","LOST LAB",SALMON],ghost404:["4/0","404 ERR",PINK],
     magma:["06","FURNACE 710",LIME],wild:["07","BEE HILL",SUN]
   };
+  const stopIds=Object.keys(themes);
   const glow=(power=.86)=>({material:6,emission:power,solid:false});
   const tint=(c,t)=>c.map(v=>v*t);
   const firstLeg=[[19.5,0,0],[21,0,0],[36,-6.4,0],[38,-6.4,0],[38,-6.4,10]];
@@ -212,7 +213,7 @@
       box("lit-rail-"+i,0,soffit-.169,i*2.59,31.85,.091,.077,color,glow(1));
       for(const u of [-10.25,10.25]){
         const id="identity-"+i+"-"+u;
-        box(id+"-panel",u,soffit-.62,i*1.62,5.94,.80,.111,color,{material:54,detail:Object.keys(themes).indexOf(s.id)});
+        box(id+"-panel",u,soffit-.62,i*1.62,5.94,.80,.111,color,{material:54,detail:stopIds.indexOf(s.id)});
         box(id+"-track",u,soffit-1.01,i*1.62,5.94,.046,.12,color,glow(1.1));
       }
       for(const u of [-14,-3,3,14]){
@@ -1006,13 +1007,36 @@
     label("factory-title","710 / PRESS",0,26,-42.4,4.61,LIME,PI);
   }
   const art={crystal:quartz,jungle,lab:laboratory,ghost404:temple,magma:furnace};
-  function author(b,loops=getLoops()){
+  // All twelve stops are consecutive. One mask follows the same theme
+  // indices as the platform signs and also covers a filtered site packet.
+  // Keep stair treads, handrails and any future light sources in the
+  // Worker. Rebuild the remaining scenery in exactly this draw order.
+  function stopSites(b,loops,visit,selection){
+    const split=visit||b.paintRuns&&loops===getLoops();
+    const out=split?Object.create(b):b;
+    const run=split&&{stops:"",at:b.objects.length,kept:0,relief:0};
+    let mask=0;
+    if(split)out.record=(label,v)=>{
+      const detail=!v[17]&&Math.fround(v[v[16]===3?14:12])<1.8;
+      if(visit){
+        visit(run.kept,detail,v);
+        if(detail)b.record(label,v);
+      }else{
+        // Validate ids and floats even on the rows omitted from the wire.
+        b.record(label,v);
+        if(detail)b.objects.pop();
+      }
+      if(detail)run.relief++;else run.kept++;
+    };
     for(const s of stations(loops).values()){
       if(!themes[s.id])throw new Error("No platform design for "+s.id);
+      const bit=1<<stopIds.indexOf(s.id);
+      if(visit&&!(selection&bit))continue;
       b.site("loop-"+s.id,s.name,s.x,s.z,caves.includes(s.id)?
         "越过黄线里的银色踏步，从有光的通道走下站厅，沿四枚发光序号绕行。":
         "两侧候车，中央接驳，站点位置和真实检票区同源。",()=>{
-        const f=frame(b,s);
+        mask|=bit;
+        const f=frame(out,s);
         platform(f);
         if(art[s.id]){
           gallery(f);art[s.id](f);
@@ -1020,6 +1044,20 @@
         }else{street(f);landmark(f);}
       },{kind:"rail-stop",stationId:s.id,y:s.y});
     }
+    if(split){
+      run.stops=mask.toString(16);
+      if(!visit&&run.relief)b.paintRuns.push(run);
+      return run;
+    }
+  }
+  function replayStops(b,key,visit){
+    const mask=parseInt(key,16);
+    if(!mask||mask<0||mask>=2**stopIds.length||mask.toString(16)!==key)
+      throw new Error("Invalid rail stop selection: "+key);
+    return stopSites(b,getLoops(),visit,mask);
+  }
+  function author(b,loops=getLoops()){
+    stopSites(b,loops);
     vault(b,loops);
   }
 
@@ -1477,5 +1515,5 @@
       b.site("loop-run-"+s.id,"地心急行",s.x,s.z,"实景分轨冲刺",()=>drawRide(frame(b,s),encounter,t));
     }
   }
-  return Object.freeze({author,vaultInterior:b=>vault(b,getLoops(),true),draw,anchor,route,access,transport,dash,fountain,labArrival});
+  return Object.freeze({author,replayStops,vaultInterior:b=>vault(b,getLoops(),true),draw,anchor,route,access,transport,dash,fountain,labArrival});
 });
