@@ -160,10 +160,10 @@
           for(let j=0;j<=i;j++)b.part(key+"-dot-"+j,u+(j-i/2)*.14,h+.018,line-front,.084,.01,.28,
             marked?"warm":"ivory",lit);
           // Hang the strip behind the masthead, above the counter and clear of the reader.
-          b.part(key+"-pin",u,3.015,1.02,.065,.50,.06,"silver",flat);
-          b.part(key+"-rail",u,2.39,1.02,1.022,.78,.045,focus===i?"white":colour,marked?lit:flat);
-          if(i<s.seen)print(b,key,i,u,2.39,1.105,1);
-          else b.text(key+"-number",String(i+1),u,2.39,1.07,marked?"ink":"ivory",.3);
+          b.part(key+"-pin",u,3.015,.68,.065,.50,.06,"silver",flat);
+          b.part(key+"-rail",u,2.39,.68,1.022,.78,.045,focus===i?"white":colour,marked?lit:flat);
+          if(i<s.seen)print(b,key,i,u,2.39,.765,1);
+          else b.text(key+"-number",String(i+1),u,2.39,.73,marked?"ink":"ivory",.3);
         }
       });
     }
