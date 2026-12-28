@@ -51,6 +51,7 @@
     const target=frame.interaction?.nearby;
     if (target) {
       if (touch && (/^dial-tangxi-(radio|tea|parcels)$/.test(target.id) ||
+          target.id==="back-page-clip" ||
           /^moon-bowls-(east|west)$/.test(target.id) ||
           /^lantern-walk-(brother|sister)$/.test(target.id) ||
           /^wx-six-(host|sun|rain|ice|rec)$/.test(target.id) ||
@@ -58,6 +59,7 @@
           /^rub-dock-(yard-tea-counter|village-(reel|rim|lamp))$/.test(target.id))) return target.label || "";
       return "";
     }
+    if(frame.pressHint)return frame.pressHint;
     if(frame.bowlHint)return frame.bowlHint;
     if(frame.lanternHint)return frame.lanternHint;
     if(frame.studioHint)return frame.studioHint;

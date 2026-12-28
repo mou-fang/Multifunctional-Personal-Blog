@@ -179,14 +179,21 @@
       slots:[{id:id+"/guest",pose:[x,.36,front+1.77],yaw:Math.PI,covered:press,mode:coffee||press?"buy":"phone",
         seconds:coffee?9.4:7.8,inbound:approach,outbound:approach.slice().reverse()}]};
   });
-  function counterPickup(p,trip,pose,b,events,audio){
+  function counterPickup(p,trip,pose,b,events,audio,backPage){
     var {id,x,front}=trip.anchor.passage,coffee=id==="work-cafe",time=trip.seconds;
     var label=coffee?"「两杯热的。另一杯送去对面图书室。」":"「妈，雨伞放在剧院东门了。」";
     var press=trip.anchor.passage===S.SCORE_PRESS;
-    if(press)label="「蓝队补时那一脚上了头版！给我留一份。」";
+    if(press)label=backPage?.reader()||"「蓝队补时那一脚上了头版！给我留一份。」";
     if(press&&time>=3.7)b.site(id,"球场晚报",x,front,label,function(){
       b.part("folded-paper",0,1.57,.47,.62,.09,.48,"ivory",{material:5,glyph:"=",solid:false});
-      b.part("headline",0,1.62,.60,.57,.012,.12,"blue",{solid:false});
+      const edition=backPage?.edition()||0;
+      b.part("headline",0,1.62,.60,.57,.012,.12,["blue","teal","warm"][edition],{solid:false});
+      if(edition){
+        b.part("cut",-.13,1.625,.39,.265,.016,.177,"ink",{solid:false});
+        const high=edition===2;
+        b.part("keeper",-.13,1.636,.39,high?.049:.182,.012,high?.13:.049,"ivory",{solid:false,yaw:high?0:.39});
+        b.part("mitt",-.05,1.638,.327,.037,.012,.036,"red",{solid:false});
+      }
     });
     if(time<3.7){
       events.push({id,kind:"street-life",phase:"shop-chat",speaker:p.id,label,x:pose.x,y:pose.y+1.4,z:pose.z,range:5.5});
@@ -1157,7 +1164,7 @@
         }
         if(controls?.sandbox?.reaction(p,pose,mode,speed)){mode="photograph";speed=0;}
         if(original&&distance<22&&p.activityTrip?.anchor.passage&&p.activityTrip.phase==="dwell"&&mode===p.activityTrip.slot.mode){
-          counterPickup(p,p.activityTrip,pose,b,windowVisits,audio);
+          counterPickup(p,p.activityTrip,pose,b,windowVisits,audio,this.backPage);
           chatting=true;
         }
         if(original&&distance<40&&p.activityTrip?.anchor.dockJob)
@@ -1318,6 +1325,7 @@
       var attenuation=s.kind==="birds"?.90:s.kind==="crowd"?.74:0;
       audio.push(attenuation&&quiet?{...s,gain:s.gain*(1-attenuation*quiet)}:s);
     });
+    if(original)this.backPage?.draw(b,audio,windowVisits,camera,ground);
     if(original)this.moonBowls?.draw(b,audio,windowVisits,camera,this.time,controls?.reducedMotion,clock);
     if(original)this.lanternWalk?.draw(b,audio,windowVisits,camera,this.time,controls?.reducedMotion,clock);
     if(original&&this.weatherStudio){
