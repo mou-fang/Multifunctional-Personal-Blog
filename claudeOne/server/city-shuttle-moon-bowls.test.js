@@ -115,3 +115,27 @@ test("wet stencil, queue priority, missed steps, saved impressions and both kitc
   for(const f of [{railStatus:{}},{sandbox:{active:{}}},{interaction:{dialogue:{}}}])
     assert.equal(Z.shopCaption({...f,bowlHint:"月牙",player:{}}, "street",false,true),"");
 });
+
+test("noodle lamps and shutter wires meet both their building and the enamel rim",()=>{
+  const block=new G.Builder("metro"),site=block.site;
+  block.site=function(key,...args){return key==="shidong-south"?site.call(this,key,...args):site.call(this,key,key,0,0,"",()=>{});};
+  F.author(block);
+  const game=L.create(F),b=new G.Builder("living"),links=[];
+  const beam=b.beam;
+  b.beam=function(key,from,to,...args){
+    const point=p=>[p[0]+this.current.x,p[1],p[2]+this.current.z];
+    links.push([this.current.id,key,point(from),point(to)]);
+    beam.call(this,key,from,to,...args);
+  };
+  for(const p of [...keepers,L.tiles[1]])game.draw(b,[],[],[p.x,2,p.z],0,true,{minutes:720});
+  assert.equal(links.length,5);
+  for(const [owner,key,a,bottom] of links){
+    const hook=key==="hook",address=hook?owner.endsWith("-0")?"3-1-3":"4-0-0":"3-0-3";
+    const solid=block.objects.find(o=>o.id.endsWith("parcel-"+address+(hook?"-awning-edge":"-lintel")));
+    const disk=b.objects.find(o=>o.id===owner+"/"+(hook?"sign":"moon-"+key.at(-1))+"-case");
+    assert.ok(solid&&disk,owner);
+    assert.ok(a.every((v,i)=>Math.abs(v-solid.values[i])<=solid.values[i+3]+1e-5),solid.id);
+    const [x,y,z,r]=disk.values;
+    assert.ok(Math.abs(bottom[2]-z)<.01&&Math.hypot(bottom[0]-x,bottom[1]-y)<=r+.001,disk.id);
+  }
+});

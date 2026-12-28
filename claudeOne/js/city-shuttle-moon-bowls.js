@@ -159,7 +159,7 @@
         if(!near(v))continue;
         const side=i?-1:1,focus=s.n===3&&i===destination(),lit=focus||s.last===2&&night;
         b.site(name("shop-"+i),TITLE,v.x,v.z,"粉面档的留碗灯",()=>{
-          b.beam("hook",[0,3.68,2.74*side],[0,3.46,2.74*side],.035,"roof",base);
+          b.beam("hook",[0,3.75,2.37*side],[0,3.46,2.74*side],.035,"roof",base);
           moon("sign",0,3.16,2.74*side,.26,s.last===2?1:2,lit?pearl:i?blue:red,side,lit||!s.from);
           b.part("knot",0,2.78,2.74*side,.05,.17,.055,i?blue:red,on);
         });
@@ -170,7 +170,7 @@
         for(let i=0;i<3;i++){
           const x=tiles[i].x-shutter.x,done=s.from&&pattern.indexOf(i)<s.n;
           const tint=s.wet?blue:red,paint=done?pearl:s.from?tint:"ivory";
-          b.beam("wire-"+i,[x,3.08,-1.09],[x,2.64,-1.09],.023,"roof",base);
+          b.beam("wire-"+i,[x,3.22,-1.04],[x,2.62,-1.10],.023,"roof",base);
           moon("moon-"+i,x,2.19,-1.10,.393,i,paint,1,s.from||s.last===1&&!night);
           b.part("tray-"+i,x,1.62,-1.07,.88,.063,.18,"ink",base);
           if(!s.from||s.n===3)continue;
