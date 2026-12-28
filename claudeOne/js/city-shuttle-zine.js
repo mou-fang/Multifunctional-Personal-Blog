@@ -51,6 +51,7 @@
     const target=frame.interaction?.nearby;
     if (target) {
       if (touch && (/^dial-tangxi-(radio|tea|parcels)$/.test(target.id) ||
+          /^canal-letter-(mail|shed)$/.test(target.id) ||
           target.id==="back-page-clip" ||
           /^moon-bowls-(east|west)$/.test(target.id) ||
           /^lantern-walk-(brother|sister)$/.test(target.id) ||
@@ -60,6 +61,7 @@
       return "";
     }
     if(frame.photoCue)return frame.photoCue;
+    if(frame.canalHint)return frame.canalHint;
     if(frame.pressHint)return frame.pressHint;
     if(frame.bowlHint)return frame.bowlHint;
     if(frame.lanternHint)return frame.lanternHint;

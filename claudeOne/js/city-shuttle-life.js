@@ -178,9 +178,9 @@
       slots:[{id:id+"/guest",pose:[x,.40,front+1.52],yaw:Math.PI,covered:true,mode:print?"work":"buy",
         seconds:print?11:8.7,inbound:[turn],outbound:[turn]}]};
   });
-  function issuePrint(p,trip,pose,b,events,audio,still){
+  function issuePrint(p,trip,pose,b,events,audio,still,canal){
     var {id,x,front,print}=trip.anchor.printStop,time=trip.seconds;
-    var label=print?"「把运河桥也晒进去。桥下那条船是我家的。」":"「章盖在船尾吧，别压着桥洞。」";
+    var label=canal?.remark(print)||(print?"「把运河桥也晒进去。桥下那条船是我家的。」":"「章盖在船尾吧，别压着桥洞。」");
     if(time<3.4){
       events.push({id,kind:"street-life",phase:"shop-chat",speaker:p.id,label,x:pose.x,y:pose.y+1.4,z:pose.z,range:5.5});
       audio.push({id:p.id,kind:"voice",x:pose.x,y:pose.y+1.36,z:pose.z,gain:.18,pitch:p.profile.elder?.85:1,radius:7});
@@ -1214,7 +1214,7 @@
         if(original&&distance<40&&p.activityTrip?.anchor.dockJob)
           chatting=Fabric.dockWork(p,pose,mode,b,windowVisits,audio,distance,controls?.reducedMotion);
         if(original&&distance<22&&p.activityTrip?.anchor.printStop&&p.activityTrip.phase==="dwell"&&mode===p.activityTrip.slot.mode){
-          issuePrint(p,p.activityTrip,pose,b,windowVisits,audio,controls?.reducedMotion);
+          issuePrint(p,p.activityTrip,pose,b,windowVisits,audio,controls?.reducedMotion,this.canalPrint);
           chatting=true;
         }
         if(original&&distance<40&&(p.shopCounter||p.activityTrip?.anchor.shop))
@@ -1373,6 +1373,7 @@
       var attenuation=s.kind==="birds"?.90:s.kind==="crowd"?.74:0;
       audio.push(attenuation&&quiet?{...s,gain:s.gain*(1-attenuation*quiet)}:s);
     });
+    if(original)this.canalPrint?.draw(b,audio,windowVisits,camera);
     if(original)this.backPage?.draw(b,audio,windowVisits,camera,ground);
     if(original)this.moonBowls?.draw(b,audio,windowVisits,camera,this.time,controls?.reducedMotion,clock);
     if(original)this.lanternWalk?.draw(b,audio,windowVisits,camera,this.time,controls?.reducedMotion,clock);
