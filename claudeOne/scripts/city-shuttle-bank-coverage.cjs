@@ -32,9 +32,26 @@ function connected(graph,road,circuit){
     return host?.lanes&&n.links.some(([q,e])=>e.road===host&&graph.edges.includes(e)&&
       graph.nodes.includes(q)&&match(q,[n.x,.08,z])&&joined(n,q,e));
   };
+  // The former two direct edges now pass through the stadium and office
+  // turns. Walk every authored joint, still requiring both original endpoints.
+  function eastApproach(z){
+    const host=S.ROADS.find(r=>r.id==='financial-east');
+    if(!host?.lanes)return false;
+    const points=S.bankSpan(host.id,-1380,z);
+    if(!points.length||points[0][2]!== (z===-1900?-1413:-1338))return false;
+    points.push([-890,.08,z]);
+    let node=nodes.at(-2);
+    for(const point of points){
+      const next=node.links.find(([q,e])=>e.road===host&&graph.edges.includes(e)&&
+        graph.nodes.includes(q)&&match(q,point)&&joined(node,q,e));
+      if(!next)return false;
+      node=next[0];
+    }
+    return true;
+  }
   if(nodes[0].links.length!==1||!approach(nodes.at(-1),HOST,-1340)||
      ![-1421,-1339].every(z=>approach(nodes[1],'financial-west',z))||
-     ![-1900,-1050].every(z=>approach(nodes.at(-2),'financial-east',z)))return null;
+     ![-1900,-1050].every(eastApproach))return null;
   return {links:edges.length,blind:way[0],host:HOST,circuit:circuit.id,service:[service[0],service.at(-1)]};
 }
 // Continuous support of the original tangent strips. Each piece is

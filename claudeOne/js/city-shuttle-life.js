@@ -75,7 +75,7 @@
   var CIRCUITS=Object.freeze([
     {id:"flower",points:[[1145,.08,1630],[1145,.08,2110],[825,.08,2110],[825,.08,1630]],lane:3.75,speed:10.2,units:22,bus:3,busStops:[{id:"tower",x:1145,z:1745.6,direction:-1}].concat(FlowerBusSites.STOPS)},
     {id:"financial",points:[[-1750,.08,-1380],...S.bankSpan("financial-north",-1750,-890),
-      [-890,.08,-1380],[-890,.08,-710],[-1750,.08,-710],...S.bankSpan("financial-west",-710,-1380)],smoothLane:true,lane:3.5,speed:11.5,units:20,bus:4,busStops:[{id:"financial",x:-890,z:-829,direction:1}]},
+      [-890,.08,-1380],...S.bankSpan("financial-east",-1380,-710),[-890,.08,-710],[-1750,.08,-710],...S.bankSpan("financial-west",-710,-1380)],smoothLane:true,lane:3.5,speed:11.5,units:20,bus:4,busStops:[{id:"financial",x:-890,z:-829,direction:1}]},
     {id:"cultural",points:[[900,.08,-1390],[1440,.08,-1390],...S.bankSpan("cultural-east",-1390,-410),
       [1440,.08,-410],[900,.08,-410]],smoothLane:true,lane:3.5,speed:11.0,units:18,bus:2},
     {id:"oldtown",points:[[-530,.08,1200],[350,.08,1200],[350,.08,2170],[-530,.08,2170]],lane:2.5,speed:8.3,units:15,bus:3},
@@ -148,37 +148,46 @@
   // Use the pavement's own miter points, including the straight
   // section shared with the market entrance. Clip by world z to keep
   // the original walking limits on the office and river approaches.
-  function culturePromenade(){
-    var road=S.ROADS.find(r=>r.id==="cultural-east"),points=[];
+  function eastPromenade(id,offset,north,south){
+    var road=S.ROADS.find(r=>r.id===id),points=[];
     for(var seg of S.segments(road).segments){
-      var a=S.sample(road,seg.start,17.1);
-      if(a.z>=590)break;
-      var b=S.sample(road,seg.start+seg.length,17.1);
-      if(b.z<=-1260)continue;
+      var a=S.sample(road,seg.start,offset);
+      if(a.z>=south)break;
+      var b=S.sample(road,seg.start+seg.length,offset);
+      if(b.z<=north)continue;
       var at=z=>{
         var f=(z-a.z)/(b.z-a.z);
         return [a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f+.31,z];
       };
-      points.push(at(Math.max(-1260,a.z)));
-      if(b.z>=590)points.push(at(590));
+      points.push(at(Math.max(north,a.z)));
+      if(b.z>=south)points.push(at(south));
     }
     return points;
   }
-  const cultureWalk=culturePromenade();
-  const cultureVisits=S.CULTURE_STOPS.map(function(stop){
+  const cultureWalk=eastPromenade("cultural-east",17.1,-1260,590);
+  const financeWalk=eastPromenade("financial-east",16.15,-1310,-766);
+  const counterVisits=S.CULTURE_STOPS.concat(S.SCORE_PRESS).map(function(stop){
     var {id,x,z,front}=stop,coffee=id==="work-cafe";
-    var i=cultureWalk.findIndex(q=>q[2]>z),a=cultureWalk[i-1],c=cultureWalk[i];
+    var press=stop===S.SCORE_PRESS,walk=press?financeWalk:cultureWalk;
+    var i=walk.findIndex(q=>q[2]>z),a=walk[i-1],c=walk[i];
     var gateX=a[0]+(c[0]-a[0])*(z-a[2])/(c[2]-a[2]);
-    var approach=[[1469.5,.36,z],[x,.36,z]];
-    return {id,facilityId:"metro/road-cultural-east/"+id+"-counter",group:id,
+    var approach=[[press?-841:1469.5,.36,z],[x,.36,z]];
+    var area=press?"financial-east":"cultural-east";
+    return {id,facilityId:"metro/road-"+area+"/"+id+"-counter",group:id,
       groupCapacity:1,capacity:1,counter:true,passage:stop,hours:coffee?[360,1120]:[390,1360],
-      gate:{route:"cultural-east-sidewalk",pose:[gateX,.39,z],radius:1.02},
-      slots:[{id:id+"/guest",pose:[x,.36,front+1.77],yaw:Math.PI,mode:coffee?"buy":"phone",
+      gate:{route:area+"-sidewalk",pose:[gateX,.39,z],radius:1.02},
+      slots:[{id:id+"/guest",pose:[x,.36,front+1.77],yaw:Math.PI,covered:press,mode:coffee||press?"buy":"phone",
         seconds:coffee?9.4:7.8,inbound:approach,outbound:approach.slice().reverse()}]};
   });
-  function culturePickup(p,trip,pose,b,events,audio){
+  function counterPickup(p,trip,pose,b,events,audio){
     var {id,x,front}=trip.anchor.passage,coffee=id==="work-cafe",time=trip.seconds;
     var label=coffee?"「两杯热的。另一杯送去对面图书室。」":"「妈，雨伞放在剧院东门了。」";
+    var press=trip.anchor.passage===S.SCORE_PRESS;
+    if(press)label="「蓝队补时那一脚上了头版！给我留一份。」";
+    if(press&&time>=3.7)b.site(id,"球场晚报",x,front,label,function(){
+      b.part("folded-paper",0,1.57,.47,.62,.09,.48,"ivory",{material:5,glyph:"=",solid:false});
+      b.part("headline",0,1.62,.60,.57,.012,.12,"blue",{solid:false});
+    });
     if(time<3.7){
       events.push({id,kind:"street-life",phase:"shop-chat",speaker:p.id,label,x:pose.x,y:pose.y+1.4,z:pose.z,range:5.5});
       audio.push({id:p.id,kind:"voice",x:pose.x,y:pose.y+1.36,z:pose.z,gain:.18,pitch:p.profile.elder?.85:1,radius:7});
@@ -199,7 +208,7 @@
     {id:"flower-cross-north",points:[[855,.39,1614],[1098,.39,1614]],speed:1.3,people:11,spread:.3},
     {id:"canton-square-west",points:[[920,.35,1187],[920,.35,1267],[920,.35,1371],[954,.35,1371]],speed:1.1,people:8},
     {id:"canton-square-front",points:[[962,.35,1355],[1088,.35,1355]],speed:1.16,people:9},
-    {id:"financial-east-sidewalk",points:[[-873.65,.39,-1310],[-873.65,.39,-766]],speed:1.38,people:15,spread:.25},
+    {id:"financial-east-sidewalk",points:financeWalk,miterOffset:true,speed:1.38,people:15,spread:.25,corridor:.64,laneOffset:.52},
     {id:"financial-south-sidewalk",points:[[-1707,.39,-697],[-938,.39,-697]],speed:1.27,people:14},
     {id:"shanghai-entry",points:[[-1380,.35,-973],[-1290,.35,-973],[-1180,.35,-973]],speed:1.14,people:7},
     {id:"cultural-west-sidewalk",points:[[884,.39,-1250],[884,.39,-489]],speed:1.30,people:17},
@@ -340,6 +349,18 @@
       if(dist<best){best=dist;distance=seg.start+t*seg.length;northSouth=Math.abs(dz)>Math.abs(dx);}
     });if(best<900)result.push({junction:j,distance:distance,northSouth:northSouth});
   });return result;}
+  // Distribute the extra east-side distance between the two corner
+  // tangencies only. A departure on North or West keeps its exact position,
+  // including vehicles waiting for the first light beside the tunnel.
+  function financeDepartures(route){
+    var tangents=route._path.segments.filter(s=>s.a[0]===-890&&s.a[2]>-1380&&s.a[2]<-710);
+    var first=tangents[0],last=tangents.at(-1);
+    var span=Math.abs(last.a[2]-first.a[2]),extra=last.start-first.start-span;
+    return function(fraction){
+      var d=fraction*(route._path.length-extra);
+      return d+extra*Math.min(1,Math.max(0,(d-first.start)/span));
+    };
+  }
   function World(options){
     this.auroraTraffic=options?.auroraTraffic||null;
     this.meteor=options?.meteor||null;
@@ -356,10 +377,12 @@
     this.time=0;this.vehicles=[];this.people=[];this.routes=[];this.occupiedCrossings=new Set();
     CIRCUITS.forEach(function(c,index){[-1,1].forEach(function(direction){var route=path(direction>0?c.points:c.points.slice().reverse(),true,10,c.smoothLane||c.id==="city-link");route.id=c.id+"-"+direction;route.stops=stopPoints(route);route.busStops=(c.busStops||[]).filter(function(s){return s.direction===direction;}).map(function(s){var best=Infinity,distance=0;route._path.segments.forEach(function(seg){var dx=seg.b[0]-seg.a[0],dz=seg.b[2]-seg.a[2],f=Math.max(0,Math.min(1,((s.x-seg.a[0])*dx+(s.z-seg.a[2])*dz)/(dx*dx+dz*dz))),d=(seg.a[0]+dx*f-s.x)**2+(seg.a[2]+dz*f-s.z)**2;if(d<best){best=d;distance=seg.start+seg.length*f;}});return Object.assign({},s,{distance:distance});});route.lane=c.lane;route.speed=c.speed;this.routes.push(route);
       var loopLength=route._path.length,woodland=c.id==="woodland-bus";
+      var departures=c.id==="financial"?financeDepartures(route):null;
       var crossing=woodland?new S.YieldCrossing(S.WOODLAND_CROSSING).signedAhead({route:route,distance:0}):Infinity;
       for(var i=0;i<c.units;i++){var bus=c.bus&&i%c.bus===0&&i<9,truck=c.freight&&i%3!==0,emergency=c.id==="civic"&&i===11,kind=emergency?"van":bus?"bus":truck?"truck":i%7===4?"van":"car";
         var seeded=woodland?WOODLAND_OFFSETS[direction][i]:undefined;
         var distance=Number.isFinite(seeded)&&Number.isFinite(crossing)?(crossing+seeded+2*loopLength)%loopLength:((i*.618034+index*.071+.03)%1)*loopLength;
+        if(departures)distance=departures(distance/loopLength);
         var actor={id:route.id+"-"+i,route:route,distance:distance,speed:c.speed*(.82+(i%4)*.05),maxSpeed:c.speed*(.88+(i%4)*.04),length:bus?10.8:truck?8.6:kind==="van"?5.2:4.6,
         spec:{type:kind,paint:emergency?"white":PAINTS[(i+index*3+(direction>0?0:5))%PAINTS.length],driver:emergency?15:DRIVERS[(i+index)%DRIVERS.length],passengers:bus?[3,4,8,10,16,18,0,7]:truck||emergency?[]:[(i+3)%24],taxi:!bus&&!truck&&i%5===0,emergency:emergency?"ambulance":null}};
         if(bus&&route.id===FlowerBusSites.ROUTE){actor.spec.boardable=true;actor.spec.paint=[.73,.66,.46];actor.spec.passengers=[];}
@@ -424,7 +447,7 @@
         this.marketVendors.push(person);
       }
     },this);
-    this.activityAnchors=new StreetVisits.ActivityAnchors(Fabric.ACTIVITY_ANCHORS.concat(this.elmMenu.anchor,RIVER_VISITS.sites,DailyStreet.ANCHORS,DailyStreet.MARKET_ANCHORS,this.signAnchors,RiverDuty.anchors(),RiverBench.anchors(),cultureVisits,StreetVisits.villageShops(this.people)));
+    this.activityAnchors=new StreetVisits.ActivityAnchors(Fabric.ACTIVITY_ANCHORS.concat(this.elmMenu.anchor,RIVER_VISITS.sites,DailyStreet.ANCHORS,DailyStreet.MARKET_ANCHORS,this.signAnchors,RiverDuty.anchors(),RiverBench.anchors(),counterVisits,StreetVisits.villageShops(this.people)));
     if(options?.shopRegulars)this.activityAnchors.restoreRegulars(this.people,options.shopRegulars);
     this.events=new Events.Controller();this.people=this.people.concat(this.events.people);
     this.wildlife=new Wildlife.Controller();
@@ -1134,7 +1157,7 @@
         }
         if(controls?.sandbox?.reaction(p,pose,mode,speed)){mode="photograph";speed=0;}
         if(original&&distance<22&&p.activityTrip?.anchor.passage&&p.activityTrip.phase==="dwell"&&mode===p.activityTrip.slot.mode){
-          culturePickup(p,p.activityTrip,pose,b,windowVisits,audio);
+          counterPickup(p,p.activityTrip,pose,b,windowVisits,audio);
           chatting=true;
         }
         if(original&&distance<40&&p.activityTrip?.anchor.dockJob)

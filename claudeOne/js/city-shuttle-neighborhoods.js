@@ -93,7 +93,7 @@
     b.part(id+"-cooler-foot",x-shape[0]/2-1.4,y+.42,z,1.4,.48,.9,"silver");
     ac(b,id+"-cooler",x-shape[0]/2-1.4,y+1,z,0);
   }
-  function busStop(b,id,x,z,yaw,name){var sin=Math.sin(yaw),cos=Math.cos(yaw);paving(b,id+"-pad",x,z,5.8,13);b.part(id+"-roof",x,3.35,z,2.8,.22,9.5,"silver",{yaw:yaw});[-3.8,3.8].forEach(function(t,i){b.cylinder(id+"-post-"+i,x+sin*t,1.84,z+cos*t,.10,3.0,.10,"silver");});b.part(id+"-glass",x-cos*1.15,1.85,z+sin*1.15,.14,2.8,8.8,"blue",{material:16,yaw:yaw,solid:false});bench(b,id+"-bench",x-cos*.55,z+sin*.55,yaw+Math.PI/2,"silver");b.part(id+"-timetable",x-cos*1.37,1.9,z+sin*1.37,.18,2.8,1.2,"white",{yaw:yaw,material:5,glyph:"="});b.text(id+"-name",name,x,3.72,z,"warm",.48);}
+  function busStop(b,id,x,z,yaw,name,pad=true){var sin=Math.sin(yaw),cos=Math.cos(yaw);if(pad)paving(b,id+"-pad",x,z,5.8,13);b.part(id+"-roof",x,3.35,z,2.8,.22,9.5,"silver",{yaw:yaw});[-3.8,3.8].forEach(function(t,i){b.cylinder(id+"-post-"+i,x+sin*t,1.84,z+cos*t,.10,3.0,.10,"silver");});b.part(id+"-glass",x-cos*1.15,1.85,z+sin*1.15,.14,2.8,8.8,"blue",{material:16,yaw:yaw,solid:false});bench(b,id+"-bench",x-cos*.55,z+sin*.55,yaw+Math.PI/2,"silver");b.part(id+"-timetable",x-cos*1.37,1.9,z+sin*1.37,.18,2.8,1.2,"white",{yaw:yaw,material:5,glyph:"="});b.text(id+"-name",name,x,3.72,z,"warm",.48);}
   function shell(b,id,x,z,w,d,h,door){paving(b,id+"-floor",x,z,w,d,"ivory");b.part(id+"-roof",x,h+.36,z,w,.6,d,"silver");b.part(id+"-rear",x,h/2+.36,z-d/2,w,h,.55,"stone");b.part(id+"-west",x-w/2,h/2+.36,z,.55,h,d,"stone");b.part(id+"-east",x+w/2,h/2+.36,z,.55,h,d,"stone");[-1,1].forEach(function(s){b.part(id+"-front-"+s,x+s*(w+door)/4,h/2+.36,z+d/2,(w-door)/2,h,.5,"glass",{material:10,wx:3.2,wy:3.1});});b.part(id+"-lintel",x,h-.54,z+d/2,door,1.8,.5,"stone");}
   function pitchedRoof(b,id,x,z,w,d,eave,ridge,tint){var a=[x-w/2,eave,z-d/2],c=[x+w/2,eave,z-d/2],e=[x,eave+ridge,z-d/2],f=[x-w/2,eave,z+d/2],g=[x+w/2,eave,z+d/2],h=[x,eave+ridge,z+d/2];b.part(id+"-eaves",x,eave-.35,z,w,.7,d,tint);b.triangle(id+"-west-a",[a,e,h],tint);b.triangle(id+"-west-b",[a,h,f],tint);b.triangle(id+"-east-a",[e,c,g],tint);b.triangle(id+"-east-b",[e,g,h],tint);b.triangle(id+"-gable-n",[a,c,e],"ivory");b.triangle(id+"-gable-s",[f,h,g],"ivory");}
   function flower(b){
@@ -315,7 +315,10 @@
       volume(b,"north-podium",1,-105,223,49,.36,11,"stone");storefront(b,"office-dining",1,-79,89,"RIVER FOOD HALL","gold");roofPlant(b,"terrace-bed",-40,228,45.9,17,48);roofService(b,"top-services",-100,214,89,[7,8]);plant(b,"lunch-tree",-37,2,11.9,5.6,6.1,-.6);bench(b,"lunch-seat",-31,21,0);
     });
     site(b,"financial-street-life","金融区公共交通与街具",0,0,"公交候车亭、快递柜、共享单车停车架、地下入口与路面井盖对应通勤活动",function(b){
-      busStop(b,"financial-stop",-875,-825,0,"LUJIAZUI / 8");paving(b,"financial-wait",-875,-826,7,20);bin(b,"stop-bin",-870,-818);
+      // Let the through walk support the roof. The old boarding slabs
+      // protruded 1.5 m onto the outermost traffic lane.
+      busStop(b,"financial-stop",-875,-825,0,"LUJIAZUI / 8",false);
+      paving(b,"financial-wait",-872.3,-826,6.6,20);bin(b,"stop-bin",-870,-818);
       b.part("parcel-lockers",-970,.99,-687,7.2,1.9,.8,"gold",{material:5,glyph:"=",wx:.8,wy:.5});b.part("metro-entry-sign",-1276,4.2,-694,6,1.3,.3,"red",{material:8,glyph:"M",emission:.2});b.part("metro-entry-stairs",-1276,.25,-674,14,.5,29,"ink",{material:2,wx:1.8,wy:.8});b.part("metro-entry-canopy",-1276,4,-674,18,.4,32,"silver");
       [-1035,-1027,-1019,-1011].forEach(function(x,i){b.beam("cycle-rack-"+i,[x,.45,-692],[x,1.1,-692],.12,"silver");});[-1189,-1512,-963].forEach(function(x,i){b.cylinder("street-drain-"+i,x,.30,-709,.55,.04,.55,"silver",{material:5,glyph:"+",solid:false});});
     },"street-furniture");
