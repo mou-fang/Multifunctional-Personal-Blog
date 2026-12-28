@@ -442,9 +442,9 @@ test("the passages between adjacent blocks have physical paving, drainage, servi
         }
       }
     }else if(lane.bays){
-      // The two Shidong yards also turn back to both end piers.
+      // Shidong courts and Shijing dye yards also turn at the end piers.
       const extra=/^(loom-court|nancang)-/.test(lane.id)||lane.id==="banyan-lanes-side-alley-2-5";
-      assert.equal(lane.bays.length,/^shidong-(north|south)-/.test(lane.id)?9:extra?7:5);
+      assert.equal(lane.bays.length,/^(shidong-(north|south)|shijing-east)-/.test(lane.id)?9:extra?7:5);
       const cabinet=part("wall-junction-box"),central=lane.bays[(lane.bays.length-1)/2];
       const service=central.left>lane.cross?central.right-.076:central.left+.076;
       assert.ok(Math.abs(service-cabinet[0])<.001&&Math.abs(cabinet[2]-(central.from+central.to)/2)<.001);

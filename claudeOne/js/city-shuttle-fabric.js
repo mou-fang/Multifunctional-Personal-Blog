@@ -599,6 +599,19 @@
   // The old market stays straight. Its southerly cuts start with a drying
   // court, reverse under the next set of eaves, then open at the washroom.
   var VILLAGE_COURTS={
+    // Leave the short loading row behind the garment stalls intact.
+    // The two mill passages and the covered crossing south of the mill
+    // also keep their 1.92 m wall-to-wall alignment.
+    // Keep the narrow bobbin lane between the two closest side doors.
+    "shijing-east":{
+      0:["麻线里",[ 3.65,-3.87,-3.73,0, 4.87,    0, 3.88]],
+      1:["花版巷",[ 3.82, 3.73,-3.78,0,-3.90,-4.02, 3.83]],
+      2:["浸布埕",[-3.86, 3.72,-3.83,0,-3.71, 4.05,-4.12]],
+      3:["靛青里",[ 3.79,-3.77,-3.68,0, 4.11,-3.76, 3.90]],
+      4:["裁衣巷",[-3.85,-3.69, 3.75,0, 4.03, 4.15,-3.88]],
+      6:["石磨里",[-3.89,    0,    0,0,-3.76, 3.89,-4.01]],
+      7:["围裙巷",[ 3.81,    0,-3.71,0,-3.94, 4.14, 3.86]]
+    },
     // On the long northern strips the pairs open first to the dry
     // racks, then to the deeper courts between the two markets. Leave
     // the delivery slots, the mending hall and the school spine intact.
@@ -814,6 +827,32 @@
     shop.enamelBench=true;
     pairedCourt(road,strip,i,west,east,profile,path);
   }
+  // The weaving quarter has slimmer piers than the school markets.
+  // Recess the cloth yard at the entry instead of deepening the window
+  // bay. The opposite porch winds back out past the last side entrance.
+  function weavingCourt(road,strip,i,west,east){
+    var span=road.end-road.start,depth=strip[1][i],sign=Math.sign(depth);
+    var shop=sign>0?west:east,yard=sign>0?east:west;
+    var north=span*(west.type==="b"?.26:.35),south=span*(east.type==="w"?.68:.74);
+    var first=sign>0?north:span-south,last=sign>0?south:span-north;
+    var half=road.width/2,outer=half+Math.abs(depth),gate=1.52,face=.81;
+    var porch=half+Math.min(2.74,shop.w*.18),apron=Math.min(.97,yard.w*.063);
+    var p=yard.street===-sign?2.55:1.88,a=first-1.13,b=first-.09,c=first+1.17;
+    var e=last-1.17,f=last+1.19,g=span-(shop.street===sign?2.64:1.76);
+    var d=e-Math.min(span>22?3.63:3.02,e-c-1.12);
+    if(a-p<.95||e-d<2.58||g-f<1.18||[west,east].some(l=>l.sideRoom||l.court||l.utility||l.lowerHallHeight))
+      throw new Error("Insufficient weaving alley clearance: "+road.id);
+    var profile=[[0,-gate,gate],[p,-gate,outer+apron],[a,-half,outer+apron],[b,-half,outer],
+      [c,face,outer],[d,-porch,outer],[e,-porch,half],[f,-porch,gate],[g,-gate,gate]];
+    var deep=(face+outer)/2,turn=(d+e)/2,centre=(face+half)/2;
+    var path=[[0,0],[.73,0],[a+.46,.64],[c-.87,deep-.44]];
+    if(d-c>3.15)path.push([c+.63,deep+.17],[d-.74,deep-.17]);
+    else path.push([(c+d)/2,deep]);
+    path.push([turn-.70,centre+1.47],[turn+.70,centre-1.47],
+      [last+.12,-1.48],[g-.75,-.36],[g+.34,-.05],[span,0]);
+    if(shop.street||shop.type==="w")shop.enamelBench=true;
+    pairedCourt(road,strip,i,west,east,profile,path);
+  }
   function pairedCourt(road,strip,i,west,east,profile,path){
     var span=road.end-road.start,sign=Math.sign(strip[1][i]);
     var bays=profile.map(function([t,left,right],j){
@@ -930,7 +969,7 @@
   function pocketBlocks(plan){
     var courts=VILLAGE_COURTS[plan.district.id],village=!!courts,lip=village?0:.06;
     var district=plan.district,roads=plan.network.roads,walks=plan.network.walks;
-    var shidong=district.id==="shidong-south"||district.id==="shidong-north";
+    var shidong=district.id==="shidong-south"||district.id==="shidong-north",weaving=district.id==="shijing-east";
     function flank(lot,side,wall,face,from,to){
       if(!lot.steps)lot.steps=[];
       if(lot.steps.some(s=>s.side===side))throw new Error("Reused party wall: "+lot.id);
@@ -980,8 +1019,8 @@
           ![west,east].some(l=>l.sideRoom||l.court||l.utility||l.lowerHallHeight):
           half>=(south?3.74:elm?3.99:4.4)&&half<=(southBank?7.51:5.1)&&span>=(river?29.79:elm?25:31);
         if(!walker||!fits)throw new Error("Unsupported court: "+id);
-        if(district.id==="loom-court"||district.id==="nancang"||shidong){
-          var buildCourt=shidong?shidongCourt:district.id==="nancang"?nancangCourt:loomCourt;
+        if(district.id==="loom-court"||district.id==="nancang"||shidong||weaving){
+          var buildCourt=weaving?weavingCourt:shidong?shidongCourt:district.id==="nancang"?nancangCourt:loomCourt;
           buildCourt(road,courts[index],i,west,east,district.id==="shidong-north");
           joinResident(road,walker);
           return;
@@ -1121,10 +1160,10 @@
         if(district!==MARKET_QUARTER)for(var side of [-1,1])reserve(row,side,left,right);
       });
       for(var lot of row.lots){
-        if(district===MARKET_QUARTER||district.id==="nancang"||shidong){
+        if(district===MARKET_QUARTER||district.id==="nancang"||shidong||weaving){
           // Bridge the 65 mm drop outside the old shutters. Keep street
           // services in the market base for its late StreetCare pass.
-          if(district===MARKET_QUARTER||shidong&&lot.street&&!lot.lowerHallHeight)lot.doorLandings=true;
+          if(district===MARKET_QUARTER||(shidong||weaving&&lot.steps)&&lot.street&&!lot.lowerHallHeight)lot.doorLandings=true;
           if(lot.steps){
             lot.steppedOutline=courtOutline(lot);
             if(district.id==="nancang")lot.reliefServices=true;
@@ -1325,7 +1364,8 @@
     return plan;
   }
   var SHIDONG_SOUTH=shidongLayout("shidong-south"),SHIDONG_NORTH=shidongLayout("shidong-north");
-  var GROUND_OUTLINES=groundOutlines(INFILL),VILLAGE_OUTLINES=groundOutlines(LAYOUTS.concat(MARKET_QUARTER_LAYOUT,SHIDONG_SOUTH,SHIDONG_NORTH));
+  var WEAVERS=pocketBlocks(MARKET_VILLAGES.planFor("shijing-east"));
+  var GROUND_OUTLINES=groundOutlines(INFILL),VILLAGE_OUTLINES=groundOutlines(LAYOUTS.concat(MARKET_QUARTER_LAYOUT,SHIDONG_SOUTH,SHIDONG_NORTH,WEAVERS));
   var PARCELS=LAYOUTS.concat(INFILL,[MARKET_QUARTER_LAYOUT]);
   var NANCANG_LAYOUT=LAYOUTS.find(function(plan){return plan.district.id==="nancang";});
   var EARLIER_PARCELS=PARCELS.filter(function(plan){return plan!==NANCANG_LAYOUT&&plan!==MARKET_QUARTER_LAYOUT;});

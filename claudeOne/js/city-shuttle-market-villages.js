@@ -194,15 +194,42 @@
     b.part(id+"-hanging-apron",x-.16,4.15,z+length*.5+.62,.57,.51,.035,[.56,.61,.50],
       {material:13,glyph:"~",solid:false});
   }
+  // Two runs of dye yards lead from the soaking courts to the cutters.
+  // Only the deep side of a recess takes a projecting rack. Both arms
+  // key into the wall, clear of the service-box bay and the through route.
+  function dyeYards(b,plan){
+    var indigo=[.12,.29,.44],madder=[.56,.21,.16],linen=[.81,.72,.55],jade=[.21,.48,.44];
+    for(var [row,west,east] of [[2,linen,jade],[3,indigo,indigo],[4,jade,madder]]){
+      for(var [col,tint] of [[1,west],[5,east]]){
+        var id=plan.id+"-side-alley-"+row+"-"+col;
+        var lane=plan.network.roads.find(r=>r.id===id),bays=lane.bays;
+        var side=bays[4].left>lane.cross?1:-1,edge=side>0?bays[1].right:bays[7].left;
+        var z=side>0?(bays[1].from+bays[2].to)/2:(bays[6].from+bays[7].to)/2;
+        var x=edge-side*.69,y=3.57,key="dye-rack-"+row+"-"+col;
+        for(var end of [-1,1]){
+          var hook=z+end*1.06;
+          b.part(key+"-arm-"+end,edge-side*.366,y,hook,.84,.072,.072,STEEL,{material:21});
+          b.beam(key+"-brace-"+end,[edge+side*.031,y-.47,hook],[x+side*.14,y,hook],.053,STEEL,{material:21});
+        }
+        b.part(key+"-rod",x,y,z,.057,.061,2.37,STEEL,{material:21});
+        for(var k of [-1,1]){
+          var drop=k>0?.86:1.12,at=z+k*.49;
+          b.part(key+"-bolt-"+k,x,y-drop/2,at,.068,drop,.87,tint,{material:13,glyph:"~"});
+          b.part(key+"-selvedge-"+k,x-side*.036,y-drop+.079,at,.012,.054,.87,
+            tint===linen?indigo:linen,{material:13,solid:false});
+        }
+      }
+    }
+  }
   function author(b,plan,drawStreet){
     var district=plan.district,[left,right,front,back]=district.bounds;
     var description=district===MARKET_NORTH?"从晒布埕穿过青石市，绕到风箱巷的深檐下。米糕市南面是缝补楼，沿书声巷去小学横街":
-      district===MARKET_SOUTH?"过小学横街进学堂里，从铁皮棚连桥下的直巷进市集。沿豆香里与竹扇坊的檐下双院走到南围弄":"门面、窄巷、架空房和错落屋顶沿街巷连接的城中村街坊";
+      district===MARKET_SOUTH?"过小学横街进学堂里，从铁皮棚连桥下的直巷进市集。沿豆香里与竹扇坊的檐下双院走到南围弄":"从浸布埕绕过靛青里的挑窗，沿裁衣巷到车衣市集。穿楼豆坊后门朝向围裙巷和架空房";
     b.site(plan.id,district.name,0,0,description,function(){
       b.part("foundation",(left+right)/2,.18,(front+back)/2,right-left,.36,back-front,CONCRETE,{material:24,wx:1.35,wy:1.62});
       // Stop the shared street run before the mill, mending hall and bridges.
       drawStreet(b,plan);
-      if(plan.mill)plan.mill.author(b);
+      if(plan.mill){plan.mill.author(b);dyeYards(b,plan);}
       if(plan.mendingHall)plan.mendingHall.author(b);
       for(var i=0;i<plan.rows.length;i+=2){
         var lane=plan.network.roads.find(function(l){return l.id===plan.id+"-side-alley-"+i+"-1";});
