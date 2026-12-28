@@ -22,7 +22,7 @@ test('actual drivable width and both lips, never the pedestrian crossing or the 
   assert.equal(real.length,61);
   assert.deepEqual(after.arms.filter(a=>!a.road).map(key),[
     'flower-pedestrian-cross/z/-1','flower-pedestrian-cross/z/1','civic-services/z/-1']);
-  assert.equal(new Set(failed.map(a=>a.id)).size,11);
+  assert.equal(new Set(failed.map(a=>a.id)).size,12);
   // The former gate pavement covered the x lips of the port table.
   // Retain every older arm and require both newly visible seams as well.
   const portArm=a=>a.id==='port-cross'&&a.axis==='x';
@@ -32,13 +32,19 @@ test('actual drivable width and both lips, never the pedestrian crossing or the 
   // The apartment crossing is only 20m wide. Its two old shoulders
   // specifically masked the north/south table lips within that strip.
   const flowerArm=a=>a.id==='flower-local-cross'&&a.axis==='z';
-  assert.equal(failed.filter(a=>!portArm(a)&&!bankArm(a)&&!flowerArm(a)).length,26);
+  // The old through-pavements at Culture East masked all four lips.
+  // After opening both roads, retain the old set and require these too.
+  const cultureArm=a=>a.id==='cultural-east-cross';
+  assert.equal(failed.filter(a=>!portArm(a)&&!bankArm(a)&&!flowerArm(a)&&!cultureArm(a)).length,26);
+  assert.deepEqual(failed.filter(cultureArm).map(key),[
+    'cultural-east-cross/x/-1','cultural-east-cross/x/1',
+    'cultural-east-cross/z/-1','cultural-east-cross/z/1']);
   assert.deepEqual(failed.filter(flowerArm).map(key),['flower-local-cross/z/-1','flower-local-cross/z/1']);
   assert.deepEqual(failed.filter(bankArm).map(key),[
     'financial-west-north/x/-1','financial-west-north/x/1',
     'financial-east-south/x/-1','financial-east-south/x/1']);
   assert.deepEqual(failed.filter(portArm).map(key),['port-cross/x/-1','port-cross/x/1']);
-  assert.equal(failed.length,34);
+  assert.equal(failed.length,38);
   assert.deepEqual(after.arms.filter(selected).map(key),failed.map(key));
   assert.equal(before.total.samples,after.total.samples);
   // The old 2.94 mm break exposes the entire width of every failed
@@ -87,7 +93,7 @@ test('physical first tick at each formerly exposed lip, both axles through, brak
   const blockedAfter=real.filter(a=>a.lip.blocked);
   assert.ok(blockedBefore.length>0);
   for(const a of blockedBefore){
-    assert.ok(a.stats.drops>0&&failed.some(f=>key(f)===key(a)),key(a)+' outside the 34 measured breaks');
+    assert.ok(a.stats.drops>0&&failed.some(f=>key(f)===key(a)),key(a)+' outside the measured breaks');
     assert.ok(patched.some(p=>key(p)===key(a)&&p.lip.atEdge&&!p.lip.blocked),key(a)+' not recovered');
   }
   assert.deepEqual(blockedAfter.map(key),[]);

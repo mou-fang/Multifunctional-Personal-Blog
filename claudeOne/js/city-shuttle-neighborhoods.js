@@ -729,7 +729,11 @@
       volume(b,"east-offset-office",104,-21,63,130,.36,153,"glass",{yaw:.08});volume(b,"east-offset-top",109,-33,43,102,153.36,31,"blue",{yaw:.08});volume(b,"south-dining",-3,87,206,43,.36,10,"brick");storefront(b,"business-dining",-3,110,91,"BUSINESS TABLE","gold");roofPlant(b,"restaurant-roof",-4,87,11.1,164,27);plant(b,"bank-square-oak",-3,17,10.3,5.1,4.8,.5);bench(b,"bank-seat",-1,35,0);
     });
     site(b,"culture-east-living","文化轴东侧 · 街墙住区",1567,-330,"两座住宅和社区商业在文化大道东侧组成生活街墙，阳台、晒台与低层花园使办公区有居民生活",function(b){
-      paving(b,"east-court",0,0,197,538);volume(b,"north-home",-3,-174,119,54,.36,82,"ivory");volume(b,"middle-long-home",42,40,45,171,.36,71,"stone");volume(b,"south-home",-13,192,123,45,.36,56,"silver");
+      // Culture Street crosses the court at local z=-80. Stop both
+      // plinths at its kerbs to keep the 28 m carriageway on asphalt.
+      paving(b,"east-court-north",0,-181.5,197,175);
+      paving(b,"east-court",0,101.5,197,335);
+      volume(b,"north-home",-3,-174,119,54,.36,82,"ivory");volume(b,"middle-long-home",42,40,45,171,.36,71,"stone");volume(b,"south-home",-13,192,123,45,.36,56,"silver");
       balconies(b,"north-front",-3,-147,7,[-39,-13,13,39],[9,21,33,45,57,69,80],1);balconies(b,"south-front",-13,214.5,7,[-40,-13,14,41],[8,20,32,44,55],1);volume(b,"community-shop",-44,19,39,111,.36,9,"brick");storefront(b,"home-shop",-44,76,35,"DAILY MART","gold");roofPlant(b,"north-green-roof",-3,-174,83.1,83,33);roofService(b,"middle-roof",42,-20,72.1,[8,11]);plant(b,"yard-camphor",-1,91,12.5,5.9,6.3,-.7);bench(b,"yard-seat",-1,112,0);
     });
     site(b,"culture-east-business","东大道 · 三棱商务楼",1569,-1132,"三棱塔冠和水平退台的办公室沿东大道布置，底层咖啡、前庭与绿化衔接港区",function(b){
