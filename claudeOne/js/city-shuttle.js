@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var Core=window.CityShuttleCore,Scene=window.CityShuttleScene,Lighting=window.CityShuttleLighting,Weather=window.CityShuttleWeather;
-  var workerUrl=new URL("city-shuttle-worker.js?v=20261228-pta-clip-v50",document.currentScript.src).href;
+  var workerUrl=new URL("city-shuttle-worker.js?v=20261228-pta-west-v52",document.currentScript.src).href;
   var root=null,canvas=null,stage=null,worker=null,renderer=null,audio=null,controller=null,observer=null,touch=null;
   var ready=false,active=false,paused=false,busy=false,raf=0,lastTime=0,serial=0,ticket=0;
   var keys=Object.create(null),pressedFlags=0,look={x:0,y:0},detailed=false,hudVisible=true,sensitivity=1;
@@ -1481,6 +1481,7 @@
     try{worker=new Worker(workerUrl);worker.postMessage({type:"init",
       gymLedger:onFoot?window.CityShuttleParkGym?.load():null,
       shopRegulars:onFoot?window.CityShuttleStreetVisits?.loadRegulars():null,
+      trainAlbum:onFoot?window.CityShuttleRailWorld?.loadPhotos():0,
       pressLedger:onFoot?window.CityShuttleBackPage?.load():null,
       bowlLedger:onFoot?window.CityShuttleMoonBowls?.load():null,
       lanternLedger:onFoot?window.CityShuttleLanternWalk?.load():null,
@@ -1548,6 +1549,7 @@
       else if(message.type==="frame"){busy=false;
         if(message.nightLedger)window.CityShuttleNightCard?.save(message.nightLedger);
         if(message.gymLedger)window.CityShuttleParkGym?.save(message.gymLedger);
+        if(message.trainAlbum)window.CityShuttleRailWorld?.savePhotos(message.trainAlbum);
         if(message.pressLedger)window.CityShuttleBackPage?.save(message.pressLedger);
         if(message.bowlLedger)window.CityShuttleMoonBowls?.save(message.bowlLedger);
         if(message.lanternLedger)window.CityShuttleLanternWalk?.save(message.lanternLedger);

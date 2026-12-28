@@ -162,6 +162,26 @@
     r.push([-215,.08,-586]);
     return r;
   }
+  // West of the campus the avenue bends round the hospital forecourt
+  // and the Zun offices. Keep both signals, the canal bridge and the
+  // market cut level. The two grassy rises occupy the open shoulders.
+  function cultureWest(){
+    var south=[0,0,1],r=[[900,.08,-2010],[900,.08,-1920]];
+    contour(r,south,south,[[890,.08,-1775],[860,.08,-1619],[900,.08,-1428]]);
+    r.push([900,.08,-1352]);
+    contour(r,south,south,[[916,.08,-1247],[900,.08,-1152]]);
+    r.push([900,.08,-1081]);
+    contour(r,south,south,[[872,.08,-943],[903,.08,-770],[876,.08,-608],[900,.08,-454]]);
+    r.push([900,.08,-366]);
+    contour(r,south,south,[[936,.08,-202],[872,.08,30],[935,.08,303],[900,.08,512]]);
+    r.push([900,.08,590]);
+    for(var p of r){
+      var z=p[2];
+      if(z>-1040&&z< -786)p[1]+=2.42*Math.sin(Math.PI*(z+1040)/254)**2;
+      if(z>-91&&z<193)p[1]+=2.89*Math.sin(Math.PI*(z+91)/284)**2;
+    }
+    return r;
+  }
   // The school gate faces the work café. Beyond it the avenue
   // swings back to the repair market's west threshold, then passes
   // between the museum and the builders' yard on its way to the opera.
@@ -509,12 +529,14 @@
     {id:"flower-cross",name:"花城生活横街",type:"arterial",width:26,lanes:4,points:[[500,.08,1630],[1610,.08,1630]],
       sidewalkGaps:[[825,1630,20.1],[1570,1630,20]],description:"步行轴、东西商业街与社区公交的主要交叉街"},
     {id:"flower-south",name:"南岸社区路",type:"street",width:20,lanes:2,points:[[500,.08,2110],[1740,.08,2110]],description:"住宅社区、菜市场与东岸社区相接的南岸横街"},
-    {id:"cultural-west",name:"文化轴西大道",type:"arterial",width:28,lanes:4,points:[[900,.08,-2010],[900,.08,590]],description:"接通北城公共服务大道、办公、文化设施与滨江公园的林荫主干道"},
+    {id:"cultural-west",name:"文化轴西大道",type:"arterial",width:28,lanes:4,points:cultureWest(),smoothLane:true,
+      frontStreet:{axis:2,walkRise:.33,berm:"slopes",mouths:[[-2010,30],[-1390,22,0,4],[-1120,20,-1,4],[-410,28],[555,22,1,4]]},
+      description:"沿医院西门弯向蓝晒工棚，经运河桥和盖印廊，翻过草坡到码头市集与花城桥头"},
     {id:"cultural-east",name:"文化轴东大道",type:"arterial",width:28,lanes:4,points:cultureAvenue(),smoothLane:true,
       frontStreet:{axis:2,walkRise:.33,berm:"slopes",mouths:[[-1390,22],[-410,28]]},description:"校园与咖啡雨廊隔街相望，两道缓坡间接修理村西口，穿过金融文化横街到图书馆和剧院"},
     {id:"cultural-cross",sidewalkGaps:[[1740,-410,28]],name:"金融文化横街",type:"arterial",width:28,lanes:4,points:[[470,.08,-410],[1760,.08,-410]],description:"连接旧城滨水、办公裙房与文化轴的横向街道"},
     {id:"cultural-bridge",gradeSkin:true,name:"花城跨江大桥",type:"bridge",width:31,lanes:4,points:[[1000,.08,555],[1000,24,725],[1000,24,1000],[1000,.08,1140],[1145,.08,1180]],description:"文化轴跨越主江，桥下保持完整航道与飞行空间"},
-    {id:"cultural-bridge-approach",name:"花城桥北接线",type:"street",width:22,lanes:2,points:[[900,.08,555],[1000,.08,555]],description:"文化轴西大道与花城跨江桥的地面接线"},
+    {id:"cultural-bridge-approach",name:"花城桥北接线",sidewalkGaps:[[900,555,36]],type:"street",width:22,lanes:2,points:[[900,.08,555],[1000,.08,555]],description:"文化轴西大道与花城跨江桥的地面接线"},
     {id:"financial-west",name:"金融区西大道",type:"arterial",width:28,lanes:4,points:westCrescent(),smoothLane:true,
       frontStreet:{bank:true,axis:2,berm:[-595,577],mouths:[[-2010,30],[-1735,12,-1],[-1380,22],[-710,22],[-630,26],[610,22,1]]},description:"金融街区西缘的公交与机动车主干道"},
     {id:"financial-east",name:"金融区东大道",type:"arterial",width:26,lanes:4,points:financeAvenue(),smoothLane:true,lampSetouts:{1092:{at:1072,base:.41}},
@@ -535,8 +557,8 @@
     {id:"civic-north-west",sidewalkGaps:[[-1750,-2010,28]],lampSetouts:{712:{at:697,base:.41}},name:"北城大道 · 西岸",type:"arterial",width:30,lanes:4,points:stadiumBoulevard(),smoothLane:true,
       frontStreet:{axis:0,walkRise:STADIUM_GATE.rise,mouths:[[-1750,28],[-215,19]]},description:"西城终点站、金融区、体育场和媒体区的北部街道"},
     {id:"civic-north-bridge",gradeSkin:true,name:"北城大道 · 运河桥",type:"bridge",width:30,lanes:4,points:[[220,.08,-2010],[248,.08,-2010],[295,8.2,-2010],[474,8.2,-2010],[530,.08,-2010],[560,.08,-2010]],description:"北城公交沿带桥台和防护栏的桥面跨越运河"},
-    {id:"civic-north",name:"北城公共服务大道",type:"arterial",width:30,lanes:4,sidewalkGaps:[[1740,-2010,28,-1,0]],points:[[560,.08,-2010],[1740,.08,-2010]],description:"连接东岸桥头、学校、医院和公共交通枢纽"},
-    {id:"civic-south",sidewalkGaps:[[1740,-1390,28]],name:"北城南横街",type:"street",width:22,lanes:2,points:[[547,.08,-1390],[1770,.08,-1390]],description:"中国尊、社区服务与文化区相连的横街"},
+    {id:"civic-north",name:"北城公共服务大道",type:"arterial",width:30,lanes:4,sidewalkGaps:[[900,-2010,28,-1],[1740,-2010,28,-1,0]],points:[[560,.08,-2010],[1740,.08,-2010]],description:"连接东岸桥头、学校、医院和公共交通枢纽"},
+    {id:"civic-south",sidewalkGaps:[[900,-1390,36],[1740,-1390,28]],name:"北城南横街",type:"street",width:22,lanes:2,points:[[547,.08,-1390],[1770,.08,-1390]],description:"中国尊、社区服务与文化区相连的横街"},
     {id:"civic-south-bridge",gradeSkin:true,name:"媒体区 · 运河桥",type:"bridge",width:22,lanes:2,points:[[216,.08,-1390],[244,.08,-1390],[292,7.6,-1390],[471,7.6,-1390],[518,.08,-1390],[547,.08,-1390]],description:"媒体区生活街以连续桥面接到中国尊和北城南横街"},
     {id:"civic-south-west",name:"媒体区生活横街",type:"street",width:22,lanes:2,points:[[-215,.08,-1390],[216,.08,-1390]],description:"媒体区住宅、公共广场与运河西岸桥头的连接横街"},
     {id:"port-gate",name:"东港物流大道",type:"arterial",width:32,lanes:4,sidewalkGaps:[[1740,-2010,28,-1,0]],points:dockRoad(false),smoothLane:true,
@@ -708,6 +730,7 @@
   arcadeJunction(-215,-630,"science-south","old-west-extension");
   arcadeJunction(-530,1552,"oldtown-centre-local","oldtown-spine");
   arcadeJunction(1440,-1390,"civic-south","cultural-east");
+  arcadeJunction(900,-410,"cultural-cross","cultural-west");
   arcadeJunction(1440,-410,"cultural-cross","cultural-east");
   arcadeJunction(-530,1950,"oldtown-south-local","oldtown-spine");
   function curbPieces(b,id,a,c,road,side,corner){var dx=c[0]-a[0],dz=c[2]-a[2],length=Math.hypot(dx,dz),cuts=[];
@@ -1203,9 +1226,10 @@
       if(c[axis]-a[axis]<.001)return;
       var label=key+pieces++,p=section(a,from,edge,rise),q=section(c,to,edge,rise);
       var u=section(a,from,out,rise),v=section(c,to,out,rise);
-      if(road.id==="cultural-east"){
-        if(CULTURE_STOPS.some(s=>s.z===a[2]))return galleryKerb(b,label,stone,a,c,from,to,edge,side);
-        if(CULTURE_STOPS.some(s=>s.z===c[2]))return galleryKerb(b,label,stone,c,a,to,from,edge,side);
+      var stops=road.id==="cultural-east"?CULTURE_STOPS:road.id==="cultural-west"?PRINT_STOPS:null;
+      if(stops){
+        if(stops.some(s=>s.z===a[2]))return galleryKerb(b,label,stone,a,c,from,to,edge,side);
+        if(stops.some(s=>s.z===c[2]))return galleryKerb(b,label,stone,c,a,to,from,edge,side);
       }
       if(road.id==="financial-east"){
         if(c[2]===-721)financeKerb(b,label,stone,c,a,to,from,edge,side);
@@ -1250,8 +1274,17 @@
       if(cut[2]&&side!==cut[2])continue;
       var start=cut[0]-cut[1]*.5,end=cut[0]+cut[1]*.5;
       if(end<=p[axis]||start>=seg.b[axis])continue;
-      var t=p.slice();t[axis]=start;
-      tile(p,t,n,flat);t[axis]=end;p=t;n=flat;
+      // Unsignalised side streets have no raised crossing table.
+      // The last four metres of the through pavement meet the asphalt
+      // at grade, within the opening left in the cross-street pavement.
+      var ramp=cut[3]||0,t=p.slice();t[axis]=start-ramp;
+      tile(p,t,n,flat);
+      if(ramp)for(var sign of [-1,1]){
+        var centre=sign<0?start-ramp/2:end+ramp/2;
+        b.part(key+"drop-"+sign,p[0]+edge+2*side,.27,centre,4,.14,ramp+.04,"stone",
+          {material:24,wx:1.7,wy:.88,pitch:-sign*Math.atan(.14/ramp)});
+      }
+      t[axis]=end+ramp;p=t;n=flat;
     }
     tile(p,seg.b,n,seg.outgoing);
   }
@@ -1347,13 +1380,69 @@
     }
     courts.forEach(function(q,i){
       var north=q[0]-half,south=q[0]+half,a=shoulder(north),c=shoulder(south);
-      var u=[q[1],.338,north],v=[q[1],.338,south],tile={material:24,wx:1.23,wy:.8};
+      // Some passages terminate on another raised pavement rather than a court.
+      var y=q[2]??.338,u=[q[1],y,north],v=[q[1],y,south],tile={material:24,wx:1.23,wy:.8};
       b.triangle(key+"-"+i+"-a",[a,c,v],"stone",tile);
       b.triangle(key+"-"+i+"-b",[a,v,u],"stone",tile);
     });
   }
   // The same turn and storefront coordinates drive the roof, counter,
   // resident visits and return to the boulevard. Positive z faces south.
+  const PRINT_STOPS=Object.freeze([
+    {id:"canal-blueprint",x:879,z:-1247,front:-1251.6,print:true},
+    {id:"canal-postmark",x:841,z:-608,front:-612.6}
+  ]);
+  function printEntries(b,road,path){
+    // Continue to the old pavement on the canal street, beyond each
+    // workshop. A visitor at either desk leaves the full crossing clear.
+    arcadeEntries(b,road,path,-1,"canal-walk",[
+      [-1872,872],[-1775,868,.356],[-1247,822,.40],[-608,822,.40],[407,875],[493,875]
+    ],2);
+    arcadeEntries(b,road,path,1,"campus-walk",[
+      [-1810,916.5],[-1696,916.5],[-1247,958.5],[-1080,958.5],[-770,1040],[-608,934.5],
+      [-202,1014.5],[220,1096.5],[413,1133.5]
+    ],2);
+    for(var side of [-1,1]){
+      b.part("quay-link-"+side,900+16*side,.25,618,4,.28,56.2,"stone",{material:24,wx:1.45,wy:.87});
+    }
+    for(var {id,x,z,front,print} of PRINT_STOPS){
+      var metal={material:21},paper={material:5,glyph:"="},wood={material:26},tint=print?"blue":"brick";
+      b.part(id+"-deck",x,.15,front+.83,10,.50,6.4,"stone",{material:24});
+      b.part(id+"-back",x,1.85,front-1.2,8.8,3,.24,tint,wood);
+      b.part(id+"-roof",x,3.53,front+1.05,10.46,.19,5.88,"roof",{material:21,pitch:-.072});
+      b.part(id+"-fascia",x,3.53,front+3.94,10.45,.48,.15,tint,metal);
+      b.text(id+"-sign",print?"BLUE PRINT":"RIVER POST",x,3.53,front+4.08,"warm",.25);
+      for(var side of [-1,1]){
+        b.cylinder(id+"-post-"+side,x+4.3*side,2,front+2.23,.12,3.31,.12,"brick",metal);
+        b.beam(id+"-brace-"+side,[x+4.3*side,2.62,front+2.23],[x+4.3*side,3.56,front+3.72],.1,"gold");
+      }
+      b.part(id+"-counter",x,.86,front,5.3,1.02,1.34,"teal",wood);
+      b.part(id+"-bench",x,1.41,front,5.65,.12,1.52,"ivory",wood);
+      b.part(id+"-light",x,3.37,front+1.3,3.4,.08,.13,"warm",{material:6,solid:false,emission:2.2,parameter:6});
+      if(print){
+        // Wet prints hang by a single brass clip. An empty roller
+        // feeds a new sheet on the table while a resident waits.
+        for(const sign of [-1,1])b.part(id+"-wire-cleat-"+sign,x+4.3*sign,2.83,front-.98,.092,.12,.30,"silver",metal);
+        b.beam(id+"-wire",[x-4.3,2.83,front-.87],[x+4.3,2.83,front-.87],.04,"silver");
+        for(var i=-2;i<=2;i++){
+          var px=x+i*1.54;
+          b.part(id+"-sheet-"+i,px,2.25,front-.86,1.13,1.11,.02,"ivory",paper);
+          b.part(id+"-skyline-"+i,px,2.2,front-.83,.88,.86,.03,"blue",{material:5,glyph:i%2?"/":"#"});
+          b.part(id+"-clip-"+i,px,2.81,front-.84,.12,.23,.09,"gold",metal);
+        }
+        b.beam(id+"-roll",[x-1,1.62,front-.28],[x+1,1.62,front-.28],.30,"ivory",paper);
+      }else{
+        // Letter slots, an ink pad and the date press share one rail.
+        for(var i=-2;i<=2;i++){
+          b.part(id+"-box-"+i,x+i*1.38,2.21,front-.91,1.29,1.03,.38,i%2?"teal":"red",metal);
+          b.part(id+"-slot-"+i,x+i*1.38,2.4,front-.70,.89,.09,.06,"ink");
+        }
+        b.part(id+"-pad",x+.86,1.525,front+.16,.45,.11,.34,"red");
+        b.part(id+"-press",x,1.92,front-.42,.19,.90,.18,"silver",metal);
+        b.part(id+"-head",x,2.3,front-.06,.27,.14,.87,"red",metal);
+      }
+    }
+  }
   const CULTURE_STOPS=Object.freeze([
     {id:"work-cafe",x:1524,z:-1101,front:-1115,paint:"teal",bays:5},
     {id:"daily-mart",x:1509,z:-248,front:-254,paint:"brick",bays:4}
@@ -1601,6 +1690,7 @@
     if(road.frontStreet?.quay)quayPaths(b);
     if(road.id==="financial-east")financeEntries(b,road,path);
     if(road.id==="cultural-east")cultureEntries(b,road,path);
+    if(road.id==="cultural-west")printEntries(b,road,path);
     if(road.id==="oldtown-east-local")bookCourtEntries(b,road,path);
     function squareCorners(key,x,z){
       for(var u of [-1,1])for(var v of [-1,1]){
@@ -1792,12 +1882,12 @@
     var exposed=j.id.startsWith("oldtown-")?"xz":({
       "flower-east-cross":"z","flower-west-cross":"xz","flower-pedestrian-cross":"x",
       "flower-east-south":"z","financial-west-north":"xz","financial-east-south":"xz",
-      "civic-services":"x","cultural-east-cross":"xz","port-cross":"xz","science-west-cross":"z",
+      "civic-services":"x","cultural-west-cross":"xz","cultural-east-cross":"xz","port-cross":"xz","science-west-cross":"z",
       "science-east-cross":"xz","flower-local-cross":"xz"
     })[j.id]||"";
     [-1,1].forEach(function(s){
       b.part("east-west-approach-"+s,s*(j.width/2+6),.27,0,exposed.includes("x")?5.08:5,.14,j.width,"asphalt",{material:11,roll:-s*.028});
-      b.part("north-south-approach-"+s,0,.27,s*(j.width/2+6),j.width,.14,exposed.includes("z")?5.08:5,"asphalt",{material:11,pitch:s*.028});
+      b.part("north-south-approach-"+s,0,.27,s*(j.width/2+6),j.width,.14,exposed.includes("z")||j.id==="civic-services"&&s>0?5.08:5,"asphalt",{material:11,pitch:s*.028});
     });
     [-1,1].forEach(function(sign){for(var i=-4;i<=4;i++){
       b.part("east-west-crossing-"+sign+"-"+i,i*2.25,.43,sign*edge,1.0,.04,5.0,"ivory",{material:6,emission:.05,solid:false});
@@ -1805,7 +1895,7 @@
     }});
     [[-edge,-edge],[edge,-edge],[edge,edge],[-edge,edge]].forEach(function(p,i){b.cylinder("signal-pole-"+i,p[0],2.5,p[1],.14,5,.14,"silver");b.part("signal-housing-"+i,p[0],4.5,p[1],.52,1.7,.32,"ink",{yaw:i*Math.PI/2});});
     // Beside the post, not across the continuous outer through walk.
-    var cabinet=j.id==="port-cross"||j.id==="financial-west-north"||j.id==="cultural-east-cross"?-edge+1:-edge-1.4;
+    var cabinet=j.id==="port-cross"||j.id==="financial-west-north"||j.id==="cultural-east-cross"||j.id==="cultural-west-cross"?-edge+1:-edge-1.4;
     // Turn the service box along the post at the narrower 26 m avenue.
     // Keep the continuous outer pavement and the inside tyre line clear.
     if(j.id==="financial-east-south")b.part("signal-control-box",-edge,.7,-edge+1,.7,1.4,1.1,"stone");
@@ -2241,6 +2331,6 @@
     return !occupied&&this.age>2.2;
   };
   YieldCrossing.prototype.release=function(){this.waiting=false;this.age=0;this.pass.clear();this.stopped=0;};
-  return Object.freeze({SCORE_PRESS:SCORE_PRESS,CULTURE_STOPS:CULTURE_STOPS,PRESS_WALK:PRESS_WALK,STADIUM_GATE:STADIUM_GATE,DOCK_YARDS:DOCK_YARDS,STATION_CARS:STATION_CARS,RIVER_COVES:Object.freeze(RIVER_COVES),ROADS:ROADS,JUNCTIONS:JUNCTIONS,WOODLAND_CROSSING:WOODLAND_CROSSING,WOODLAND_ROUTE:WOODLAND_ROUTE,GOOSE_CROSSING:GOOSE_CROSSING,
+  return Object.freeze({PRINT_STOPS:PRINT_STOPS,SCORE_PRESS:SCORE_PRESS,CULTURE_STOPS:CULTURE_STOPS,PRESS_WALK:PRESS_WALK,STADIUM_GATE:STADIUM_GATE,DOCK_YARDS:DOCK_YARDS,STATION_CARS:STATION_CARS,RIVER_COVES:Object.freeze(RIVER_COVES),ROADS:ROADS,JUNCTIONS:JUNCTIONS,WOODLAND_CROSSING:WOODLAND_CROSSING,WOODLAND_ROUTE:WOODLAND_ROUTE,GOOSE_CROSSING:GOOSE_CROSSING,
     author:author,yardRim:yardRim,dockSpan:dockSpan,bankSpan:bankSpan,paintLayers:paintLayers,expandPaint:expandPaint,segments:segments,sample:sample,YieldCrossing:YieldCrossing});
 });

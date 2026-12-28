@@ -1251,30 +1251,123 @@
     mount(f,pos,id,t,"pilot-",true);
   }
 
+  // The two colours belong to the actual trains on either side of the
+  // island. Photograph the visible end beyond the lintel, never a timer.
+  const photoKey="claudeOne:city-shuttle-open-wide:v1";
+  const prints=n=>Number.isInteger(n)&&n>=0&&n<=3?n:0;
+  function loadPhotos(storage){
+    try{return prints(JSON.parse((storage||globalThis.localStorage).getItem(photoKey)));}
+    catch{return 0;}
+  }
+  function savePhotos(album,storage){
+    try{
+      const old=loadPhotos(storage),next=old|prints(album);
+      if(old!==next)(storage||globalThis.localStorage).setItem(photoKey,JSON.stringify(next));
+    }catch{/* Posters remain in the live session when saving is unavailable. */}
+  }
+  function createPhotos(saved){
+    const s=station("kowloon"),pads=[44.6,52.4].map(u=>point(s,u,.48-s.y,-11.51));
+    const signal=[0,0],names=["橘子海来车","开往橘子海"];
+    let album=prints(saved),change=false,spot=-1,stand=-1,held=0,pause=0,feedback="",line="",serial=0;
+    const active=p=>!!p&&Math.abs(p.y-.48)<.14&&Math.abs(p.x-pads[0].x+3.9)<8.3&&Math.abs(p.z-pads[0].z)<6;
+    function begin(camera,p,dt){
+      signal.fill(0);line="";
+      const close=Math.hypot(camera[0]-s.x,camera[2]-s.z,camera[1]-s.y)<=110;
+      const next=active(p)&&!p.traversal?pads.findIndex(q=>Math.abs(p.x-q.x)<.68&&Math.abs(p.z-q.z)<.59):-1;
+      if(next!==spot||next<0){held=0;pause=0;feedback="";}
+      spot=next;
+      if(spot===-1){stand=-1;return close;}
+      const step=clamp(dt,0,.1);
+      pause=Math.max(0,pause-step);
+      // Local +v points towards the actual station from behind the board.
+      const faces=sin(p.yaw)*s.dz+cos(p.yaw)*s.dx>.68;
+      if(!p.crouched)stand=spot;
+      const ready=faces&&stand===spot&&p.crouched&&p.speed<.32;
+      held=ready?held+step:0;
+      line=pause?feedback:!faces?"面向看台和站楼":stand!==spot?"站起身，给相机上弦":
+        !p.crouched?names[spot]+" · 按住蹲伏取景":!ready?"别跑，稳住镜头":"等列车穿楼 · "+names[spot];
+      return close;
+    }
+    function observe(train,rail,centre,overhang){
+      // The incoming service shows the back cab last, the departing one
+      // its leading cab first. Use the same chord and end as drawTrain.
+      if(train.lineId!=="L1"||!(train.speed>.05)||Math.abs(train.y-s.y)>6||
+          Math.abs(train.z-s.z)>9||Math.abs(train.x-s.x)>91)return;
+      const dir=train.routeDirection;
+      if(dir!==1&&dir!==-1)return;
+      const cab=rail.carPose(train,centre*dir);
+      const end=(cab.x-s.x)*s.dx+(cab.z-s.z)*s.dz+
+        dir*overhang*cos(cab.pitch)*(sin(cab.yaw)*s.dx+cos(cab.yaw)*s.dz);
+      const k=dir===1?1:0;
+      signal[k]=Math.max(signal[k],clamp(Math.min((end-40.8)/6,(96-end)/22),0,1));
+    }
+    function finish(audio){
+      if(spot<0||held<.25||pause>0||signal[spot]<.75)return;
+      const q=pads[spot],bit=1<<spot;
+      feedback=album&bit?"又洗了一张 · "+names[spot]:album?"两向合照齐了 · 挂在原牌背面":"洗好一张 · 去另一色脚印";
+      if(!(album&bit)){change=true;album|=bit;}
+      stand=-1;held=0;line=feedback;pause=2.6;
+      audio.unshift({id:"wide-shutter",event:++serial,kind:"trail-stamp",oneShot:true,
+        x:q.x,y:1.39,z:q.z,gain:.59,pitch:1.07+spot*.17,radius:6});
+    }
+    function draw(f,still){
+      const {box,ball,tube}=f;
+      for(let i=0;i<2;i++){
+        const colour=i?CYAN:AU,key="tour-pad-"+i,u=i?52.4:44.6;
+        for(const sign of [-1,1]){
+          box(key+"-toe-"+sign,u+sign*.17,.496-s.y,-11.41,.175,.013,.32,colour,glow(.68));
+          box(key+"-heel-"+sign,u+sign*.17,.496-s.y,-11.67,.147,.013,.106,colour,glow(.68));
+        }
+        box(key+"-bar",u,1.56-s.y,-10.13,1.32,.068,.03,colour,glow(still?.53:.53+signal[i]*.41));
+        if(!(album&(1<<i)))continue;
+        const y=1.18-s.y;
+        box(key+"-card",u,y,-10.14,1.29,.63,.024,MILK,AIR);
+        box(key+"-ink",u,y,-10.16,1.2,.55,.021,INK,AIR);
+        ball(key+"-face",u-.32,y-.032,-10.19,.201,.223,.024,colour,AIR);
+        ball(key+"-smile",u-.205,y-.046,-10.21,.128,.079,.018,INK,AIR);
+        ball(key+"-eye",u-.33,y+.054,-10.215,.027,.03,.015,INK,AIR);
+        box(key+"-train",u+.14,y-.04,-10.23,.75,.12,.02,MILK,AIR);
+        for(let n=0;n<5;n++)box(key+"-window-"+n,u-.13+.136*n,y-.033,-10.244,.09,.065,.012,SLATE,AIR);
+        tube(key+"-corner",[u+.39,y+.24,-10.2],[u+.53,y+.1,-10.2],.08,colour,AIR);
+      }
+    }
+    function marker(){
+      const i=album===1?1:0;
+      return {...pads[i],id:"open-wide",kind:"street-life",label:"穿楼站 · 一口到站",phase:album===3?"album":"open",range:6,
+        detail:"到楼下 OPEN WIDE 牌后，站在金色或青色脚印面向站楼，按住蹲伏，等列车穿楼时拍下借位照。已留 "+((album&1)+(album>>1))+" / 2 张。"};
+    }
+    function drain(){if(!change)return null;change=false;return album;}
+    return {active,begin,observe,finish,draw,marker,drain,hint:()=>line,signal};
+  }
+
   // Only nearby moving details are emitted to the worker frame: no per-tick
   // rebuild of the 3D caves, bridge supports or the street-world BVH.
-  function figure(f,id,u,h,v,col,t,scale=1,phone=false){
+  function figure(f,id,u,h,v,col,t,scale=1,phone=false,lift=0){
     const {tube,ball,box}=f,y=scale,face=[.83,.54,.37];
     const q=(x,j,z)=>[u+x*y,h+j*y,v+z*y];
     for(const side of [-1,1]){
       tube(id+"-leg-"+side,q(side*.143,.84,0),q(side*.16,.079,.035),.17*y,INK);
-      const hand=phone?q(side*.09,1.61+.058*sin(t),.43):q(side*.32,.87+.13*sin(t+side),.38);
+      const hand=phone?q(side*.09,1.61+.058*sin(t)+.287*lift,.43-.14*lift):
+        q(side*(.32-.08*lift),.87+.13*sin(t+side)+.68*lift,.38-.09*lift);
       tube(id+"-arm-"+side,q(side*.23,1.34,0),hand,.124*y,col);
       ball(id+"-hand-"+side,...hand,.068*y,.067*y,.072*y,face);
     }
     box(id+"-coat",...q(0,1.105,0),.51*y,.69*y,.32*y,col,{material:13});
-    ball(id+"-head",...q(0,1.603,.063),.163*y,.19*y,.178*y,face);
-    ball(id+"-cap",...q(0,1.75,.047),.192*y,.089*y,.199*y,INK);
-    ball(id+"-mouth",...q(0,1.575,.218),.063*y,(.041+.022*cos(t))*y,.046*y,INK);
-    if(phone)box(id+"-phone",...q(0,1.632+.058*sin(t),.42),.144*y,.218*y,.034*y,CYAN,glow(.63));
+    ball(id+"-head",...q(0,1.603,.063-.066*lift),.163*y,.19*y,.178*y,face);
+    ball(id+"-cap",...q(0,1.75-.06*lift,.047-.18*lift),.192*y,.089*y,.199*y,INK);
+    ball(id+"-mouth",...q(0,1.575+.166*lift,.218-.088*lift),(.063+.029*lift)*y,
+      (.041+.022*cos(t)+.033*lift)*y,(.046+.037*lift)*y,INK);
+    if(phone)box(id+"-phone",...q(0,1.632+.058*sin(t)+.287*lift,.42-.14*lift),.144*y,.218*y,.034*y,CYAN,
+      {...glow(.63),pitch:-.79*lift});
   }
-  function streetside(f,t,local,camera,still){
+  function streetside(f,t,local,camera,still,photos){
     const {s,ball,tube,box,tri}=f;
     if(s.id==="kowloon"){
+      photos?.draw(f,still);
       for(let i=0;i<24;i++){
         const x=42.83+1.16*(i%10)+(i%3)*.21,z=-6.2-1.27*Math.floor(i/10)+.15*sin(i*3.14);
         figure(f,"tour-"+i,x,.48-s.y,z,[MINT,PURPLE,AU,SALMON,MILK,CYAN][i%6],
-          1.25*t+i,.87+(i%6)*.042,!!(i%3));
+          1.25*t+i,.87+(i%6)*.042,!!(i%3),still||!photos?0:photos.signal[x<48.5?0:1]);
       }
     }else if(s.id==="orange"){
       // A breach across the unobstructed south window, not a pasted billboard.
@@ -1487,7 +1580,7 @@
       b.cylinder("diamond",0,h+.55,0,.185,.36,.185,color,{...glow(1.23),parameter:.02,pitch:PI});
     });
   }
-  function draw(b,time,camera,encounter,reducedMotion){
+  function draw(b,time,camera,encounter,reducedMotion,photos){
     if(!camera)return;
     const t=reducedMotion?0:time;
     const underground=camera[1]<-14;
@@ -1503,7 +1596,7 @@
       const event=main?encounter:{stage:0,active:false};
       b.site("loop-life-"+s.id,s.name+" · 现场",s.x,s.z,"只在近景生成活动几何",()=>{
         const f=frame(b,s);
-        if(!underground)streetside(f,t,local,camera,reducedMotion);
+        if(!underground)streetside(f,t,local,camera,reducedMotion,photos);
         else{
           animate[s.id](f,event,t,local);
           if(excursions[s.id]&&event.phase!=="dash")mount(f,ridePosition({id:s.id},0),s.id,t,"waiting-",false);
@@ -1515,5 +1608,5 @@
       b.site("loop-run-"+s.id,"地心急行",s.x,s.z,"实景分轨冲刺",()=>drawRide(frame(b,s),encounter,t));
     }
   }
-  return Object.freeze({author,replayStops,vaultInterior:b=>vault(b,getLoops(),true),draw,anchor,route,access,transport,dash,fountain,labArrival});
+  return Object.freeze({author,loadPhotos,savePhotos,createPhotos,replayStops,vaultInterior:b=>vault(b,getLoops(),true),draw,anchor,route,access,transport,dash,fountain,labArrival});
 });

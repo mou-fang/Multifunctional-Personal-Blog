@@ -665,11 +665,18 @@
   function draw(b,time,camera,controls,driverProfile,player){
     var sounds=[],metrics={trains:0,boats:0,planes:0};
     if(controls?.rail?.nearby){
-      globalThis.CityShuttleRailWorld?.draw(b,time,camera,controls.railEncounter,controls.reducedMotion);
+      const photos=controls.trainPhotos;
+      // Only the Kowloon audience needs the poses from the fleet pass.
+      if(!photos)globalThis.CityShuttleRailWorld?.draw(b,time,camera,controls.railEncounter,controls.reducedMotion);
       controls.rail.nearby(camera,function(train,distance){
+        if(photos)photos.observe(train,controls.rail,carCentre(0),CAR_HALF_LENGTH);
         var sound=drawTrain(b,train.unit,time,train.service,camera,controls.rail,controls.firstPerson,driverProfile,train,controls);
         if(sound){metrics.trains++;if(distance<sound.radius)sounds.push(sound);}
       });
+      if(photos){
+        photos.finish(sounds);
+        globalThis.CityShuttleRailWorld?.draw(b,time,camera,controls.railEncounter,controls.reducedMotion,photos);
+      }
     }else [0,1].forEach(function(track){var sound=drawTrain(b,"metro-"+track,time,track,camera,controls?.rail,controls?.firstPerson,driverProfile);if(sound){metrics.trains++;sounds.push(sound);}});
     FERRY_SERVICES.forEach(function(v,i){
       var pose=controls?.riverTraffic?.pose(time,i)||ferryPose(time,v[0],v[1]);

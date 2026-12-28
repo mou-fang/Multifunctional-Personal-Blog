@@ -22,7 +22,7 @@ test('actual drivable width and both lips, never the pedestrian crossing or the 
   assert.equal(real.length,61);
   assert.deepEqual(after.arms.filter(a=>!a.road).map(key),[
     'flower-pedestrian-cross/z/-1','flower-pedestrian-cross/z/1','civic-services/z/-1']);
-  assert.equal(new Set(failed.map(a=>a.id)).size,12);
+  assert.equal(new Set(failed.map(a=>a.id)).size,13);
   // The former gate pavement covered the x lips of the port table.
   // Retain every older arm and require both newly visible seams as well.
   const portArm=a=>a.id==='port-cross'&&a.axis==='x';
@@ -35,7 +35,13 @@ test('actual drivable width and both lips, never the pedestrian crossing or the 
   // The old through-pavements at Culture East masked all four lips.
   // After opening both roads, retain the old set and require these too.
   const cultureArm=a=>a.id==='cultural-east-cross';
-  assert.equal(failed.filter(a=>!portArm(a)&&!bankArm(a)&&!flowerArm(a)&&!cultureArm(a)).length,26);
+  // The matching west avenue exposes the four transverse lips and
+  // only the incoming road on the south side of the civic T junction.
+  const westArm=a=>a.id==='cultural-west-cross'||a.id==='civic-services'&&a.axis==='z'&&a.sign===1;
+  assert.equal(failed.filter(a=>!portArm(a)&&!bankArm(a)&&!flowerArm(a)&&!cultureArm(a)&&!westArm(a)).length,26);
+  assert.deepEqual(failed.filter(westArm).map(key),[
+    'cultural-west-cross/x/-1','cultural-west-cross/x/1',
+    'cultural-west-cross/z/-1','cultural-west-cross/z/1','civic-services/z/1']);
   assert.deepEqual(failed.filter(cultureArm).map(key),[
     'cultural-east-cross/x/-1','cultural-east-cross/x/1',
     'cultural-east-cross/z/-1','cultural-east-cross/z/1']);
@@ -44,7 +50,7 @@ test('actual drivable width and both lips, never the pedestrian crossing or the 
     'financial-west-north/x/-1','financial-west-north/x/1',
     'financial-east-south/x/-1','financial-east-south/x/1']);
   assert.deepEqual(failed.filter(portArm).map(key),['port-cross/x/-1','port-cross/x/1']);
-  assert.equal(failed.length,38);
+  assert.equal(failed.length,43);
   assert.deepEqual(after.arms.filter(selected).map(key),failed.map(key));
   assert.equal(before.total.samples,after.total.samples);
   // The old 2.94 mm break exposes the entire width of every failed

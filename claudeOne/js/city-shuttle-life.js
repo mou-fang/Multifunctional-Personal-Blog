@@ -77,10 +77,11 @@
     {id:"financial",points:[[-1750,.08,-1380],...S.bankSpan("financial-north",-1750,-890),
       [-890,.08,-1380],...S.bankSpan("financial-east",-1380,-710),[-890,.08,-710],[-1750,.08,-710],...S.bankSpan("financial-west",-710,-1380)],smoothLane:true,lane:3.5,speed:11.5,units:20,bus:4,busStops:[{id:"financial",x:-890,z:-829,direction:1}]},
     {id:"cultural",points:[[900,.08,-1390],[1440,.08,-1390],...S.bankSpan("cultural-east",-1390,-410),
-      [1440,.08,-410],[900,.08,-410]],smoothLane:true,lane:3.5,speed:11.0,units:18,bus:2},
+      [1440,.08,-410],[900,.08,-410],...S.bankSpan("cultural-west",-410,-1390)],smoothLane:true,lane:3.5,speed:11.0,units:18,bus:2},
     {id:"oldtown",points:[[-530,.08,1200],[350,.08,1200],[350,.08,2170],[-530,.08,2170]],lane:2.5,speed:8.3,units:15,bus:3},
     {id:"port",points:[[1740,.08,-2010],...S.dockSpan(-2010,-860,true),[2380,.08,-860],[1740,.08,-860],...S.dockSpan(-860,-2010)],smoothLane:true,lane:4.0,speed:10.5,units:13,freight:true},
-    {id:"civic",points:[[-215,.08,-2010],...northCanalBridge,[900,.08,-2010],[900,.08,-1390],...southCanalBridge,
+    {id:"civic",points:[[-215,.08,-2010],...northCanalBridge,[900,.08,-2010],...S.bankSpan("cultural-west",-2010,-1390),
+      [900,.08,-1390],...southCanalBridge,
       [-215,.08,-1390],...S.bankSpan("old-west-extension",-1390,-2010)],smoothLane:true,lane:3.25,speed:10.3,units:18,bus:3},
     {id:"port-shift",points:[[1740,.08,-1190],[2380,.08,-1190],...S.dockSpan(-1190,254,true),[2380,.08,254],...S.bankSpan("port-waterfront",2380,1740),[1740,.08,254],...S.dockSpan(254,-1190)],smoothLane:true,lane:3.5,speed:9.7,units:13,bus:2,freight:true},
     {id:"airport",points:[[-2085,.08,1419],[-1715,.08,1419],[-1715,.08,2210],[-2085,.08,2210]],lane:2.4,speed:7.5,units:14,bus:3,busStops:[{id:"airport",x:-1715,z:1827,direction:1}]},
@@ -88,7 +89,8 @@
     {id:"rain-avenue",points:[[0,.04,-359],[0,.04,183],[-215,.04,183],[-215,.04,-12],[-236,.04,-27],[-241,.04,-60],[-241,.04,-95],[-236,.04,-125],[-215,.04,-140],[-215,.04,-359]],lane:3.2,speed:7.4,units:16,bus:4},
     {id:"city-link",points:CITY_LINK,lane:3,speed:12,units:12,bus:2},
     {id:"science",points:[[-810,.08,-1340],[-270,.08,-1340],[-270,.08,-630],[-810,.08,-630]],lane:3,speed:8.6,units:18,bus:4},
-    {id:"canal-community",points:[[810,.08,-1390],[900,.08,-1390],[900,.08,-1120],[810,.08,-1120]],lane:3,speed:7.5,units:7},
+    {id:"canal-community",points:[[810,.08,-1390],[900,.08,-1390],...S.bankSpan("cultural-west",-1390,-1120),
+      [900,.08,-1120],[810,.08,-1120]],smoothLane:true,lane:3,speed:7.5,units:7},
     {id:"flower-neighbours",points:[[1570,.08,1180],[1740,.08,1180],[1740,.08,2110],[1570,.08,2110]],lane:3,speed:8.5,units:14,bus:4,busStops:BalloonSites.STOPS},
     {id:"science-local",points:[[-810,.08,-1050],[-270,.08,-1050],[-270,.08,-630],[-810,.08,-630]],lane:3,speed:8.1,units:14,bus:4},
     {id:"woodland-bus",points:S.WOODLAND_ROUTE,lane:2.8,speed:7.2,units:8,bus:4,
@@ -164,6 +166,46 @@
     }
     return points;
   }
+  const printWalk=eastPromenade("cultural-west",-16.4,-1250,-489);
+  const printVisits=S.PRINT_STOPS.map(function(stop){
+    var {id,x,z,front,print}=stop;
+    var i=printWalk.findIndex(q=>q[2]>z),a=printWalk[i-1],c=printWalk[i];
+    var gateX=a[0]+(c[0]-a[0])*(z-a[2])/(c[2]-a[2]);
+    var turn=[x,.40,z];
+    return {id,facilityId:"metro/road-cultural-west/"+id+"-counter",group:id,groupCapacity:1,capacity:1,
+      counter:true,printStop:stop,hours:print?[450,1080]:[540,1240],
+      gate:{route:"cultural-west-sidewalk",pose:[gateX,.39,z],radius:1.05},
+      slots:[{id:id+"/guest",pose:[x,.40,front+1.52],yaw:Math.PI,covered:true,mode:print?"work":"buy",
+        seconds:print?11:8.7,inbound:[turn],outbound:[turn]}]};
+  });
+  function issuePrint(p,trip,pose,b,events,audio,still){
+    var {id,x,front,print}=trip.anchor.printStop,time=trip.seconds;
+    var label=print?"「把运河桥也晒进去。桥下那条船是我家的。」":"「章盖在船尾吧，别压着桥洞。」";
+    if(time<3.4){
+      events.push({id,kind:"street-life",phase:"shop-chat",speaker:p.id,label,x:pose.x,y:pose.y+1.4,z:pose.z,range:5.5});
+      audio.push({id:p.id,kind:"voice",x:pose.x,y:pose.y+1.36,z:pose.z,gain:.18,pitch:p.profile.elder?.85:1,radius:7});
+    }
+    if(time>=3.4&&time<3.95)audio.push({id,kind:print?"paper-rustle":"trail-stamp",x,y:1.5,z:front+.24,
+      radius:9,gain:.23,oneShot:true,event:Math.floor(p.travel)});
+    // The roller reveals the print. At the post office the seal touches
+    // the stern before the red mark appears on the card.
+    b.site(id,print?"运河蓝晒":"船尾邮戳",x,front,label,function(){
+      var paper={solid:false},length=print&&!still ? .09+.67*Math.max(0,Math.min(1,(time-2.4)/1.5)) : .76;
+      b.part("card",0,1.49,length/2-.14,1.08,.033,length,"ivory",paper);
+      if(length>.63){
+        b.part("canal",0,1.51,.35,.94,.015,.32,"blue",paper);
+        for(var side of [-1,1])b.part("bridge-"+side,side*.36,1.51,.09,.18,.015,.27,"teal",paper);
+        b.part("span",0,1.51,-.02,.89,.02,.06,"teal",paper);
+        b.part("boat",.16,1.53,.30,.36,.018,.08,"gold",paper);
+      }
+      if(!print){
+        var lift=still ? .25 : .38*Math.min(1,Math.abs(time-3.4)*3);
+        b.cylinder("seal",0,1.624+lift,.24,.12,.15,.12,"brick",paper);
+        b.cylinder("lever",0,1.955+lift/2,.24,.04,.59-lift,.04,"silver",paper);
+        if(time>=3.4)b.cylinder("mark",0,1.543,.24,.105,.012,.105,"red",paper);
+      }
+    });
+  }
   const cultureWalk=eastPromenade("cultural-east",17.1,-1260,590);
   const financeWalk=eastPromenade("financial-east",16.15,-1310,-766);
   const counterVisits=S.CULTURE_STOPS.concat(S.SCORE_PRESS).map(function(stop){
@@ -218,7 +260,7 @@
     {id:"financial-east-sidewalk",points:financeWalk,miterOffset:true,speed:1.38,people:15,spread:.25,corridor:.64,laneOffset:.52},
     {id:"financial-south-sidewalk",points:[[-1707,.39,-697],[-938,.39,-697]],speed:1.27,people:14},
     {id:"shanghai-entry",points:[[-1380,.35,-973],[-1290,.35,-973],[-1180,.35,-973]],speed:1.14,people:7},
-    {id:"cultural-west-sidewalk",points:[[884,.39,-1250],[884,.39,-489]],speed:1.30,people:17},
+    {id:"cultural-west-sidewalk",points:printWalk,miterOffset:true,speed:1.30,people:17,spread:.25,corridor:.72,laneOffset:.58},
     {id:"cultural-east-sidewalk",points:cultureWalk,miterOffset:true,crossings:true,speed:1.4,people:16,spread:.25,corridor:.72,laneOffset:.58},
     {id:"opera-front",points:[[1152,.35,568],[1341,.35,568]],speed:1.05,people:11},
     {id:"oldtown-market",points:[[-517,.39,1240],[-517,.39,1590]],speed:1.02,people:14},
@@ -454,7 +496,7 @@
         this.marketVendors.push(person);
       }
     },this);
-    this.activityAnchors=new StreetVisits.ActivityAnchors(Fabric.ACTIVITY_ANCHORS.concat(this.elmMenu.anchor,RIVER_VISITS.sites,DailyStreet.ANCHORS,DailyStreet.MARKET_ANCHORS,this.signAnchors,RiverDuty.anchors(),RiverBench.anchors(),counterVisits,StreetVisits.villageShops(this.people)));
+    this.activityAnchors=new StreetVisits.ActivityAnchors(Fabric.ACTIVITY_ANCHORS.concat(this.elmMenu.anchor,RIVER_VISITS.sites,DailyStreet.ANCHORS,DailyStreet.MARKET_ANCHORS,this.signAnchors,RiverDuty.anchors(),RiverBench.anchors(),counterVisits,printVisits,StreetVisits.villageShops(this.people)));
     if(options?.shopRegulars)this.activityAnchors.restoreRegulars(this.people,options.shopRegulars);
     this.events=new Events.Controller();this.people=this.people.concat(this.events.people);
     this.wildlife=new Wildlife.Controller();
@@ -1169,6 +1211,10 @@
         }
         if(original&&distance<40&&p.activityTrip?.anchor.dockJob)
           chatting=Fabric.dockWork(p,pose,mode,b,windowVisits,audio,distance,controls?.reducedMotion);
+        if(original&&distance<22&&p.activityTrip?.anchor.printStop&&p.activityTrip.phase==="dwell"&&mode===p.activityTrip.slot.mode){
+          issuePrint(p,p.activityTrip,pose,b,windowVisits,audio,controls?.reducedMotion);
+          chatting=true;
+        }
         if(original&&distance<40&&(p.shopCounter||p.activityTrip?.anchor.shop))
           chatting=this.activityAnchors.shopChat(p,pose,mode,b,A.Emitter,windowVisits,audio,distance,controls?.reducedMotion,gear);
         if(gear==="none")A.drawPerson(b,p.id,pose,profile,mode,this.time,speed,distance,p.travel);

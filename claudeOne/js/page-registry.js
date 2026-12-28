@@ -156,7 +156,7 @@ return Object.freeze({
       "js/city-shuttle-lighting.js?v=20261202-market-hall-shift",
       "js/city-shuttle-weather.js?v=20261203-city-thunder",
       "js/city-shuttle-weather-visual.js?v=20261203-city-tornado",
-      "js/city-shuttle-streets.js?v=20261228-pta-stops-v49",
+      "js/city-shuttle-streets.js?v=20261228-pta-west-v52",
       "js/city-shuttle-goose-sites.js?v=20261201-flower-geese",
       "js/city-shuttle-airport.js?v=20261128-airport-scenic-fit",
       "js/city-shuttle-longlight-mart.js?v=20261217-pta-mart-return",
@@ -174,7 +174,7 @@ return Object.freeze({
       "js/city-shuttle-rotorcraft.js?v=20261129-city-rotorcraft-r2",
       "js/city-shuttle-sky.js?v=20261211-trailer-tour",
       "js/city-shuttle-waterbus-sites.js?v=20261201-water-bus-03",
-      "js/city-shuttle-transit.js?v=20261217-pta-shift-portrait",
+      "js/city-shuttle-transit.js?v=20261228-pta-dais-v51",
       "js/city-shuttle-alley.js?v=20261227-pta-shidong-v38",
       "js/city-shuttle-amenities.js?v=20261120-city-mending-hall",
       "js/city-shuttle-stool-lane-sites.js?v=20261117-city-lights",
@@ -341,7 +341,7 @@ return Object.freeze({
     developerJs: [
       "js/city-shuttle-engine-url.js?v=20261202-shikan-irrigation",
       "js/city-shuttle-rail-loops.js?v=20261217-pta-rail-ribbon",
-      "js/city-shuttle-rail-world.js?v=20261228-pta-stops-v49",
+      "js/city-shuttle-rail-world.js?v=20261228-pta-dais-v51",
       "js/city-shuttle-map.js?v=20261221-pta-village-v22r2",
       "js/city-shuttle-city-audit.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-quality.js?v=20261228-pta-stops-v49",
@@ -360,7 +360,7 @@ return Object.freeze({
       "js/city-shuttle-lantern-walk.js?v=20261227-pta-lantern-v37",
       "js/city-shuttle-weather-studio.js?v=20261227-pta-studio-v33",
       "js/city-shuttle-red-runner.js?v=20261227-pta-runner-v32",
-      "js/city-shuttle-zine.js?v=20261228-pta-back-page-v48",
+      "js/city-shuttle-zine.js?v=20261228-pta-dais-v51",
       "js/city-shuttle-night-card.js?v=20261217-pta-neon-lights",
       "js/city-shuttle-toxic-fishing-ui.js?v=20261217-pta-fishing-live",
       "js/city-shuttle-longlight-mart-ui.js?v=20261217-pta-mart",
@@ -372,7 +372,7 @@ return Object.freeze({
       "js/city-shuttle-paper-ui.js?v=20261217-pta-paper-dragon",
       "js/city-shuttle-shift-parking-ui.js?v=20261217-pta-shift-parking",
       "js/city-shuttle-sign-mixup-ui.js?v=20261217-pta-noodle-sign",
-      "js/city-shuttle.js?v=20261228-pta-clip-v50"
+      "js/city-shuttle.js?v=20261228-pta-west-v52"
     ]
   },
   "anomaly-bureau": {

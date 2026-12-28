@@ -59,6 +59,7 @@
           /^rub-dock-(yard-tea-counter|village-(reel|rim|lamp))$/.test(target.id))) return target.label || "";
       return "";
     }
+    if(frame.photoCue)return frame.photoCue;
     if(frame.pressHint)return frame.pressHint;
     if(frame.bowlHint)return frame.bowlHint;
     if(frame.lanternHint)return frame.lanternHint;
