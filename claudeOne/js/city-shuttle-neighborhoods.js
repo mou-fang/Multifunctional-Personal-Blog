@@ -1275,6 +1275,282 @@
     b.part("hotel-service-top",256,90.29,-3.9,47.6,.37,21.65,stone,bronze);
     b.part("hotel-air-intake",251,88.84,6.78,31.12,1.76,.32,[.283,.34,.325],{material:22,wx:.28,wy:.34});
   }
+  function westBankArcade(b){
+    var stone=[.79,.73,.57],pearl=[.81,.83,.72],jade=[.21,.48,.43],pine=[.12,.32,.29];
+    var clay=[.61,.28,.19],copper=[.68,.43,.19],brass=[.88,.65,.29],rose=[.91,.38,.42];
+    var limestone={material:41,wx:1.45,wy:.72},brick={material:23,wx:.51,wy:.26,detail:1};
+    var bronze={material:21,wx:.37,wy:.68},tiles={material:23,wx:.29,wy:.28,detail:3};
+    var lantern={material:6,emission:1.21,solid:false},rail={material:10,wx:.74,wy:.94};
+    // Face the water to the north. Keep the complete shop walk, the bridge approach and
+    // all four cross-passages clear: every ground-level bay is carved into an old wall.
+    paving(b,"frontage",0,0,593,73);
+    function window(id,x,z,bottom,w,h,paint){
+      b.glass(id+"-glass",x,bottom+h/2,z,w,h,.22,paint,{material:1,wx:2.65,wy:h,trim:stone,emission:.13});
+      b.part(id+"-sill",x,bottom-.09,z,w+.43,.2,.55,stone,limestone);
+      b.part(id+"-shade",x,bottom+h+.13,z-.63,w+.6,.25,1.65,paint,bronze);
+    }
+    function garden(id,x,y,z,w,tint){
+      b.part(id+"-curb",x,y+.35,z,w,.70,2.08,stone,limestone);
+      b.part(id+"-moss",x,y+.71,z,w-.29,.12,1.83,pine,{material:7});
+      for(var i=-1;i<=1;i++){
+        var u=x+i*w*.30;
+        b.ball(id+"-bush-"+i,u,y+.91,z,w*.21,i===0?.84:.59,1.15,jade,{material:4,detail:6,solid:false});
+        b.ball(id+"-bloom-"+i,u+.31,y+1.24,z-.52,w*.15,i===0?.62:.39,.80,tint,{material:4,detail:6,solid:false});
+      }
+    }
+    function mast(id,x,y,z,h,r,tint){
+      b.cylinder(id+"-foot",x,y+.27,z,r*1.47,.54,r*1.47,stone,limestone);
+      b.cylinder(id+"-shaft",x,y+h/2,z,r,h,r,tint,limestone);
+      b.cylinder(id+"-cap",x,y+h-.23,z,r*1.36,.46,r*1.36,stone,limestone);
+    }
+    // The kitchen's old gable and twin chimneys are visible even from the west bridge.
+    // A recessed baking hall turns the corner beneath five masonry arches.
+    sciencePrism(b,"west-pitched-home",[[-287.5,-13],[-271,-13],[-271,-19],[-220,-19],
+      [-220,-27],[-190.5,-27],[-190.5,27],[-287.5,27]],.36,8.56,clay,brick);
+    b.part("kiln-transfer",-239,8.78,0,98.3,.52,55.35,stone,limestone);
+    volume(b,"kiln-rooms",-239,0,97,54,9.04,30.32,[.68,.34,.23],residentialFace(stone,41,3.92,3.37));
+    pitchedRoof(b,"western-gable",-239,0,103,60,39.7,7,"roof");
+    b.part("kiln-ridge",-239,46.78,0,1.15,.48,60.64,copper,bronze);
+    for(var side of [-1,1]){
+      var g=side*30.05;
+      b.beam("kiln-gable-lip-west-"+side,[-290.5,39.69,g],[-239,46.72,g],.61,stone,limestone);
+      b.beam("kiln-gable-lip-east-"+side,[-239,46.72,g],[-187.5,39.69,g],.61,stone,limestone);
+      b.cylinder("kiln-porthole-"+side,-239,42.53,g,2.46,.22,2.46,copper,{pitch:Math.PI/2,material:21});
+      b.cylinder("kiln-rose-"+side,-239,42.53,g+side*.15,1.94,.13,1.94,"warm",{pitch:Math.PI/2,material:6,emission:.34});
+      for(var dx of [-34,-17,0,17,34]){
+        b.part("kiln-pier-"+side+"-"+dx,-239+dx,24.13,side*27.22,.89,30.25,.68,clay,brick);
+      }
+      for(var y of [16.05,29.54,38.58])b.part("kiln-course-"+side+"-"+y,-239,y,side*27.45,97.75,.52,1,stone,limestone);
+    }
+    for(var x=-285;x<=-220;x+=13){
+      mast("kiln-post-"+x,x,.36,-25.71,4.01,.73,stone);
+      if(x===-220)break;
+      var arch=[x,4.17,-25.71];
+      for(var j=1;j<=6;j++){
+        var a=Math.PI*j/6,end=[x+6.5*(1-Math.cos(a)),4.17+3.34*Math.sin(a),-25.71];
+        b.beam("kiln-arch-"+x+"-"+j,arch,end,1.43,stone,limestone);
+        arch=end;
+      }
+      b.part("kiln-keystone-"+x,x+6.5,7.78,-25.71,1.61,1.65,1.53,clay,brick);
+      b.beam("kiln-chain-"+x,[x+6.5,8.56,-22.17],[x+6.5,5.2,-22.17],.08,pine,bronze);
+      b.ball("kiln-globe-"+x,x+6.5,4.85,-22.17,.36,.50,.36,"warm",lantern);
+    }
+    window("kiln-corner",-279,-13,.98,12,3.07,pine);
+    window("kiln-bakehouse",-245.5,-19,.93,46.6,3.51,jade);
+    window("kiln-front",-205,-27,1.03,23,3.17,pine);
+    bench(b,"kiln-seat",-278,-15.8,Math.PI,"warm");
+    garden("kiln-herbs",-268,.36,-20.64,4.6,brass);
+    b.light("kiln-glow",-252.5,4.49,-22.17,"warm",11);
+    b.part("kiln-shop-wall",-239,3.4,27.46,64,6.09,1.02,pine,tiles);
+    storefront(b,"west-food",-239,28,63,"RIVER KITCHEN","gold");
+
+    // The second house is split around a flowering courtyard. Its top passage carries
+    // the existing parapet, stairhead and rain shelter; the trees are open to the sky.
+    sciencePrism(b,"west-courtyard-home",[[-177.5,-28],[-146,-28],[-146,-2],[-121,-2],
+      [-121,-28],[-78.5,-28],[-78.5,28],[-143,28],[-143,20],[-164,20],[-164,28],[-177.5,28]],.36,7.16,stone,limestone);
+    var apricot=[.84,.60,.40],west=residentialFace([.51,.35,.26],93,3.49,3.20);
+    volume(b,"blossom-west",-161.75,0,31.5,56,7.16,44.92,apricot,west);
+    volume(b,"blossom-east",-99.75,0,42.5,56,7.16,44.92,stone,west);
+    volume(b,"blossom-return",-133.5,13,25,30,7.16,44.92,[.77,.47,.32],west);
+    b.part("blossom-west-deck",-157.875,52.22,0,39.75,.28,56.4,pearl,limestone);
+    b.part("blossom-east-deck",-100.425,52.22,0,44.35,.28,56.4,pearl,limestone);
+    b.part("blossom-rear-deck",-130.3,52.22,11.7,15.4,.28,33,pearl,limestone);
+    b.part("blossom-crossing",-130.3,52.22,-25.3,15.4,.28,5.8,pearl,limestone);
+    b.part("blossom-lobby",-153.5,3.01,20.03,18.8,5.23,.21,jade,{material:1,wx:2.64,wy:5.2,trim:pine});
+    window("blossom-west-shops",-162,-28,.84,27,3.98,copper);
+    window("blossom-east-shops",-100,-28,.84,37,3.98,pine);
+    window("blossom-garden-door",-133,-2,.51,19,4.53,jade);
+    for(var y of [7.11,21.34,41.22]){
+      b.part("blossom-walk-"+y,-133.5,y,-5.2,25,.37,6.68,pearl,limestone);
+      b.part("blossom-rail-"+y,-133.5,y+.79,-8.48,25,1.27,.25,pine,rail);
+      garden("blossom-bank-"+y,-127.2,y+.18,-7.22,10.6,rose);
+    }
+    for(var x of [-175,-146.76,-120.19,-81.5]){
+      b.part("blossom-rib-"+x,x,26.11,-28.3,1.17,51.48,.84,pearl,limestone);
+    }
+    b.part("blossom-overdoor",-133.5,50.55,-26.4,25,3.1,3.31,jade,tiles);
+    b.part("blossom-court-seat",-136,.67,-16.75,8,.62,6.8,stone,limestone);
+    b.part("blossom-court-soil",-136,1,-16.75,6.89,.11,5.64,pine,{material:7});
+    plant(b,"blossom-flame",-136,-16.75,14.1,6.24,5.94,1.42,rose,1.04);
+    plant(b,"blossom-fern",-124.57,-13.61,6.34,3.32,3.81,-.8,jade);
+    bench(b,"blossom-rest",-125.1,-19.2,Math.PI,"warm");
+    b.light("blossom-lamp",-133.5,6.69,-5.62,"warm",13);
+    balconies(b,"court-front",-128,28,7.4,[-34,-11,12,35],[8,19,30,41,50],1);
+
+    // The market tower has a pair of differently recessed corners under a rounded
+    // watch room. The lantern sits beside the lift, clear of the original wash line.
+    sciencePrism(b,"centre-home",[[-64,-11.5],[-34,-11.5],[-34,-27.5],[7,-27.5],
+      [7,-17.5],[46,-17.5],[46,29.5],[-64,29.5]],.36,9.86,[.36,.54,.53],tiles);
+    var tide=[.32,.56,.57],sea=[.12,.39,.46],mastFace=residentialFace(pearl,34,4.11,3.41);
+    b.part("watch-podium",-9,10,1,111.18,.62,58.1,pearl,limestone);
+    volume(b,"watch-west-return",-49,.55,30,40.3,10.31,56.64,tide,mastFace);
+    volume(b,"watch-east-return",26.5,-.275,39,41.95,10.31,56.64,pearl,residentialFace(jade,56,3.62,3.46));
+    volume(b,"watch-terrace-wall",-9,25.1,110,8.8,10.31,56.64,tide,mastFace);
+    volume(b,"watch-fluted-bay",-13.5,-3.4,41,48.2,10.31,56.64,stone,residentialFace(jade,110,3.55,3.44));
+    b.part("watch-top",-9,67.15,1,110.7,.42,57.6,stone,limestone);
+    for(var pair of [[-49,-19.6,30,-27.1],[26.5,-21.25,39,-27.25]]){
+      var [x,z,w,edge]=pair;
+      for(var y of [17.1,30.8,44.5,58.2]){
+        var label="watch-terrace-"+x+"-"+y;
+        b.part(label,x,y,(z+edge)/2,w,.55,z-edge+.18,pearl,limestone);
+        b.part(label+"-handrail",x,y+1.06,edge,w,1.72,.22,sea,rail);
+        b.part(label+"-toe",x,y+.36,edge,w,.56,.58,jade,tiles);
+      }
+    }
+    for(var x of [-62.3,-35.5,8.5,44.3]){
+      mast("watch-quay-post-"+x,x,.36,-25.21,9.33,.78,jade);
+      b.part("watch-tenon-"+x,x,38.49,-26,.91,56.96,.94,stone,limestone);
+    }
+    for(var x of [-30,-25,-20,-15,-10,-5,0,5]){
+      var high=72-Math.abs(x+15)*.29;
+      b.part("watch-fin-"+x,x,(high+10)/2,-27.88,1.45,high-10,1.65,pearl,limestone);
+      b.part("watch-inlay-"+x,x,(high+12)/2,-28.74,.28,high-12,.11,brass,bronze);
+    }
+    b.cylinder("watch-porthole",-13.5,5.53,-27.85,3.58,.77,3.58,brass,{material:21,pitch:Math.PI/2});
+    b.cylinder("watch-iris",-13.5,5.53,-28.34,3.14,.32,3.14,sea,{material:16,pitch:Math.PI/2});
+    for(var i=0;i<4;i++){
+      var a=i*Math.PI/4;
+      b.part("watch-spoke-"+i,-13.5,5.53,-28.54,.18,6.49,.14,brass,{material:21,roll:a});
+    }
+    b.ball("watch-hub",-13.5,5.53,-28.73,.48,.48,.26,"warm",lantern);
+    window("watch-west-shop",-49,-11.5,1,24,4.75,copper);
+    window("watch-east-shop",26,-17.5,.89,32,4.96,jade);
+    window("watch-left-door",-24.7,-27.5,.52,10,5.12,pine);
+    window("watch-right-door",-2.3,-27.5,.52,10,5.12,pine);
+    garden("watch-quay-lilies",-50,.36,-13.65,11.5,brass);
+    bench(b,"watch-wait",14,-20.25,Math.PI,copper);
+    b.light("watch-porch",20,9.45,-21.92,"warm",12);
+    b.part("watch-front-wall",-9,3.88,29.67,76,7.08,.48,pine,tiles);
+    b.part("watch-front-cap",-9,7.61,30.54,78,.46,2.15,stone,limestone);
+    storefront(b,"centre-mart",-9,30,74,"DAILY MART","teal");
+    for(var y of [10,20.6,34.3,48,61.7]){
+      b.part("watch-balcony-"+y,-18,y,30.93,44,.48,3.11,pearl,limestone);
+      b.part("watch-balustrade-"+y,-18,y+.9,32.37,43.9,1.41,.22,jade,rail);
+    }
+    volume(b,"centre-setback",-16,-3,68,41,67.36,17,[.536,.557,.505],residentialFace([.636,.592,.511],176,3.53,3.17));
+    b.part("watch-crown",-16,84.25,-3,69,.38,42,pearl,limestone);
+    roofService(b,"centre-roof",-16,-3,84.4,[9,8]);
+    b.cylinder("watch-drum",-37,89.92,-10,10.9,11.04,10.9,pearl,{material:41,parameter:.77});
+    b.cylinder("watch-rim",-37,95.82,-10,10.41,.82,10.41,copper,bronze);
+    b.cylinder("watch-waist",-37,96.91,-10,8.35,1.52,8.35,pine,tiles);
+    b.cylinder("watch-optic",-37,101.42,-10,6.7,7.66,6.7,[.99,.76,.45],lantern);
+    for(var k=0;k<10;k++){
+      var angle=Math.PI*k/5;
+      b.cylinder("watch-mullion-"+k,-37+7.42*Math.cos(angle),101.35,-10+7.42*Math.sin(angle),.47,7.74,.47,pine,bronze);
+    }
+    b.cylinder("watch-cap",-37,105.46,-10,10.1,.73,10.1,brass,bronze);
+    b.cylinder("watch-canopy",-37,109.69,-10,9.94,7.84,9.94,jade,{material:21,parameter:.15});
+    b.cylinder("watch-spire",-37,117.3,-10,.52,7.48,.52,brass,{material:21,parameter:.39});
+    b.ball("watch-finial",-37,121,-10,1.21,1.21,1.21,brass,bronze);
+
+    // A round opening frames the tree below the old roof cistern. The low portion
+    // of the circle ends at the paving, keeping the centre of the gate step-free.
+    var oxblood=[.55,.19,.12],tea=[.66,.50,.31],mint=[.49,.70,.57];
+    sciencePrism(b,"east-courtyard-home",[[62.5,-27],[125,-27],[125,-1],[152,-1],
+      [152,-27],[169.5,-27],[169.5,27],[62.5,27]],.36,6.36,oxblood,brick);
+    volume(b,"moon-west",93.75,0,62.5,54,6.36,39.58,tea,residentialFace(oxblood,33,4.07,3.34));
+    volume(b,"moon-east",160.75,0,17.5,54,6.36,39.58,oxblood,residentialFace(copper,67,3.57,3.31));
+    volume(b,"moon-inset",138.5,13,27,28,6.36,39.58,stone,residentialFace(tea,80,3.24,3.29));
+    b.part("moon-deck-west",93.65,46.15,0,62.7,.42,54.55,stone,limestone);
+    b.part("moon-deck-east",160.85,46.15,0,17.7,.42,54.55,stone,limestone);
+    b.part("moon-deck-back",138.5,46.15,13,27,.42,28.55,stone,limestone);
+    b.part("moon-deck-span",138.5,46.15,-24.45,27,.42,5.65,stone,limestone);
+    for(var y of [15.96,32.62,45.16]){
+      b.part("moon-gallery-"+y,138.5,y,-24.52,27,.74,5.5,tea,brick);
+      b.part("moon-lattice-"+y,138.5,y+.91,-27.16,27,1.22,.19,oxblood,rail);
+      b.part("moon-trim-"+y,138.5,y-.49,-27,27,.28,.84,brass,bronze);
+    }
+    window("moon-bakery",93.5,-27,.86,52,3.58,tea);
+    window("moon-veranda",138.5,-1,.71,21,4.21,pine);
+    window("moon-end",160.75,-27,1.05,12,3.55,pine);
+    for(var x of [66,78,95,112,121]){
+      b.part("moon-screen-"+x,x,25.97,-27.57,2.73,40.05,1.33,oxblood,{material:22,wx:.39,wy:.35});
+      b.part("moon-gilt-"+x,x,25.97,-28.27,.37,40.05,.15,copper,bronze);
+    }
+    for(var y of [6.36,15.96,32.62,45.16])b.part("moon-belt-"+y,93.75,y,-27.97,63,.43,2.52,stone,limestone);
+    var moonAngle=Math.acos(4.58/6.18);
+    function gate(t){return [138.5+6.18*Math.sin(t),4.94-6.18*Math.cos(t),-24.52];}
+    for(var i=0;i<18;i++){
+      var step=(2*Math.PI-2*moonAngle)/18;
+      b.beam("moon-edge-"+i,gate(moonAngle+i*step),gate(moonAngle+(i+1)*step),.98,brass,bronze);
+    }
+    for(var x of [127.5,149.5])mast("moon-shaft-"+x,x,.36,-24.52,15.26,.69,oxblood);
+    b.part("moon-lintel",138.5,12.15,-24.52,27,1.24,2.11,oxblood,brick);
+    b.part("moon-inlay",138.5,12.71,-24.52,27,.33,2.79,brass,bronze);
+    for(var x of [129.41,147.59]){
+      b.beam("moon-lantern-chain-"+x,[x,11.58,-24.52],[x,6.27,-24.52],.11,copper,bronze);
+      b.ball("moon-lantern-"+x,x,5.38,-24.52,.61,1.01,.61,[.99,.43,.23],lantern);
+    }
+    garden("moon-lily",132,.36,-6.2,10.6,brass);
+    plant(b,"moon-loquat",143,-10.9,10.6,5.83,4.2,-1.23,[.41,.55,.18]);
+    b.light("moon-garden-light",138.5,4.69,-1.95,"warm",12);
+    bench(b,"moon-garden-bench",145.5,-6.44,Math.PI,copper);
+    balconies(b,"east-front",116,27,7,[-35,-12,11,34],[7,18,29,40],1);
+    for(var x of [74,82,90]){
+      b.part("moon-roof-screen-"+x,x,48.22,-16,1.12,3.78,19.33,tea,brick);
+      b.part("moon-roof-shade-"+x,x,50.31,-16,7.87,.52,20.21,clay,{material:22,wx:.38,wy:.31,pitch:.126});
+    }
+
+    // Three planted ledges climb up from the waterside. The original garden needs
+    // its own projecting wing and 15 m of clear width beside the upper flats.
+    sciencePrism(b,"east-step-home",[[182,-5],[205,-5],[205,-18],[229,-18],[229,-27.5],[268,-27.5],
+      [268,-14],[286,-14],[286,27.5],[182,27.5]],.36,8.16,sea,tiles);
+    var wave=residentialFace(mint,79,3.9,3.3);
+    b.part("sail-podium",234,8.29,0,105,.48,55.86,pearl,limestone);
+    volume(b,"sail-base",234,2.5,104,50,8.53,14.83,tide,wave);
+    volume(b,"sail-middle",236.5,6.5,99,42,23.36,17.3,pearl,wave);
+    volume(b,"sail-garden-wing",208,4.25,20,46.5,40.66,18.7,jade,residentialFace(pearl,154,3.42,3.52));
+    volume(b,"sail-upper",252,10.5,68,34,40.66,18.7,mint,wave);
+    volume(b,"east-setback",246,10,56,30,59.36,14,"ivory",residentialFace(jade,182,3.41,3.52));
+    b.part("sail-flight",246,73.53,10,57,.34,30.8,pearl,limestone);
+    for(var pair of [[234,23.36,-22.72,104],[252,40.66,-14.73,68],[208,59.36,-19.24,20],[252,59.36,-6.73,68]]){
+      var [x,y,z,w]=pair,tag="sail-ledge-"+y+"-"+x;
+      b.part(tag,x,y,z,w+.48,.54,2.42,pearl,limestone);
+      b.glass(tag+"-glass",x,y+.95,z-.79,w,1.4,.14,sea,{material:16});
+      b.part(tag+"-teak",x,y+1.71,z-.79,w+.25,.18,.24,copper,bronze);
+    }
+    b.part("sail-bay-floor",208,40.49,-16.84,20,.34,4.98,pearl,limestone);
+    for(var x of [199,217])mast("sail-bay-post-"+x,x,23.36,-17.35,16.97,.56,pearl);
+    for(var x of [186.2,203.2,222.6,273.4,283.1]){
+      mast("sail-pilotis-"+x,x,.36,-24.42,7.72,.51,pearl);
+      b.part("sail-mullion-"+x,x,16,-22.97,.61,14.98,1.02,pearl,limestone);
+    }
+    window("sail-wing",193.5,-5,.82,19.3,4.26,sea);
+    window("sail-porch",217,-18,1.18,21.43,3.84,copper);
+    window("sail-blue",248.5,-27.5,1.12,36,4.63,jade);
+    window("sail-corner",277,-14,1.07,15,4.64,sea);
+    plant(b,"sail-magnolia",191,-16.5,5.41,3.28,3.66,.79,[.41,.59,.35]);
+    bench(b,"sail-seat",192.6,-11.85,Math.PI,stone);
+    b.light("sail-lamp",203.23,7.81,-13.15,"warm",13);
+    b.part("sail-restaurant-wall",234,3.9,28.19,73,7.1,1.5,copper,tiles);
+    storefront(b,"east-noodles",234,29,71,"NOODLES","gold");
+    roofPlant(b,"east-garden",209,0,59.4,15,33);
+    for(var z of [-10.4,1,11.5])plant(b,"sail-olive-"+z,209,z,6.34,4.25,3.65,.66,jade,60.19);
+    garden("sail-coral",251.1,23.36,-19,23,rose);
+    garden("sail-hydrangea",265.3,40.66,-10.98,22,[.41,.59,.91]);
+    garden("sail-herbs",202.7,23.36,-20.6,11.32,brass);
+    for(var x of [203,234,248,262]){
+      b.part("sail-balcony-"+x,x,43.6,28.82,11.64,.52,2.92,pearl,limestone);
+      b.part("sail-rail-"+x,x,44.4,30.15,11.52,1.23,.22,jade,rail);
+    }
+
+    // Paired triangular membranes share a high spar. Their actual ridge folds
+    // follow the rise of the two masts instead of closing the skyline with a box.
+    var a=[219,78.1,-4],u=[222,85.4,24],v=[251,78.6,24],c=[256,96.2,-3],d=[273,80.3,23],e=[273,78.1,-4];
+    var cloth={material:13,wx:.46,wy:.21,solid:false};
+    for(var [i,p] of [a,u,v,c,d,e].entries()){
+      b.beam("sail-spar-"+i,[p[0],73.67,p[2]],p,.51,copper,bronze);
+    }
+    b.triangle("sail-swallow",[a,u,c],pearl,cloth);
+    b.triangle("sail-peak",[u,v,c],mint,cloth);
+    b.triangle("sail-leeward",[c,v,d],pearl,cloth);
+    b.triangle("sail-jib",[c,d,e],stone,cloth);
+    b.ring("sail-bolt-rope",[a,u,v,d,e,c],.34,pearl,bronze);
+    b.beam("sail-ridge",u,c,.45,pearl,bronze);
+    b.beam("sail-tack",v,c,.45,pearl,bronze);
+    b.beam("sail-sheet",c,d,.38,pearl,bronze);
+    oldRiverRoofs(b);
+  }
   function oldRiverRoofs(b){
     var brick=[.533,.386,.312],mortar=[.554,.493,.417],stain=[.349,.400,.372];
     var tin=[.417,.470,.431],rust=[.478,.349,.272],rim=[.401,.355,.312];
@@ -1698,12 +1974,7 @@
       paving(b,"frontage",0,0,432,46);volume(b,"west-restaurant",-168,0,93,34,.36,18,"brick");volume(b,"book-corner",-67,0,92,34,.36,24,"ivory");volume(b,"gallery",36,0,88,34,.36,15,"teal");volume(b,"east-dining",136,0,94,34,.36,28,"stone");
       pitchedRoof(b,"west-pitched-roof",-168,0,97,38,18.7,5,"roof");volume(b,"book-top",-75,-4,57,24,24.36,11,"silver");cornice(b,"dining-coping",136,0,98,38,28.7);storefront(b,"restaurant",-168,18,65,"DIM SUM","gold");storefront(b,"books",-67,18,62,"BOOKS","teal");storefront(b,"gallery",36,18,61,"GALLERY","violet");storefront(b,"dining",136,18,67,"RIVER DINING","gold");
     },"urban-block");
-    site(b,"fabric-river-west","西湾滨江 · 拱廊住宅街",-1056,1135,"临河街上的五栋不同退台与屋顶的住宅连续排列，首层餐馆与绿道相通",function(b){
-      paving(b,"frontage",0,0,593,73);volume(b,"west-pitched-home",-239,0,97,54,.36,39,"brick");volume(b,"west-courtyard-home",-128,0,99,56,.36,52,"ivory");volume(b,"centre-home",-9,1,110,57,.36,67,"silver");volume(b,"east-courtyard-home",116,0,107,54,.36,46,"stone");volume(b,"east-step-home",234,0,104,55,.36,59,"teal");
-      pitchedRoof(b,"western-gable",-239,0,103,60,39.7,7,"roof");volume(b,"centre-setback",-16,-3,68,41,67.36,17,[.536,.557,.505],residentialFace([.636,.592,.511],176,3.53,3.17));volume(b,"east-setback",240,-5,69,38,59.36,14,"ivory");balconies(b,"court-front",-128,28,7.4,[-34,-11,12,35],[8,19,30,41,50],1);balconies(b,"east-front",116,27,7,[-35,-12,11,34],[7,18,29,40],1);
-      oldRiverRoofs(b);
-      storefront(b,"west-food",-239,28,63,"RIVER KITCHEN","gold");storefront(b,"centre-mart",-9,30,74,"DAILY MART","teal");storefront(b,"east-noodles",234,29,71,"NOODLES","gold");roofService(b,"centre-roof",-16,-3,84.4,[9,8]);roofPlant(b,"east-garden",209,0,59.4,15,33);
-    },"urban-block");
+    site(b,"fabric-river-west","西湾滨江 · 拱廊住宅街",-1056,1135,"从西湾桥沿水走过红砖拱廊、花院、铜灯楼、水塔月门和白帆露台，楼间四条横巷通向骑楼北街的三家老店。",westBankArcade,"urban-block");
     site(b,"fabric-river-east","老城东岸 · 滨江混合街",-72,1134,"四座折角、退台、坡顶街屋把滨江店面接到骑楼北街",function(b){
       paving(b,"frontage",0,0,680,74);volume(b,"west-guesthouse",-272,0,115,57,.36,31,"ivory");volume(b,"west-top",-284,-7,73,40,31.36,15,"roof");volume(b,"middle-home",-119,0,137,54,.36,61,"brick");volume(b,"east-home",64,0,154,55,.36,47,"stone");volume(b,"east-top",81,-3,91,39,47.36,17,"silver");volume(b,"east-hotel",257,0,124,54,.36,75,[.402,.503,.467],{wx:5.1,wy:3.54,trim:[.573,.580,.49],phase:2.26});
       riverHotelCrown(b);balconies(b,"home-front",-119,27,7.4,[-48,-24,0,24,48],[9,21,33,45,57],1);balconies(b,"east-front",64,27.5,7.4,[-57,-28,1,30,59],[8,20,32,44],1);
