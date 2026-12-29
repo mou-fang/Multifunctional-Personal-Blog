@@ -132,6 +132,7 @@
         plan.parcelPrefix="metro/"+ID+"/"+sector.id+"-";
         if(sector.id==="well"){
           well=cutCourts(plan);
+          well.yards=wellYards(plan);
         }else{
           herbs=cutCourts(plan);
           plan.counters=herbCounters(plan);
@@ -592,6 +593,160 @@
     return true;
   }
 
+  // The rope maker supplies the old well, the cooper fixes its bucket
+  // and a third neighbour tests the new hoop by raising it from the water.
+  function wellYards(plan){
+    function station(row,wellJob,name,hours,seconds){
+      var prefix=plan.district.id+"-",id=prefix+wellJob;
+      var lane=plan.lanes.find(l=>l.id===prefix+"side-alley-"+row+"-4");
+      var street=plan.lanes.find(l=>l.id===prefix+"cross-street-"+row);
+      var bay=lane.bays[1],x=lane.cross,z=bay.from+2.62;
+      if(bay.to-z<1.6||bay.right-x<6.2||street.kind==="market")throw new Error("No well recess: "+id);
+      var approach=[point(x+.55,lane.start),point(x+.61,bay.from-.25),point(x+1.08,bay.from+.75),
+        point(x+2.75,z-.32),point(x+3.35,z)];
+      var slot={id:id+"/worker",pose:point(bay.right-1.36,z),yaw:Math.PI/2,mode:"buy",seconds,
+        covered:true,inbound:approach,outbound:approach.slice().reverse()};
+      return {id,name,wellJob,hours,counter:true,facilityId:"metro/"+ID+"/"+id,group:id,groupCapacity:1,
+        capacity:1,slots:[slot],gate:{route:street.id,pose:point(x,street.cross),radius:1.10,
+          accepts:p=>!p.profile.child&&!p.profile.wardrobeGear?.carry}};
+    }
+    return [station(1,"cord","麻绳弄",[380,1100],9.6),station(5,"hoop","箍桶埕",[450,1080],9.6),
+      station(6,"windlass","辘轳里",[345,1245],10.8)];
+  }
+  var HEMP=[.83,.61,.34],WET=[.13,.45,.47],AXIS=1.735,DRUM=.09;
+  function wellYard(b,anchor){
+    var {id,wellJob:job}=anchor,[x,,z]=anchor.slots[0].pose;
+    var cord=job==="cord",draw=job==="windlass",paint=draw?JADE:cord?RIND:SLATE;
+    for(var side of [-1,1]){
+      var at=z+1.15*side;
+      b.part(id+"-post-"+side,x+1.271,1.585,at,.124,2.42,.136,BEAM,GRAIN);
+      b.beam(id+"-prop-"+side,[x+1.253,2.26,at],[x+.14,2.81,at],.075,BAMBOO,GRAIN);
+    }
+    b.part(id+"-canopy",x+.58,2.84,z,1.50,.118,2.75,paint,{material:22,wx:.19,wy:.15});
+    b.part(id+"-lamp",x+.34,2.748,z,.124,.073,1.02,[1,.76,.43],{material:6,emission:1.5,parameter:3.8,solid:false});
+    if(draw){
+      // A real hollow ring with a wet bottom. The bucket passes between
+      // the bearings. Its line is tangent to the wrapped wooden drum.
+      b.cylinder(id,x+.87,.462,z-.06,.385,.174,.385,CONCRETE,{material:24});
+      b.cylinder(id+"-water",x+.87,.665,z-.06,.317,.236,.317,WET,{material:21,solid:false});
+      for(var i=0;i<12;i++){
+        var angle=i*Math.PI/6;
+        b.part(id+"-stone-"+i,x+.87+.343*Math.sin(angle),.82,z-.06+.343*Math.cos(angle),
+          .205,.545,.086,i%3?CONCRETE:SLATE,{material:24,yaw:angle,wx:.29,wy:.26});
+      }
+      for(var side of [-1,1])b.part(id+"-bearing-"+side,x+.87+side*.329,1.458,z-.15,
+        .107,.755,.122,BEAM,GRAIN);
+      b.beam(id+"-axle",[x+.487,AXIS,z-.15],[x+1.275,AXIS,z-.15],.074,IRON,METAL);
+      b.beam(id+"-drum",[x+.713,AXIS,z-.15],[x+1.027,AXIS,z-.15],DRUM*2,HEMP,GRAIN);
+      b.beam(id+"-rest",[x+.54,1.558,z-.104],[x+.54,1.558,z+.27],.063,BEAM,GRAIN);
+      b.beam(id+"-grip",[x+.47,1.558,z+.188],[x+.56,1.558,z+.188],.044,JADE,METAL);
+      for(var side of [-1,1]){
+        b.cylinder(id+"-jar-"+side,x+.88,.62,z+side*1.014,.238,.486,.23,side===1?GLAZE:CLAY,METAL);
+        b.cylinder(id+"-neck-"+side,x+.88,.906,z+side*1.014,.14,.105,.14,SLATE,METAL);
+      }
+      return;
+    }
+    b.part(id,x+.902,1.127,z,.834,.096,2.48,BEAM,GRAIN);
+    for(var side of [-1,1]){
+      b.part(id+"-leg-"+side,x+.555,.76,z+side*1.09,.115,.77,.112,BEAM,GRAIN);
+      var at=z+side*.735;
+      if(cord){
+        b.cylinder(id+"-spindle-"+side,x+.813,1.442,at,.058,.538,.058,BEAM,GRAIN);
+        for(var j=0;j<6;j++)b.cylinder(id+"-coil-"+side+"-"+j,x+.813,1.214+.069*j,at,
+          .196,.073,.196,side<0?LACQUER:j%2?BAMBOO:HEMP,TARP);
+      }else{
+        for(var i=0;i<4;i++)b.part(id+"-stave-"+side+"-"+i,x+.827,1.206+i*.062,at,
+          .521,.062,.294,i%2?BAMBOO:BEAM,GRAIN);
+      }
+    }
+    if(cord){
+      b.part(id+"-peg",x+1.16,1.427,z,.099,.51,.104,BEAM,GRAIN);
+      b.beam(id+"-pin",[x+.945,1.522,z],[x+1.13,1.522,z],.062,IRON,METAL);
+    }else{
+      b.cylinder(id+"-pail",x+.64,1.338,z,.179,.326,.179,BAMBOO,GRAIN);
+      for(var i=0;i<2;i++)b.cylinder(id+"-hoop-"+i,x+.64,1.204+i*.29,z,.193,.045,.193,IRON,METAL);
+      b.cylinder(id+"-inside",x+.64,1.517,z,.157,.009,.157,SEED,GRAIN);
+    }
+  }
+
+  // Both the crank and the winding line run through one full turn per
+  // lift. One circumference of the drum is the pail's vertical travel.
+  function winch(seconds,still){
+    var turn=still?.83:.5-.5*Math.cos(seconds*Math.PI*2/5.4),a=turn*Math.PI*2;
+    return {y:AXIS+.145*Math.sin(a),z:-.15+.145*Math.cos(a),bottom:.572+DRUM*a};
+  }
+  function drawWindlass(b,camera,visits,still){
+    var anchor=visits.index.anchors.get(ID+"-well-windlass");
+    var slot=anchor.slots[0],[x,y,z]=slot.pose;
+    if(Math.hypot(x-camera[0],y-camera[1],z-camera[2])>36)return;
+    var worker=visits.active.get(visits.reserved.get(slot.id));
+    var turning=worker&&visits.match(worker)?.slot===slot;
+    var rig=turning?winch(worker.activityTrip.seconds,still):winch(0,false);
+    var base=rig.bottom,top=base+.368,wood={material:26,solid:false},iron={material:21,solid:false};
+    b.site(anchor.id,anchor.name,x,z,"",function(){
+      b.beam("hub",[.429,AXIS,-.15],[.50,AXIS,-.15],.065,IRON,iron);
+      b.beam("arm",[.43,AXIS,-.15],[.43,rig.y,rig.z],.048,IRON,iron);
+      b.beam("handle",[.286,rig.y,rig.z],[.448,rig.y,rig.z],.048,BAMBOO,wood);
+      b.beam("line",[.87,AXIS,-.06],[.87,top,-.06],.022,HEMP,wood);
+      b.cylinder("pail",.87,base+.122,-.06,.135,.244,.135,BAMBOO,wood);
+      b.cylinder("water",.87,base+.246,-.06,.119,.008,.119,WET,iron);
+      for(var side of [-1,1]){
+        b.cylinder("hoop-"+side,.87,base+.122+side*.092,-.06,.142,.025,.142,IRON,iron);
+        b.beam("bail-"+side,[.87,base+.224,-.06+side*.132],[.87,top,-.06],.016,IRON,iron);
+      }
+    });
+  }
+  function wellWork(p,pose,mode,b,events,audio,distance,still){
+    var trip=p.activityTrip;
+    if(trip.phase!=="dwell"||mode!==trip.slot.mode||p.eventOwned||p.blocked)return false;
+    var {anchor,slot,seconds}=trip,[x,,z]=slot.pose;
+    var draw=anchor.wellJob==="windlass",cord=anchor.wellJob==="cord";
+    var phase=seconds/(cord?2.4:1.6),pull=still?.55:.5-.5*Math.cos(phase*Math.PI*2);
+    var rig=draw&&winch(seconds,still);
+    // World-space tools stay attached while the visitor finishes turning.
+    function wrist([u,h,v]){
+      var dx=x+u-pose.x,dz=z+v-pose.z,s=Math.sin(pose.yaw),k=Math.cos(pose.yaw);
+      return [dx*k-dz*s,h-pose.y,dx*s+dz*k];
+    }
+    var left=draw?[.505,1.558,.188]:cord?[.375+.075*pull,1.50+.105*pull,.257-.19*pull]:[.516,1.51,.132];
+    var right=draw?[.367,rig.y,rig.z]:cord?[.45-.075*pull,1.607-.105*pull,-.257+.19*pull]:[.31,1.56+.105*pull,-.216];
+    pose.handTargets=[wrist(left),wrist(right)];
+    pose.lookPitch=draw?.29:.21;
+    pose.inspect=cord?.13:draw?.04:.28;
+    if(distance>18)return true;
+    if(!draw)b.site(anchor.id,anchor.name,x,z,"",function(){
+      var wood={material:26,solid:false};
+      if(cord){
+        var knot=[.591-.113*pull,1.518,0];
+        b.beam("twist",knot,[.968,1.522,0],.033,HEMP,wood);
+        for(var [i,grip] of [left,right].entries()){
+          b.beam("strand-"+i,[.813,1.54,i?-.735:.735],grip,.015,i?LACQUER:HEMP,wood);
+          b.beam("join-"+i,grip,knot,.016,i?LACQUER:HEMP,wood);
+          b.ball("knot-"+i,...grip,.024,.026,.023,BAMBOO,wood);
+        }
+      }else{
+        var h=1.5655+.224*pull,head=[.516,h,-.132];
+        b.beam("shaft",right.map((n,i)=>n+.26*(n-head[i])),head,.036,BEAM,wood);
+        b.cylinder("mallet",.516,h,-.132,.049,.098,.049,BAMBOO,wood);
+      }
+    });
+    if(seconds>.65&&seconds<3.95){
+      var label=cord?"「给南头老井搓根绳，红线那股留给我。」":draw?"「桶底一滴都没漏！回头给箍桶师傅带壶茶。」":"「辘轳里那只老桶，换个箍还能用。」";
+      events.push({id:anchor.id,kind:"street-life",phase:"shop-chat",speaker:p.id,label,x,y:pose.y+1.4,z,range:5.5});
+      audio.push({id:p.id,kind:"voice",x,y:pose.y+1.36,z,gain:.185,radius:7,pitch:p.profile.elder?.85:1});
+    }
+    var id=anchor.id+"-"+p.id;
+    if(draw){
+      var speed=Math.abs(Math.sin(seconds*Math.PI*2/5.4));
+      audio.push({id,kind:"apiary-crank",x:x+.67,y:AXIS,z,gain:.15*speed,radius:7,pitch:.65+.42*speed});
+      if(rig.bottom<.79)audio.push({id:id+"-dip",kind:"water",x:x+.87,y:.79,z:z-.06,gain:.19*speed,radius:6});
+    }else if(cord?phase%1>.42&&phase%1<.7:phase%1<.18){
+      audio.push({id,kind:cord?"paper-rustle":"trail-stamp",x:x+.52,y:1.52,z,gain:cord?.14:.22,radius:7,
+        oneShot:true,event:Math.floor(phase),pitch:cord?.78:.92});
+    }
+    return true;
+  }
+
   function coveredRoom(b,room){
     var {id,x,z,width,length,bottom,height,tint,mask}=room;
     var top=bottom+.25+height,weather={material:23,detail:1,wx:.39,wy:.27,glyph:":"};
@@ -695,6 +850,7 @@
           var roofStock=joinsBridge?undefined:Alley.villageRoofStock(lot);
           building(b,Object.assign({},lot,{id:id+"-"+lot.id,roofStock:roofStock}),true);
         });});
+        if(plan.yards)for(var anchor of plan.yards)wellYard(b,anchor);
         if(plan.counters)plan.counters.forEach(function(anchor){herbCounter(b,anchor);});
         if(plan.oil){
           for(var anchor of plan.oil)oilBench(b,anchor);
@@ -737,5 +893,5 @@
     },{kind:"urban-village",bounds:[363.85,521.8,1245.7,2092.4],regions:SECTORS.map(function(s){return s.bounds;})});
   }
 
-  return Object.freeze({create:create,herbWork:herbWork,oilWork:oilWork,tileWork:tileWork});
+  return Object.freeze({create:create,herbWork:herbWork,oilWork:oilWork,tileWork:tileWork,wellWork:wellWork,drawWindlass:drawWindlass});
 });

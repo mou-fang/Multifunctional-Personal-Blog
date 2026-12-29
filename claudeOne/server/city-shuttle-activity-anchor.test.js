@@ -57,10 +57,10 @@ function rounded(v){
   if(v&&typeof v==="object")return Object.fromEntries(Object.entries(v).map(([k,w])=>[k,rounded(w)]));
   return v;
 }
-test("the tea yard, Tangxi desks, herb, oil and tile stalls and dock benches bind unique roles to real facilities",()=>{
+test("the tea yard, Tangxi desks, well, herb, oil and tile stalls and dock benches bind unique roles to real facilities",()=>{
   const s=scene(),facilities=new Set(s.sites.flatMap(x=>x.streetObjects||[]).map(x=>x.id));
   const collection=new ActivityAnchors(F.ACTIVITY_ANCHORS);
-  assert.equal(collection.index.anchors.size,18);
+  assert.equal(collection.index.anchors.size,21);
   assert.equal([...collection.index.anchors.keys()].filter(id=>id.startsWith("dock-yard-")).length,3);
   assert.equal(collection.index.fixed.size,4);
   assert.equal(collection.index.groups.get("dock-yard-gate").capacity,1);
@@ -68,7 +68,7 @@ test("the tea yard, Tangxi desks, herb, oil and tile stalls and dock benches bin
   for(const a of F.ACTIVITY_ANCHORS){
     if(a.counter){
       const desk=s.objects.find(o=>o.id===a.facilityId);
-      assert.ok(desk?.values[17]&&desk.owner===(a.herbJob||a.oilJob||a.tileJob?"metro/shijing-wai":a.dockJob?"metro/dock-village":"metro/tangxi"));
+      assert.ok(desk?.values[17]&&desk.owner===(a.herbJob||a.oilJob||a.tileJob||a.wellJob?"metro/shijing-wai":a.dockJob?"metro/dock-village":"metro/tangxi"));
     }else assert.ok(facilities.has(a.facilityId));
     assert.equal(a.capacity,a.slots.length);
   }
@@ -85,6 +85,8 @@ test("the three sesame workers use the sieve, press and bottle then return to th
   visitCounters(t,"shijing-wai-mill",["sieve","press","bottle"],[1,4,5],[444,1.78,1740],490,720));
 test("tile makers roll clay, glaze and tap a roof tile then walk back to the same street",t=>
   visitCounters(t,"shijing-wai-tiles",["form","glaze","chime"],[4,5,6],[444,1.78,2028],665,968));
+test("well workers splice cord, seat a hoop and draw a pail before resuming their cross streets",t=>
+  visitCounters(t,"shijing-wai-well",["cord","hoop","windlass"],[1,5,6],[456,1.78,1348],665,810));
 async function visitCounters(t,district,desks,streets,eye,close,end){
   const h=await native(),world=new Life.World({streetShift:true}),a=world.activityAnchors;
   // Include the side-alley residents who share each entrance. The market
@@ -120,8 +122,8 @@ async function visitCounters(t,district,desks,streets,eye,close,end){
         assert.ok(checkPhysical(h,p,record,world.people));
         v.dwell=(v.dwell||0)+.1;
         // Inspect a real working stroke, including the matching sound.
-        const check=v.site.tileJob?checkTile:v.site.oilJob?checkOil:v.site.herbJob?checkHerb:v.site.dockJob?checkBench:null;
-        const stroke={form:.88,glaze:1.68,chime:.78}[v.site.tileJob]??1.5;
+        const check=v.site.wellJob||v.site.tileJob?checkYard:v.site.oilJob?checkOil:v.site.herbJob?checkHerb:v.site.dockJob?checkBench:null;
+        const stroke={form:.88,glaze:1.68,chime:.78,cord:1.16,hoop:1.59,windlass:1.47}[v.site.tileJob||v.site.wellJob]??1.5;
         if(check&&trip.seconds>=stroke&&!v.grip){
           assert.ok(!p.profile.child&&!p.profile.wardrobeGear?.carry);
           v.grip=check(world,h,p,trip);
@@ -129,7 +131,7 @@ async function visitCounters(t,district,desks,streets,eye,close,end){
       }else if(!trip){
         assert.deepEqual(v.phases,["approach","dwell","return","resumed"]);
         assert.ok(Math.abs(v.dwell-v.site.slots[0].seconds)<.11);
-        if(v.site.dockJob||v.site.herbJob||v.site.oilJob||v.site.tileJob)assert.ok(v.grip);
+        if(v.site.dockJob||v.site.herbJob||v.site.oilJob||v.site.tileJob||v.site.wellJob)assert.ok(v.grip);
         assert.ok(Math.hypot(x-v.entry[0],z-v.entry[2])<.035);
         assert.ok(!a.reserved.has(v.site.slots[0].id));
         v.returned=true;
@@ -139,27 +141,47 @@ async function visitCounters(t,district,desks,streets,eye,close,end){
   assert.deepEqual(finished,new Set(sites.map(s=>s.id)));
   t.diagnostic(JSON.stringify([...visits].map(([id,v])=>[id,v.site.id,rounded(v.dwell)])));
 }
-function checkTile(world,h,visitor,{anchor,slot}){
+function checkYard(world,h,visitor,{anchor,slot}){
   const [x,y,z]=slot.pose,eye=[x-2.45,y+1.7,z,slot.yaw,0];
   let actor;
   const frame=world.frame(eye,h.ground,1.7,true,null,{clock:{minutes:720}},(id,pose)=>{
     if(id===visitor.id)actor=pose;
   });
-  const key="living/"+anchor.id+"/",job=anchor.tileJob;
-  const grip=job==="form"?["grip-1","grip--1"]:job==="glaze"?["blank-edge-1","blank-edge--1"]:["bell-edge-1","handle"];
-  // Invert the pitch and yaw of the actual pitched tile or wooden
-  // handle. Each wrist centre must be inside the part it holds.
+  const key="living/"+anchor.id+"/",job=anchor.tileJob||anchor.wellJob;
+  // The supporting hand can rest on the permanent pail or fixed rail.
+  // The hand swinging the mallet or turning the crank follows a moving prop.
+  const grip={
+    form:["grip-1","grip--1"],glaze:["blank-edge-1","blank-edge--1"],chime:["bell-edge-1","handle"],
+    cord:["knot-0","knot-1"],hoop:["-hoop-1","shaft"],windlass:["-grip","handle"]
+  }[job];
+  const fixture=part=>scene().objects.find(o=>o.id===anchor.facilityId+part).values;
+  const moving=part=>frame.objects.find(o=>o.id===key+part).values;
+  // Invert pitch and yaw. Both wrists must be inside the held geometry.
   const sin=Math.sin(actor.yaw),cos=Math.cos(actor.yaw);
   for(const [i,part] of grip.entries()){
-    const v=frame.objects.find(o=>o.id===key+part).values;
+    const v=part.startsWith("-")?fixture(part):moving(part);
     const [a,b,c]=actor.handTargets[i],dx=actor.x+a*cos+c*sin-v[0],dy=actor.y+b-v[1],dz=actor.z-a*sin+c*cos-v[2];
     const u=dx*Math.cos(v[6])-dz*Math.sin(v[6]),t=dx*Math.sin(v[6])+dz*Math.cos(v[6]);
     const h=dy*Math.cos(v[24])+t*Math.sin(v[24]),w=t*Math.cos(v[24])-dy*Math.sin(v[24]);
     assert.ok(Math.abs(h)<=v[4]&&Math.abs(u)<=v[3]&&Math.abs(w)<=v[5],part);
     if(v[16]===2)assert.ok(Math.hypot(u/v[3],w/v[5])<=1,part);
+    if(v[16]===1)assert.ok(Math.hypot(u/v[3],h/v[4],w/v[5])<=1,part);
+  }
+  if(job==="hoop"){
+    const band=fixture("-hoop-1"),hit=moving("mallet");
+    assert.ok(Math.hypot(hit[0]-band[0],hit[2]-band[2])<band[3]);
+    assert.ok(Math.abs(hit[1]-hit[4]-band[1]-band[4])<.001);
+  }else if(job==="windlass"){
+    const line=moving("line"),pail=moving("pail"),water=fixture("-water"),drum=fixture("-drum");
+    assert.ok(pail[1]-pail[4]>water[1]+water[4]);
+    assert.ok(Math.abs(line[1]+line[4]-drum[1])<.001&&Math.abs(line[2]-drum[2]-drum[3])<.001);
+    for(const side of [-1,1]){
+      const bail=moving("bail-"+side);
+      assert.ok(Math.abs(line[1]-line[4]-bail[1]-Math.abs(bail[4]*Math.cos(bail[24])))<.001);
+    }
   }
   assert.ok(frame.events.some(e=>e.id===anchor.id&&e.phase==="shop-chat"&&e.speaker===visitor.id&&e.label));
-  const noise={form:"trail-stamp",glaze:"apiary-pour",chime:"neon-cup"}[job];
+  const noise={form:"trail-stamp",glaze:"apiary-pour",chime:"neon-cup",cord:"paper-rustle",hoop:"trail-stamp",windlass:"apiary-crank"}[job];
   assert.ok(frame.audio.some(s=>s.id===anchor.id+"-"+visitor.id&&s.kind===noise),job);
   assert.ok(frame.packed.every(Number.isFinite)&&frame.packed.length/Scene.STRIDE<24000);
   return true;

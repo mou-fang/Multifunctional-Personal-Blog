@@ -1215,6 +1215,8 @@
           chatting=Fabric.oilWork(p,pose,mode,b,windowVisits,audio,distance,controls?.reducedMotion,this.oilShare?.remark());
         if(original&&distance<40&&p.activityTrip?.anchor.tileJob)
           chatting=Fabric.tileWork(p,pose,mode,b,windowVisits,audio,distance,controls?.reducedMotion);
+        if(original&&distance<40&&p.activityTrip?.anchor.wellJob)
+          chatting=Fabric.wellWork(p,pose,mode,b,windowVisits,audio,distance,controls?.reducedMotion);
         if(original&&distance<40&&p.activityTrip?.anchor.dockJob)
           chatting=Fabric.dockWork(p,pose,mode,b,windowVisits,audio,distance,controls?.reducedMotion);
         if(original&&distance<22&&p.activityTrip?.anchor.printStop&&p.activityTrip.phase==="dwell"&&mode===p.activityTrip.slot.mode){
@@ -1377,6 +1379,7 @@
       var attenuation=s.kind==="birds"?.90:s.kind==="crowd"?.74:0;
       audio.push(attenuation&&quiet?{...s,gain:s.gain*(1-attenuation*quiet)}:s);
     });
+    if(original)Fabric.drawWindlass(b,camera,this.activityAnchors,controls?.reducedMotion);
     if(original)this.oilShare?.draw(b,audio,windowVisits,camera);
     if(original)this.canalPrint?.draw(b,audio,windowVisits,camera);
     if(original)this.backPage?.draw(b,audio,windowVisits,camera,ground);

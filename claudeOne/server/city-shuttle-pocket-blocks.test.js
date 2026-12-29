@@ -618,6 +618,7 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
       const yards=new Set(Fabric.VILLAGE_OUTLINES.filter(o=>o.id.startsWith(owner+'/')).map(o=>o.id));
       const retained=scene.objects.filter(o=>o.owner===owner&&o.values[17]&&
         !/\/(oil-trolley-|shijing-wai-mill-(sieve|press|bottle)\b)/.test(o.id)&&
+        !/\/shijing-wai-well-(cord|hoop|windlass)\b/.test(o.id)&&
         !/\/shijing-wai-tiles-(form|glaze|chime)\b/.test(o.id)&&
         !/\/shijing-wai-herbs-(orange|rind|tea)\b/.test(o.id)&&!o.id.endsWith('-shop-landing')&&
         !cuts.has(o.id.match(/\/(shijing-wai-(?:herbs|mill|tiles|well)-side-alley-\d+-\d+)-/)?.[1])&&
@@ -646,6 +647,20 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
       assert.deepEqual([district.nonOrthogonalRoutes,district.routes,district.aliases],[42,56,0]);
       assert.equal(district.nonOrthogonalMeters.toFixed(3),'1039.175');
       assert.equal(district.meters.toFixed(3),'2373.874');
+      const yards=Fabric.ACTIVITY_ANCHORS.filter(a=>a.wellJob);
+      assert.equal(yards.length,3);
+      for(const a of yards){
+        const slot=a.slots[0],path=[a.gate.pose,...slot.inbound,slot.pose,...slot.outbound,a.gate.pose];
+        through(e,player,path.map(([x,,z])=>[x,z]));
+        const [x,y,z]=slot.pose;
+        assert.equal(e.static_space_clear(x+.87,a.wellJob==='windlass'?.48:1.13,z,.05),0);
+        if(a.wellJob==='windlass')for(const h of [.72,.92,1.2,1.43])
+          assert.equal(e.static_space_clear(x+.87,h,z-.06,.145),1,'pail blocked in well');
+        for(const scale of [1.60/1.77,1.90/1.77]){
+          for(const [h,r] of [[.63,.41],[1.04,.41],[1.54,.24]])
+            assert.equal(e.static_space_clear(x,y+h*scale,z,r*scale),1,a.id+' blocks worker');
+        }
+      }
       t.diagnostic(JSON.stringify({well:district}));
     }
     if(tiles){
