@@ -1056,9 +1056,124 @@
       throw new Error("Invalid rail stop selection: "+key);
     return stopSites(b,getLoops(),visit,mask);
   }
+  // From the train the sun sits behind a wreath of hinged reflectors.
+  // Split each leaf along its ridge so the two facets catch different
+  // light. These are anchored to the existing r=16 heliostat ring.
+  function sunGarden(f){
+    const {tube,ball,tri,post}=f;
+    const sun=(a,r,d)=>[12+r*sin(a),43+r*cos(a),-56+d];
+    const peach=[1,.44,.21],jade=[.095,.58,.45],honey=[1,.78,.31],leaf=[.12,.36,.30];
+    for(let j=0;j<24;j++){
+      const id="mirror-"+j+"-",a=TAU*j/24;
+      // Keep the upper leaves below the sloping vault.
+      const tip=20.6+(j%2?2.1:0)+1.5*sin(3*a)-1.65*Math.max(0,cos(a))**10;
+      const hinge=sun(a,16,0),root=sun(a,14,1.6),ridge=sun(a+.076,18.1,3.9);
+      const left=sun(a-.059,17.5,1.7),right=sun(a+.179,18,1.35),end=sun(a+.184,tip,1.09);
+      tube(id+"arm",hinge,ridge,.36,AU,BAR);
+      const warm=j%2?peach:honey;
+      tri(id+"lower",hinge,left,ridge,warm,glow(.87));
+      tri(id+"upper",hinge,ridge,right,tint(warm,.68),glow(.55));
+      tri(id+"fold",left,end,ridge,honey,glow(1.21));
+      tri(id+"wing",ridge,end,right,peach,glow(.74));
+      tube(id+"toe",hinge,root,.23,AU,glow(.99));
+    }
+    // The overflow lips anchor the nine falls to the cliff. Finer
+    // rivulets lead the eye from high shelves down to the turquoise pool.
+    for(let j=0;j<3;j++){
+      const id="weir-"+j+"-",u=-83.6+j*10.2,y=[47,42,46.5][j],v=77-j;
+      post(id+"column",u,(y-55)/2,v,8.7,y+55,[.138,.23,.247],{material:51,parameter:.67});
+      post(id+"lip",u,y-1,v,10.9,2.6,leaf,{material:51,parameter:1.13});
+      post(id+"pool",u,y+.38,v,10.6,.28,CYAN,{material:53,detail:4});
+      for(let k=0;k<3;k++){
+        const i=j*3+k,x=-87+3.4*i,z=68+.94*cos(i*2.8);
+        tube(id+"crest-"+k,[x,y+.34,v-3.8],[x,y+.21,z],3.68,MINT,{material:53,detail:4});
+        tube(id+"apron-"+k,[x,y+.21,z],[x,39+7*sin(i),z],3.78,CYAN,{material:53,detail:4});
+      }
+      for(let k=0;k<4;k++){
+        const x=u+2.28*k-3.38,tip=[x+2,11-7*cos(k*4+j),56+k*.36];
+        tube(id+"root-"+k,[x,y+.11,v-8],tip,.42,leaf,{material:26});
+        ball(id+"bud-"+k,...tip,.95,1.72,.88,j===1?MINT:honey,glow(.85));
+      }
+    }
+    // Overlapping water lilies, each with a notched pad, cupped petals
+    // and a crooked stem reaching back to the actual river surface.
+    const blooms=[[-115,29,5.9],[-100,21,3.6],[-91,30,4.1],[-48,-22,4.9],[-32,-32,6.1],
+      [-21,-26,3.3],[94,25,5.8],[110,31,4.4]];
+    blooms.forEach(([u,v,r],i)=>{
+      const id="lily-"+i+"-",y=-40.2,h=y+r*.92,turn=i*1.91;
+      const center=[u,y,v],bud=[u+r*.27,h,v-r*.22];
+      const edge=a=>[u+r*cos(a),y+.42+.3*sin(3*a),v+r*sin(a)];
+      for(let j=0;j<8;j++){
+        const a=turn+j*.716;
+        tri(id+"pad-"+j,center,edge(a+.716),edge(a),j%2?jade:leaf,{material:26});
+      }
+      tube(id+"stem",[u,y-.36,v],bud,r*.096,jade);
+      ball(id+"heart",...bud,r*.22,r*.23,r*.22,AU,glow(1.15));
+      for(let j=0;j<6;j++){
+        const a=turn+TAU*j/6,c=i%3===0?PINK:MINT;
+        const point=(t,d,lift)=>[bud[0]+d*r*cos(t),h+r*lift,bud[2]+d*r*sin(t)];
+        const mid=point(a,.51,.11),tip=point(a,.71,.45+.095*sin(4*a));
+        for(const side of [-1,1]){
+          const fold=point(a+side*.47,.37,.22),k=j+"-"+side;
+          tri(id+"base-"+k,bud,fold,mid,tint(c,.75),glow(.56));
+          tri(id+"tip-"+k,mid,fold,tip,side>0?c:MILK,glow(.87));
+        }
+      }
+    });
+  }
+
+  // At 404, the city blueprint kept the street but lost the direction
+  // of gravity. The eaves and door lanterns descend from the rock shelf.
+  function invertedQuarter(f){
+    const {tube,post,box,tri}=f;
+    const lacquer=[.51,.105,.203],tile=[.103,.163,.27],paper=[.99,.69,.39];
+    for(const [i,u,w,levels,side] of [[0,-88,16,3,-1],[1,-38,13,2,-1],[2,54,18,4,-1],
+      [3,-87,14,3,1],[4,64,11,2,1]]){
+      const id="lost-street-"+i+"-",z=side*49,root=43.5-i*.88;
+      box(id+"corbel",u,root+1.15,side*56,w+2,2.6,18,SLATE,{material:51});
+      for(const d of [-1,1]){
+        const x=u+w*.36*d;
+        tube(id+"tie-"+d,[x,root+1.3,side*49],[x,root-5.5,side*63.3],1.29,AU,BAR);
+      }
+      for(let l=0;l<levels;l++){
+        const a=id+l+"-",h=root-7.34*l,r=w*(1-l*.1)/2;
+        box(a+"hall",u,h-2.8,z,r*1.34,5.94,6.94,lacquer,{material:26});
+        for(let j=-2;j<=2;j++){
+          const x=u+j*r*.242;
+          box(a+"window-"+j,x,h-2.8,z-side*3.49,r*.171,3.14,.19,(j+i+l)%3?paper:CYAN,glow(.76));
+          box(a+"bar-"+j,x,h-2.8,z-side*3.62,.16,3.36,.15,tile,BAR);
+        }
+        box(a+"lintel",u,h-2,z-side*3.64,1.33*r,.23,.16,tile,BAR);
+        box(a+"ridge",u,h-7,z,1.47*r,1.26,2.2,AU,BAR);
+        for(const d of [-1,1]){
+          const e=[u+d*r,h-4.56,z-side*5.15],m=[u,h-5.65,z-side*5.15];
+          const top=[u+d*r*.63,h-7.12,z],back=[u+d*r,h-4.56,z+side*5.15];
+          tri(a+"eave-"+d,e,m,top,tile,{material:26});
+          tri(a+"face-"+d,m,[u,h-7.12,z],top,[.19,.26,.43],{material:26});
+          tri(a+"gable-"+d,top,back,e,lacquer,{material:26});
+          tube(a+"edge-"+d,e,m,.25,i%2?PINK:AU,glow(1.06));
+          tube(a+"hip-"+d,e,top,.31,AU,BAR);
+          const x=e[0],v=e[2];
+          tube(a+"chain-"+d,e,[x,h-6.48,v],.10,MILK,BAR);
+          post(a+"lantern-"+d,x,h-7.18,v,.51,1.53,l%2?CYAN:SALMON,glow(1.18));
+          post(a+"bell-"+d,x,h-8.12,v,.087,.52,paper,glow(.73));
+        }
+      }
+    }
+  }
+
+  function caveLandscapes(b,loops){
+    const all=stations(loops);
+    for(const [id,draw,name] of [["jungle",sunGarden,"日轮花瀑"],["ghost404",invertedQuarter,"倒悬街市"]]){
+      const s=all.get(id);
+      if(s)b.site("cave-art-"+id,name,s.x,s.z,"车窗外的地心景观",()=>draw(frame(b,s)));
+    }
+  }
+
   function author(b,loops=getLoops()){
     stopSites(b,loops);
     vault(b,loops);
+    caveLandscapes(b,loops);
   }
 
   // Local, closed-loop side excursions. Up/down rides remain on their

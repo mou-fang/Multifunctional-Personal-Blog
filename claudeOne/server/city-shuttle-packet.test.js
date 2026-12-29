@@ -158,9 +158,20 @@ test("twelve rail stops replay their scenery between original stairs, sills and 
   assert.deepEqual(paintRuns,[{stops:"fff",at:0,kept:2046,relief:6418},{surface:"vault",at:2064}]);
   // 33719f3 had the same vault run and no station split.
   const old=original.packed.subarray(0,8482*G.STRIDE);
-  assert.deepEqual([...stream.ids],original.objects.slice(0,old.length/G.STRIDE).map(o=>o.id));
+  // The two new landscapes follow both legacy runs. Keep the original
+  // hashes, the append order and all pre-existing stations fixed.
+  const legacy=original.packed.subarray(0,11748*G.STRIDE);
+  const landscapes=original.objects.slice(11748);
+  assert.deepEqual(full.sites.slice(-2).map(q=>[q.id,q.start,q.count]),[
+    ["metro/cave-art-jungle",11748,467],["metro/cave-art-ghost404",12215,421]]);
+  assert.equal(landscapes.length,888);
+  assert.ok(landscapes.every(o=>!o.values[17]));
+  assert.deepEqual([...stream.ids],original.objects.slice(0,old.length/G.STRIDE).concat(landscapes).map(o=>o.id));
+  assert.equal(hash(legacy),"9396a931501f2754e19a823896a78daf04ac1aa107e489f96a19a5c074636fdf");
   assert.equal(hash(old),"09313ec114289e0acd557983eb07ed9904624ac676e3132b94b96525b1bf27b4");
-  assert.deepEqual(Streets.expandPaint(old,[{surface:"vault",at:8482}]),original.packed);
+  assert.deepEqual(Streets.expandPaint(old,[{surface:"vault",at:8482}]),legacy);
+  assert.deepEqual(Streets.expandPaint(packed.subarray(0,2064*G.STRIDE),paintRuns),legacy);
+  assert.deepEqual(packed.subarray(2064*G.STRIDE),original.packed.subarray(legacy.length));
   assert.ok(Buffer.from(Streets.expandPaint(packed,paintRuns).buffer).equals(Buffer.from(original.packed.buffer)));
   const solid=original.objects.filter(o=>o.values[17]);
   assert.equal(solid.length,run.kept);

@@ -341,7 +341,7 @@ return Object.freeze({
     developerJs: [
       "js/city-shuttle-engine-url.js?v=20261202-shikan-irrigation",
       "js/city-shuttle-rail-loops.js?v=20261217-pta-rail-ribbon",
-      "js/city-shuttle-rail-world.js?v=20261228-pta-dais-v51",
+      "js/city-shuttle-rail-world.js?v=20261229-pta-cave-v64",
       "js/city-shuttle-map.js?v=20261221-pta-village-v22r2",
       "js/city-shuttle-city-audit.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-quality.js?v=20261229-pta-pack-v58",
@@ -374,7 +374,7 @@ return Object.freeze({
       "js/city-shuttle-paper-ui.js?v=20261217-pta-paper-dragon",
       "js/city-shuttle-shift-parking-ui.js?v=20261217-pta-shift-parking",
       "js/city-shuttle-sign-mixup-ui.js?v=20261217-pta-noodle-sign",
-      "js/city-shuttle.js?v=20261229-pta-rope-v63"
+      "js/city-shuttle.js?v=20261229-pta-cave-v64"
     ]
   },
   "anomaly-bureau": {
