@@ -418,7 +418,7 @@
 
   // Each visitor faces east. Use the same world offsets for the tool
   // and both wrist targets so the hand stays on the rim or crank.
-  function oilWork(p,pose,mode,b,events,audio,distance,still){
+  function oilWork(p,pose,mode,b,events,audio,distance,still,news){
     var trip=p.activityTrip;
     if(trip.phase!=="dwell"||mode!==trip.slot.mode||p.eventOwned||p.blocked)return false;
     var {anchor,slot,seconds}=trip,[x,,z]=slot.pose;
@@ -456,7 +456,7 @@
       }
     });
     if(seconds>.64&&seconds<3.78){
-      var label=sieve?"「扁的留给自家，圆的送木榨里。」":press?"「听这木头响，一会儿就能接头道油了。」":"「这只老醋瓶，装过三年的芝麻油啦。」";
+      var label=sieve?"「扁的留给自家，圆的送木榨里。」":press?"「听这木头响，一会儿就能接头道油了。」":news||"「这只老醋瓶，装过三年的芝麻油啦。」";
       events.push({id:anchor.id,kind:"street-life",phase:"shop-chat",speaker:p.id,label,x,y:pose.y+1.4,z,range:5.5});
       audio.push({id:p.id,kind:"voice",x,y:pose.y+1.36,z,gain:.18,radius:7,pitch:p.profile.elder?.85:1});
     }

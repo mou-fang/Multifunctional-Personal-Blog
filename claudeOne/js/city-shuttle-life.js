@@ -1212,7 +1212,7 @@
         if(original&&distance<40&&p.activityTrip?.anchor.herbJob)
           chatting=Fabric.herbWork(p,pose,mode,b,windowVisits,audio,distance,controls?.reducedMotion);
         if(original&&distance<40&&p.activityTrip?.anchor.oilJob)
-          chatting=Fabric.oilWork(p,pose,mode,b,windowVisits,audio,distance,controls?.reducedMotion);
+          chatting=Fabric.oilWork(p,pose,mode,b,windowVisits,audio,distance,controls?.reducedMotion,this.oilShare?.remark());
         if(original&&distance<40&&p.activityTrip?.anchor.tileJob)
           chatting=Fabric.tileWork(p,pose,mode,b,windowVisits,audio,distance,controls?.reducedMotion);
         if(original&&distance<40&&p.activityTrip?.anchor.dockJob)
@@ -1377,6 +1377,7 @@
       var attenuation=s.kind==="birds"?.90:s.kind==="crowd"?.74:0;
       audio.push(attenuation&&quiet?{...s,gain:s.gain*(1-attenuation*quiet)}:s);
     });
+    if(original)this.oilShare?.draw(b,audio,windowVisits,camera);
     if(original)this.canalPrint?.draw(b,audio,windowVisits,camera);
     if(original)this.backPage?.draw(b,audio,windowVisits,camera,ground);
     if(original)this.moonBowls?.draw(b,audio,windowVisits,camera,this.time,controls?.reducedMotion,clock);

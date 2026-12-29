@@ -50,6 +50,8 @@
     if (runner?.line) return runner.line+(runner.e?(touch?" 点互动":" 按 E"):"");
     const target=frame.interaction?.nearby;
     if (target) {
+      if(target.id==="five-cups-mill"||target.id==="five-cups-shop")
+        return frame.oilHint||(touch?target.label:"");
       if (touch && (/^dial-tangxi-(radio|tea|parcels)$/.test(target.id) ||
           /^canal-letter-(mail|shed)$/.test(target.id) ||
           target.id==="back-page-clip" ||
@@ -61,6 +63,7 @@
       return "";
     }
     if(frame.photoCue)return frame.photoCue;
+    if(frame.oilHint)return frame.oilHint;
     if(frame.canalHint)return frame.canalHint;
     if(frame.pressHint)return frame.pressHint;
     if(frame.bowlHint)return frame.bowlHint;

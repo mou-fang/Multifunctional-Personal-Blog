@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var Core=window.CityShuttleCore,Scene=window.CityShuttleScene,Lighting=window.CityShuttleLighting,Weather=window.CityShuttleWeather;
-  var workerUrl=new URL("city-shuttle-worker.js?v=20261229-pta-pack-v58",document.currentScript.src).href;
+  var workerUrl=new URL("city-shuttle-worker.js?v=20261229-pta-oil-v59",document.currentScript.src).href;
   var root=null,canvas=null,stage=null,worker=null,renderer=null,audio=null,controller=null,observer=null,touch=null;
   var ready=false,active=false,paused=false,busy=false,raf=0,lastTime=0,serial=0,ticket=0;
   var keys=Object.create(null),pressedFlags=0,look={x:0,y:0},detailed=false,hudVisible=true,sensitivity=1;
@@ -1482,6 +1482,7 @@
       gymLedger:onFoot?window.CityShuttleParkGym?.load():null,
       shopRegulars:onFoot?window.CityShuttleStreetVisits?.loadRegulars():null,
       trainAlbum:onFoot?window.CityShuttleRailWorld?.loadPhotos():0,
+      oilLedger:onFoot?window.CityShuttleOilShare?.load():null,
       canalLedger:onFoot?window.CityShuttleCanalPrint?.load():null,
       pressLedger:onFoot?window.CityShuttleBackPage?.load():null,
       bowlLedger:onFoot?window.CityShuttleMoonBowls?.load():null,
@@ -1538,6 +1539,7 @@
       else if(message.type==="shift-photo-preview"){
         if(shiftPrint?.shot?.ticket===message.ticket&&!modal&&!photoView)showPhotoResult(shiftPrint.shot,shiftPrint.blob);
       }
+      else if(message.type==="oil-ledger"){window.CityShuttleOilShare?.save(message.receipt);}
       else if(message.type==="canal-ledger"){window.CityShuttleCanalPrint?.save(message.receipt);}
       else if(message.type==="press-ledger"){window.CityShuttleBackPage?.save(message.receipt);}
       else if(message.type==="bowl-ledger"){window.CityShuttleMoonBowls?.save(message.receipt);}
@@ -1552,6 +1554,7 @@
         if(message.nightLedger)window.CityShuttleNightCard?.save(message.nightLedger);
         if(message.gymLedger)window.CityShuttleParkGym?.save(message.gymLedger);
         if(message.trainAlbum)window.CityShuttleRailWorld?.savePhotos(message.trainAlbum);
+        if(message.oilLedger)window.CityShuttleOilShare?.save(message.oilLedger);
         if(message.canalLedger)window.CityShuttleCanalPrint?.save(message.canalLedger);
         if(message.pressLedger)window.CityShuttleBackPage?.save(message.pressLedger);
         if(message.bowlLedger)window.CityShuttleMoonBowls?.save(message.bowlLedger);
