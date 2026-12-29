@@ -78,7 +78,7 @@
     {id:"flower-bend",axis:"x",start:424,end:433.2,cross:1630,low:.36,high:.36,width:3.55}
   ];
   function create(styles,litchiGate,cutCourts){
-    var lanes=[],walks=[],spawns=[],passages=[],vendors=[],bridge,water,stoolLane,herbs,mill,tiles;
+    var lanes=[],walks=[],spawns=[],passages=[],vendors=[],bridge,water,stoolLane,well,herbs,mill,tiles;
     function walk(id,points,people,corridor,phase){
       walks.push({id:ID+"-"+id,points:points,people:people,speed:1.09,spread:Math.min(.57,corridor*.72),corridor:corridor,phase:phase});
     }
@@ -125,13 +125,17 @@
         return Object.assign({x:lane.cross,width:lane.width},room);
       });
       var plan={sector:sector,district:district,rows:rows,lanes:network.roads,rooms:rooms};
-      if(sector.id==="herbs"&&cutCourts){
+      if((sector.id==="herbs"||sector.id==="well")&&cutCourts){
         // The four blocks share one scene owner. Keep each old building
         // and each original walk under its existing name on the map.
         plan.network=network;
         plan.parcelPrefix="metro/"+ID+"/"+sector.id+"-";
-        herbs=cutCourts(plan);
-        plan.counters=herbCounters(plan);
+        if(sector.id==="well"){
+          well=cutCourts(plan);
+        }else{
+          herbs=cutCourts(plan);
+          plan.counters=herbCounters(plan);
+        }
       }
       var services=SERVICE_LANES[sector.id];
       if(services){
@@ -198,7 +202,7 @@
     });
     return Object.freeze({author:function(b,building){author(b,plans,bridge,water,litchiGate.cross,building);},
       district:{id:ID,name:NAME,regions:SECTORS.map(function(s){return s.bounds;})},
-      lanes:lanes,walks:walks,vendors:vendors,passages:passages,spawns:spawns,stoolLane:stoolLane,herbs:herbs,mill:mill,tiles:tiles});
+      lanes:lanes,walks:walks,vendors:vendors,passages:passages,spawns:spawns,stoolLane:stoolLane,well:well,herbs:herbs,mill:mill,tiles:tiles});
   }
 
   // Three worktops occupy only the deep, east-facing bays. A visitor

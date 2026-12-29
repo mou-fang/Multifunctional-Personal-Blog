@@ -31,7 +31,7 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.deepEqual([audit.status,audit.share,checked.evidence.buildings.coverage],['incomplete',null,'partial']);
   // At Shidong's first market the rebuilt south pier recovers one
   // previously unverified address. Both markets keep their old roster.
-  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2073,1392]);
+  assert.deepEqual([audit.expected,audit.observed,audit.observedNonRectangular],[2161,2073,1448]);
   assert.deepEqual(new Set(audit.missing),new Set(pending.map(p=>p.id)));
   assert.equal(pending.length,88);
   // The old overlapping masonry at this corner was replaced by a full
@@ -44,7 +44,7 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.equal(disputed.filter(r=>Audit.outline(r.firstFloor).nonRectangular).length,3);
   assert.deepEqual(byKind.elm,{expected:42,verified:42,nonRectangular:42});
   assert.deepEqual(byKind.stepped,{expected:427,verified:427,nonRectangular:427});
-  assert.deepEqual(byKind.workshop,{expected:921,verified:921,nonRectangular:921});
+  assert.deepEqual(byKind.workshop,{expected:977,verified:977,nonRectangular:977});
   assert.equal(byKind.prism.nonRectangular,2);
   assert.equal(byKind.litchi.verified,172);
   for(const kind of ['village','podium','box','litchi'])assert.equal(byKind[kind].nonRectangular,0);
@@ -63,6 +63,7 @@ test('source roster is independent; real packed collision walls, not doors or de
   assert.equal(outlines.size,workshops.length);
   assert.deepEqual(['rongqiao','ferry-village','tangxi','dock-village','loom-court','nancang','banyan-lanes','shidong-south','shidong-north','shijing-east'].map(key=>
     workshops.filter(r=>r.id.startsWith('metro/'+key+'/')).length),[118,103,155,64,38,58,41,60,108,54]);
+  assert.equal(workshops.filter(r=>r.id.startsWith('metro/shijing-wai/well-parcel-')).length,56);
   assert.equal(workshops.filter(r=>r.id.startsWith('metro/shijing-wai/herbs-parcel-')).length,40);
   assert.equal(workshops.filter(r=>r.id.startsWith('metro/shijing-wai/mill-parcel-')).length,37);
   assert.equal(workshops.filter(r=>r.id.startsWith('metro/shijing-wai/tiles-parcel-')).length,45);
