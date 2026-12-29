@@ -1275,6 +1275,160 @@
     b.part("hotel-service-top",256,90.29,-3.9,47.6,.37,21.65,stone,bronze);
     b.part("hotel-air-intake",251,88.84,6.78,31.12,1.76,.32,[.283,.34,.325],{material:22,wx:.28,wy:.34});
   }
+  // From the ferry the street reads from left to right as a recessed
+  // hotel terrace, a faceted cafe, a produce court and the old tea inn.
+  // The four rear shopfronts keep their addresses on the north road.
+  function eastQuay(b){
+    var pale=[.83,.76,.6],jade=[.105,.366,.303],wine=[.538,.16,.139],bronze=[.8,.478,.224];
+    var brick={material:23,wx:.48,wy:.26},slate={material:24,wx:1.15,wy:.72},tin={material:21};
+    paving(b,"frontage",0,0,680,74);
+    function house(id,ring,x,w,d,h,tint,stone,finish){
+      sciencePrism(b,id,ring,.36,7.12,stone,brick);
+      b.part(id+"-soffit",x,7.33,0,w+.53,.42,d+.56,pale,slate);
+      volume(b,id+"-rooms",x,0,w,d,7.54,h-7.54,tint,finish);
+    }
+    house("west-guesthouse",[[-329.5,-28.5],[-305,-28.5],[-305,-12],[-252,-12],[-252,-28.5],
+      [-214.5,-28.5],[-214.5,28.5],[-329.5,28.5]],-272,115,57,31.36,"ivory",wine);
+    house("middle-home",[[-187.5,-8],[-154,-8],[-154,-27],[-83,-27],[-83,-11],
+      [-50.5,-11],[-50.5,27],[-187.5,27]],-119,137,54,61.36,"brick",pale);
+    house("east-home",[[-13,-27.5],[21,-27.5],[38,-9],[94,-9],[112,-27.5],[141,-27.5],
+      [141,27.5],[-13,27.5]],64,154,55,47.36,"stone",jade);
+    house("east-hotel",[[195,-14],[221,-14],[235,-27],[273,-27],[282,-9],[319,-9],[319,27],
+      [195,27]],257,124,54,75.36,[.402,.503,.467],[.31,.274,.262],
+      {wx:5.1,wy:3.54,trim:[.573,.580,.49],phase:2.26});
+    volume(b,"west-top",-284,-7,73,40,31.36,15,"roof");
+    volume(b,"east-top",81,-3,91,39,47.36,17,"silver");
+    riverHotelCrown(b);
+    balconies(b,"home-front",-119,27,7.4,[-48,-24,0,24,48],[9,21,33,45,57],1);
+    balconies(b,"east-front",64,27.5,7.4,[-57,-28,1,30,59],[8,20,32,44],1);
+    roofService(b,"east-service",83,-3,64.4,[9,8]);
+    for(var [id,x,z,w,label,tint] of [["tea",-272,30,85,"TEA HOUSE","teal"],
+      ["fresh",-119,29,86,"FRESH FOOD","gold"],["east-cafe",64,29,98,"RIVER CAFE","gold"],
+      ["hotel",257,29,80,"GUEST HOUSE","teal"]]){
+      var gap=z-(id==="tea"?28.5:id==="east-cafe"?27.5:27);
+      b.part(id+"-stall",x,3.73,z-gap*.5,w+.28,6.78,gap+.02,jade,slate);
+      storefront(b,id,x,z,w,label,tint);
+    }
+    // The shop walk ended fourteen metres before North Street. Match the
+    // courtyard tiles and the original raised sidewalk, not the soil below.
+    var tile={material:24,wx:1.14,wy:.78};
+    var back=[-340,-210,-56,142,340];
+    for(var i=0;i<back.length-1;i++){
+      var a=[back[i],.354,36.92],c=[back[i+1],.354,36.92];
+      var u=[a[0],.403,51.25],v=[c[0],.403,51.25];
+      b.triangle("porch-link-"+i,[a,u,c],"stone",tile);
+      b.triangle("porch-link-"+i+"-b",[c,u,v],"stone",tile);
+    }
+    // Pair the shade trees around the four shop signs, always leaving
+    // both the diagonal from each lane and the shop axis free.
+    var blossom=[.87,.51,.49],leaves=[.23,.48,.31],honey=[.85,.65,.32];
+    for(var [i,[x,z,l,h,paint]] of [[-306,43,17,7.2,blossom],[-240,46,14,6.3,blossom],
+      [-162,45,23,8,leaves],[-76,45,21,9.3,leaves],[18,42,12,6.7,honey],
+      [117,44,19,8.2,honey],[218,45,17,7.7,leaves],[298,43,18,6,leaves]].entries()){
+      var id="porch-garden-"+i;
+      b.part(id+"-plinth",x,.57,z,l,.54,2.96,jade,slate);
+      b.part(id+"-bed",x,.88,z,l-.62,.14,2.34,"leaf",{material:7});
+      for(var d of [-1,1]){
+        var yaw=d>0?0:Math.PI;
+        plant(b,id+"-tree-"+d,x+d*l*.33,z,h+d*.62,3.41,3.09,d*.65,paint,.91);
+        b.part(id+"-seat-"+d,x,.843,z+1.54*d,l*.45,.135,.68,"warm",{material:26,yaw});
+      }
+    }
+    // Tea court: cedar screens disappear into the reveal; the roof
+    // scrolls back on itself in dark jade and exposed brass.
+    var milk={material:6,emission:.91,solid:false};
+    for(var i=0;i<9;i++){
+      var x=-302+i*5.86;
+      b.part("tea-leaf-"+i,x,3.66,-12.12,5.67,6.18,.28,i===4?jade:honey,{material:10,wx:1.27,wy:1.76});
+      b.part("tea-slat-"+i,x-2.87,3.67,-12.31,.28,6.65,.48,wine,tin);
+      b.part("tea-lintel-"+i,x,6.49,-12.42,5.55,.23,.38,pale,milk);
+    }
+    for(var sign of [-1,1]){
+      var x=-278.5+sign*22;
+      b.cylinder("tea-post-"+sign,x,3.88,-24,.38,7.1,.38,wine,tin);
+      b.cylinder("tea-base-"+sign,x,.82,-24,.87,1.02,.87,pale,slate);
+      b.beam("tea-brace-"+sign,[x,5.27,-24],[x-sign*3,7.21,-24],.44,bronze,tin);
+      bench(b,"tea-seat-"+sign,x-sign*3.3,-16.5,0,"warm");
+    }
+    for(var i=-5;i<=5;i++){
+      var x=-278.5+i*4.72;
+      b.beam("tea-hanger-"+i,[x,7.23,-19.76],[x,5.54,-19.76],.091,bronze,tin);
+      b.ball("tea-shade-"+i,x,5.12,-19.76,.42,.68,.42,i%2?blossom:pale,milk);
+    }
+    // Curving eaves rise over the original inn penthouse. The ridge is
+    // fixed to its deck at y=46.36, with short rafters under both ends.
+    function teaEdge(j,rear){
+      var t=j/8;
+      return [-284+39*t,46.74+(rear?7.4:0)+4.32*t**4,rear?-6:-31.5-1.52*t*t];
+    }
+    for(var i=-8;i<8;i++){
+      var l=teaEdge(i,false),r=teaEdge(i+1,false),a=teaEdge(i,true),c=teaEdge(i+1,true);
+      b.triangle("tea-roof-"+i,[l,r,a],jade,slate);
+      b.triangle("tea-peak-"+i,[a,r,c],[.118,.31,.29],slate);
+      b.triangle("tea-rear-"+i,[a,c,[l[0],l[1],16.6]],[.09,.253,.253],slate);
+      b.triangle("tea-tail-"+i,[[l[0],l[1],16.6],c,[r[0],r[1],16.6]],jade,slate);
+      b.beam("tea-gold-"+i,l,r,.45,bronze,tin);
+      b.beam("tea-ridge-"+i,a,c,.88,bronze,tin);
+      b.beam("tea-blade-"+i,a,l,.27,pale,tin);
+      if(i%4===-1||i%4===1)b.beam("tea-foot-"+i,[a[0],46.18,-7],a,.72,wine,tin);
+    }
+    // Two fruit stalls, one inside each return of the red-brick house.
+    for(var [x,z,dir] of [[-171,-8,-1],[-66,-11,1]]){
+      var id="fruit-"+x+"-";
+      b.part(id+"screen",x,3.55,z-.2,27.5,6.32,.52,jade,{material:10,wx:3.48,wy:2.71});
+      b.part(id+"counter",x,.855,z-1.5,16,1.02,1.76,"warm",{material:26});
+      for(var i=0;i<5;i++){
+        var left=x+(i-2)*3.01;
+        b.part(id+"bin-"+i,left,1.46,z-1.5,2.92,.32,1.71,bronze,slate);
+        for(var j=-1;j<=1;j++)b.ball(id+"fruit-"+i+"-"+j,left+j*.78,1.84,z-1.45+.21*j,
+          .39,.336,.424,[wine,honey,leaves,blossom,bronze][i],{material:4,detail:3,solid:false});
+      }
+      for(var i=-5;i<=5;i++){
+        b.part(id+"awning-"+i,x+i*2.52,5.27,z-2.64,2.55,.18,5.64,i%2?pale:wine,{pitch:-.183,material:26});
+        b.part(id+"tab-"+i,x+i*2.52,4.5,z-5.38,2.53,.63,.16,i%2?pale:wine,{material:26});
+      }
+      b.part(id+"pier",x+dir*12.4,3.75,z-4.85,.87,6.9,.87,jade,tin);
+    }
+    // A turquoise wave rises from the cafe wall over an outdoor reading room.
+    var enamel=[.073,.415,.494];
+    b.part("bay-glass",66,3.68,-9.24,55,6.66,.52,enamel,{material:10,wx:4,wy:3.1});
+    for(var i=0;i<6;i++){
+      var x=43+i*9.1;
+      b.beam("bay-rod-"+i,[x,7.22,-20],[x,5.42,-20],.09,bronze,tin);
+      b.cylinder("bay-shade-"+i,x,5.24,-20,.96,.45,.96,pale,{...milk,parameter:.47});
+      if(i===2||i===3)continue;
+      b.cylinder("bay-stand-"+i,x,.92,-20,.19,1.14,.19,bronze,tin);
+      b.cylinder("bay-table-"+i,x,1.54,-20,1.42,.17,1.42,pale,slate);
+      for(var dz of [-2.29,2.29])b.cylinder("bay-seat-"+i+"-"+dz,x,.711,-20+dz,.58,.75,.58,wine,brick);
+    }
+    var loop=(i,t)=>[2+6*i,11.04+4.87*Math.sin(i*.378)+i*.26+5.1*t,-32-t*2];
+    for(var i=0;i<21;i++){
+      var a=loop(i,0),v=loop(i,1),c=loop(i+1,0),d=loop(i+1,1);
+      b.triangle("surf-"+i,[a,c,v],i%2?enamel:jade,tin);
+      b.triangle("crest-"+i,[c,d,v],i%2?jade:enamel,tin);
+      b.beam("spume-"+i,v,d,.31,pale,milk);
+      b.beam("wave-rib-"+i,a,v,.29,bronze,tin);
+      if(i%3===0)b.beam("wave-tie-"+i,[a[0],a[1]+1.65,-27.3],a,.5,bronze,tin);
+    }
+    // The hotel's original cut crown remains the tallest point. A row
+    // of amber glass lanterns steps down to the two covered entrances.
+    for(var [x,z,w] of [[208,-14,23],[301,-9,32]]){
+      var id="lantern-lobby-"+x;
+      b.part(id+"-facade",x,3.68,z-.19,w,6.62,.49,wine,{material:10,wx:2.31,wy:3.8});
+      for(var j of [-1,1]){
+        var u=x+j*w*.39;
+        b.part(id+"-column-"+j,u,3.72,-23,1.35,6.89,1.12,jade,tin);
+        b.part(id+"-light-"+j,u,4.08,-23.64,.62,4.71,.19,honey,milk);
+      }
+      for(var j=-2;j<=2;j++){
+        var y=4.56+.26*Math.abs(j),u=x+j*2.22;
+        b.beam(id+"-cord-"+j,[u,7.3,-22],[u,y,-22],.088,bronze,tin);
+        b.cylinder(id+"-lantern-"+j,u,y,-22,.595,1.76,.595,honey,milk);
+        b.cylinder(id+"-cap-"+j,u,y+.9,-22,.644,.15,.644,bronze,tin);
+      }
+    }
+  }
+
   function westBankArcade(b){
     var stone=[.79,.73,.57],pearl=[.81,.83,.72],jade=[.21,.48,.43],pine=[.12,.32,.29];
     var clay=[.61,.28,.19],copper=[.68,.43,.19],brass=[.88,.65,.29],rose=[.91,.38,.42];
@@ -2016,11 +2170,7 @@
       pitchedRoof(b,"west-pitched-roof",-168,0,97,38,18.7,5,"roof");volume(b,"book-top",-75,-4,57,24,24.36,11,"silver");cornice(b,"dining-coping",136,0,98,38,28.7);storefront(b,"restaurant",-168,18,65,"DIM SUM","gold");storefront(b,"books",-67,18,62,"BOOKS","teal");storefront(b,"gallery",36,18,61,"GALLERY","violet");storefront(b,"dining",136,18,67,"RIVER DINING","gold");
     },"urban-block");
     site(b,"fabric-river-west","西湾滨江 · 拱廊住宅街",-1056,1135,"从西湾桥沿水走过红砖拱廊、花院、铜灯楼、水塔月门和白帆露台，楼间四条横巷通向骑楼北街的三家老店。",westBankArcade,"urban-block");
-    site(b,"fabric-river-east","老城东岸 · 滨江混合街",-72,1134,"四座折角、退台、坡顶街屋把滨江店面接到骑楼北街",function(b){
-      paving(b,"frontage",0,0,680,74);volume(b,"west-guesthouse",-272,0,115,57,.36,31,"ivory");volume(b,"west-top",-284,-7,73,40,31.36,15,"roof");volume(b,"middle-home",-119,0,137,54,.36,61,"brick");volume(b,"east-home",64,0,154,55,.36,47,"stone");volume(b,"east-top",81,-3,91,39,47.36,17,"silver");volume(b,"east-hotel",257,0,124,54,.36,75,[.402,.503,.467],{wx:5.1,wy:3.54,trim:[.573,.580,.49],phase:2.26});
-      riverHotelCrown(b);balconies(b,"home-front",-119,27,7.4,[-48,-24,0,24,48],[9,21,33,45,57],1);balconies(b,"east-front",64,27.5,7.4,[-57,-28,1,30,59],[8,20,32,44],1);
-      storefront(b,"tea",-272,30,85,"TEA HOUSE","teal");storefront(b,"fresh",-119,29,86,"FRESH FOOD","gold");storefront(b,"east-cafe",64,29,98,"RIVER CAFE","gold");storefront(b,"hotel",257,29,80,"GUEST HOUSE","teal");roofService(b,"east-service",83,-3,64.4,[9,8]);
-    },"urban-block");
+    site(b,"fabric-river-east","老城东岸 · 滨江混合街",-72,1134,"从茶院穿过果栈和折角咖啡廊，沿水走到临江客栈。四条穿巷通往骑楼北街。",eastQuay,"urban-block");
     site(b,"fabric-oldtown-midwest","榕树巷东侧 · 短街屋",-1224,1490,"北街与菜市之间的一排高低街屋缩短空白院落，背后仍留居民通路",function(b){
       paving(b,"lane",0,0,278,79);volume(b,"west-house",-104,0,56,59,.36,26,"brick");volume(b,"middle-house",-26,-4,69,52,.36,38,"ivory");volume(b,"east-house",66,-1,89,55,.36,43,"stone");pitchedRoof(b,"west-gable",-104,0,61,64,26.8,5,"roof");volume(b,"east-step",80,-8,52,39,43.36,12,"silver");
       storefront(b,"repair",-104,31,45,"REPAIR","teal");storefront(b,"bakery",-26,24,48,"BAKERY","gold");storefront(b,"clinic",66,29,60,"CLINIC","teal");balconies(b,"middle-balconies",-26,22,6.6,[-21,0,21],[9,18,27,36],1);roofService(b,"east-roof",80,-8,55.4,[7,6]);
