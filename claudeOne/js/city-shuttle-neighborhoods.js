@@ -81,7 +81,11 @@
   function bin(b,id,x,z){b.part(id+"-body",x,.91,z,.64,1.05,.55,"teal");b.part(id+"-lid",x,1.45,z,.73,.14,.64,"silver");b.part(id+"-opening",x,1.15,z+.283,.4,.20,.04,"ink",{solid:false});}
   function ac(b,id,x,y,z,yaw){b.part(id+"-box",x,y,z,1.0,.7,.47,"silver",{yaw:yaw});b.cylinder(id+"-fan",x+Math.sin(yaw)*.255,y,z+Math.cos(yaw)*.255,.24,.06,.24,"ink",{pitch:Math.PI/2,yaw:yaw,material:5,glyph:"@",solid:false});}
   function balconies(b,id,x,z,width,floors,ys,face){ys.forEach(function(y,i){floors.forEach(function(dx,j){var px=x+dx,pz=z+face*2.1;b.part(id+"-slab-"+i+"-"+j,px,y,pz,width,.22,4.2,"ivory");b.part(id+"-rail-"+i+"-"+j,px,y+.61,pz+face*2.05,width,1.05,.13,"teal",{material:10,wx:1.2,wy:1.4,solid:true});b.part(id+"-divider-"+i+"-"+j,px-width/2,y+.63,pz,.16,1.05,3.8,"stone");});});}
-  function storefront(b,id,x,z,w,word,tint){b.part(id+"-front",x,2.55,z,w,4.2,.24,"warm",{material:10,wx:w/3,wy:3.9,trim:"glass",emission:.19});b.part(id+"-awning",x,4.65,z+.9,w+1,.28,2.2,tint||"teal");b.text(id+"-sign",word,x,5.65,z+.2,"warm",Math.min(1.2,w/(word.length+1)));}
+  function storefront(b,id,x,z,w,word,tint,fascia){
+    b.part(id+"-front",x,2.55,z,w,4.2,.24,"warm",{material:10,wx:w/3,wy:3.9,trim:"glass",emission:.19});
+    b.part(id+"-awning",x,4.65,z+.9,w+1,.28,2.2,tint||"teal");
+    b.text(id+"-sign",word,x,fascia?.y??5.65,z+(fascia?.depth??.2),"warm",Math.min(1.2,w/(word.length+1)));
+  }
   function roofPlant(b,id,x,z,y,w,d){b.part(id+"-bed",x,y-.06,z,w,1.52,d,"stone");b.part(id+"-soil",x,y+.73,z,w-.6,.12,d-.6,"leaf",{material:7});}
   function residentialFace(trim,number,pitch,floor){
     return {material:30,trim:trim,wx:pitch,wy:floor,detail:.72,phase:.62,parameter:.39,mask:number,emission:.04};
@@ -249,13 +253,249 @@
       b.part("river-tower-south-loggia-end-"+y,161.23,y+.77,194.47,.38,1.08,3.12,cap,masonry);
     }
   }
+  // Financial North, seen from the bank street bend and from the west train.
+  // Keep the existing podium and tower floors. Both crowns have open backs.
+  function mintExchange(b){
+    var brass=[.81,.50,.21],gold=[.99,.73,.33],jade=[.105,.435,.365],patina=[.15,.34,.32],
+      dark=[.115,.165,.187],red=[.706,.185,.092],marble=[.82,.78,.637];
+    var metal={material:21,wx:.65,wy:.39},groove={material:22,wx:.38,wy:.32},stone={material:27},
+      inlay={material:6,emission:1.06,solid:false};
+
+    // A cast coin, with a continuous square reveal through its full depth.
+    // Turn it slightly towards the east approach. The two bronze shoes sit
+    // on the existing level 168 roof inside the corner radii of the tower.
+    var turn=.245,cs=Math.cos(turn),sn=Math.sin(turn),coinZ=47;
+    function coin(u,y,v){return [-80+cs*u+sn*v,205+y,coinZ-sn*u+cs*v];}
+    function panel(id,a,c,d,e,tint){
+      b.triangle(id+"-a",[a,c,d],tint,{...metal,emission:.48});
+      b.triangle(id+"-b",[a,d,e],tint,{...metal,emission:.48});
+    }
+    var faces=[-4.3,4.3],rim=[],hole=[],gilt={...metal,emission:1.25};
+    for(var side of faces){
+      var edge=[],opening=[];
+      for(var i=0;i<20;i++){
+        var angle=Math.PI*(i+.5)/10,u=Math.cos(angle),v=Math.sin(angle),k=11.8/Math.max(Math.abs(u),Math.abs(v));
+        edge.push(coin(32*u,32*v,side));
+        opening.push(coin(k*u,k*v,side));
+      }
+      rim.push(edge);hole.push(opening);
+      b.ring("coin-roll-"+side,edge,2.45,gold,gilt);
+      b.ring("coin-cash-rim-"+side,[coin(-11.8,-11.8,side),coin(11.8,-11.8,side),
+        coin(11.8,11.8,side),coin(-11.8,11.8,side)],1.47,[.99,.815,.444],inlay);
+      // Raised seals at the cardinal points, with short inlaid strokes.
+      for(var i=0;i<4;i++){
+        var a=i*Math.PI/2,du=Math.cos(a),dv=Math.sin(a),key="coin-seal-"+side+"-"+i;
+        for(var j=-1;j<=1;j++){
+          var r=21.5+j*3.65,w=j===0?7.3:i===1||i===3?4.72:3.6;
+          b.beam(key+"-"+j,coin(du*r+dv*w,dv*r-du*w,side),coin(du*r-dv*w,dv*r+du*w,side),
+            j===0?2.71:2.03,j===0?gold:brass,gilt);
+        }
+      }
+    }
+    for(var i=0;i<rim[0].length;i++){
+      var n=(i+1)%rim[0].length;
+      panel("coin-front-"+i,rim[1][i],rim[1][n],hole[1][n],hole[1][i],jade);
+      panel("coin-back-"+i,rim[0][n],rim[0][i],hole[0][i],hole[0][n],patina);
+      if(i%5===2){
+        var end=(i+5)%rim[0].length;
+        panel("coin-cut-"+i,hole[0][i],hole[1][i],hole[1][end],hole[0][end],brass);
+      }
+      panel("coin-edge-"+i,rim[0][n],rim[1][n],rim[1][i],rim[0][i],i%5?brass:dark);
+    }
+    b.part("mint-sill",-80,169,coinZ,47,2,30,dark,{yaw:turn,material:22,wy:.41});
+    b.part("mint-cradle",-80,171.7,coinZ,39,3.4,14,brass,{yaw:turn,material:21});
+    for(var sign of [-1,1]){
+      b.part("mint-shoe-"+sign,...coin(sign*15,-30.4,0),9,8.8,11,patina,{yaw:turn,material:21});
+      for(var face of [-1,1])b.beam("mint-strut-"+sign+"-"+face,coin(sign*19,-35,face*12),
+        coin(sign*24,-19,face*3),2.42,gold,metal);
+    }
+    // Interpolate the actual 16 corners. The south face leans north by 21 m.
+    var foot=G.roundedRectangle(39,57,12),head=G.roundedRectangle(32,46,10);
+    function mullion(i,y){
+      var t=(y-.36)/167.64;
+      return [foot[i][0]-73+t*(head[i][0]-foot[i][0]-7),y,foot[i][1]+33+t*(head[i][1]-foot[i][1]-10)];
+    }
+    for(var y of [8.6,125.2,167.6]){
+      b.ring("mint-band-"+y,foot.map((_,i)=>mullion(i,y)),y>160?2.26:1.09,y>160?brass:patina,metal);
+    }
+    for(var i=0;i<16;i++){
+      b.beam("mint-rib-"+i,mullion(i,8.6),mullion(i,167.6),i%4===0||i%4===3?1.9:.78,i%4===0||i%4===3?brass:marble,metal);
+      if(i%4===0||i%4===3){
+        var low=mullion(i,125.2),high=mullion(i,167.6),axis=i%8===3||i%8===4?2:0;
+        low[axis]+=Math.sign(foot[i][axis/2])*.9;high[axis]+=Math.sign(foot[i][axis/2])*.9;
+        b.beam("mint-light-"+i,low,high,.61,[.74,.974,.83],inlay);
+      }
+    }
+    // West face stays on x = -112 at every level.
+    b.part("mint-rain-head",-115.26,5.91,32,6.8,.45,47,patina,metal);
+    b.part("mint-rain-lip",-118.58,5.96,32,.24,.66,47.4,brass,metal);
+    for(var z of [10,18,26,38,46,54]){
+      b.beam("mint-tie-"+z,[-112,8.62,z],[-118.42,5.97,z],.135,brass,metal);
+      b.part("mint-soffit-"+z,-115.3,5.63,z,6.3,.15,.19,marble,inlay);
+    }
+
+    // A nine-rod suanpan tipped back on its easel. Count two heaven and
+    // five earth beads per rod; slide only the active beads to the beam.
+    var tilt=-.163,c=Math.cos(tilt),s=Math.sin(tilt),rackZ=116;
+    function rack(u,h,v){return [61+u,161+c*h-s*v,rackZ+s*h+c*v];}
+    function bar(id,u,h,v,w,r,d,tint,finish){
+      b.part("abacus-"+id,...rack(u,h,v),w,r,d,tint,{pitch:tilt,...finish});
+    }
+    b.part("abacus-foot",61,155.31,95,52,1.9,56,patina,groove);
+    for(var sign of [-1,1]){
+      b.part("abacus-shoe-"+sign,61+21*sign,158.2,rackZ,8,4,13,brass,metal);
+      b.beam("abacus-brace-"+sign,[61+sign*22,155,68],rack(sign*31.7,33,-2),2.41,patina,metal);
+      b.beam("abacus-knee-"+sign,[61+sign*22,155,70],rack(sign*31.7,0,-2),1.86,brass,metal);
+      bar("stile-"+sign,sign*31.7,22.5,0,3.38,47.8,6.9,dark,metal);
+      for(var h of [0,27,45])bar("joint-"+sign+"-"+h,sign*31.7,h,0,3.88,3.55,7.43,brass,metal);
+    }
+    for(var h of [0,27,45]){
+      bar("rail-"+h,0,h,0,68.5,h===27?1.78:2.66,6.11,h===27?red:dark,metal);
+      for(var sign of [-1,1])bar("strip-"+sign+"-"+h,0,h,sign*3.07,60,.43,.18,gold,inlay);
+    }
+    [3,1,4,1,5,9,2,6,5].forEach(function(value,i){
+      var u=(i-4)*6.56,count=value%5;
+      bar("rod-"+i,u,22.5,0,.78,43,.78,marble,metal);
+      for(var row=0;row<7;row++){
+        var upper=row>4,active=upper?row===5&&value>=5:row<count;
+        var h=upper?(active?29.62:38.38+3.5*(row-5)):(active?24.4-3.5*row:3.08+3.5*(4-row));
+        var tone=active?gold:upper?red:jade;
+        b.ball("abacus-bead-"+i+"-"+row,...rack(u,h,0),3.05,1.59,3.05,tone,
+          {pitch:tilt,material:21,wx:1.4,emission:active?1.42:.67});
+        if(active)b.cylinder("abacus-belt-"+i+"-"+row,...rack(u,h,0),3.12,.31,3.12,marble,{pitch:tilt,...inlay});
+      }
+    });
+    // A second, smaller register on the south façade. The folds step out
+    // below the planted roof and turn back along the two side elevations.
+    for(var i=0;i<9;i++){
+      var x=61+(i-4)*6.56,y=116.45-(i%3===1?21:9+i*5);
+      b.part("sum-blade-"+i,x,135.68,124.35,.93,37.36,1.39,brass,metal);
+      b.beam("sum-rake-"+i,[x,128.6+4*(i%3),124.38],[x,117.39,147],1.28,brass,metal);
+      b.part("sum-shade-"+i,x,(y+117.38)/2,147,1.56,117.38-y,2.51,brass,groove);
+      b.part("sum-foot-"+i,x,(y+13)/2,147,.93,y-13,1.54,i%3===1?brass:patina,metal);
+      b.part("sum-nut-"+i,x,y,147,1.85,2.34,2.24,red,metal);
+    }
+    for(var sign of [-1,1]){
+      var x=49+sign*40;
+      for(var z of [42,65,93,128,146]){
+        b.part("sum-corner-"+sign+"-"+z,x,63.32,z,1.54,106.76,1.21,patina,metal);
+      }
+      for(var y of [35.6,78,111.5]){
+        b.part("sum-hood-"+sign+"-"+y,x,y,94,3.6,.72,106,brass,metal);
+        b.part("sum-grille-"+sign+"-"+y,x,y-1.88,94,.66,3.04,105,dark,groove);
+      }
+      for(var z of [42,82,124])b.part("sum-crown-corner-"+sign+"-"+z,61+27.5*sign,135.8,z,1.28,37.2,1.1,patina,metal);
+    }
+    b.part("sum-sill",61,154.15,83,57,1.11,84,brass,metal);
+    b.part("sum-north-belt",49,113.8,41.42,80,5.0,1.21,dark,groove);
+    b.part("sum-north-soffit",49,111.36,40.78,80,.4,.29,gold,inlay);
+    for(var x of [13,30,48,65,85]){
+      b.part("sum-north-pier-"+x,x,61,41.62,1.41,100.6,1.3,brass,metal);
+      b.beam("sum-north-tie-"+x,[x,10.95,41.36],[x,6.44,33.5],.23,brass,metal);
+    }
+    b.part("sum-north-rain-head",49,6.35,37.32,80.5,.47,8.5,patina,metal);
+    b.part("sum-north-lip",49,6.35,33.16,80.8,.72,.4,brass,metal);
+    // The long bed is part of the original setback. Leave the outside
+    // of the deck free and raise the tree roots to the existing soil top.
+    for(var z of [91,112,132])plant(b,"sum-maple-"+z,16,z,z===112?8.2:6.2,3.7,4.62,
+      z===132?-.51:.43,z===112?[.83,.31,.085]:[.287,.479,.303],118.19);
+    b.part("sum-balustrade",7.76,117.87,96,.24,1.19,97,patina,{material:16});
+    b.part("sum-handrail",7.76,118.52,96,.31,.13,97,brass,metal);
+
+    // Seven pages fold out of the north wall. Carry their seams up the
+    // glass and onto the two different pitches of the original gold roof.
+    var folds=[[-62,6.2,-64],[-43,12.6,-65],[-21,6.2,-61],[-2,15,-64],
+      [21,6.2,-59],[44,12.6,-63],[63,6.2,-61],[84,9.5,-65]];
+    folds.forEach(function(p,i){
+      var [x,y,z]=p,anchor=[x,7.1,-74],t=(x+65)/154;
+      var front=[x,61.36,-73],rear=[x,61.36,-119];
+      b.beam("ledger-riser-"+i,anchor,front,.97,patina,metal);
+      b.beam("ledger-rake-"+i,front,[-48+111*t,78,-86],1.06,marble,metal);
+      b.beam("ledger-back-"+i,rear,[-52+124*t,78,-114],.97,patina,metal);
+      b.beam("ledger-stay-"+i,[x,y+6,-74],p,.24,brass,metal);
+      b.part("ledger-base-"+i,x,3.71,-73.97,.755,6.6,.189,patina,{...metal,solid:false});
+      if(i===0)return;
+      var q=folds[i-1],left=[q[0],7.1,-74];
+      b.triangle("folio-front-"+i,[p,q,anchor],i%2?marble:brass,metal);
+      b.triangle("folio-back-"+i,[q,left,anchor],i%2?brass:marble,metal);
+      b.beam("folio-hem-"+i,q,p,.58,dark,metal);
+      b.beam("folio-fold-"+i,q,anchor,.32,patina,metal);
+      b.beam("folio-seam-"+i,anchor,p,.36,gold,inlay);
+    });
+    for(var y of [24.4,54.8]){
+      b.part("ledger-tray-"+y,12,y,-73.38,155.6,.53,2.16,patina,metal);
+      b.part("ledger-cap-"+y,12,y,-72.26,155.6,.31,.31,brass,metal);
+      b.part("ledger-lintel-"+y,12,y-1.31,-74.05,155,2.16,.33,dark,groove);
+    }
+
+    // Along the two shopfronts the casts shrink to hand span. Their new
+    // relief sits on the actual glass, with no low columns on the paving.
+    b.part("bank-coping",-1,12.61,166.3,226,.52,3.4,marble,stone);
+    b.part("bank-transom",-1,7.19,167.54,225,.64,1.23,patina,metal);
+    b.part("bank-ribbon",-1,7.48,168.17,225,.13,.17,gold,inlay);
+    var heights=[.63,1.25,2.4,3.6,4.15,3.8,2.36,1.22,.61,.51,1.06,1.95,2.58,2.77,2.41,1.72,.89,
+      .66,.64,1.85,2.69,3.4,3.97,3.84,3.03,1.94,1.14,.66];
+    heights.forEach(function(h,i){
+      var x=-109+i*8;
+      b.part("bank-sun-fin-"+i,x,9.93,167+h*.5,.41,4.91,h+.08,i<16?brass:jade,metal);
+      if(i===0)return;
+      var p=heights[i-1];
+      b.beam("bank-fold-"+i,[x-8,12.28,167+p],[x,12.28,167+h],.45,brass,metal);
+      b.beam("bank-trace-"+i,[x-8,7.65,167+p],[x,7.65,167+h],.21,i<16?gold:[.48,.95,.85],inlay);
+    });
+    for(var front of [[-27,77,brass],[59,47,red]]){
+      var [x,w,tint]=front;
+      var relief={...metal,solid:false};
+      b.part("till-plaque-"+x,x,5.84,168.46,x<0?8.3:17.7,2.11,2.98,dark,groove);
+      b.part("till-sill-"+x,x,1.32,168.15,w-.8,.19,.16,dark,relief);
+      b.part("till-frieze-"+x,x,3.76,168.14,w-.8,.25,.15,tint,relief);
+      b.part("till-glass-"+x,x,2.53,168.136,w-.92,2.28,.027,jade,{material:16,solid:false});
+      for(var j=-5;j<=5;j++){
+        var u=x+j*w/12;
+        b.part("till-frame-"+x+"-"+j,u,2.45,168.17,.194,4.06,.19,j%2?tint:dark,relief);
+      }
+      b.part("till-beam-"+x,x,4.65,170.01,w+1.25,.39,.2,tint,metal);
+      b.part("till-shade-"+x,x,4.462,168.91,w,.12,1.82,dark,groove);
+      b.part("till-line-"+x,x,4.39,169.65,w-.5,.055,.085,marble,inlay);
+      for(var side of [-1,1]){
+        for(var j=0;j<3;j++){
+          var u=x+side*(w/2-1.1-j*.55),id=x+"-"+side+"-"+j;
+          b.part("till-flute-"+id,u,2.46,168.14,.26,4.09,.135,j===1?dark:tint,{...metal,solid:false});
+          b.cylinder("till-sleeve-"+id,u,1.02,168.17,.138,.34,.138,gold,{...metal,solid:false});
+        }
+        for(var j=1;j<=3;j++){
+          var u=x+side*j*(w/7),id=x+"-"+side+"-"+j;
+          b.beam("till-rod-"+id,[u,7.19,167.99],[u,4.73,170.01],.078,brass,metal);
+          b.ball("till-bead-"+id,u,4.94,169.81,.19,.124,.19,tint,metal);
+        }
+      }
+    }
+    for(var x of [-89,23,96]){
+      var w=x<0?32:17;
+      b.part("exchange-tiles-"+x,x,3.64,167.02,w,6.5,.103,patina,{...groove,solid:false});
+      b.part("exchange-lip-"+x,x,1.13,167.083,w,.28,.108,brass,{...metal,solid:false});
+      for(var j=-2;j<=2;j++){
+        var u=x+j*w*.18,id=x+"-"+j;
+        b.part("exchange-axis-"+id,u,4.08,167.09,.096,5.46,.069,brass,{...metal,solid:false});
+        for(var y of [1.83,2.46+(j+2)%3,5.78])
+          b.ball("exchange-bead-"+id+"-"+y,u,y,167.105,w*.069,.302,.07,y===1.83?jade:gold,{...metal,solid:false});
+      }
+    }
+    roofPlant(b,"exchange-garden",-54,152,13.05,97,14);
+    for(var x of [-94,-69,-24])plant(b,"exchange-laurel-"+x,x,152,x===-69?7:5.3,4.1,4.22,.39,
+      x===-94?[.486,.581,.237]:[.267,.476,.298],13.84);
+  }
   function financial(b){
-    site(b,"financial-northwest","金融北街 · 切角总部",-1590,-1607,"三个切角、错台、斜冠的总部与商业裙房在西大道和北街之间形成街区",function(b){
+    site(b,"financial-northwest","金融北街 · 切角总部",-1590,-1607,"西塔方孔圆钱迎着街弯，东塔九档算盘枕着退台花园，北楼的折页铜檐沿街绕回银行与餐厅",function(b){
       paving(b,"headquarters-court",0,0,260,369);b.loft("chamfered-west-office",[{y:.36,points:G.roundedRectangle(39,57,12).map(function(p){return [p[0]-73,p[1]+33];})},{y:168,points:G.roundedRectangle(32,46,10).map(function(p){return [p[0]-80,p[1]+23];})}],"blue",{material:1,wx:3.9,wy:4.0,trim:"silver"});
       volume(b,"east-low-office",49,94,80,105,.36,116,"silver");volume(b,"east-setback-office",61,83,55,82,116.36,38,"glass");volume(b,"north-company",12,-96,155,44,.36,61,"ivory");
       b.loft("north-angled-roof",[{y:61.36,points:[[-65,-119],[89,-119],[89,-73],[-65,-73]]},{y:78,points:[[-52,-114],[72,-114],[63,-86],[-48,-86]]}],"gold");
-      volume(b,"retail-link",-1,149,225,36,.36,12,"stone");storefront(b,"north-bank",-27,168,77,"BANK","teal");storefront(b,"office-lunch",59,168,47,"CITY KITCHEN","gold");
+      volume(b,"retail-link",-1,149,225,36,.36,12,"stone");
+      var fascia={y:5.84,depth:2.03};
+      storefront(b,"north-bank",-27,168,77,"BANK","teal",fascia);
+      storefront(b,"office-lunch",59,168,47,"CITY KITCHEN","gold",fascia);
       cornice(b,"east-terrace",49,94,83,108,117);roofPlant(b,"east-garden",15,112,117.4,15,57);roofService(b,"north-services",-16,-96,78.6,[9,8]);plant(b,"entry-plane",-5,21,13.8,6.7,6.0,.8);bench(b,"entry-seat",9,37,0);bin(b,"entry-bin",20,37);
+      mintExchange(b);
     });
     site(b,"financial-northeast","陆家嘴北街 · 弧冠商务楼",-1138,-1652,"圆角双塔、退台商业与一座细长办公室共同衬托上海中心，形成由北向南升高的天际线",function(b){
       paving(b,"office-court",0,0,408,357);b.cylinder("east-oval-office",132,72,7,38,144,57,"teal",{material:1,wx:4.2,wy:4.0,parameter:.86});b.cylinder("east-oval-crown",132,145,7,33,2,49,"ivory");
