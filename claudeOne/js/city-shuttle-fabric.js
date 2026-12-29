@@ -619,6 +619,18 @@
       4:["木榨里",[-3.80, 3.79, 3.68,0, 4.34, 3.73,-3.83],[4]],
       5:["装瓶弄",[ 3.82, 3.69,-3.77,0, 4.48,-3.79],[0,1,2,4,5]]
     },
+    // Keep the roof crossing on both original houses, the delivery
+    // route east of the market, and both service walls at the sewing loft.
+    // In the long southern row the paths swing past drying racks.
+    "shijing-wai-tiles":{
+      0:["旧窑弄",[-3.94, 3.88,-3.81,0, 3.78,-3.84, 3.76]],
+      1:["瓦桥巷",[    0,    0,    0, 3.88, 4.00,-3.76]],
+      2:["青檐市",[-4.19, 4.27,    0,-4.17,    0]],
+      3:["屋脊里",[ 4.42,-4.22,    0, 4.30,    0]],
+      4:["卷瓦巷",[    0,-3.71, 4.46,0,-4.28, 3.86,-3.81],[2,4]],
+      5:["蘸釉埕",[-3.83, 3.98,-3.92,0, 4.31,-4.16, 3.83]],
+      6:["听瓦里",[ 3.82,-3.77, 3.80,0, 4.52, 4.16,-3.79],[0,2,4,5]]
+    },
     // Leave the short loading row behind the garment stalls intact.
     // The two mill passages and the covered crossing south of the mill
     // also keep their 1.92 m wall-to-wall alignment.
@@ -993,7 +1005,9 @@
   function pocketBlocks(plan){
     var courts=VILLAGE_COURTS[plan.district.id],village=!!courts,lip=village?0:.06;
     var district=plan.district,roads=plan.network.roads,walks=plan.network.walks;
-    var shidong=district.id==="shidong-south"||district.id==="shidong-north",weaving=district.id==="shijing-east"||district.id==="shijing-wai-herbs"||district.id==="shijing-wai-mill";
+    var shidong=district.id==="shidong-south"||district.id==="shidong-north";
+    var weaving=district.id==="shijing-east"||district.id==="shijing-wai-herbs"||
+      district.id==="shijing-wai-mill"||district.id==="shijing-wai-tiles";
     function flank(lot,side,wall,face,from,to){
       if(!lot.steps)lot.steps=[];
       if(lot.steps.some(s=>s.side===side))throw new Error("Reused party wall: "+lot.id);
@@ -1390,7 +1404,7 @@
   }
   var SHIDONG_SOUTH=shidongLayout("shidong-south"),SHIDONG_NORTH=shidongLayout("shidong-north");
   var WEAVERS=pocketBlocks(MARKET_VILLAGES.planFor("shijing-east"));
-  var GROUND_OUTLINES=groundOutlines(INFILL),VILLAGE_OUTLINES=groundOutlines(LAYOUTS.concat(MARKET_QUARTER_LAYOUT,SHIDONG_SOUTH,SHIDONG_NORTH,WEAVERS,SHIJING.herbs,SHIJING.mill));
+  var GROUND_OUTLINES=groundOutlines(INFILL),VILLAGE_OUTLINES=groundOutlines(LAYOUTS.concat(MARKET_QUARTER_LAYOUT,SHIDONG_SOUTH,SHIDONG_NORTH,WEAVERS,SHIJING.herbs,SHIJING.mill,SHIJING.tiles));
   var PARCELS=LAYOUTS.concat(INFILL,[MARKET_QUARTER_LAYOUT]);
   var NANCANG_LAYOUT=LAYOUTS.find(function(plan){return plan.district.id==="nancang";});
   var EARLIER_PARCELS=PARCELS.filter(function(plan){return plan!==NANCANG_LAYOUT&&plan!==MARKET_QUARTER_LAYOUT;});

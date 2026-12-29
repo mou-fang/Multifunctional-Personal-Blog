@@ -78,7 +78,7 @@
     {id:"flower-bend",axis:"x",start:424,end:433.2,cross:1630,low:.36,high:.36,width:3.55}
   ];
   function create(styles,litchiGate,cutCourts){
-    var lanes=[],walks=[],spawns=[],passages=[],vendors=[],bridge,water,stoolLane,herbs,mill;
+    var lanes=[],walks=[],spawns=[],passages=[],vendors=[],bridge,water,stoolLane,herbs,mill,tiles;
     function walk(id,points,people,corridor,phase){
       walks.push({id:ID+"-"+id,points:points,people:people,speed:1.09,spread:Math.min(.57,corridor*.72),corridor:corridor,phase:phase});
     }
@@ -167,6 +167,11 @@
         walks.at(-1).visit={mode:"wash",seconds:4.7,tap:[water.x+.07,1.10,water.z-.251,.852]};
       }
       if(sector.id==="tiles"){
+        if(cutCourts){
+          plan.network=network;
+          plan.parcelPrefix="metro/"+ID+"/tiles-";
+          tiles=cutCourts(plan);
+        }
         var west=rows[1].lots[1],right=rows[1].lots[2];
         bridge={id:"tile-roof-bridge",x0:west.right+.14,x1:right.left-.14,y0:west.h+.84,y1:right.h+.84,
           z:west.north+4.65,tint:IRON};
@@ -192,7 +197,7 @@
     });
     return Object.freeze({author:function(b,building){author(b,plans,bridge,water,litchiGate.cross,building);},
       district:{id:ID,name:NAME,regions:SECTORS.map(function(s){return s.bounds;})},
-      lanes:lanes,walks:walks,vendors:vendors,passages:passages,spawns:spawns,stoolLane:stoolLane,herbs:herbs,mill:mill});
+      lanes:lanes,walks:walks,vendors:vendors,passages:passages,spawns:spawns,stoolLane:stoolLane,herbs:herbs,mill:mill,tiles:tiles});
   }
 
   // Three worktops occupy only the deep, east-facing bays. A visitor

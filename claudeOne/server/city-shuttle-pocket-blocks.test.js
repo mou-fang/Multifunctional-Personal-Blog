@@ -21,6 +21,8 @@ const blocks=[
   ['dock-village',47,276,'aa7e9b9bea2ce262c728e3b3',69,183,'4f927b6ba3eea704cfb8fd61'],
   // Preserve every original market and mill threshold at cccec49.
   ['loom-court',21,233,'31c5a8c4de5c26192b70d785',60,162,'d59f27c14cd551ec1f30d660'],
+  // At bffa8a4, including the old sewing loft passage and roof crossing.
+  ['shijing-wai-tiles',32,204,'68bc6446ed165cf456fc636e',54,110,'0653eb3608d32c3a01b1cddd'],
   // Mill at ce91fdb, retaining the two occupied side alleys entirely.
   ['shijing-wai-mill',27,168,'84e76a791ced80f37dfed168',50,100,'9ba3c7bdb8c112b8bd217ba9'],
   // At f5d39a0, inner alleys only. The four Shijing quarters share one site.
@@ -98,6 +100,7 @@ function verifyVillage(id,lanes,walks,plans,masonry,t){
     'ferry-village':[103,'ec71a523b68e833d2b852f97'],
     tangxi:[155,'8bb7d96aabdbd9fee544db10'],
     'dock-village':[64,'c4c7dd38355cda9db4c2ce0a'],
+    'shijing-wai-tiles':[45,'ef5351b2cd66d560d6777ed4'],
     'shijing-wai-mill':[37,'756fd76d2ebe3531a97185dd'],
     'shijing-wai-herbs':[40,'3b8525b85f53a300c11c384d'],
     'shijing-east':[54,'188928830f69a439a1f543b2'],
@@ -196,8 +199,9 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
     const lanes=Fabric.LANES.filter(l=>l.id.startsWith(id+'-side-alley-')&&l.bays);
     const prefix=id==='loom-court'?'loom-':id+'-';
     const walks=Life.WALK_PATHS.filter(w=>w.id.startsWith(prefix));
-    const herbs=id==='shijing-wai-herbs',mill=id==='shijing-wai-mill',shijing=herbs||mill;
-    const owner=shijing?'metro/shijing-wai':'metro/'+id,sector=herbs?'herbs-':mill?'mill-':'';
+    const herbs=id==='shijing-wai-herbs',mill=id==='shijing-wai-mill',tiles=id==='shijing-wai-tiles';
+    const shijing=herbs||mill||tiles;
+    const owner=shijing?'metro/shijing-wai':'metro/'+id,sector=shijing?id.slice('shijing-wai-'.length)+'-':'';
     const village=shijing||id==='rongqiao'||id==='ferry-village'||id==='tangxi'||id==='dock-village'||id==='loom-court'||id==='nancang'||id==='banyan-lanes'||id==='shidong-south'||id==='shidong-north'||id==='shijing-east';
     const sills=scene.objects.filter(o=>o.id.startsWith(owner+'/'+sector)&&
       (village?o.id.includes('/'+sector+'parcel-')&&/(recess-floor|threshold)$/.test(o.id):o.id.endsWith('-threshold')));
@@ -529,7 +533,7 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
             // At the two old turns, follow the resident's full spread.
             // These 2.10–2.17 m cross streets cannot fit 85 cm offsets plus
             // player radii. Still test every new alley at ±85 cm below.
-            const turn=/^(shidong-north|shijing-east|shijing-wai-(herbs|mill))-/.test(id)&&!points.includes(resident.points[j]);
+            const turn=/^(shidong-north|shijing-east|shijing-wai-(herbs|mill|tiles))-/.test(id)&&!points.includes(resident.points[j]);
             const p=Streets.sample(route,d,turn?Math.sign(offset)*resident.spread:offset);
             return [p.x,p.z];
           });
@@ -612,15 +616,36 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
       const retained=scene.objects.filter(o=>o.owner===owner&&o.values[17]&&
         !/\/(oil-trolley-|shijing-wai-mill-(sieve|press|bottle)\b)/.test(o.id)&&
         !/\/shijing-wai-herbs-(orange|rind|tea)\b/.test(o.id)&&!o.id.endsWith('-shop-landing')&&
-        !cuts.has(o.id.match(/\/(shijing-wai-(?:herbs|mill)-side-alley-\d+-\d+)-/)?.[1])&&
+        !cuts.has(o.id.match(/\/(shijing-wai-(?:herbs|mill|tiles)-side-alley-\d+-\d+)-/)?.[1])&&
         !yards.has(o.id.match(/^(.*?)-(ground-wall|winding)-/)?.[1])).sort((a,b)=>a.id>b.id?1:-1);
-      assert.equal(retained.length,20576);
-      assert.equal(digest(retained.map(o=>[o.id,...o.values])),'c2793ecfd06611198d3df670');
+      assert.equal(retained.length,20107);
+      assert.equal(digest(retained.map(o=>[o.id,...o.values])),'fe8d024aee86838a0d46424d');
       for(const lane of lanes)for(const side of [-1,1]){
         const [x,,z]=lane.points.find(([x])=>(x-lane.cross)*side>lane.width/2+.4);
         assert.equal(e.static_space_clear(x,1.32,z,.34),1,lane.id);
         assert.equal(e.static_space_clear(x,4.15,z,.12),0,lane.id);
       }
+    }
+    if(tiles){
+      const fixed=Fabric.LANES.filter(r=>r.id.startsWith(id+'-')&&!r.bays);
+      assert.deepEqual([fixed.length,digest(fixed)],[18,'358914e5f1275fc6fb55d91a']);
+      assert.equal(digest(Fabric.VENDORS.filter(v=>v.id.startsWith(id+'-'))),'1788f06a378824485b740007');
+      const protectedPath=v=>/^shijing-wai-(tiles-service-lane|tile-roof-bridge|rooftop-link|litchi-crossing)$/.test(v.id);
+      assert.equal(digest(Fabric.SPAWNS.filter(protectedPath)),'e2c4bdfaf3aeb39afdb633c4');
+      assert.equal(digest(Fabric.PASSAGES.filter(protectedPath)),'2c2f25c196e269b65aa561b9');
+      assert.equal(digest(Fabric.WALK_PATHS.filter(protectedPath)),'f77cbb66b167e5fcb234fb3e');
+      const bridge=keepRoutes(e,Fabric.WALK_PATHS.filter(r=>r.id==='shijing-wai-tile-roof-bridge'));
+      assert.equal(bridge.checks,6);
+      for(const name of ['market','inner-lane','side-alley-4-0']){
+        const path=walks.find(w=>w.id===id+'-'+name).points.map(([x,,z])=>[x,z]);
+        through(e,player,path);
+        for(const [x,z] of path.reverse().slice(1))player.walk(x,z);
+      }
+      const district=Audit.roadAudit([],lanes.concat(fixed)).fabric;
+      assert.deepEqual([district.nonOrthogonalRoutes,district.routes,district.aliases],[32,50,0]);
+      assert.equal(district.nonOrthogonalMeters.toFixed(3),'808.834');
+      assert.equal(district.meters.toFixed(3),'2243.102');
+      t.diagnostic(JSON.stringify({tiles:district,bridge}));
     }
     if(mill){
       const fixed=Fabric.LANES.filter(r=>r.id.startsWith(id+'-')&&!r.bays);
@@ -902,7 +927,7 @@ test('each pocket block keeps four real doorways, opens new passages and reroute
 function keepRoutes(e,walks){
   const pose=new Float32Array(e.memory.buffer,e.state_ptr(),8);
   let distance=0,frames=0,worst=0,checks=0;
-  for(const r of walks.filter(v=>v.id.startsWith('weavers-mill-')||v.id==='shidong-mending-hall-upper'||/-(workshops|terrace|roof-link-walk|(?:repair|mail|water|laundry)-bay-visit)$/.test(v.id))){
+  for(const r of walks.filter(v=>v.id.startsWith('weavers-mill-')||v.id==='shidong-mending-hall-upper'||v.id==='shijing-wai-tile-roof-bridge'||/-(workshops|terrace|roof-link-walk|(?:repair|mail|water|laundry)-bay-visit)$/.test(v.id))){
     for(const line of [r.points,r.points.slice().reverse()]){
       const [[x,y,z],[u,,v]]=line,h=e.floor_height(x,z,y+.74,1.6);
       assert.ok(Math.abs(h-y)<.16,'missing ground '+r.id+[h,y]);
