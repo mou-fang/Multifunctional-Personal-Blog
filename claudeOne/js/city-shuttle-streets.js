@@ -1595,6 +1595,77 @@
     }
   }
   const SCORE_PRESS=Object.freeze({id:"score-press",x:-835,z:-1242,front:-1246});
+  // The coin and abacus stand on a .36 m podium. The street behind the
+  // kerb is .43 m high, with bare ground at -.10 in between. Continue the
+  // *outer* miter all the way along this frontage, lapping both surfaces.
+  function exchangeCourt(b,road,path){
+    var tile={material:24,wx:1.35,wy:.84},lo=-1719.92,hi=-1460.08;
+    var north=-1422.63,level=.355,offset=road.width*.5+3.81;
+    for(var [i,s] of path.segments.entries()){
+      var a=section(s.a,s.incoming,offset,.32),c=section(s.b,s.outgoing,offset,.32);
+      if(c[0]<=lo||a[0]>=hi)continue;
+      var cut=x=>[x,.40,a[2]+(c[2]-a[2])*((x-a[0])/(c[0]-a[0]))];
+      var p=cut(Math.max(lo,a[0])),q=cut(Math.min(hi,c[0])),k="mint-walk-"+i;
+      var u=[p[0],level,north],v=[q[0],level,north];
+      b.triangle(k+"-a",[u,p,q],"stone",tile);
+      b.triangle(k+"-b",[u,q,v],"stone",tile);
+      // Step off either end into the side lawns without a cliff edge.
+      if(p[0]===lo||q[0]===hi){
+        var left=p[0]===lo,r=left?p:q,t=left?u:v,d=left?-3:3;
+        var edge=[r[0]+d,-.10,r[2]-2],heel=[r[0]+d,-.10,north+.24];
+        b.triangle(k+"-end",[t,heel,edge],"green",{material:7});
+        b.triangle(k+"-bank",[t,edge,r],"leaf",{material:7});
+      }
+    }
+    // Bronze-rimmed basins repeat the roof profiles at hand height.
+    // Leave the two sight lines from the outside walk to the doors free.
+    var brass=[.86,.58,.21],jade=[.105,.316,.28],foam=[.58,.94,.95];
+    var metal={material:21},stream={solid:false,material:53,detail:1};
+    for(var [id,x,z,rx,rz] of [["fountain",-1564,-1403,11,7],["reed",-1495,-1411,9.2,4.5]]){
+      b.cylinder(id+"-seat",x,.55,z,rx,.53,rz,"ivory",{material:27});
+      b.cylinder(id+"-lip",x,.835,z,rx-.36,.12,rz-.36,brass,metal);
+      b.cylinder(id+"-pool",x,.91,z,rx-.55,.05,rz-.55,[.08,.58,.65],stream);
+      if(id==="fountain"){
+        // Two spillways on the central spindle. Their falling curtains
+        // narrow on the way down, with a bright line at the water surface.
+        b.cylinder("spindle",x,3.32,z,.73,4.88,.73,jade,{material:21,parameter:.63});
+        for(var [r,h,low,n] of [[3.9,3.12,.94,16],[1.89,5.92,3.19,9]]){
+          b.cylinder("dish-"+n,x,h-.28,z,r/2.13,.56,r/2.13,brass,{material:21,parameter:2.13});
+          b.cylinder("mirror-"+n,x,h+.04,z,r,.12,r,foam,stream);
+          for(var j=0;j<n;j++){
+            var a=j*2*Math.PI/n+.24,ux=Math.cos(a),uz=Math.sin(a),key="jet-"+n+"-"+j;
+            var p=[x+ux*(r-.04),h+.06,z+uz*(r-.04)],end=r+.92;
+            for(var m=1;m<=3;m++){
+              var t=m/3,d=r+(end-r)*t,q=[x+ux*d,h+.06-(h+.06-low)*t*t,z+uz*d];
+              b.beam(key+"-"+m,p,q,.19-.024*m,foam,stream);p=q;
+            }
+            b.ball(key+"-break",...p,.44,.115,.37,foam,{material:6,emission:.61,solid:false});
+          }
+        }
+      }else{
+        for(var j=-3;j<=3;j++){
+          var a=[x+j*1.9,.84,z+.65*Math.sin(j)],h=3.4+1.5*Math.cos(j*.86);
+          var end=[a[0]+.23*j,h,a[2]-.8];
+          b.beam("reed-"+j,a,end,.16,brass,metal);
+          b.ball("seed-"+j,...end,.28,.72,.28,[1,.82,.56],{material:6,emission:1.38,solid:false});
+        }
+      }
+    }
+    // Ginkgos frame the shop signs; low seat walls face the water.
+    for(var [i,[x,z,h,lean]] of [[-1705,-1412,8,-1],[-1684,-1415,6,1],[-1652,-1418,9,-1],
+      [-1634,-1414,6.7,-.7],[-1595,-1408,7,1.4],[-1583,-1396,9,.7],[-1549,-1388,6.5,-1],
+      [-1519,-1392,7,.7],[-1506,-1397,8.2,1.2],[-1475,-1413,6.4,-1]].entries()){
+      var key="ginkgo-"+i;
+      b.cylinder(key+"-seat",x,.57,z,2,.47,2,jade,{material:21});
+      b.cylinder(key+"-rim",x,.83,z,2.08,.14,2.08,"warm",{material:26});
+      b.cylinder(key+"-bed",x,.905,z,1.46,.05,1.46,"leaf",{material:7});
+      b.tree(key,x,z,[[0,0,0,lean,.78*h,.36,.4],[lean*.56,h*.43,.2,lean+1.65,h*.76,.32,.2],
+        [lean*.72,h*.57,.26,lean-1.43,.8*h,-.63,.17]],
+        [[lean,h*.88,0,2.3,2.11,2.1],[lean-1.41,h*.76,-.63,2.04,1.34,1.86],
+          [lean+1.65,h*.76,.32,1.87,1.5,1.8]],i%3?[.82,.568,.097]:[.53,.597,.144],.92);
+    }
+  }
+
   function financeEntries(b,road,path){
     // The evening sports paper opens onto a public shortcut. Shelves and
     // the folding counter are inset, leaving the whole through path free.
@@ -1809,6 +1880,7 @@
     }
     if(road.station)stationStop(b,road);
     if(road.frontStreet?.quay)quayPaths(b);
+    if(road.id==="financial-north")exchangeCourt(b,road,path);
     if(road.id==="financial-east")financeEntries(b,road,path);
     if(road.id==="cultural-east")cultureEntries(b,road,path);
     if(road.id==="cultural-west")printEntries(b,road,path);

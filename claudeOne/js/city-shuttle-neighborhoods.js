@@ -261,10 +261,11 @@
     var metal={material:21,wx:.65,wy:.39},groove={material:22,wx:.38,wy:.32},stone={material:27},
       inlay={material:6,emission:1.06,solid:false};
 
+    // Leave the diagonal L2 flyover clear of both rooftop frames.
     // A cast coin, with a continuous square reveal through its full depth.
     // Turn it slightly towards the east approach. The two bronze shoes sit
     // on the existing level 168 roof inside the corner radii of the tower.
-    var turn=.245,cs=Math.cos(turn),sn=Math.sin(turn),coinZ=47;
+    var turn=.245,cs=Math.cos(turn),sn=Math.sin(turn),coinZ=27;
     function coin(u,y,v){return [-80+cs*u+sn*v,205+y,coinZ-sn*u+cs*v];}
     function panel(id,a,c,d,e,tint){
       b.triangle(id+"-a",[a,c,d],tint,{...metal,emission:.48});
@@ -336,7 +337,7 @@
 
     // A nine-rod suanpan tipped back on its easel. Count two heaven and
     // five earth beads per rod; slide only the active beads to the beam.
-    var tilt=-.163,c=Math.cos(tilt),s=Math.sin(tilt),rackZ=116;
+    var tilt=-.163,c=Math.cos(tilt),s=Math.sin(tilt),rackZ=86;
     function rack(u,h,v){return [61+u,161+c*h-s*v,rackZ+s*h+c*v];}
     function bar(id,u,h,v,w,r,d,tint,finish){
       b.part("abacus-"+id,...rack(u,h,v),w,r,d,tint,{pitch:tilt,...finish});
