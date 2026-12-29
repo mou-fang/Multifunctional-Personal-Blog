@@ -51,10 +51,13 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
   const recipe=Streets.paintLayers(packed,paintRuns);
   let paint=0,guideway=0,sea=0,vault=0,relief=0,produce=0,stops=0;
   const spans=recipe.spans.filter(span=>span.paint);
-  // Street and stop runs alternate solid and non-solid rows; legacy recipes
-  // still contribute one uninterrupted paint interval apiece.
+  // Each road still contributes one uninterrupted paint interval, even
+  // when consecutive roads share a marker. Alleys and stops interleave.
   assert.deepEqual([...new Set(spans.map(span=>span.run))],paintRuns);
-  assert.equal(spans.filter(s=>!s.run.alley&&!s.run.stops).length,paintRuns.filter(r=>!r.alley&&!r.stops).length);
+  const group=paintRuns.find(r=>r.roads);
+  assert.deepEqual(group.roads.filter((_,i)=>i%2===0),Streets.ROADS.filter(r=>r.type!=="walk"&&r.lanes>1).map(r=>r.id));
+  assert.equal(spans.filter(s=>!s.run.alley&&!s.run.stops).length,
+    paintRuns.filter(r=>!r.alley&&!r.stops).reduce((n,r)=>n+(r.roads?(r.roads.length+1)/2:1),0));
   for(const span of spans){
     const run=span.run;
     for(let i=span.start;i<span.end;i+=Scene.STRIDE){
@@ -81,7 +84,7 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
         const material=recipe.packed[i+(triangle?12:10)];
         assert.ok(triangle?material===51:[6,21].includes(material));
         vault++;
-      }else if(run.road){
+      }else if(run.road||run.roads){
         assert.equal(recipe.packed[i+10],6);
         paint++;
       }else{
@@ -102,8 +105,42 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
   assert.deepEqual(Survey.footprints(packed,Scene.STRIDE),Survey.footprints(full,Scene.STRIDE));
   assert.deepEqual(Skyline.heightField(packed),Skyline.heightField(full));
   assert.equal(Streets.expandPaint(full,[]),full);
-  assert.throws(()=>Streets.expandPaint(packed,[{road:paintRuns.find(r=>r.road).road,at:-1}]),/Invalid road paint/);
+  assert.throws(()=>Streets.expandPaint(packed,[{...group,at:-1}]),/Invalid road paint/);
   assert.throws(()=>Streets.expandPaint(packed,[{road:"unknown-road",at:0}]),/Invalid road paint/);
+});
+
+test("grouped road paint retains each ID, relative insertion and old markers across scene offsets",async()=>{
+  const Streets=require("../js/city-shuttle-streets"),Quality=require("../js/city-shuttle-quality");
+  const ids=["financial-east","financial-north","west-connector"],prefix=7;
+  function build(compact){
+    const b=new G.Builder("metro"),site=b.site.bind(b);
+    if(compact)b.paintRuns=[];
+    b.site=(key,...args)=>ids.some(id=>key==="road-"+id)?site(key,...args):{};
+    Streets.author(b);
+    const data=b.finish().packed,packed=new Float32Array(prefix*G.STRIDE+data.length);
+    packed.set(data,prefix*G.STRIDE);
+    return {packed,runs:b.paintRuns};
+  }
+  const {packed,runs}=build(true),full=build(false).packed;
+  const translate=r=>({...r,at:r.at+prefix}),legacy=runs.map(translate);
+  const grouped=structuredClone(Streets.packPaintRuns(runs).map(translate)),[run]=grouped;
+  assert.deepEqual(grouped,[{at:legacy[0].at,roads:[ids[0],legacy[1].at-legacy[0].at,ids[1],legacy[2].at-legacy[1].at,ids[2]]}]);
+  const line={rail:"L1",at:legacy[1].at};
+  assert.deepEqual(Streets.packPaintRuns([legacy[0],line,...legacy.slice(1)]),[legacy[0],line,
+    {at:legacy[1].at,roads:[ids[1],run.roads[3],ids[2]]}]);
+  for(const list of [legacy,grouped])assert.ok(Buffer.from(Streets.expandPaint(packed,list).buffer).equals(Buffer.from(full.buffer)));
+  const layers=Streets.paintLayers(packed,grouped),subtle=require("node:crypto").webcrypto.subtle;
+  const key=async r=>(await Quality.identity(packed,[r],layers,subtle)).recipe;
+  const original=await key(run),changedId=run.roads.slice(),changedStep=run.roads.slice();
+  changedId[2]="financial-south";changedStep[1]--;
+  for(const roads of [changedId,changedStep])assert.notEqual(await key({...run,roads}),original);
+  for(const bad of [{road:ids[0]},{roads:[]},{roads:[ids[0],1]},{roads:[ids[0],0,ids[1]]},
+    {roads:[ids[0],1.5,ids[1]]},{roads:[ids[0],packed.length,ids[1]]},{roads:[ids[0],1,""]}]){
+    assert.throws(()=>Streets.paintLayers(packed,[{...run,...bad}]),/Invalid road paint/);
+    await assert.rejects(key({...run,...bad}),/Unverified/);
+  }
+  assert.throws(()=>Streets.paintLayers(packed,[run,legacy[1]]),/Invalid road paint/);
+  assert.throws(()=>Streets.paintLayers(packed,[{...run,roads:[ids[0],1,"unknown-road"]}]),/Invalid road paint/);
 });
 
 
@@ -271,7 +308,7 @@ test("district drainage interleaves the original owners, IDs and floats; lamps s
   assert.throws(()=>Streets.expandPaint(corrupted,runs),/Street relief mismatch/);
 });
 
-function checkFacadePackets(t,ids,{legacyPaving,minimum}){
+function checkFacadePackets(t,ids,{legacyPaving,minimum,retain}){
   const Streets=require("../js/city-shuttle-streets"),Fabric=require("../js/city-shuttle-fabric");
   const Upload=require("../scripts/city-shuttle-street-upload.cjs");
   const Survey=require("../js/city-shuttle-survey"),Skyline=require("../js/city-shuttle-skyline");
@@ -316,6 +353,7 @@ function checkFacadePackets(t,ids,{legacyPaving,minimum}){
       if(visual){
         assert.ok(!v[17]&&v[16]!==3&&!v[12]&&[10,13,16,21,22,23,24].includes(v[10]));
         if(v[10]===16)assert.match(o.id,/-(meter-window|rear-entry-glazing)$/);
+        if(retain)assert.doesNotMatch(o.id,retain);
         expected.push(o.id);
       }
     },run.fronts,run.v);
@@ -349,6 +387,10 @@ test("two village facades keep the same solids, lights, draw order and legacy pa
 
 test("Shijing East and both Shidong blocks replay from the original unmarked street inventory",t=>{
   checkFacadePackets(t,["shijing-east","shidong-north","shidong-south"],{legacyPaving:false,minimum:3300});
+});
+
+test("four Shijing blocks share one site and retain their original workshop, roof and meter records",t=>{
+  checkFacadePackets(t,["shijing-wai"],{legacyPaving:false,minimum:4600,retain:/-room-|-service-|-replacement-sheet$/});
 });
 
 test("service streets recover meter and rear-door glass without changing old packets, maps or uploads",t=>{

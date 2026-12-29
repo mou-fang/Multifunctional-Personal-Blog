@@ -42,6 +42,20 @@
     let at=0;
     check(Array.isArray(runs)&&runs.length>0);
     return utf8(runs.map(r=>{
+      if(Object.hasOwn(r,"roads")){
+        fields(r,"at roads");
+        const ids=r.roads;
+        check(count(r.at)&&r.at>=at&&r.at<=objects&&Array.isArray(ids)&&ids.length>=3&&ids.length%2===1);
+        at=r.at;
+        for(let i=0;i<ids.length;i+=2){
+          check(typeof ids[i]==="string"&&ids[i].length);
+          if(i){
+            check(positive(ids[i-1])&&at+ids[i-1]<=objects);
+            at+=ids[i-1];
+          }
+        }
+        return ["roads",ids,r.at];
+      }
       const kind=["road","surface","rail","alley","stops"].find(k=>Object.hasOwn(r,k));
       check(kind&&typeof r[kind]==="string"&&r[kind].length>0&&count(r.at)&&r.at>=at&&r.at<=objects);
       at=r.at;
