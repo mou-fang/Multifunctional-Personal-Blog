@@ -8,22 +8,34 @@ test('the Science Street east light clears the actual returning bus roof and sti
   const b=new G.Builder('metro'); Streets.author(b);
   const scene=b.finish(),e=loadPhysics(scene),w=new Life.World();
   const bus=w.vehicles.find(v=>v.route.id==='science-local--1'&&v.spec.type==='bus');
-  const r=bus.route,oldX=-797.9,oldZ=-1048,p=Streets.sample(r,1491.26,r.lane);
+  const r=bus.route,oldX=-797.9,oldZ=-1048;
+  // The two new bends are upstream of this turn. Measure from the
+  // unchanged stop-line tangent. Reproduce all old chord-normal probes
+  // as a control, then sweep the actual mitered bus on the same turn.
+  const turn=r._path.segments.find(s=>s.a[0]===-800&&s.a[2]===-1050);
+  const shift=turn.start-1488.618525625393;
+  const old={_path:Streets.segments({points:r.points})};
+  const p=Streets.sample(old,1491.26+shift,r.lane);
   const model=new G.Builder('test');
   Actors.drawVehicle(model,bus.id,{...p,y:e.floor_height(p.x,p.z,p.y+.8,1.5)},bus.spec,4,15);
   const [x,y,z,halfW,,halfL,yaw]=model.objects.find(o=>o.id.endsWith('roof')).values;
   const c=Math.cos(yaw),s=Math.sin(yaw);
   assert.ok(Math.abs(x+801.9542)<.001&&Math.abs(z+1046.8548)<.001&&Math.abs(y-3.49)<.001);
   assert.ok(Math.abs((oldX-x)*c-(oldZ-z)*s)<halfW&&Math.abs((oldX-x)*s+(oldZ-z)*c)<halfL);
-  let through=0;
-  for(let d=1478;d<1505;d+=.015){
-    const q=Streets.sample(r,d,r.lane),dx=oldX-q.x,dz=oldZ-q.z,c=Math.cos(q.yaw),s=Math.sin(q.yaw);
-    if(Math.abs(dx*c-dz*s)>=halfW||Math.abs(dx*s+dz*c)>=halfL)continue;
-    const floor=e.floor_height(q.x,q.z,q.y+.8,1.5);
-    assert.equal(e.static_space_clear(oldX,floor+3.08,oldZ,.035),1);
-    through++;
+  function sweep(route){
+    let through=0;
+    for(let d=1478;d<1505;d+=.015){
+      const q=Streets.sample(route,d+shift,r.lane),dx=oldX-q.x,dz=oldZ-q.z,c=Math.cos(q.yaw),s=Math.sin(q.yaw);
+      if(Math.abs(dx*c-dz*s)>=halfW||Math.abs(dx*s+dz*c)>=halfL)continue;
+      const floor=e.floor_height(q.x,q.z,q.y+.8,1.5);
+      assert.equal(e.static_space_clear(oldX,floor+3.08,oldZ,.035),1);
+      through++;
+    }
+    return through;
   }
-  assert.equal(through,751,'the original bus must still pass through the former pole');
+  assert.equal(sweep(old),751,'the original bus must still pass through the former pole');
+  const through=sweep(r);
+  assert.equal(through,754,'the current return service also crosses the old pole');
   const lamp=k=>scene.objects.find(o=>o.id==='metro/road-science-west/lamp-'+k+'-332').values;
   const [px,py,pz,radius,h]=lamp('post'),head=lamp('head'),arm=lamp('arm');
   assert.equal(px,oldX);

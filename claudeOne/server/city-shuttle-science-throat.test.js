@@ -37,7 +37,7 @@ test('each of the three original sheets can arrest a real car in the Science T',
   assert.deepEqual(isolated.map(q=>q.sheet),[0,1,2]);
   assert.ok(isolated[1].distance>isolated[2].distance+21);
   const fleet=P.fleet(e);
-  assert.deepEqual(fleet.map(q=>[q.id,q.count,q.nonRoad]),[['science--1',2120,267],['science-1',2120,123]]);
+  assert.deepEqual(fleet.map(q=>[q.id,q.count,q.nonRoad]),[['science--1',2112,267],['science-1',2120,122]]);
   assert.ok(fleet.every(q=>Math.abs(q.high-.41)<.001&&Math.abs(q.low-.27)<.001));
   const walked=T.walk(e,P.walks);
   assert.ok(walked.legs===8&&walked.distance>411&&walked.worst<.141);
@@ -59,20 +59,20 @@ test('reopen the actual turning envelopes, without removing the street lamps, gu
   const distance=cars.reduce((s,q)=>s+q.distance,0),wheels=cars.reduce((s,q)=>s+q.wheels.length,0);
   assert.ok(distance>1158.8&&wheels===50072);
   const fleet=P.fleet(e);
-  assert.deepEqual(fleet.map(q=>[q.id,q.count,q.nonRoad,q.blocked]),[['science--1',2120,0,0],['science-1',2120,0,0]]);
+  assert.deepEqual(fleet.map(q=>[q.id,q.count,q.nonRoad,q.blocked]),[['science--1',2112,0,0],['science-1',2120,0,0]]);
   assert.ok(fleet.every(q=>Math.abs(q.high-.27)<.001&&Math.abs(q.low-.27)<.001));
   const walked=T.walk(e,P.walks);
   assert.ok(walked.legs===8&&walked.distance>411&&walked.worst<.141);
   const west=westEdge(e);
-  // Same 168 remaining rows, including the unedited west shoulder and
-  // all lamps, flags, axis slabs, junction marks and lane paint.
+  // Only the remote road mouths on these two pavements changed.
+  // Check all seven new slab extents, and pin every other record.
   let count=0;
   const hash=require('node:crypto').createHash('sha256'),rows=[],stone=[];
   for(let i=0;i<scene.objects.length;i++){
     const {id}=scene.objects[i];
     if(!/^metro\/road-science-(?:north|west)\//.test(id))continue;
     const v=scene.packed.subarray(i*26,i*26+26);
-    if(/^metro\/road-science-(?:west\/sidewalk-0-1|north\/sidewalk-0--?1)/.test(id)){
+    if(/^metro\/road-science-(?:west|north)\/sidewalk-0--?1/.test(id)){
       if(id.includes('-turn-')){
         const tag=id.split('-turn-')[1];stone.push(tag);
         assert.equal(v[17],1);
@@ -91,10 +91,11 @@ test('reopen the actual turning envelopes, without removing the street lamps, gu
     }
     hash.update(id).update(v);count++;
   }
-  assert.equal(count,168);
-  assert.equal(hash.digest('hex'),'cecc3576db694827550b55f17116c5196c0a8bbcbb2308e794df7533129c26b9');
+  assert.equal(count,167);
+  assert.equal(hash.digest('hex'),'7dcff265577a5510c2057b15b4a699b2506db26ffe94736a536c0c5da84b124c');
   assert.deepEqual(stone,['rim','bed','top-a','top-b','west-a','west-b','south-a','south-b']);
-  assert.deepEqual(rows,[[-797,Math.fround(-1364.525),Math.fround(15.475)],[-797,-980.5,350.5],[-507,-1329,292],[-507,-1351,292]]);
+  assert.deepEqual(rows,[[-823,-1006,363],[-797,Math.fround(-1364.525),Math.fround(15.475)],[-797,-987,344],
+    [-541,-1329,258],[-240.75,-1329,16.25],[-541,-1351,258],[-240.75,-1351,16.25]]);
   // Actual sides only. Both pieces on the east-facing arm terminate
   // at the existing kerb line, not inside a live lane or in a void.
   let probes=0;

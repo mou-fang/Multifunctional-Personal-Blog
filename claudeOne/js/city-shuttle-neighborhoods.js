@@ -1211,7 +1211,11 @@
       roofService(b,"west-services",-188,-38,71.4,[10,8]);roofPlant(b,"north-garden",44,-105,52.4,56,23);plant(b,"court-tree",-60,14,13,6.1,5.3,.4);bench(b,"court-seat",-57,34,0);bin(b,"recycling",-44,35);b.light("laneway-light",128,5,42,"warm",34);
     },"urban-block");
     site(b,"fabric-science-south","科创南街 · 双院住居",-548,-832,"街墙公寓、坡顶托育、不同高度塔楼与两个开放院落组成紧凑居住街区",function(b){
-      paving(b,"block",0,0,463,383);scienceSouthLots(b);volume(b,"west-wall",-183,-31,45,168,.36,57,"stone");
+      // Recess only the corner behind the four-to-two-lane taper. The
+      // old apron covered the outer 2.5 m of asphalt by nine centimetres.
+      paving(b,"block",0,-1.5,463,380);
+      paving(b,"clinic-apron",38,189.99,387,3.02);
+      scienceSouthLots(b);volume(b,"west-wall",-183,-31,45,168,.36,57,"stone");
       volume(b,"south-wall",-35,149,288,48,.36,64,"brick");volume(b,"south-setback",-67,143,169,29,64.36,17,"ivory");volume(b,"centre-homes",-41,24,147,44,.36,34,"teal");volume(b,"nursery-house",58,-58,63,78,.36,14,"gold");
       balconies(b,"north-porches",-3,-134.5,8.5,[-145,-96,-47,2,51,100,149],[8,18],1);balconies(b,"south-porches",-35,173,7.6,[-103,-61,-19,23,65,107],[9,21,33,45,57],1);pitchedRoof(b,"nursery-gable",58,-58,69,85,14.8,5.2,"roof");
       storefront(b,"corner-grocery",-108,-133,60,"GROCER","teal");storefront(b,"south-clinic",31,174,66,"COMMUNITY CLINIC","gold");roofPlant(b,"centre-green",-40,24,34.4,116,30);roofService(b,"east-service",166,24,148.36,[9,11]);plant(b,"north-court-tree",-61,-81,12,5.6,5.2,-.5);plant(b,"south-court-tree",49,89,11,5,4.8,.6);bench(b,"residents",32,111,0);bin(b,"south-bin",52,112);

@@ -29,7 +29,11 @@ function candidates(scene){
 function trials(e,offsets=[2.4,4.51,6.4]){
   return paths.flatMap(path=>[-1,1].flatMap(sign=>offsets.map(lane=>T.drive(e,path,sign,lane))));
 }
-function fleet(e){return T.fleet(e,[[x,z]],/^science--?1$/);}
+// Sample from the physical turn tangent so future changes to the
+// far side of the ring cannot shift this 25 cm axle-probe grid.
+function fleet(e){
+  return T.fleet(e,[[x,z]],/^science--?1$/,(_,segments)=>segments.find(s=>s.a[0]===x+10&&s.a[2]===z).start);
+}
 function firstHit(q,local){
   if(!q.blocked)return -1;
   const ids=T.source(local,q.hit);

@@ -72,6 +72,10 @@
   // The bus follows the same parking-apron curves as the street.
   // The two corner approaches are long enough for its 10 m turn arcs.
   var eastBank=S.ROADS.find(function(r){return r.id==="wetland-east-link";}).points;
+  function scienceCircuit(north){
+    return [[-810,.08,north],[-270,.08,north],...S.bankSpan("science-east",north,-630),
+      [-270,.08,-630],...S.bankSpan("science-south",-270,-810),[-810,.08,-630]];
+  }
   var CIRCUITS=Object.freeze([
     {id:"flower",points:[[1145,.08,1630],[1145,.08,2110],[825,.08,2110],[825,.08,1630]],lane:3.75,speed:10.2,units:22,bus:3,busStops:[{id:"tower",x:1145,z:1745.6,direction:-1}].concat(FlowerBusSites.STOPS)},
     {id:"financial",points:[[-1750,.08,-1380],...S.bankSpan("financial-north",-1750,-890),
@@ -88,11 +92,11 @@
     {id:"waterfront",points:[[1740,.08,1890],...eastBank,[1740,.08,2200]],smoothLane:true,lane:2.5,speed:8.0,units:16,bus:4},
     {id:"rain-avenue",points:[[0,.04,-359],[0,.04,183],[-215,.04,183],[-215,.04,-12],[-236,.04,-27],[-241,.04,-60],[-241,.04,-95],[-236,.04,-125],[-215,.04,-140],[-215,.04,-359]],lane:3.2,speed:7.4,units:16,bus:4},
     {id:"city-link",points:CITY_LINK,lane:3,speed:12,units:12,bus:2},
-    {id:"science",points:[[-810,.08,-1340],[-270,.08,-1340],[-270,.08,-630],[-810,.08,-630]],lane:3,speed:8.6,units:18,bus:4},
+    {id:"science",points:scienceCircuit(-1340),smoothLane:true,lane:3,speed:8.6,units:18,bus:4},
     {id:"canal-community",points:[[810,.08,-1390],[900,.08,-1390],...S.bankSpan("cultural-west",-1390,-1120),
       [900,.08,-1120],[810,.08,-1120]],smoothLane:true,lane:3,speed:7.5,units:7},
     {id:"flower-neighbours",points:[[1570,.08,1180],[1740,.08,1180],[1740,.08,2110],[1570,.08,2110]],lane:3,speed:8.5,units:14,bus:4,busStops:BalloonSites.STOPS},
-    {id:"science-local",points:[[-810,.08,-1050],[-270,.08,-1050],[-270,.08,-630],[-810,.08,-630]],lane:3,speed:8.1,units:14,bus:4},
+    {id:"science-local",points:scienceCircuit(-1050),smoothLane:true,lane:3,speed:8.1,units:14,bus:4},
     {id:"woodland-bus",points:S.WOODLAND_ROUTE,lane:2.8,speed:7.2,units:8,bus:4,
       busStops:[{id:"park-loop",x:WoodlandSites.X+28.4,z:WoodlandSites.Z,direction:-1}]}
   ]);

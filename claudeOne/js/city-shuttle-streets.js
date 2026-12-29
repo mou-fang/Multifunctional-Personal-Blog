@@ -225,6 +225,31 @@
     }
     return r;
   }
+  // The booksellers' court and the old media road leave two different
+  // sight lines. Between them keep the entire signal table, repair arcade
+  // and both stair landings on the original straight. The lower bend rises
+  // only after the last of those doors and settles before the clinic turn.
+  function scienceEast(){
+    var south=[0,0,1],r=[[-270,.08,-1390],[-270,.08,-1300]];
+    contour(r,south,south,[[-284,.08,-1243],[-250,.08,-1150],[-270,.08,-1090]]);
+    r.push([-270,.08,-974]);
+    contour(r,south,south,[[-287,.08,-916],[-242,.08,-792],[-270,.08,-670]]);
+    r.push([-270,.08,-630]);
+    for(var p of r){
+      var z=p[2];
+      if(z>-910&&z< -706)p[1]+=1.88*Math.sin(Math.PI*(z+910)/204)**2;
+    }
+    return r;
+  }
+  // Bend away from the clinic window, back for each gap between the
+  // river houses. Leave a full coach turn off both north-south streets.
+  function scienceSouth(){
+    var east=[1,0,0],r=[[-810,.08,-630],[-698,.08,-630]];
+    contour(r,east,east,[[-642,.08,-619.4],[-581.6,.08,-630.5],[-517,.08,-619.5],
+      [-441,.08,-630.5],[-391,.08,-619.5],[-320,.08,-630]]);
+    r.push([-215,.08,-630]);
+    return r;
+  }
   function bankAvenue(){
     var east=[1,0,0],r=[[-1800,.08,-1380],[-1716,.08,-1380]];
     contour(r,east,east,[[-1648,.08,-1397],[-1542,.08,-1363],[-1395,.08,-1408],
@@ -545,7 +570,7 @@
     {id:"financial-north",name:"陆家嘴北街",type:"street",width:22,lanes:2,points:bankAvenue(),smoothLane:true,
       frontStreet:{axis:0,mouths:[[-1750,28],[-890,26],[-810,22,-1]]},description:"三件套北侧的总部入口与店面街"},
     {id:"financial-south",sidewalkGaps:[[-1750,-710,28],[-890,-710,26]],name:"陆家嘴南街",type:"street",width:22,lanes:2,points:[[-1800,.08,-710],[-810,.08,-710]],description:"塔群南侧的街角咖啡、酒店落客与小广场"},
-    {id:"west-connector",sidewalkGaps:[[-1750,-630,28],[-890,-630,28.8]],lampSetouts:{712:{at:729,base:.41},1548:{at:1537,base:.41}},name:"西城联络横街",type:"arterial",width:26,lanes:4,points:[[-2450,.08,-630],[-720,.08,-630]],
+    {id:"west-connector",sidewalkGaps:[[-1750,-630,28],[-890,-630,28.8],[-810,-630,22,1]],lampSetouts:{712:{at:729,base:.41},1548:{at:1537,base:.41}},name:"西城联络横街",type:"arterial",width:26,lanes:4,points:[[-2450,.08,-630],[-720,.08,-630]],
       pedestrianCuts:[[WOODLAND_CROSSING.x,WOODLAND_CROSSING.z,WOODLAND_CROSSING.span]],description:"山地公园、金融街区与旧工坊之间的横街"},
     {id:"woodland-east-link",name:"湖畔公交 · 东侧接线",type:"street",width:19,lanes:2,points:woodEast,description:"沿东侧开阔林缘斜转到公交回程道，接回西城联络横街"},
     {id:"woodland-return",name:"山海绿廊 · 公园服务道",type:"street",width:18,lanes:2,points:woodReturn,description:"顺林地南缘折转，避开原访客步道与球场使用面"},
@@ -600,10 +625,12 @@
     {id:"south-riverwalk",name:"南岸滨江绿道",type:"walk",width:12,lanes:0,points:[[-2300,.25,1050],[500,.25,1050],[1600,.25,1050],[2550,.25,1050]],description:"连接老城、广州塔片区、来福士与公共码头的步行骑行绿道"},
     // The regular 332 m light would stand inside the returning coach's
     // swept roof. Anchor it just beyond the signal on the east sidewalk.
-    {id:"science-west",sidewalkGaps:[[-810,-1380,22,-1],[-810,-1340,18,1]],name:"科创街西路",type:"street",width:22,lanes:2,lampSetouts:{332:{at:350,base:.41}},points:[[-810,.08,-1380],[-810,.08,-630]],description:"金融区、鸟巢南侧社区与旧城之间的实际连接"},
-    {id:"science-east",name:"科创街东路",type:"street",width:18,lanes:2,points:[[-270,.08,-1390],[-270,.08,-630]],description:"媒体住区与科创街南北生活路"},
+    {id:"science-west",sidewalkGaps:[[-810,-1380,22,-1],[-810,-1340,18,1],[-810,-630,26]],name:"科创街西路",type:"street",width:22,lanes:2,lampSetouts:{332:{at:350,base:.41}},points:[[-810,.08,-1380],[-810,.08,-630]],description:"金融区、鸟巢南侧社区与旧城之间的实际连接"},
+    {id:"science-east",name:"科创街东路",type:"street",width:18,lanes:2,points:scienceEast(),smoothLane:true,
+      frontStreet:{axis:2,walkRise:.33,berm:"slopes",mouths:[[-1340,18,0,4],[-1050,18],[-630,34]]},
+      description:"绕书院东门，经修伞巷两处出口，越过草坡抵达双院住区"},
     {id:"science-cross",sidewalkGaps:[[-890,-1050,26]],name:"科创生活横街",type:"street",width:18,lanes:2,points:[[-890,.08,-1050],[-215,.08,-1050]],description:"商店、书院和城市院落组成紧凑街道"},
-    {id:"science-north",sidewalkGaps:[[-810,-1340,22]],name:"体育场南街",type:"street",width:18,lanes:2,points:[[-810,.08,-1340],[-215,.08,-1340]],description:"体育场活动区与日常住区的街边联系"},
+    {id:"science-north",sidewalkGaps:[[-810,-1340,22],[-270,-1340,26]],name:"体育场南街",type:"street",width:18,lanes:2,points:[[-810,.08,-1340],[-215,.08,-1340]],description:"体育场活动区与日常住区的街边联系"},
     {id:"canal-city-cross",gradeSkin:true,name:"运河社区桥",type:"bridge",width:20,lanes:2,points:[[-215,.08,-1120],[248,.08,-1120],[298,11,-1120],[446,11,-1120],[506,.08,-1120],[900,.08,-1120]],description:"两岸生活街跨过真实运河，桥下保留船行与飞行空间"},
     {id:"canal-east-local",name:"运河东岸生活路",type:"street",width:18,lanes:2,points:[[810,.08,-1390],[810,.08,-410]],description:"北城、科技办公和旧港区之间的生活街"},
     {id:"west-bridge-approach",smoothLane:true,
@@ -615,7 +642,9 @@
     westAccess,
     westTerminal,
     eastAccess,
-    {id:"science-south",name:"科创南侧街",type:"street",width:18,lanes:2,points:[[-810,.08,-630],[-215,.08,-630]],description:"金融区联络横街与科创生活街的完整连接"},
+    {id:"science-south",name:"科创南侧街",type:"street",width:18,lanes:2,points:scienceSouth(),smoothLane:true,
+      frontStreet:{axis:0,walkRise:.33,mouths:[[-270,34,1],[-215,19]]},
+      description:"由西城联络路收窄，经居民门廊与社区诊所，接回旧城北延路"},
     {id:"flower-local-north",name:"东岸邻里北街",type:"street",width:20,lanes:2,sidewalkGaps:[[1740,1180,28],[1145,1180,30],[1570,1180,20,-1]],points:[[1145,.08,1180],[1740,.08,1180]],description:"广州塔东路、邻里商业与朝天门水岸相接"},
     eastTerminal,
   ]);
@@ -929,6 +958,9 @@
         // The median already separates traffic. Only paint its merge openings.
         if(road.type==="express"&&offset===0&&!gaps.some(function(g){return distance>=g[0]&&distance<=g[1];}))continue;
         var a=sample(survey,distance,offset),c=sample(survey,Math.min(distance+spacing*3/7,path.length-.1),offset);
+        // One set of markings in the 90 m shared by both routes.
+        if(road.id==="science-south"&&a.x< -720)continue;
+        if(road.id==="science-east"&&c.z> -644)continue;
         if(road.id==="west-connector"&&a.x<WOODLAND_CROSSING.x+4.6&&c.x>WOODLAND_CROSSING.x-4.6)continue;
         if(road.id==="flower-west"&&a.z<GOOSE_CROSSING.z+8&&c.z>GOOSE_CROSSING.z-8)continue;
         b.beam("lane-line-"+lane+"-"+Math.round(distance),[a.x,a.y+.25,a.z],[c.x,c.y+.25,c.z],.14,lane===road.lanes/2?"gold":"ivory",{material:6,emission:.06,solid:false});
@@ -1253,6 +1285,24 @@
     });
   }
   function bankWalk(b,road,seg,i,side){
+    if(road.id==="science-south"&&!i){
+      // The first 90 m share the 26 m connector. Do not put the narrower
+      // street's raised walks across its through lanes. Taper each existing
+      // four-metre pavement down to the first surveyed miter.
+      var end=seg.b,n=seg.outgoing,slab={material:24,wx:1.7,wy:.88};
+      var a=[-720.04,.41,-630-13*side],c=section(end,n,9*side,.33);
+      var u=[-720.04,.41,-630-17*side],v=section(end,n,13*side,.33);
+      b.triangle("clinic-entry-"+side+"-a",[a,c,v],"stone",slab);
+      b.triangle("clinic-entry-"+side+"-b",[a,v,u],"stone",slab);
+      // There is a triangular gap between the rectangular two-lane deck
+      // and the four-lane approach. Carry the outer tyre to the merge.
+      var toe=[a[0],.27,a[2]],tip=[c[0],.27,c[2]];
+      b.triangle("clinic-entry-"+side+"-merge",[toe,tip,[a[0],.27,tip[2]]],
+        "asphalt",{material:11,wx:3.1,wy:3.5});
+      b.beam("clinic-entry-"+side+"-lip",[a[0],.33,a[2]-.08*side],
+        [c[0],.33,c[2]-.08*side],.16,"ivory",{material:23});
+      return;
+    }
     var street=road.frontStreet,axis=street.axis,across=2-axis,rise=street.walkRise??.35;
     var flat=axis?{x:1,z:0}:{x:0,z:-1},edge=side*road.width*.5,out=edge+4*side;
     var key="bank-walk-"+i+"-"+side+"-",pieces=0,stone={material:24,wx:1.7,wy:.88};
@@ -1419,6 +1469,43 @@
       b.triangle(key+"-"+i+"-a",[a,c,v],"stone",tile);
       b.triangle(key+"-"+i+"-b",[a,v,u],"stone",tile);
     });
+  }
+  function clinicCrossing(b){
+    // Both pavements descend over the last four metres, meeting on a
+    // common low corner. Extending the high cross street across the ramp
+    // would put a 14 cm step back at the end of the crossing.
+    var grade=Math.atan(.14/4),slab={material:24,wx:1.7,wy:.88};
+    for(var side of [-1,1]){
+      var x=-270+side*11;
+      b.part("clinic-corner-"+side,x,.19,-641,4.04,.16,4.04,"stone",slab);
+      b.part("clinic-drop-z-"+side,x,.27,-645,4,.14,4.04,"stone",{...slab,pitch:grade});
+      b.part("clinic-drop-x-"+side,-270+side*15,.27,-641,4.04,.14,4,"stone",{...slab,roll:side*grade});
+    }
+    for(var i=-8;i<=8;i++)b.part("clinic-zebra-"+i,-270+i,.281,-641,.46,.012,3.38,
+      "ivory",{material:6,emission:.05,solid:false});
+  }
+  function clinicEntries(b,road,path){
+    // Tie the curving kerb to the actual flat heads of the old alleys,
+    // including the first three alleys on the wider approach.
+    var offset=road.width*.5+2.7;
+    for(var side of [-1,1]){
+      var rear=side<0?-605.5:-641.2;
+      function link(x){
+        if(x<=-720)return [x,.408,-614.3];
+        for(var seg of path.segments){
+          var p=section(seg.a,seg.incoming,offset*side,.32),q=section(seg.b,seg.outgoing,offset*side,.32);
+          if(p[0]<=x&&q[0]>=x)return [x,.40,p[2]+(q[2]-p[2])*(x-p[0])/(q[0]-p[0])];
+        }
+        throw new Error("Lost science alley "+x);
+      }
+      for(var x of side<0?[-820.7,-769,-724.1,-684,-630.4,-581.6,-528.9,-484,-441,-391.2,-338.5]:
+          [-684,-630.4,-548,-517,-479,-391.2,-338.5]){
+        var a=link(x-1.72),c=link(x+1.72),y=side<0?.38:.35;
+        var u=[a[0],y,rear],v=[c[0],y,rear],key="clinic-path-"+side+"-"+x,tile={material:24,wx:1.34,wy:.9};
+        b.triangle(key+"-a",[a,c,v],"stone",tile);
+        b.triangle(key+"-b",[a,v,u],"stone",tile);
+      }
+    }
   }
   // The same turn and storefront coordinates drive the roof, counter,
   // resident visits and return to the boulevard. Positive z faces south.
@@ -1725,6 +1812,14 @@
     if(road.id==="financial-east")financeEntries(b,road,path);
     if(road.id==="cultural-east")cultureEntries(b,road,path);
     if(road.id==="cultural-west")printEntries(b,road,path);
+    if(road.id==="science-east"){
+      clinicCrossing(b);
+      arcadeEntries(b,road,path,-1,"academy",[
+        [-1243,-302],[-1150,-302],[-1100,-302],[-947,-317.5],[-700,-317.5]
+      ],1.8);
+      arcadeEntries(b,road,path,1,"studio",[[-1098,-226,.40],[-658,-226,.40]],1.8);
+    }
+    if(road.id==="science-south")clinicEntries(b,road,path);
     if(road.id==="oldtown-east-local")bookCourtEntries(b,road,path);
     function squareCorners(key,x,z){
       for(var u of [-1,1])for(var v of [-1,1]){
@@ -1865,6 +1960,11 @@
         var at=road.frontStreet.axis?p.z:p.x,half=mouth[1]*.5+7;
         if(Math.abs(at-mouth[0])<half)
           p=sample(survey,d+mouth[0]-at+(at<mouth[0]?-half:half),road.width*.5+1.1);
+      }
+      if(road.id==="science-south"&&d<112){
+        // The first two lampposts sit on the existing wide pavement
+        // and the taper, outside the turning coach's swept roof.
+        p=sample(survey,d,d===28?14.1:11.6);
       }
       var setout=road.lampSetouts&&road.lampSetouts[d];
       if(setout)p=sample(survey,setout.at,road.width/2+1.1);
