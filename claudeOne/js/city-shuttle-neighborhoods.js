@@ -1341,6 +1341,47 @@
     bench(b,"kiln-seat",-278,-15.8,Math.PI,"warm");
     garden("kiln-herbs",-268,.36,-20.64,4.6,brass);
     b.light("kiln-glow",-252.5,4.49,-22.17,"warm",11);
+    // Water runs from the bakery's west transfer beam down two folded
+    // copper valleys. The chains end in glazed bowls on the new paving.
+    // The return path stays open on the street side of each seat.
+    var spout=-298.76,wall=-287.91;
+    for(var [tag,z,w,h,tone] of [["tea",-10.6,6.5,5.32,jade],["ochre",11.8,8.4,6.37,clay]]){
+      var id="eave-"+tag+"-",drain=[spout,h,z],head=[wall,8.7,z];
+      b.beam(id+"valley",head,drain,.28,copper,bronze);
+      for(var side of [-1,1]){
+        var inner=[wall,8.95,z+w*side],outer=[spout+.72,h+1.67,z+w*.92*side];
+        var leaf=id+side;
+        b.triangle(leaf+"-fold",[inner,head,drain],pine,tiles);
+        b.triangle(leaf+"-blade",[inner,drain,outer],tone,tiles);
+        b.beam(leaf+"-bar",outer,inner,.21,brass,bronze);
+        b.beam(leaf+"-lip",outer,drain,.16,brass,bronze);
+        b.beam(leaf+"-stay",outer,[-287.38,13.5,z+w*side],.12,copper,bronze);
+        for(var n=1;n<=3;n++){
+          var t=n/4;
+          b.beam(leaf+"-batten-"+n,head.map((p,i)=>p+t*(inner[i]-p)),drain.map((p,i)=>p+t*(outer[i]-p)),
+            .081,pearl,bronze);
+        }
+      }
+      b.cylinder(id+"plinth",spout,.62,z,1.12,.55,1.12,stone,limestone);
+      b.cylinder(id+"bowl",spout,.98,z,.58,.41,.58,tone,{...bronze,parameter:1.6});
+      b.cylinder(id+"water",spout,1.18,z,.84,.04,.84,jade,{solid:false,material:53,detail:1});
+      b.beam(id+"chain",drain,[spout,1.17,z],.061,copper,bronze);
+      for(var j=0;j<7;j++){
+        var y=1.57+(h-1.94)*j/6;
+        b.cylinder(id+"cup-"+j,spout,y,z,.13,.34,.13,j%2?brass:tone,{...bronze,parameter:2});
+        b.cylinder(id+"ring-"+j,spout,y+.17,z,.28,.05,.28,"warm",lantern);
+      }
+      for(var end of [-1,1]){
+        var key=id+"seat-"+end,mid=z+end*2.85;
+        b.part(key+"-base",spout,.565,mid,.72,.42,2.65,pine,tiles);
+        for(var k=-1;k<=1;k++)b.part(key+"-slat-"+k,spout+k*.27,.825,mid,.24,.125,2.89,
+          k===0?brass:copper,{material:26});
+      }
+    }
+    var bed=-298.8;
+    b.part("rain-bed",bed,.631,0,1.94,.59,6.2,pine,tiles);
+    b.part("rain-soil",bed,.91,0,1.63,.16,5.88,clay,{material:7});
+    plant(b,"rain-maple",bed,0,8.6,3.57,3.01,.54,[.83,.21,.094],.96);
     b.part("kiln-shop-wall",-239,3.4,27.46,64,6.09,1.02,pine,tiles);
     storefront(b,"west-food",-239,28,63,"RIVER KITCHEN","gold");
 

@@ -1106,6 +1106,26 @@
     var id="river-walk-"+index+"-"+side,stone={material:24,wx:1.74,wy:.98};
     b.triangle(id+"-a",[a,c,d],"stone",stone);
     b.triangle(id+"-b",[a,d,f],"stone",stone);
+    // Meet the bakery's .36 m slab all along its side. A fan follows
+    // the outside of the ten curved bays at the bridge. A straight
+    // join used to leave bare soil at the bend and a step across the
+    // walk in front of the first arch.
+    if(side<0&&seg.a[0]>=-1371&&seg.a[0]<-1337){
+      var turn=[-1352.3,.354,1103.1];
+      if(seg.a[2]>1106){
+        var l=[turn[0],turn[1],Math.min(1171.52,f[2])];
+        var r=seg.b[2]===1106?turn:[turn[0],turn[1],d[2]];
+        b.triangle(id+"-inset",[f,d,r],"stone",stone);
+        b.triangle(id+"-return",[f,r,l],"stone",stone);
+      }else{
+        b.triangle(id+"-corner",[f,d,turn],"stone",stone);
+        if(seg.a[0]===-1349){
+          var toe=[d[0],turn[1],turn[2]];
+          b.triangle(id+"-apron",[turn,d,toe],"stone",stone);
+          b.triangle(id+"-heel",[d,[d[0]+3,turn[1],d[2]],toe],"stone",stone);
+        }
+      }
+    }
     a[1]-=.08;c[1]-=.08;
     b.beam("curb-"+index+"-"+side,a,c,.16,"ivory",{material:23});
   }
