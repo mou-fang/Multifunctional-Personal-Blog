@@ -49,7 +49,7 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
   assert.ok(full.length-packed.length>=14000*Scene.STRIDE);
   assert.ok(JSON.stringify(paintRuns).length<4096);
   const recipe=Streets.paintLayers(packed,paintRuns);
-  let paint=0,guideway=0,sea=0,vault=0,relief=0,produce=0,stops=0;
+  let paint=0,guideway=0,sea=0,vault=0,relief=0,produce=0,stops=0,art=0;
   const spans=recipe.spans.filter(span=>span.paint);
   // Each road still contributes one uninterrupted paint interval, even
   // when consecutive roads share a marker. Alleys and stops interleave.
@@ -84,6 +84,8 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
         const material=recipe.packed[i+(triangle?12:10)];
         assert.ok(triangle?material===51:[6,21].includes(material));
         vault++;
+      }else if(run.surface?.startsWith("cave-")){
+        art++;
       }else if(run.road||run.roads){
         assert.equal(recipe.packed[i+10],6);
         paint++;
@@ -99,9 +101,10 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
   assert.equal(produce,3996);
   assert.equal(relief+produce,paintRuns.filter(r=>r.alley).reduce((n,r)=>n+r.relief,0));
   assert.equal(stops,6418);
+  assert.equal(art,1995);
   assert.deepEqual(paintRuns.filter(r=>r.stops).map(r=>r.relief),[stops]);
   assert.ok(relief>=8900&&paintRuns.filter(r=>r.alley).length>=14);
-  assert.equal(full.length-packed.length,(paint+guideway+sea+vault+relief+produce+stops)*Scene.STRIDE);
+  assert.equal(full.length-packed.length,(paint+guideway+sea+vault+relief+produce+stops+art)*Scene.STRIDE);
   assert.deepEqual(Survey.footprints(packed,Scene.STRIDE),Survey.footprints(full,Scene.STRIDE));
   assert.deepEqual(Skyline.heightField(packed),Skyline.heightField(full));
   assert.equal(Streets.expandPaint(full,[]),full);
@@ -155,23 +158,31 @@ test("twelve rail stops replay their scenery between original stairs, sills and 
   const packed=new Float32Array(stream.objects.length*G.STRIDE),paintRuns=stream.paintRuns;
   stream.writeTo(packed,0);
   const original=full.finish(),[run]=paintRuns;
-  assert.deepEqual(paintRuns,[{stops:"fff",at:0,kept:2046,relief:6418},{surface:"vault",at:2064}]);
+  const art=["jungle","ghost404","crystal","lab","magma"];
+  assert.deepEqual(paintRuns,[{stops:"fff",at:0,kept:2046,relief:6418},{surface:"vault",at:2064},
+    ...art.map((id,i)=>({surface:"cave-"+id,at:2065+i}))]);
   // 33719f3 had the same vault run and no station split.
   const old=original.packed.subarray(0,8482*G.STRIDE);
-  // The two new landscapes follow both legacy runs. Keep the original
+  // The five landscapes follow both legacy runs. Keep the original
   // hashes, the append order and all pre-existing stations fixed.
   const legacy=original.packed.subarray(0,11748*G.STRIDE);
   const landscapes=original.objects.slice(11748);
-  assert.deepEqual(full.sites.slice(-2).map(q=>[q.id,q.start,q.count]),[
-    ["metro/cave-art-jungle",11748,467],["metro/cave-art-ghost404",12215,421]]);
-  assert.equal(landscapes.length,888);
+  assert.deepEqual(full.sites.slice(-5).map(q=>[q.id,q.start,q.count]),[
+    ["metro/cave-art-jungle",11748,467],["metro/cave-art-ghost404",12215,421],
+    ["metro/cave-art-crystal",12636,353],["metro/cave-art-lab",12989,384],["metro/cave-art-magma",13373,375]]);
+  assert.equal(hash(original.packed.subarray(0,12636*G.STRIDE)),
+    "50ed29ee64210c2919ee95ef4392d49616894a792b9a9a49b0fe7f9de984311b");
+  assert.equal(landscapes.length,2000);
   assert.ok(landscapes.every(o=>!o.values[17]));
+  const supports=full.sites.slice(-5).map(q=>original.objects[q.start]);
   assert.deepEqual([...stream.ids],original.objects.slice(0,old.length/G.STRIDE).concat(landscapes).map(o=>o.id));
   assert.equal(hash(legacy),"9396a931501f2754e19a823896a78daf04ac1aa107e489f96a19a5c074636fdf");
   assert.equal(hash(old),"09313ec114289e0acd557983eb07ed9904624ac676e3132b94b96525b1bf27b4");
   assert.deepEqual(Streets.expandPaint(old,[{surface:"vault",at:8482}]),legacy);
-  assert.deepEqual(Streets.expandPaint(packed.subarray(0,2064*G.STRIDE),paintRuns),legacy);
-  assert.deepEqual(packed.subarray(2064*G.STRIDE),original.packed.subarray(legacy.length));
+  assert.deepEqual(Streets.expandPaint(packed.subarray(0,2064*G.STRIDE),paintRuns.slice(0,2)),legacy);
+  assert.deepEqual(packed.subarray(2064*G.STRIDE),Float32Array.from(supports.flatMap(o=>o.values)));
+  assert.throws(()=>Streets.paintLayers(packed,[{surface:"cave-lab",at:2065}]),/support mismatch/);
+  assert.throws(()=>Streets.paintLayers(packed,[{surface:"cave-none",at:2065}]),/Invalid cave/);
   assert.ok(Buffer.from(Streets.expandPaint(packed,paintRuns).buffer).equals(Buffer.from(original.packed.buffer)));
   const solid=original.objects.filter(o=>o.values[17]);
   assert.equal(solid.length,run.kept);
@@ -180,8 +191,8 @@ test("twelve rail stops replay their scenery between original stairs, sills and 
   assert.equal(hash(before.data),hash(after.data));
   assert.equal(JSON.stringify(before.batches),JSON.stringify(after.batches));
   const layers=Streets.paintLayers(packed,paintRuns);
-  const identity=r=>Quality.identity(packed,[r,paintRuns[1]],layers,crypto.webcrypto.subtle);
-  assert.equal((await identity(run)).visualObjects,6418+3266);
+  const identity=r=>Quality.identity(packed,[r,...paintRuns.slice(1)],layers,crypto.webcrypto.subtle);
+  assert.equal((await identity(run)).visualObjects,6418+3266+1995);
   for(const patch of [{stops:"0"},{stops:"fff0"},{stops:"1g"},{alley:"north-courts"},{v:2},{surface:"vault"}]){
     const invalid={...run,...patch};
     assert.throws(()=>Streets.paintLayers(packed,[invalid]),/rail stop|street relief/i);
@@ -193,10 +204,10 @@ test("twelve rail stops replay their scenery between original stairs, sills and 
   const pair=new G.Builder("metro"),site=pair.site.bind(pair);
   pair.paintRuns=[];
   site("prefix","",0,0,"",b=>b.part("floor",0,0,0,1,1,1,"stone"));
-  pair.site=(id,...args)=>id==="loop-cbd"||id==="loop-crystal"?site(id,...args):{};
+  pair.site=(id,...args)=>id==="loop-cbd"||id==="loop-crystal"||id==="cave-art-lab"?site(id,...args):{};
   Rail.author(pair);
   assert.equal(pair.paintRuns[0].stops,"41");
-  const expected=[pair.objects[0],...original.objects.filter(o=>["metro/loop-cbd","metro/loop-crystal"].includes(o.owner))];
+  const expected=[pair.objects[0],...original.objects.filter(o=>["metro/loop-cbd","metro/loop-crystal","metro/cave-art-lab"].includes(o.owner))];
   assert.deepEqual(Streets.expandPaint(pair.finish().packed,pair.paintRuns),Float32Array.from(expected.flatMap(o=>o.values)));
 });
 

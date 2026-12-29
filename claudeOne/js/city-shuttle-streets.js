@@ -1047,7 +1047,9 @@
       }
       if(run.surface!=null){
         var draw=run.surface==="tideline"?southShore()?.tideline:
-          run.surface==="vault"?railWorld()?.vaultInterior:null;
+          run.surface==="vault"?railWorld()?.vaultInterior:
+          typeof run.surface==="string"&&run.surface.startsWith("cave-")&&railWorld()?.replayLandscape?
+            builder=>railWorld().replayLandscape(builder,run.surface,packed.subarray(at-G.STRIDE,at)):null;
         if(run.road!=null||run.rail!=null||!draw)throw new Error("Invalid surface run: "+run.surface);
         var first=b.objects.length;
         draw(b);
@@ -1056,7 +1058,7 @@
         if(b.objects.length===first)throw new Error("Empty surface run: "+run.surface);
         for(var n=first;n<b.objects.length;n++){
           var v=b.objects[n].values;
-          if(v[17]||v[16]!==3&&v[12]>=1.8)throw new Error("Not visual only: "+b.objects[n].id);
+          if(v[17]||Math.fround(v[v[16]===3?14:12])>=1.8)throw new Error("Not visual only: "+b.objects[n].id);
         }
       }else if(run.rail!=null){
         var loops=railLoops();

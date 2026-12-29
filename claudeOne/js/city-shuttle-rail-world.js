@@ -1162,12 +1162,176 @@
     }
   }
 
-  function caveLandscapes(b,loops){
-    const all=stations(loops);
-    for(const [id,draw,name] of [["jungle",sunGarden,"日轮花瀑"],["ghost404",invertedQuarter,"倒悬街市"]]){
-      const s=all.get(id);
-      if(s)b.site("cave-art-"+id,name,s.x,s.z,"车窗外的地心景观",()=>draw(frame(b,s)));
+  // The suspended crystal loads ride two parabolic spans on the far
+  // bank. Sample the same cable at the hangers and at the tram wheels.
+  function oreway(f){
+    const {box,tube,post,ball}=f;
+    const copper=[.76,.356,.095],ice=[.64,.96,1],v=-23;
+    const piers=[[-81,37],[8,48],[119,33]];
+    for(const [i,[x,h]] of piers.entries()){
+      const id="trestle-"+i+"-";
+      for(const side of [-1,1]){
+        const z=v+side*3.8;
+        for(const sign of [-1,1]){
+          const x0=x+sign*5.4;
+          post(id+"foot-"+side+"-"+sign,x0,-35,z,1.75,19,SLATE,{material:51});
+          tube(id+"leg-"+side+"-"+sign,[x0,-26,z],[x+sign*1.88,h-1.4,z],1.38,copper,BAR);
+        }
+        for(let n=0;n<6;n++){
+          const sx=n%2?1:-1;
+          const end=(j,d)=>[x+(5.4-3.52*j/6)*d,-26+(h+24.6)*j/6,z];
+          tube(id+"truss-"+side+"-"+n,end(n,sx),end(n+1,-sx),.72,STEEL,BAR);
+        }
+      }
+      box(id+"head",x,h-1.38,v,9,1.05,11.7,AU,BAR);
+      box(id+"lamp",x,h-1.4,v+5.9,7.62,.48,.21,ice,glow(1.32));
+      tube(id+"drum",[x,h-.46,v-4.3],[x,h-.46,v+4.3],2,INK,BAR);
     }
+    for(let i=0;i<2;i++){
+      const [x,h]=piers[i],[end,high]=piers[i+1];
+      const cable=(j,side)=>{
+        const t=j/16;
+        return [x+(end-x)*t,h+(high-h)*t-(i?39:33)*t*(1-t)+.54,v+side*2];
+      };
+      for(const side of [-1,1])for(let j=0;j<16;j++)
+        tube("wire-"+i+"-"+j+"-"+side,cable(j,side),cable(j+1,side),.31,ice,BAR);
+      for(const n of i?[3,8,13]:[4,11]){
+        const [u,y]=cable(n,0),id="skip-"+i+"-"+n+"-",base=y-12.5;
+        for(const side of [-1,1]){
+          const wheel=cable(n,side);
+          ball(id+"sheave-"+side,...wheel,.98,.98,.42,AU,BAR);
+          for(const d of [-1,1])tube(id+"bail-"+side+"-"+d,wheel,[u+4.52*d,base+1.1,v+3.08*side],.31,STEEL,BAR);
+        }
+        box(id+"tray",u,base,v,10.1,2.44,6.9,INK,BAR);
+        box(id+"band",u,base+.64,v,10.23,.51,7.07,AU,glow(.88));
+        crystal(f,id+"ore",u-.69,base+.99,v,2.09,6.13,1.75,[CYAN,AU,PURPLE][n%3]);
+        crystal(f,id+"chip",u+2.29,base+1,v+.96,1.3,4.66,-.56,ice);
+      }
+    }
+  }
+
+  // The black parasol over the desk has architectural-scale relatives
+  // on the opposite side. Raised seams alternate with taut fabric folds.
+  function rainHall(f){
+    const {tube,post,tri,ball}=f,slate=[.12,.117,.185],wine=[.33,.078,.12];
+    for(const [i,[x,h,z,r]] of [[-84,49.5,-61,25],[-30,51,-54,28],[19,46,-55,19],
+      [79,50.5,-59,29],[-55,51,56,30],[49,49,56,24]].entries()){
+      const id="brolly-"+i+"-",light=i%3?SALMON:MINT;
+      // The rear rail of the upper gallery is at |v|=71. Fix the
+      // canopies to its wall, above the fictional exhibit windows.
+      const side=Math.sign(z),hub=[x,h,z];
+      const wall=[x,32,side*72];
+      tube(id+"arm",wall,[x,h-4,z],1.37,STEEL,BAR);
+      tube(id+"knee",[x,27,side*72],[x,h-10,z],1.12,SLATE,BAR);
+      post(id+"pin",x,h-4.5,z,.82,14,INK,BAR);
+      ball(id+"tip",x,h+2.6,z,.98,1.21,.98,light,glow(1.1));
+      const pt=(j,d,y)=>[x+r*d*cos(j*TAU/10+i*.28),h-r*y,z+r*d*sin(j*TAU/10+i*.28)];
+      for(let j=0;j<10;j++){
+        const name=id+j+"-",a=pt(j,1,.356),b=pt(j+1,1,.356),fold=pt(j+.5,.84,.231);
+        tri(name+"silk",hub,a,fold,j%2?slate:wine,{material:26});
+        tri(name+"crease",hub,fold,b,INK,{material:21});
+        tube(name+"rib",hub,a,.49,STEEL,BAR);
+        tube(name+"hem-a",a,fold,.22,light,glow(1.19));
+        tube(name+"hem-b",fold,b,.22,light,glow(.94));
+        if(j%2===0){
+          const bead=[a[0],a[1]-2.8-.84*cos(j+i),a[2]];
+          tube(name+"cord",a,bead,.14,MILK,BAR);
+          ball(name+"drop",...bead,.41,.89,.41,light,glow(.98));
+        }
+      }
+    }
+  }
+
+  // A pouring line over the outer lava channel, beyond the return pipe.
+  // Tilt the riveted shell, keep the free surface horizontal and spill
+  // through the lowest point of the rim, away from the tracks.
+  function castingBay(f){
+    const {tube,tri,box}=f;
+    const hot=[1,.236,.038],fire=[1,.69,.12],oxide=[.37,.192,.14],water={material:53,detail:2};
+    const z=76;
+    for(const x of [-125,-48,41,119]){
+      for(const d of [-1,1]){
+        const foot=[x,-30,z+d*9.2],top=[x,46,z+d*4.9];
+        tube("pier-"+x+"-"+d,foot,top,3.6,SLATE,BAR);
+        tube("lever-"+x+"-"+d,[x,24,z+d*6.2],[x,46,z-d*4.9],1.23,STEEL,BAR);
+      }
+      box("gantry-"+x,x,46,z,6.1,3.4,15,oxide,BAR);
+    }
+    for(const d of [-1,1]){
+      box("hoist-"+d,-3,48.1,z+4.9*d,252,2.51,2.94,STEEL,BAR);
+      box("hot-edge-"+d,-3,47,z+4.9*d,251,.35,3.04,hot,glow(1.27));
+    }
+    for(const [i,[x,h,r,sign]] of [[-87,14,12,1],[10,27,9,-1],[65,20,14,1]].entries()){
+      const key="ladle-"+i+"-",dh=r*.43;
+      const lip=a=>[x+r*cos(a),h+dh*(1-sign*cos(a)),z+r*sin(a)];
+      const foot=a=>[x+r*.69*cos(a)-sign*dh*.68,h-r*1.08,z+r*.69*sin(a)];
+      const pool=a=>{
+        const p=lip(a),q=foot(a),t=(p[1]-h)/(p[1]-q[1]);
+        return p.map((value,j)=>value+(q[j]-value)*t);
+      };
+      box(key+"trolley",x,45,z,15,4.62,14,AU,BAR);
+      // Outriggers carry the cables clear of the widest part of the
+      // tilted lip. The trunnions alone pass through the steel shell.
+      const reach=r+1.55;
+      for(const d of [-1,1])box(key+"outrigger-"+d,x+d*6,43,z,1.7,1.62,2*reach+1.26,STEEL,BAR);
+      for(const side of [-1,1]){
+        const pin=[x,h-r*.36,z+side*reach];
+        tube(key+"pin-"+side,[x,h-r*.36,z+side*r*.72],pin,2.89,AU,BAR);
+        for(const d of [-1,1])tube(key+"cable-"+side+"-"+d,[x+d*6,43,z+side*reach],pin,.78,STEEL,BAR);
+      }
+      for(let j=0;j<16;j++){
+        const k=key+j+"-",a=TAU*j/16,b=TAU*(j+1)/16;
+        tri(k+"barrel",foot(a),lip(a),lip(b),j%2?oxide:SLATE,{material:22});
+        tri(k+"seam",foot(a),lip(b),foot(b),j%2?oxide:SLATE,{material:22});
+        tri(k+"base",foot(b),foot(a),[x-sign*dh*.68,h-r*1.08,z],INK,BAR);
+        tri(k+"pool",pool(a),pool(b),[x,h,z],hot,water);
+        tube(k+"rim",lip(a),lip(b),.86,AU,BAR);
+        if(j%2===0)tube(k+"strip",lip(a),foot(a),.69,STEEL,BAR);
+      }
+      const fall=t=>[x+sign*(r+10*t),h-(h+17)*t*t,z];
+      for(let n=0;n<10;n++){
+        const a=fall(n/10),b=fall((n+1)/10);
+        tube(key+"spill-"+n,a,b,2.66-n*.105,hot,water);
+        tube(key+"glint-"+n,[a[0],a[1],z-1.07+n*.05],[b[0],b[1],z-1.02+n*.05],.41,fire,glow(1.56));
+      }
+    }
+  }
+
+  const tableaux=[
+    ["jungle",sunGarden,"日轮花瀑"],["ghost404",invertedQuarter,"倒悬街市"],
+    ["crystal",oreway,"飞晶索道"],["lab",rainHall,"伞下穹廊"],["magma",castingBay,"天车浇铸场"]
+  ];
+  // A single, real support per landscape identifies its site in the
+  // Worker. The remaining scenery can be replayed at first upload. If
+  // future art adds a collider or point light, retain the entire site.
+  function caveLandscapes(b,loops,only,anchor){
+    const all=stations(loops);
+    for(const [id,draw,name] of tableaux){
+      const s=all.get(id);
+      if(!s||only&&id!==only)continue;
+      b.site("cave-art-"+id,name,s.x,s.z,"车窗外的地心景观，沿本站轨道展开。",()=>{
+        const start=b.objects.length;
+        draw(frame(b,s));
+        if(only){
+          const first=b.objects[start].values;
+          if(first.some((n,i)=>Math.fround(n)!==anchor[i]))
+            throw new Error("Cave support mismatch: "+id);
+          b.objects.splice(start,1);
+        }else if(b.paintRuns&&loops===getLoops()&&b.objects.length>start+1){
+          for(let i=start+1;i<b.objects.length;i++){
+            const v=b.objects[i].values;
+            if(v[17]||Math.fround(v[v[16]===3?14:12])>=1.8)return;
+          }
+          b.objects.length=start+1;
+          b.paintRuns.push({surface:"cave-"+id,at:start+1});
+        }
+      });
+    }
+  }
+  function replayLandscape(b,key,anchor){
+    const entry=tableaux.find(([id])=>key==="cave-"+id);
+    if(!entry||!anchor.length)throw new Error("Invalid cave landscape: "+key);
+    caveLandscapes(b,getLoops(),entry[0],anchor);
   }
 
   function author(b,loops=getLoops()){
@@ -1723,5 +1887,5 @@
       b.site("loop-run-"+s.id,"地心急行",s.x,s.z,"实景分轨冲刺",()=>drawRide(frame(b,s),encounter,t));
     }
   }
-  return Object.freeze({author,loadPhotos,savePhotos,createPhotos,replayStops,vaultInterior:b=>vault(b,getLoops(),true),draw,anchor,route,access,transport,dash,fountain,labArrival});
+  return Object.freeze({author,loadPhotos,savePhotos,createPhotos,replayStops,replayLandscape,vaultInterior:b=>vault(b,getLoops(),true),draw,anchor,route,access,transport,dash,fountain,labArrival});
 });

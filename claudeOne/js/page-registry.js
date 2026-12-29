@@ -156,7 +156,7 @@ return Object.freeze({
       "js/city-shuttle-lighting.js?v=20261202-market-hall-shift",
       "js/city-shuttle-weather.js?v=20261203-city-thunder",
       "js/city-shuttle-weather-visual.js?v=20261203-city-tornado",
-      "js/city-shuttle-streets.js?v=20261229-pta-mint-v67",
+      "js/city-shuttle-streets.js?v=20261229-pta-galleries-v70",
       "js/city-shuttle-goose-sites.js?v=20261201-flower-geese",
       "js/city-shuttle-airport.js?v=20261128-airport-scenic-fit",
       "js/city-shuttle-longlight-mart.js?v=20261217-pta-mart-return",
@@ -341,7 +341,7 @@ return Object.freeze({
     developerJs: [
       "js/city-shuttle-engine-url.js?v=20261202-shikan-irrigation",
       "js/city-shuttle-rail-loops.js?v=20261217-pta-rail-ribbon",
-      "js/city-shuttle-rail-world.js?v=20261229-pta-cave-v64",
+      "js/city-shuttle-rail-world.js?v=20261229-pta-galleries-v70",
       "js/city-shuttle-map.js?v=20261221-pta-village-v22r2",
       "js/city-shuttle-city-audit.js?v=20261216-pta-v3-91cea60",
       "js/city-shuttle-quality.js?v=20261229-pta-pack-v58",
@@ -374,7 +374,7 @@ return Object.freeze({
       "js/city-shuttle-paper-ui.js?v=20261217-pta-paper-dragon",
       "js/city-shuttle-shift-parking-ui.js?v=20261217-pta-shift-parking",
       "js/city-shuttle-sign-mixup-ui.js?v=20261217-pta-noodle-sign",
-      "js/city-shuttle.js?v=20261229-pta-mint-v67"
+      "js/city-shuttle.js?v=20261229-pta-galleries-v70"
     ]
   },
   "anomaly-bureau": {
