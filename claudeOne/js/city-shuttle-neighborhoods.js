@@ -1424,6 +1424,224 @@
       walkway(b,name+"-curb-link",[[x,.24,124.8],[x,.262,132.26]],width,[.49,.53,.48]);
     }
   }
+  // The model tunnel straddles the two existing roof decks. Its open throat
+  // frames the old workshop from the street, with the lane clear underneath.
+  function sciencePaperCourt(b){
+    var jade=[.108,.44,.417],deep=[.073,.233,.255],aqua=[.36,.785,.698],paper=[.957,.893,.713],
+      lacquer=[.885,.203,.087],gold=[.91,.606,.238],night=[.104,.149,.187],linen=[.77,.78,.659];
+    var metal={material:21,wx:.62,wy:.34},paint={...metal,emission:.32},
+      lamp={material:6,emission:1.19,solid:false},crease={...metal,emission:1.04};
+    function quad(id,a,c,d,e,tint,face){
+      b.triangle(id+"-a",[a,c,d],tint,face);
+      b.triangle(id+"-b",[a,d,e],tint,face);
+    }
+    // Front bell, smaller inlet and individually twisted louvres. The
+    // measured rim points are shared by the flanges, stays and hangers.
+    var mouth=[],inlet=[],lip=[];
+    for(var i=0;i<24;i++){
+      var a=i*Math.PI/12;
+      mouth.push([-18+26*Math.cos(a),35+26*Math.sin(a),96]);
+      inlet.push([-18+21*Math.cos(a),35+21*Math.sin(a),78]);
+      lip.push([-18+24.75*Math.cos(a),35+24.75*Math.sin(a),96]);
+    }
+    b.ring("tunnel-flange",mouth,2.48,deep,metal);
+    b.ring("tunnel-intake",inlet,1.54,gold,paint);
+    b.ring("tunnel-lens",lip,.53,[.61,.997,.843],lamp);
+    for(var i=0;i<24;i++){
+      var j=(i+1)%24,k=(i+2)%24;
+      var tint=[jade,[.204,.585,.53],deep,paper,jade,gold][i%6];
+      quad("tunnel-vane-"+i,mouth[i],mouth[j],inlet[k],inlet[j],tint,paint);
+      if(i%2===0)b.beam("tunnel-frame-"+i,mouth[i],inlet[j],.78,linen,metal);
+      if(i%3===0)b.beam("tunnel-clasp-"+i,lip[i],mouth[i],.98,gold,crease);
+    }
+    // West: both shoes on the reading room. East: the rear stays on
+    // the lower maker podium behind the raised southern workrooms.
+    for(var [id,x,z,floor,rim,seat,stay] of [
+      ["reading-back",-61,79,12.36,inlet,15,10],["reading-front",-61,95,12.36,mouth,15,10],
+      ["maker-back",25,79,5.76,inlet,21,2],["maker-front",25,97,13.56,mouth,21,2]
+    ]){
+      b.part(id+"-base",x,floor+.6,z,10,1.2,5,deep,SCIENCE_TIN);
+      b.part(id+"-shoe",x,floor+2,z,6.83,1.6,4.5,gold,metal);
+      var foot=[x,floor+2.2,z],knee=rim[x<0?13:23];
+      b.beam(id+"-low",foot,rim[seat],2.06,deep,metal);
+      b.beam(id+"-high",foot,knee,1.72,jade,paint);
+      b.beam(id+"-stay",foot,rim[stay],.38,gold,crease);
+      b.ball(id+"-cap",...knee,1.46,1.46,1.46,lacquer,paint);
+    }
+
+    // A single folded glider, banked diagonally through the opening.
+    // Four folds meet at the nose. The two return flaps fold towards the
+    // keel, leaving the trailing edge open when seen from the courtyard.
+    var nose=[1,41,118],keel=[-29,24,73];
+    for(var [side,tip,root,flap,pick,pin,tint] of [
+      ["west",[-40,37.8,85],[-30.4,31,74],[-35.5,33,80],11,8,paper],
+      ["east",[-12,30,64],[-27.7,30.2,72],[-17,26.8,67],22,5,[.966,.765,.456]]
+    ]){
+      b.triangle("glider-wing-"+side,[nose,tip,root],tint,{emission:1.47});
+      b.triangle("glider-return-"+side,[nose,flap,tip],side==="west"?linen:gold,{emission:1.22});
+      b.triangle("glider-keel-"+side,[nose,keel,root],side==="west"?lacquer:[.74,.125,.053],crease);
+      b.beam("glider-crease-"+side,nose,root,.52,night,metal);
+      b.beam("glider-edge-"+side,nose,tip,.52,paper,lamp);
+      b.beam("glider-stripe-"+side,tip,root,.9,lacquer,crease);
+      b.beam("glider-tailwire-"+side,inlet[pick],tip,.142,night,metal);
+      b.beam("glider-sling-"+side,mouth[pin],nose.map((n,i)=>n*.48+root[i]*.52),.16,gold,metal);
+    }
+    b.beam("glider-spine",nose,keel,.53,gold,lamp);
+
+    // A book roof with two different page profiles, a rounded binding
+    // and a ribbon dropping over the fore edge onto the old shop eave.
+    var centre=-114;
+    b.part("folio-plinth",centre,13.05,89,13,1.38,26,deep,SCIENCE_TIN);
+    b.beam("folio-binding",[centre,15.5,75],[centre,15.5,103.3],4.4,lacquer,paint);
+    for(var side of [-1,1]){
+      var leaf=side===1?[[0,16.9],[8,22.8],[19,26],[30,26.6],[38,24.7]]:
+        [[0,16.9],[8,21.2],[16,23.6],[26,23.5],[34,21.7]];
+      var page=(i,z,lift=0)=>[centre+side*leaf[i][0],leaf[i][1]+lift,z];
+      for(var i=0;i<4;i++){
+        var key="folio-"+side+"-"+i;
+        quad(key+"-leaf",page(i,76),page(i,102.5),page(i+1,102.5),page(i+1,76),paper,{emission:.83});
+        quad(key+"-cloth",page(i,76,-3.15),page(i,102.5,-3.15),page(i+1,102.5,-3.15),page(i+1,76,-3.15),deep,paint);
+        for(var z of [76,102.5]){
+          quad(key+"-edge-"+z,page(i,z),page(i+1,z),page(i+1,z,-3.15),page(i,z,-3.15),linen,paint);
+          b.beam(key+"-cover-"+z,page(i,z,-3.15),page(i+1,z,-3.15),1.18,jade,paint);
+        }
+        b.beam(key+"-gilding",page(i,102.5),page(i+1,102.5),.42,paper,lamp);
+        b.beam(key+"-picking",page(i,102.5,-1.5),page(i+1,102.5,-1.5),.22,gold,crease);
+        for(var z of [80,83,86,93,96,99]){
+          if((i===3&&z>93)||(i===0&&z===80))continue;
+          b.beam(key+"-print-"+z,page(i,z,.041),page(i+1,z,.041),z===80?.85:.4,z===80?lacquer:jade,paint);
+        }
+      }
+      quad("folio-end-"+side,page(4,76),page(4,102.5),page(4,102.5,-3.15),page(4,76,-3.15),gold,paint);
+      for(var z of [79,98]){
+        var foot=[centre+side*20,12.36,z];
+        b.beam("folio-knee-"+side+"-"+z,foot,page(3,z,-3.15),1.2,jade,metal);
+        b.beam("folio-leg-"+side+"-"+z,foot,page(1,z,-3.15),1.1,deep,metal);
+      }
+    }
+    b.part("folio-marker",centre,17.69,89.35,2.9,.19,28.35,lacquer,crease);
+    b.part("folio-bend",centre,15.59,107.3,2.9,.23,9.44,lacquer,{...crease,pitch:Math.atan2(4.2,8.2)});
+    b.part("folio-ribbon",centre,10.62,111.4,2.9,5.76,.24,lacquer,crease);
+    for(var side of [-1,1])b.triangle("folio-tail-"+side,[[centre,7.74,111.4],
+      [centre+side*1.45,7.74,111.4],[centre+side*1.45,6.52,111.4]],lacquer,crease);
+
+    // The original storefronts remain closed. Fit the transoms back to
+    // their recessed walls, framing the two retained shop signs and awnings.
+    for(var [id,x,w,tint] of [["reader",-120,90,deep],["printer",91,105,jade]]){
+      b.part(id+"-transom",x,5.54,114.52,w+1,1.9,1.16,tint,SCIENCE_TIN);
+      b.part(id+"-eave",x,4.63,117.02,w+1.1,.32,.19,tint,metal);
+      for(var side of [-1,1]){
+        b.part(id+"-rake-"+side,x+side*(w*.25+5),4.43,116.76,w*.5-12,.16,.14,paper,lamp);
+        b.part(id+"-sill-"+side,x+side*(w*.25+2),.57,115.06,w*.5-4,.42,.68,tint,SCIENCE_STONE);
+        for(var i=0;i<4;i++){
+          var u=x+side*(4+(w*.5-4)*i/3),key=id+"-frame-"+side+"-"+i;
+          b.part(key,u,2.5,115.02,.45,4.05,.64,tint,metal);
+          b.beam(key+"-arm",[u,3.65,115.24],[u,4.54,116.98],.15,gold,metal);
+        }
+      }
+    }
+    // Oversized bound volumes and a smaller row behind two panes.
+    var cloth=[lacquer,linen,jade,gold,paper,[.32,.52,.53],aqua,[.62,.281,.22]];
+    for(var side of [-1,1]){
+      var x=-120+side*17,key="folio-case-"+side;
+      b.part(key+"-back",x,2.38,115.20,7.3,3.56,.2,night,SCIENCE_TIN);
+      for(var y of [.78,2.47,4.08]){
+        b.part(key+"-shelf-"+y,x,y,115.68,7.26,.17,1.1,gold,metal);
+        if(y>1)b.part(key+"-rail-"+y,x,y-.094,116.12,6.92,.05,.12,paper,lamp);
+      }
+      for(var edge of [-1,1])b.part(key+"-jamb-"+edge,x+edge*3.56,2.41,115.7,.17,3.55,1.17,deep,metal);
+      for(var row of [0,1])for(var i=0;i<10;i++){
+        var j=(3*i+row+(side+1)*2)%8,h=1.38-j*.061-row*.07,x0=x-3.01+i*.658;
+        b.part(key+"-book-"+row+"-"+i,x0,.865+row*1.69+h*.5,115.68,.61,h,.61,cloth[j],{material:29,emission:.55});
+        if(i%3===row)b.part(key+"-band-"+row+"-"+i,x0,.87+row*1.69+h*.7,115.993,.616,.082,.035,gold,paint);
+      }
+      b.part(key+"-glass",x,2.41,116.26,6.96,3.36,.047,"glass",{material:16});
+    }
+
+    // Asymmetric planted reading islands. Keep the street's long walking
+    // line at z=118.5, the alley at x=-7 and the rear turn at z=67 open.
+    for(var [id,x,z,r,tint] of [["redbud",-40,100,4.15,[.763,.288,.29]],["willow",6,91,3.6,[.39,.595,.292]]]){
+      b.cylinder(id+"-rim",x,.7,z,r,.68,10.68,linen,SCIENCE_STONE);
+      b.cylinder(id+"-copper",x,1.06,z,r+.12,.16,10.8,gold,metal);
+      b.cylinder(id+"-bed",x,1.15,z,r-.44,.21,9.93,"leaf",{material:7});
+      var s=x>0?-1:1;
+      plant(b,id+"-crown",x,z-3,10.7,r+.53,5.11,s*.71,tint,1.25);
+      plant(b,id+"-sapling",x+s*.7,z+4.3,6.26,3.18,2.79,-s*.78,"leaf",1.25);
+      bench(b,id+"-seat",x+s*(r+.55),z+3,s*Math.PI/2,gold);
+      var u=x+s*(r+.76);
+      b.cylinder(id+"-post",u,2.94,z-1,.127,5.16,.127,deep,metal);
+      b.part(id+"-bracket",u+s*.74,5.5,z-1,1.76,.21,.21,deep,metal);
+      b.part(id+"-lens",u+s*1.46,5.1,z-1,.64,.73,.64,paper,lamp);
+      b.light(id+"-pool",u+s*1.46,4.77,z-1,"warm",17);
+    }
+    b.part("tunnel-walk",-7,.355,76,14,.022,98,[.588,.556,.438],{material:41,wx:1.33,wy:.68,solid:false});
+    for(var side of [-1,1]){
+      b.part("tunnel-border-"+side,-7+side*6.5,.366,76,.64,.016,98,jade,{...metal,solid:false});
+      for(var z of [39,55,71,87,103]){
+        b.part("tunnel-guide-"+side+"-"+z,-7+side*6.5,.375,z,.21,.016,4.17,aqua,lamp);
+      }
+    }
+
+    // The maker's corner shows how the tunnel is built. A shallow open
+    // truss projects from the wall, with the same twisting paper louvers.
+    for(var i=0;i<7;i++){
+      var x=15+i*3.71,key="pleat-"+i,high=i%2===0?5.65:8.42;
+      b.beam(key+"-tie",[x,5.6,113.75],[x,high,118.05],.24,deep,metal);
+      b.beam(key+"-knee",[x,3.5,113.79],[x,high,118.05],.17,gold,metal);
+      if(i<6)quad(key+"-fold",[x,5.6,113.75],[x+3.71,5.6,113.75],[x+3.71,14.07-high,118.05],
+        [x,high,118.05],i%2===0?jade:linen,paint);
+    }
+    b.part("maker-corner-glass",26.5,2.61,114.06,22.4,3.8,.31,[.241,.50,.505],
+      {material:1,wx:2.78,wy:3.71,trim:gold,emission:.19});
+    b.part("maker-corner-lintel",26.5,4.61,114.96,22.8,.31,2.22,deep,metal);
+    b.part("maker-corner-strip",26.5,4.38,115.85,22.44,.17,.24,aqua,lamp);
+    b.part("maker-corner-base",26.5,.77,114.32,22.8,.82,.8,deep,SCIENCE_STONE);
+
+    // Continue the creases up the existing skew crown. Its lower front
+    // edge is straight and its upper edge retreats by 15 m in the west,
+    // 40 m in the east. Tie the folded screen to both edges.
+    for(var i=0;i<=6;i++){
+      var t=i/6,foot=[161+54*t,93.36,75],head=[168+39*t,120,60-25*t];
+      b.beam("crease-brow-"+i,foot,head,1.14,i%2===0?jade:gold,paint);
+      if(i===6)break;
+      var x=foot[0],end=[x+9,93.36,75],heel=[x+4.5,20+Math.abs(i-2)*7,75.46];
+      var point=[x+4.5,78-i*5,86+Math.sin(t*Math.PI)*6.2];
+      b.triangle("crease-left-"+i,[heel,foot,point],i%2===0?jade:gold,paint);
+      b.triangle("crease-right-"+i,[heel,point,end],i%2===0?deep:linen,paint);
+      b.triangle("crease-cap-"+i,[foot,end,point],deep,metal);
+      b.beam("crease-spine-"+i,heel,point,.62,i%2===0?aqua:paper,lamp);
+    }
+    for(var i=0;i<9;i++){
+      var z=-95+i*19,anchor=[161.47,92.8,z],joint=[153.2,29+Math.abs(4-i)*10,z];
+      b.beam("pleat-stile-"+i,[161.5,6.88,z],anchor,.91,deep,metal);
+      b.beam("pleat-edge-"+i,anchor,joint,1.12,i%2===0?jade:gold,i%2===0?crease:lamp);
+      b.beam("pleat-kick-"+i,joint,[161.5,joint[1]-9,z+8],1.14,jade,metal);
+      b.triangle("pleat-sail-"+i,[anchor,joint,[161.5,joint[1]-9,z+8]],i%3===0?paper:aqua,paint);
+    }
+    b.part("fold-office-porch",191,6.17,80,43.23,.68,10.75,deep,metal);
+    b.part("fold-office-lip",191,6.14,85.39,43.32,.34,.22,aqua,lamp);
+    for(var x of [171,180,201,211])b.beam("fold-porch-hanger-"+x,[x,13.1,75.13],[x,6.38,85.29],.31,gold,metal);
+
+    // Two recessed glass fronts terminate the street and garden axes.
+    for(var [key,x,z,w,trim] of [["lobby",191,75.5,40,jade],["bindery",-7,21.5,23.5,lacquer]]){
+      b.part(key+"-reveal",x,3.18,z+.03,w,5.64,.18,deep,metal);
+      b.part(key+"-windows",x,3.09,z+.16,w-.6,5.27,.21,[.332,.606,.606],
+        {material:1,wx:(w-.6)/8,wy:5.15,emission:.23,trim:linen});
+      b.part(key+"-kicker",x,.62,z+.18,w,.52,.35,trim,SCIENCE_STONE);
+      for(var side of [-1,1]){
+        b.part(key+"-post-"+side,x+side*3,3.15,z+.23,.36,5.57,.67,trim,metal);
+        b.part(key+"-door-"+side,x+side*1.39,2.54,z+.3,2.74,4.32,.23,night,SCIENCE_TIN);
+        b.part(key+"-pull-"+side,x+side*.31,1.67,z+.53,.084,1.08,.25,gold,metal);
+      }
+      b.part(key+"-head",x,5.01,z+.42,6.3,.56,.84,trim,metal);
+      b.part(key+"-light",x,4.73,z+.68,5.57,.14,.21,paper,lamp);
+    }
+    b.part("bindery-rainhead",-7,6.15,24.24,26,.44,5.69,deep,metal);
+    b.part("bindery-apron",-7,6.08,27.11,26.3,.48,.14,lacquer,crease);
+    b.part("bindery-nameplate",-7,8.28,21.71,26.1,4.34,.54,deep,SCIENCE_TIN);
+    b.text("bindery-name","FOLD LAB",-7,8.28,22.08,paper,2.08);
+    for(var x of [-18,4])b.beam("bindery-brace-"+x,[x,10.2,21.91],[x,6.31,26.92],.27,gold,metal);
+  }
   function scienceSouthLots(b){
     var f=SCIENCE_GROUND,clay=[.59,.49,.38],stone=[.66,.68,.60],glass=[.42,.59,.61],blue=[.28,.45,.54];
     sciencePrism(b,"north-wall",scienceChamfer(-186.5,-181.5,180.5,-134.5,12.8,17.2),f,8.66,clay,SCIENCE_STONE);
@@ -1444,12 +1662,13 @@
   function fabric(b){
     // Authored street walls close the large voids between the original sites.
     // Each plot has its own footprint, setbacks, roof and public connection.
-    site(b,"fabric-science-north","科创北街 · 折角书院街坊",-538,-1195,"连续临街书店、斜冠写字楼和错台住宅围合两条可通行内巷",function(b){
+    site(b,"fabric-science-north","科创北街 · 折角书院街坊",-538,-1195,"翻开的书屋顶与创客馆架起折纸风洞，纸飞机斜穿两条内巷上方，东侧斜冠楼临街展开",function(b){
       paving(b,"block",0,0,474,252);volume(b,"west-court-wing",-188,-4,52,194,.36,71,"brick");volume(b,"east-court-wing",188,-15,53,181,.36,93,"ivory");volume(b,"north-homes",-28,-101,245,39,.36,52,"stone");volume(b,"north-setback",-66,-107,151,25,52.36,21,"silver");
       scienceNorthLots(b);volume(b,"centre-workshop",6,-5,87,53,.36,36,"brick");
       b.loft("east-cut-crown",[{y:93.36,points:[[161,-105],[215,-105],[215,75],[161,75]]},{y:120,points:[[168,-83],[207,-96],[207,35],[168,60]]}],"blue",{material:1,wx:4.4,wy:4.5});
       balconies(b,"north-living",-28,-81.5,7.8,[-100,-60,-20,20,60,100],[8,19,30,41,50],1);storefront(b,"books",-120,115,90,"CITY BOOKS","gold");storefront(b,"makers",91,115,105,"MAKER STREET","teal");pitchedRoof(b,"workshop-roof",6,-5,91,58,36.7,9,"roof");
       roofService(b,"west-services",-188,-38,71.4,[10,8]);roofPlant(b,"north-garden",44,-105,52.4,56,23);plant(b,"court-tree",-60,14,13,6.1,5.3,.4);bench(b,"court-seat",-57,34,0);bin(b,"recycling",-44,35);b.light("laneway-light",128,5,42,"warm",34);
+      sciencePaperCourt(b);
     },"urban-block");
     site(b,"fabric-science-south","科创南街 · 双院住居",-548,-832,"街墙公寓、坡顶托育、不同高度塔楼与两个开放院落组成紧凑居住街区",function(b){
       // Recess only the corner behind the four-to-two-lane taper. The
