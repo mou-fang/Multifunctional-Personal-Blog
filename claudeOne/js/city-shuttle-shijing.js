@@ -171,6 +171,7 @@
           plan.network=network;
           plan.parcelPrefix="metro/"+ID+"/tiles-";
           tiles=cutCourts(plan);
+          tiles.kilns=tileYards(plan);
         }
         var west=rows[1].lots[1],right=rows[1].lots[2];
         bridge={id:"tile-roof-bridge",x0:west.right+.14,x1:right.left-.14,y0:west.h+.84,y1:right.h+.84,
@@ -465,6 +466,128 @@
     return true;
   }
 
+  // Roll the clay flat, dip the curved blank and listen
+  // for the high ring of finished green tile. The three east walls have
+  // enough depth for a bench and an occupied apron outside the lane.
+  function tileYards(plan){
+    function yard(row,col,tileJob,name,hours,seconds){
+      var prefix=plan.district.id+"-",id=prefix+tileJob;
+      var lane=plan.lanes.find(q=>q.id===prefix+"side-alley-"+row+"-"+col);
+      var cross=plan.lanes.find(q=>q.id===prefix+"cross-street-"+row);
+      var bay=lane.bays[1],x=lane.cross,z=bay.from+2.56;
+      if(bay.to-z<1.58||bay.right-x<5.94||cross.kind==="market")throw new Error("No tile yard: "+id);
+      var path=[point(x+.62,lane.start),point(x+.68,bay.from-.25),point(x+1.08,bay.from+.73),
+        point(x+2.57,z-.41),point(x+3.28,z)];
+      var slot={id:id+"/maker",pose:point(bay.right-1.32,z),yaw:Math.PI/2,mode:"buy",seconds,covered:true,
+        inbound:path,outbound:path.slice().reverse()};
+      return {id,name,tileJob,counter:true,facilityId:"metro/"+ID+"/"+id,hours,group:id,groupCapacity:1,
+        capacity:1,slots:[slot],gate:{route:cross.id,pose:point(x,cross.cross),radius:1.10,
+          accepts:p=>!p.profile.child&&!p.profile.wardrobeGear?.carry}};
+    }
+    return [yard(4,2,"form","卷瓦巷",[405,990],9.6),yard(5,4,"glaze","蘸釉埕",[500,1090],10.2),
+      yard(6,5,"chime","听瓦里",[610,1215],8.4)];
+  }
+  var CLAY=[.68,.31,.17],GLAZE=[.10,.52,.48],SLATE=[.13,.24,.30];
+  // The clay edges reach 69 mm below centre. The middle and the
+  // two pitched leaves overlap slightly along the entire seam.
+  function barrelTile(b,id,x,y,z,tint,solid){
+    var finish={material:solid?23:21,wx:.27,wy:.15,solid};
+    b.part(id,x,y,z,.348,.026,.116,tint,finish);
+    for(var side of [-1,1])b.part(id+"-edge-"+side,x,y-.029,z+side*.096,.348,.026,.108,tint,
+      {...finish,pitch:side*.57});
+  }
+  function tileBench(b,anchor){
+    var {id,tileJob:job}=anchor,[x,,z]=anchor.slots[0].pose;
+    var paint=job==="form"?CLAY:job==="glaze"?GLAZE:SLATE;
+    b.part(id,x+.89,1.166,z,.83,.092,2.64,BEAM,GRAIN);
+    for(var side of [-1,1]){
+      var at=z+side*1.17;
+      b.part(id+"-post-"+side,x+1.244,1.62,at,.125,2.51,.13,BEAM,GRAIN);
+      b.part(id+"-foot-"+side,x+.56,.76,at,.105,.77,.118,BEAM,GRAIN);
+      b.beam(id+"-brace-"+side,[x+.56,.61,at],[x+1.24,1.14,at],.076,BAMBOO,GRAIN);
+      b.beam(id+"-tie-"+side,[x+1.241,2.36,at],[x+.087,2.79,at],.059,IRON,METAL);
+    }
+    b.part(id+"-hood",x+.595,2.842,z,1.44,.116,2.91,paint,{material:22,wx:.17,wy:.14});
+    b.part(id+"-tube",x+.43,2.758,z,.099,.058,1.14,[1,.77,.46],{material:6,emission:1.83,parameter:3.3,solid:false});
+    b.part(id+"-drying-rack",x+1.034,2.036,z,.55,.072,2.54,BAMBOO,GRAIN);
+    for(var i=0;i<6;i++)barrelTile(b,id+"-sample-"+i,x+1.015,2.14,z+(i-2.5)*.35,
+      i===2?PAPER:paint,true);
+    if(job==="form"){
+      b.part(id+"-forming-board",x+.836,1.241,z,.742,.058,.76,BAMBOO,GRAIN);
+      for(var i=0;i<5;i++)b.part(id+"-clay-"+i,x+.844,1.254+.084*i,z+.793,.47,.084,.36,CLAY,
+        {material:23,wx:.27,wy:.22,yaw:i*.046});
+      b.cylinder(id+"-drum",x+.84,1.334,z-.775,.228,.244,.305,BEAM,GRAIN);
+      b.cylinder(id+"-sand",x+.84,1.455,z-.775,.21,.011,.288,PAPER,TARP);
+    }else if(job==="glaze"){
+      // A shallow stoneware trough, open at the top for the visitor.
+      b.part(id+"-trough",x+.765,1.231,z,.597,.038,.68,SLATE,METAL);
+      for(var side of [-1,1]){
+        b.part(id+"-lip-"+side,x+.765,1.314,z+side*.32,.597,.14,.04,SLATE,METAL);
+        b.part(id+"-end-"+side,x+.765+side*.28,1.314,z,.037,.14,.608,SLATE,METAL);
+        b.cylinder(id+"-jar-"+side,x+.89,1.393,z+side*.81,.214,.362,.214,side>0?PAPER:GLAZE,METAL);
+        b.cylinder(id+"-stopper-"+side,x+.89,1.613,z+side*.81,.12,.081,.12,BEAM,GRAIN);
+      }
+      b.part(id+"-pool",x+.765,1.302,z,.524,.105,.604,GLAZE,METAL);
+    }else{
+      b.part(id+"-felt",x+.744,1.23,z,.53,.036,.89,SLATE,TARP);
+      for(var side of [-1,1]){
+        for(var i=0;i<3;i++)barrelTile(b,id+"-tested-"+side+"-"+i,x+.896,1.28+.030*i,z+side*.828,
+          side>0?GLAZE:SLATE,true);
+      }
+    }
+  }
+  function tileWork(p,pose,mode,b,events,audio,distance,still){
+    var trip=p.activityTrip;
+    if(trip.phase!=="dwell"||mode!==trip.slot.mode||p.eventOwned||p.blocked)return false;
+    var {anchor,slot,seconds}=trip,[x,,z]=slot.pose;
+    var form=anchor.tileJob==="form",glaze=anchor.tileJob==="glaze";
+    var period=form?1.6:glaze?3.4:1.4,phase=seconds/period;
+    var lift=still?.65:.5+.5*Math.cos(phase*2*Math.PI);
+    var u=form?.508+.127*lift:glaze?.694:.408;
+    var y=form?1.381:glaze?1.319+.31*lift:1.557;
+    // Convert each actual grip to the actor's frame during the last
+    // turn to the table. Local right points north when facing east.
+    function hand(a,h,c){
+      var dx=x+a-pose.x,dz=z+c-pose.z,s=Math.sin(pose.yaw),k=Math.cos(pose.yaw);
+      return [dx*k-dz*s,h-pose.y,dx*s+dz*k];
+    }
+    var tap=y+.067+lift*.185;
+    pose.handTargets=form?[hand(u,y,.237),hand(u,y,-.237)]:glaze?
+      [hand(u-.112,y-.044,.131),hand(u-.112,y-.044,-.131)]:[hand(u,y-.043,.132),hand(.338,tap,-.232)];
+    pose.inspect=form?.30+.08*lift:glaze?.37-.17*lift:0;
+    pose.lookPitch=form?.34:glaze?.33-lift*.17:.16;
+    if(distance>18)return true;
+    var wood={material:26,solid:false};
+    b.site(anchor.id,anchor.name,x,z,"",function(){
+      if(form){
+        b.part("blank",.682,1.291,0,.402,.042,.32,CLAY,{material:23,solid:false});
+        b.beam("roller",[u,y,-.183],[u,y,.183],.138,BAMBOO,wood);
+        for(var side of [-1,1])b.beam("grip-"+side,[u,y,.17*side],[u,y,.304*side],.042,BEAM,wood);
+      }else if(glaze){
+        var coated=still||phase>.46;
+        barrelTile(b,"blank",u,y,0,coated?GLAZE:CLAY,false);
+        if(!still&&phase%1>.6&&phase%1<.88){
+          var gap=y-.069-1.354;
+          if(gap>0)for(var side of [-1,1])
+            b.cylinder("drip-"+side,u+.03*side,1.354+gap*.5,.139*side,.008,gap,.008,GLAZE,{material:21,solid:false});
+        }
+      }else{
+        barrelTile(b,"bell",u,y,0,GLAZE,false);
+        b.beam("handle",[.311,tap,-.306],[.408,tap,-.04],.034,BEAM,wood);
+        b.cylinder("knocker",.408,tap,-.04,.049,.108,.049,BAMBOO,wood);
+      }
+    });
+    if(seconds>.65&&seconds<3.74){
+      var label=form?"「留个弧，雨水就不往缝纫楼里跑了。」":glaze?"「老瓦晒浅了。新补的也蘸浅一点。」":"「听，叮的一声。这片留给连桥那头。」";
+      events.push({id:anchor.id,kind:"street-life",phase:"shop-chat",speaker:p.id,label,x,y:pose.y+1.4,z,range:5.5});
+      audio.push({id:p.id,kind:"voice",x,y:pose.y+1.36,z,gain:.18,radius:7,pitch:p.profile.elder?.85:1});
+    }
+    if(glaze?Math.abs(phase%1-.5)<.2:phase%1>=.5&&phase%1<.73)audio.push({id:anchor.id+"-"+p.id,
+      kind:form?"trail-stamp":glaze?"apiary-pour":"neon-cup",x:x+u,y,z,gain:.18,radius:7,
+      oneShot:!glaze,event:Math.floor(phase),pitch:form?.78:glaze?.94:1.25});
+    return true;
+  }
+
   function coveredRoom(b,room){
     var {id,x,z,width,length,bottom,height,tint,mask}=room;
     var top=bottom+.25+height,weather={material:23,detail:1,wx:.39,wy:.27,glyph:":"};
@@ -573,6 +696,7 @@
           for(var anchor of plan.oil)oilBench(b,anchor);
           oilTrolleys(b,plan);
         }
+        if(plan.kilns)for(var anchor of plan.kilns)tileBench(b,anchor);
         plan.rooms.forEach(function(room){coveredRoom(b,room);});
         if(plan.serviceLane)for(var wall of plan.serviceLane.walls)serviceWall(b,plan.serviceLane.road,wall);
         if(id==="mill")millSconces(b,plan.lanes.find(function(lane){return lane.id===plan.district.id+"-side-alley-3-0";}));
@@ -609,5 +733,5 @@
     },{kind:"urban-village",bounds:[363.85,521.8,1245.7,2092.4],regions:SECTORS.map(function(s){return s.bounds;})});
   }
 
-  return Object.freeze({create:create,herbWork:herbWork,oilWork:oilWork});
+  return Object.freeze({create:create,herbWork:herbWork,oilWork:oilWork,tileWork:tileWork});
 });

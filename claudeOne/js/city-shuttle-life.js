@@ -1213,6 +1213,8 @@
           chatting=Fabric.herbWork(p,pose,mode,b,windowVisits,audio,distance,controls?.reducedMotion);
         if(original&&distance<40&&p.activityTrip?.anchor.oilJob)
           chatting=Fabric.oilWork(p,pose,mode,b,windowVisits,audio,distance,controls?.reducedMotion);
+        if(original&&distance<40&&p.activityTrip?.anchor.tileJob)
+          chatting=Fabric.tileWork(p,pose,mode,b,windowVisits,audio,distance,controls?.reducedMotion);
         if(original&&distance<40&&p.activityTrip?.anchor.dockJob)
           chatting=Fabric.dockWork(p,pose,mode,b,windowVisits,audio,distance,controls?.reducedMotion);
         if(original&&distance<22&&p.activityTrip?.anchor.printStop&&p.activityTrip.phase==="dwell"&&mode===p.activityTrip.slot.mode){
