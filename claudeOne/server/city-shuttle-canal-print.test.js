@@ -19,20 +19,31 @@ test("returning under cover fixes the image only in the right window, and both e
   }
   revive();const first=act("pm");
   hold({...pad,y:5},38);hold(inside,1);assert.equal(w.drain(),null);
-  hold(pad,14);hold(inside,1);assert.equal(w.drain(),null);
-  hold(pad,60);assert.match(w.hint(),/晒过头/);hold(inside,1);assert.equal(w.drain(),null);
+  hold(pad,14);assert.ok(!art(0).includes("margin"));hold(inside,1);assert.equal(w.drain(),null);
+  hold(pad,60);assert.match(w.hint(),/晒过头/);assert.ok(!art(0).includes("margin"));hold(inside,1);assert.equal(w.drain(),null);
   assert.ok(!w.choose(id("mail"),id("post")));
   act("giveback");
   for(const [key,wet,bit] of [["pm",true,2],["am",false,3]]){
     act(key);revive();hold(pad,37,wet?.8:0);
-    assert.match(w.hint(),/快回/);hold(inside,1);
+    assert.match(w.hint(),/快回/);
+    assert.equal(art(0).filter(k=>k.startsWith("meter-")).length,4);
+    assert.ok(art(0).includes("margin"));hold(inside,1);
     assert.equal(save().wet,wet);revive();
     assert.ok(art(1).includes(wet?"right-lamp":"right-basket"));
-    assert.equal(w.marker().phase,"deliver");
+    assert.equal(w.marker().phase,"deliver");assert.match(w.marker().label,/运河邮局/);
     assert.equal(act("post").album,bit);assert.ok(!w.choose(id("mail"),id("post")));
     P.save(first,storage);revive();assert.match(w.remark(true),wet?/灯/:/橘子/);
+    assert.ok(art(1).includes("right-stamp"));assert.equal(art(1).includes("right-rain-0"),wet);
+    assert.equal(P.load(storage).rainMarks,2);
   }
   assert.ok(art(0).includes("return-1-stamp")&&art(1).includes("return-2-stamp"));
+  assert.ok(art(0).includes("return-2-rain-0")&&!art(0).includes("return-1-rain-0"));
+  // v1 cards made before the cabinet upgrade have no record of rainfall.
+  const old={...P.load(storage)};delete old.rainMarks;
+  w=P.create(stops,old);
+  assert.ok(art(1).includes("return-2-stamp")&&!art(1).includes("return-2-rain-0"));
+  revive();act("pm");hold(pad,26);hold(inside,1);save();
+  assert.equal(act("post").rainMarks,0);
   const f={player:pad,canalHint:"回棚"};
   assert.equal(shopCaption(f,"street",false,true),"回棚");
   assert.equal(shopCaption({...f,railStatus:{}},"street",false,true),"");
