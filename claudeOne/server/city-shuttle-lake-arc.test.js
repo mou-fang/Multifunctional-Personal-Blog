@@ -4,6 +4,9 @@ const G=require("../js/city-shuttle-geometry"),N=require("../js/city-shuttle-nei
 const {loadPhysics}=require("../scripts/city-shuttle-civic-seams.cjs");
 const {pedestrian}=require("../scripts/city-shuttle-corridor-probes.cjs");
 const b=new G.Builder(),site=b.site;
+b.site("city-ground","都市地形",0,0,"",b=>{
+  b.part("west-park-earth",-2250,.02,-1000,720,.14,2210,"green",{material:7});
+});
 b.site=function(id,...args){return id==="block-west-lake-park"?site.call(this,id,...args):{};};
 N.author(b);
 const park=b.finish();
@@ -29,4 +32,14 @@ test("the lily pads sit inside the water line",()=>{
     assert.ok(Math.hypot((v[0]-lake[0])/lake[3],(v[2]-lake[2])/lake[5])+r/Math.min(lake[3],lake[5])<1,id);
     assert.ok(Math.abs(v[1]-lake[1]-lake[4])<v[4],id);
   }
+});
+
+test("the skiff can be boarded from the pavilion and left over the same gangway",t=>{
+  const e=loadPhysics(park),p=pedestrian(e,(_x,y)=>y>.4&&y<.82);
+  const path=[[69,130],[65.3,118],[64,114],[62,105],[54,101],[46,99],[42,92],[41,83],[41,78.29],[54.7,78.29]];
+  const [x,z]=path[0];
+  assert.equal(e.reset_player(x-2298,.52,z-849,0,0),1);
+  for(const [u,v] of [...path.slice(1),...path.slice(0,-1).reverse()])p.walk(u-2298,v-849);
+  assert.ok(p.report().worstStep<.34);
+  t.diagnostic(JSON.stringify(p.report()));
 });

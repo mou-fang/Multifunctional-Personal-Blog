@@ -1025,6 +1025,144 @@
     },"park");
   }
   function walkway(b,id,points,width,tint){for(var i=0;i<points.length-1;i++){var a=points[i],c=points[i+1],dx=c[0]-a[0],dy=c[1]-a[1],dz=c[2]-a[2],length=Math.hypot(dx,dy,dz);b.part(id+"-"+i,(a[0]+c[0])/2,(a[1]+c[1])/2,(a[2]+c[2])/2,width,.24,length+.25,tint||"stone",{material:2,wx:2.4,wy:2.7,yaw:Math.atan2(dx,dz),pitch:-Math.asin(dy/length)});}}
+  // Shape the low shore between the original lake path and the water.
+  // These shelves are walked on. Each ring follows the irregular contour
+  // below it; all exposed surfaces face up even on the steeper rock edges.
+  function irisShore(b){
+    var pine=[.1,.31,.24],tea=[.31,.49,.24],sedge=[.6,.64,.26],stone=[.39,.4,.33];
+    var amber=[.86,.45,.16],bark=[.29,.22,.15],larch=[.17,.37,.29];
+    var grass={material:7},granite={material:41,wx:.77,wy:.47};
+    var leaves={material:4,solid:false,detail:6};
+    function ridge(id,x,z,rx,rz,turn,y,top){
+      var c=Math.cos(turn),s=Math.sin(turn);
+      var rim=G.polygon(rx,rz,12,turn,a=>1+.123*Math.sin(3*a)+.076*Math.cos(5*a+.62));
+      var ring=(scale,h,shift)=>rim.map(([u,v])=>[x+u*scale+shift*c,h,z+v*scale-shift*s]);
+      var toe=ring(1,.067,0),ledge=ring(.74,.42,rx*.08),crest=ring(.42,y,rx*.12);
+      for(var i=0;i<rim.length;i++){
+        var j=(i+1)%rim.length;
+        b.triangle(id+"-toe-"+i,[toe[i],ledge[i],toe[j]],stone,granite);
+        b.triangle(id+"-rock-"+i,[ledge[i],ledge[j],toe[j]],stone,granite);
+        b.triangle(id+"-slope-"+i,[ledge[i],crest[i],ledge[j]],top,grass);
+        b.triangle(id+"-grass-"+i,[crest[i],crest[j],ledge[j]],top,grass);
+        b.triangle(id+"-top-"+i,[crest[i],[x+rx*.12*c,y,z-rx*.12*s],crest[j]],top,grass);
+      }
+    }
+    ridge("reed-point",81,63,21,9.8,1.03,1.21,tea);
+    ridge("heron-spit",86,-61,22,11.38,-.97,1.94,larch);
+    ridge("north-hummock",-39,-124,32.4,10,.14,2.28,tea);
+    ridge("maple-point",-97,-94,19,9,.72,1.46,larch);
+    ridge("juniper-bank",-90,53,17,8,-.57,1.16,tea);
+    ridge("reed-bed",28,106,10.28,17.26,.39,1.12,tea);
+    // Tall, narrow metasequoias follow the outside of the shore. The
+    // lower branches begin above eye level. Keep the footpaths open.
+    for(var [i,[x,z,h,w,tone,y]] of [
+      [82,61,15.3,3.48,larch,1.21],[79.5,66,10.45,3.12,tea,1.21],
+      [85.3,-61,16.36,4.09,amber,1.94],[89.79,-57.31,12.3,3.49,larch,1.94],
+      [-41,-124,18.7,4.3,pine,2.28],[-31,-125,14.63,4.2,tea,2.28],
+      [-100,-92,14.4,4.32,amber,1.46],[-95,-95,12.75,3.26,tea,1.46],
+      [-89,54,9.86,3.66,larch,1.16],[29,106,10.52,3.57,amber,1.12],
+      [-133,-142,19.7,5.51,pine],[-146,-150,15.61,4.4,larch],[-125,-163,23.6,5.6,tea],
+      [-89,-168,18.9,5.22,amber],[-77,-183,21.4,4.68,pine],[-21,-177,16.47,5.4,larch],
+      [-8,-171,18.14,4.65,pine],[44,-153,15.73,4.82,amber],[55,-165,21.46,5.3,larch],
+      [121,-133,22.14,5.73,pine],[131,-104,13.38,4.52,tea],[136,-84,20.14,5.43,amber],
+      [163,-18,21.52,6.1,pine],[171,-6,16.43,4.57,tea],[178,9,18.33,5.34,larch],
+      [141,55,16.73,5.46,amber],[134,74,19.14,6.23,pine],[146,79,15.37,4.46,larch],
+      [125,136,20.4,5.44,larch],[112,147,14.1,3.95,amber],[132,152,17.8,5,pine],
+      [-187,96,15.45,4.04,pine],[-195,85,21.4,6.09,tea],[-195,-3,16.23,4.84,larch],
+      [-179,-19,22.23,5.12,pine],[-171,-66,19.6,5.36,larch],[-185,-52,15.71,3.58,amber]
+    ].entries()){
+      var id="redwood-"+i,base=y||.09;
+      b.cylinder(id+"-trunk",x,base+.28*h-.075,z,.37,.56*h+.25,.37,bark,{material:26,parameter:.47});
+      for(var j=0;j<4;j++){
+        var rx=w*(1-j*.173),tint=tone.map(q=>q*(.75+j*.13));
+        b.cylinder(id+"-fan-"+j,x+j*.13,base+h*(.422+j*.15),z,rx,.304*h,rx*.9,tint,
+          {...leaves,parameter:.087,yaw:.96*i+j*.45});
+      }
+    }
+    // Wet stones and stands of rushes break the old elliptical edge.
+    // The inner cove stays open in front of the pavilion and the pier.
+    for(var [i,[x,z,dir]] of [[91,40,1.1],[72,74,.81],[85,-87,1.04],[91,-39,-1.28],
+      [-9,-137,.26],[-69,-118,.53],[-95,-82,.79],[-98,48,-.44],
+      [21,98,.27],[45,89,.62],[66,79,.71],[-86,-63,.94]].entries()){
+      var id="rushes-"+i,c=Math.cos(dir),s=Math.sin(dir);
+      for(var j=-2;j<=2;j++){
+        var a=2.68*j,u=x+a*c,v=z-a*s,r=1.24+.33*Math.cos(j*3.45+i);
+        b.ball(id+"-rock-"+j,u,.069,v,r,.27+r*.15,.79*r,j%2?siltTone(i):stone,{...granite,yaw:dir});
+        for(var k=0;k<3;k++){
+          var h=1.03+.65*Math.sin(j*1.19+i+k*.76),p=u+1.51*s+.43*k*c,q=v+1.51*c-.43*k*s;
+          b.triangle(id+"-reed-"+j+"-"+k,[[p-.17,.07,q-.12],[p+.21,.07,q+.12],
+            [p+.24*k,h+.56,q+.33*k]],k===1?sedge:tea,{material:0,solid:false});
+        }
+      }
+    }
+    function siltTone(i){return i%2?[.51,.46,.34]:[.54,.53,.49];}
+  }
+
+  function irisLanding(b){
+    var wood={material:26,wx:.29,wy:1.17},bronze={material:21},lit={material:6,solid:false,emission:1.14};
+    var pine=[.11,.31,.3],teak=[.52,.29,.14],red=[.77,.24,.13],canvas=[.94,.81,.58],amber=[1,.66,.22];
+    // A turning pier and a low blind face the gap between the two islands.
+    // The first plank is below the pavilion slab; the last runs into the fan.
+    var points=[[64,114],[62,105],[54,101],[46,99],[42,92],[41,83]];
+    for(var i=1;i<points.length;i++){
+      var [x,z]=points[i],[u,v]=points[i-1],id="pier-"+i;
+      b.part(id,(x+u)/2,.301,(z+v)/2,3.52,.25,Math.hypot(x-u,z-v)+.15,teak,{...wood,yaw:Math.atan2(x-u,z-v)});
+      if(i<points.length-1)b.cylinder(id+"-turn",x,.295,z,1.79,.25,1.79,teak,wood);
+      if(i===2||i===4){
+        for(var d of [-1,1]){
+          var a=x+2.11*d,c=z-1.17*d;
+          b.cylinder(id+"-bollard-"+d,a,.79,c,.22,1.49,.22,pine,bronze);
+          b.cylinder(id+"-lamp-"+d,a,1.54,c,.26,.28,.26,amber,lit);
+        }
+      }
+    }
+    b.cylinder("blind-deck",41,.236,77,9.62,.35,7.38,teak,wood);
+    var last;
+    for(var i=0;i<17;i++){
+      var t=(i-8)*.176,x=41+9.25*Math.sin(t),z=77-7*Math.cos(t);
+      b.cylinder("blind-pile-"+i,x,.62,z,.135,1.23,.135,pine,bronze);
+      var here=[x,1.21,z];
+      if(i)b.beam("blind-rail-"+i,last,here,.13,canvas,wood);
+      last=here;
+    }
+    for(var x of [36,46])bench(b,"reed-seat-"+x,x,75.28,Math.PI,canvas,.399);
+
+    // A narrow lake skiff moored to the east lip. The pitched gunwales,
+    // split hull and sail share the mast step, not an invisible floating base.
+    var hull=[[50.51,.66,66.83],[53.9,.87,64.4],[57.43,.64,66.85],[58,.64,80],
+      [55,1.27,85.4],[51.57,.65,80]];
+    var keel=hull.map(([x,y,z])=>[54.34+.59*(x-54.34),.108,74+.77*(z-74)]);
+    var inset=hull.map(([x,y,z])=>[54.33+.86*(x-54.33),.456,74+.94*(z-74)]);
+    for(var i=0;i<hull.length;i++){
+      var j=(i+1)%hull.length,id="skiff-"+i;
+      b.triangle(id+"-port",[keel[i],hull[i],hull[j]],pine,bronze);
+      b.triangle(id+"-bow",[keel[i],hull[j],keel[j]],pine,bronze);
+      b.triangle(id+"-trim",[hull[i],hull[j],inset[j]],red,wood);
+      b.triangle(id+"-coaming",[hull[i],inset[j],inset[i]],red,wood);
+      b.triangle(id+"-floor",[inset[i],inset[j],[54.33,.456,74]],teak,wood);
+    }
+    b.ring("skiff-gunwale",hull,.16,canvas,wood);
+    // The low shelf can be regained directly from the shallows. Split
+    // the boarding step so a passenger can cross the raised gunwale
+    // and get back up from either side without having to vault it.
+    b.part("skiff-landing",49.37,.28,78.29,5.24,.266,3.77,teak,wood);
+    b.part("skiff-heel",49.14,.48,78.29,3.18,.173,3.23,canvas,wood);
+    b.part("skiff-plank",51.61,.663,78.29,3.92,.218,2.84,teak,wood);
+    b.beam("mooring",[49.72,1.18,74.66],hull[5],.088,canvas,{material:26,solid:false});
+    b.cylinder("skiff-mast",54,.5+7.16,74,.13,14.54,.13,teak,wood);
+    var peak=[54,14.52,74],tack=[54,3.49,74],clew=[54,3.38,82.73],stay=[54,3.52,65.85];
+    var fill=[52.61,7.32,76.54],jib=[54.91,6.43,71.64];
+    for(var [i,[tip,fold,tone]] of [[clew,fill,canvas],[stay,jib,red]].entries()){
+      b.triangle("sail-head-"+i,[peak,tack,fold],tone,{material:13,wx:.53,wy:.39});
+      b.triangle("sail-leech-"+i,[peak,fold,tip],tone,{material:13,wx:.53,wy:.39});
+      b.triangle("sail-foot-"+i,[tack,tip,fold],tone,{material:13,wx:.53,wy:.39});
+      b.beam("sail-boom-"+i,tack,tip,.14,teak,wood);
+    }
+    b.beam("sail-string",peak,hull[4],.06,canvas,wood);
+    b.beam("sail-stay",peak,hull[1],.06,canvas,wood);
+    b.cylinder("mast-light",54,14.94,74,.23,.41,.23,amber,lit);
+  }
+
   function lakeReeds(b){
     var willow=[.32,.55,.27],sun=[.63,.74,.27],lichen=[.21,.38,.29],silt=[.37,.38,.29];
     var iris=[.56,.46,.87],chalk=[.98,.88,.67],pink=[.97,.43,.48];
@@ -1207,7 +1345,7 @@
     roof("crown",ring(10.44,8.41,11.02,1.78),ring(7.21,5.59,11.72,.4),ring(2.52,1.44,14,0));
     b.cylinder("pavilion-finial",69,15.46,126,2.84,3,1.81,jade,{material:21,parameter:.14});
     b.ball("pavilion-pearl",69,17.36,126,.66,.66,.66,gold,glass);
-    bench(b,"pavilion-seat",69,133,0,"warm",.52);
+    bench(b,"pavilion-seat",67.6,133,0,"warm",.52);
   }
 
   function parks(b){
@@ -1252,9 +1390,9 @@
       [[-75,-301,15,7.6,6.4],[-38,-342,17.1,7.4,8.2],[16,-329,14.6,6.4,7.1],[61,-297,16.8,7.1,6.7],[115,-284,14.2,6.3,5.8],[165,-229,13.4,5.6,6.2],[175,-98,16.2,6.7,7.3],[174,45,15.1,6.7,6.4],[168,210,13.9,6.1,6.3],[96,319,14.7,6.2,7.0],[18,357,16.1,7.3,7.0],[-63,323,14.4,6.1,6.9],[-119,261,13.1,5.9,5.8],[-145,117,16.9,7.5,7.1],[-153,-75,15.8,6.5,7.3],[-134,-226,14.8,6.6,6.2]].forEach(function(v,i){plant(b,"forest-tree-"+i,v[0],v[1],v[2],v[3],v[4],i%2?.7:-.8,i%3?"leaf":"green",.09);});
       paving(b,"east-trail-seat-pad",157,43,12,9);bench(b,"trail-seat",157,43,Math.PI/2);paving(b,"trail-bin-pad",145,45,4,4);bin(b,"trail-bin",145,45);b.text("park-sign","HILL / RIVER",151,3.2,-302,"warm",1.1);
     },"park");
-    site(b,"west-lake-park","山海绿廊 · 湖畔花园",-2298,-849,"从青岬林道走过弯起的鸢尾桥，绕湖一周，回到重檐观鸟亭和林间公交站。",function(b){
-      b.cylinder("lake",-18,.15,-16,126,.16,131,"water",{material:3,solid:false});walkway(b,"boardwalk",[[-151,.25,-92],[-95,.25,-141],[19,.25,-151],[107,.25,-94],[124,.25,33],[68,.25,127],[-44,.25,149],[-144,.25,90]],5.8,"warm");
-      lakePavilion(b);lakeArc(b);lakeReeds(b);
+    site(b,"west-lake-park","山海绿廊 · 湖畔花园",-2298,-849,"从青岬林道走过弯起的鸢尾桥，绕湖一周，回到重檐观鸟亭。沿木栈台跨过跳板，登上红帆船。",function(b){
+      b.cylinder("lake",-18,.15,-16,126,.16,131,[.096,.334,.36],{material:3,detail:2,solid:false});walkway(b,"boardwalk",[[-151,.25,-92],[-95,.25,-141],[19,.25,-151],[107,.25,-94],[124,.25,33],[68,.25,127],[-44,.25,149],[-144,.25,90]],5.8,"warm");
+      lakePavilion(b);lakeArc(b);lakeReeds(b);irisShore(b);irisLanding(b);
       [[-175,-158,13.5,6.4,6.7],[-55,-188,15.2,7.2,6.4],[82,-171,14.1,6.6,6.2],[160,-84,13.7,5.9,6.5],[173,50,15.6,6.9,7.2],[104,167,13.9,6.1,6.7],[-17,184,15.1,7,6.8],[-155,151,14.6,6.7,6.2],[-190,27,16.4,7.8,7.1],[-189,-84,14.5,6.6,6.8]].forEach(function(v,i){plant(b,"lake-tree-"+i,v[0],v[1],v[2],v[3],v[4],i%2?.9:-.7,"leaf",.09);});
       b.part("flowerbed-west",-163,.31,38,27,.45,57,"stone");b.part("flowers-west",-163,.6,38,24,.24,53,[.24,.38,.23],{material:7,solid:false});paving(b,"trail-pad",164,107,14,11);bench(b,"lake-seat",164,107,Math.PI/2);bin(b,"lake-bin",154,112);
     },"park");
