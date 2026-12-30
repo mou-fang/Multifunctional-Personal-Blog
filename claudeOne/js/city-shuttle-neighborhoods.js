@@ -975,6 +975,74 @@
       a=c;
     }
   }
+  // The terracotta inlay, public foot graph and the eastbound residents
+  // follow the same bend. The four extensions to the road are map-only.
+  const SPRING_LANE=[[-260,89],[-260,26],[-206,26],[-173,24],[-150,26],[-117,32],[-78,32],[-7,26],
+    [69,32],[123,29],[169,24],[204,22],[225,22],[263,22]];
+  const SPRING_WALKS=[
+    ["court","春燕里 · 过花庭",5.4,[[-260,127],...SPRING_LANE]],
+    ["wind","春燕里 · 穿堂风巷",6,[[-7,127],[-7,97],[-7,26],[-7,-15],[-7,-56]]],
+    ["market","春燕里 · 站前折廊",4.4,[[126,127],[126,97],[126,89],[163,89],[181,80],[181,46],[169,24]]],
+    ["jade","春燕里 · 青瓷台",5,[[280,127],[280,97],[280,72],[250,72],[225,56],[225,22]]],
+    ["east","春燕里 · 南横径",4.2,[[-260,97],[-7,97],[126,97],[280,97]]]
+  ].map(function([id,name,width,points]){
+    return {id:"spring-"+id,name:name,width:width,type:"walk",points:points.map(([x,z])=>
+      [1174+x,z===127?.41:z>104?.37:.36,z-2155])};
+  });
+
+  function kiteWindows(b,light){
+    const brass={material:21},oak={material:26,wx:.81,wy:.27},fabric={material:28,solid:false};
+    const blue=[.075,.217,.314],paper=[.942,.8,.51],coral=[.91,.214,.096],grass=[.21,.61,.52];
+    // The shop at the western jamb displays unfolded kites and rolls of
+    // silk. Across the passage the customer can see the ends of the spools.
+    for(const [side,x,w] of [[-1,-281,18],[1,-237,14]]){
+      const id=side<0?"paper":"spool";
+      b.part(id+"-back",x,2.84,87.11,w,4.94,.28,blue,oak);
+      b.part(id+"-counter",x,.84,87.46,w,.96,.86,grass,oak);
+      b.part(id+"-sill",x,1.32,87.56,w+.18,.1,1.18,paper,brass);
+      b.part(id+"-top",x,5.26,87.83,w+.55,.29,2.33,blue,brass);
+      b.part(id+"-light",x,5.086,88.78,w-.31,.092,.132,"warm",light);
+      for(const s of [-1,1])b.part(id+"-wrap-"+s,x+s*(w/2-.11),2.76,87.49,.3,4.82,.97,paper,oak);
+      for(let j=-2;j<=2;j++){
+        const X=x+j*(w-.7)/5,k=id+"-"+j;
+        const color=[coral,grass,paper,grass,coral][j+2];
+        if(side<0){
+          const y=3.42+.26*Math.cos(j*1.94),hub=[X,y,87.92];
+          const corners=[[X,y+.96,87.58],[X+1.22,y,87.61],[X,y-1.1,87.53],[X-1.22,y,87.61]];
+          for(let h=0;h<4;h++){
+            b.triangle(k+"-face-"+h,[hub,corners[h],corners[(h+1)%4]],h%2?color:h?paper:[.89,.54,.23],fabric);
+            b.beam(k+"-rib-"+h,hub,corners[h],.041,"ivory",brass);
+          }
+          b.beam(k+"-string",corners[2],[X+.23,1.45,87.7],.046,color,brass);
+          b.beam(k+"-hook",corners[0],[X,5.21,87.58],.04,paper,brass);
+          b.cylinder(k+"-silk",X,1.63,87.84,.221,2.68,.221,color,{...fabric,roll:Math.PI*.5});
+        }else{
+          const y=2.09+.21*(j+2);
+          b.part(k+"-upright",X,(y+1.31)/2,87.51,.18,y-1.31,.32,paper,oak);
+          for(const [z,r,d,tint] of [[87.78,.62,.56,color],[88.1,.69,.08,paper],[88.19,.49,.106,color],[88.29,.15,.17,"ink"]])
+            b.cylinder(k+"-reel-"+z,X,y,z,r,d,r,tint,{...brass,pitch:Math.PI/2});
+          b.beam(k+"-warp",[X,y+.54,87.66],[X+.79,5.15,87.66],.067,color,fabric);
+        }
+      }
+      for(let i=0;i<8;i++){
+        const X=x+(i-3.5)*w/8;
+        b.part(id+"-awning-"+i,X,5.53,88.32,w/8,.12,2.75,i%2?paper:side<0?coral:grass,{...fabric,pitch:.19});
+        b.part(id+"-drop-"+i,X,5.09,89.64,w/8,.41,.091,i%2?paper:side<0?coral:grass,fabric);
+      }
+    }
+    // An overhead knot, attached to the two ends of the old string course.
+    for(const s of [-1,1]){
+      const eye=[-260+s*1.53,6.13,87.5],top=[-260+s*9,7.29,87.37];
+      b.beam("gate-cord-"+s,top,eye,.086,paper,brass);
+      b.beam("gate-tail-"+s,eye,[-260,5.29,87.54],.116,coral,brass);
+      b.beam("gate-tie-"+s,eye,[-260,6.94,87.54],.116,coral,brass);
+    }
+    b.beam("gate-core",[-260,5.29,87.54],[-260,6.94,87.54],.082,paper,brass);
+    b.ball("gate-knot",-260,6.12,87.51,.66,.66,.31,"warm",light);
+    b.beam("gate-strand",[-260,5.32,87.54],[-260,4.51,87.54],.081,paper,brass);
+    b.cylinder("gate-tassel",-260,4.27,87.54,.223,.73,.223,coral,{...fabric,parameter:.5});
+  }
+
   function springCourt(b){
     const jade=[.21,.49,.46],indigo=[.12,.25,.32],pearl=[.78,.76,.64],blush=[.89,.55,.48],rust=[.61,.27,.16];
     const copper=[.81,.49,.23],brick={material:23,wx:.29,wy:.12},stone={material:41,wx:1.19,wy:.63};
@@ -1003,8 +1071,7 @@
     for(const x of [-7,126,280])walkway(b,"pavement-link-"+x,[[x,.25,103],[x,.25,126.8]],8,pearl);
     // A narrow ceramic inlay follows the turn through the red cloister.
     // Alternate tile heights by 4 mm at the mitres to avoid coplanar joins.
-    const lane=[[-260,89],[-260,26],[-206,26],[-173,24],[-150,26],[-117,32],[-78,32],[-7,26],
-      [69,32],[123,29],[169,24],[204,22],[263,22]];
+    const lane=SPRING_LANE;
     for(let i=1;i<lane.length;i++){
       const [x,z]=lane[i-1],[u,v]=lane[i];
       b.part("spring-walk-"+i,(x+u)/2,.25+.004*(i%2),(z+v)/2,5.42,.24,Math.hypot(u-x,v-z)+.81,
@@ -1064,7 +1131,7 @@
     pitchedRoof(b,"brick-ridge",-281,52,24,72,43.7,4.65,indigo);
     roofPlant(b,"red-balcony",-239,56,34.04,14,23);
     plant(b,"red-peach",-239,62,6.3,3.67,3.23,.51,blush,34.83);
-    swallowKite(b);
+    swallowKite(b);kiteWindows(b,lamp);
 
     // Two staggered notches under the same apartment block. The train
     // looks through the upper opening, pedestrians through the lower one.
@@ -4166,5 +4233,5 @@
     });
   }
   function author(b){flower(b);financial(b);oldtown(b);civic(b);culture(b);parks(b);harbor(b);airport(b);infill(b);fabric(b);connectedDistricts(b);}
-  return Object.freeze({MARSH_WALKS:marshPaths.concat(SNAIL_TRAIL),TIDE_PATH:TIDE_PATH,REED_WALKS:REED_WALKS,author:author,authorBlock:authorBlock,WEATHER_STUDIO:WEATHER_STUDIO,RELAY:RELAY,WAIT_HALL:WAIT_HALL,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET,VENDING_MARK:Vending.MARK});
+  return Object.freeze({MARSH_WALKS:marshPaths.concat(SNAIL_TRAIL),TIDE_PATH:TIDE_PATH,REED_WALKS:REED_WALKS,SPRING_WALKS:SPRING_WALKS,author:author,authorBlock:authorBlock,WEATHER_STUDIO:WEATHER_STUDIO,RELAY:RELAY,WAIT_HALL:WAIT_HALL,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET,VENDING_MARK:Vending.MARK});
 });

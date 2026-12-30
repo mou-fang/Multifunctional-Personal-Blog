@@ -263,6 +263,21 @@
       }
     });
   }
+  function springResidents(){
+    const walks=Neighborhoods.SPRING_WALKS.map(function(path,i){
+      return {...path,speed:[1.21,1.14,1.28,1.09,1.52][i],people:[13,5,4,4,9][i],
+        laneOffset:.61,corridor:.89,miterOffset:true,appendRoster:true};
+    });
+    // Window customers stop off the crossing line, then return to the court.
+    for(const [id,route,mode,seconds,item,label] of [
+      ["patterns",[[-265,94],[-281,93],[-281,89.26]],"browse",9.3,"paper","照着纸样找红翅的风筝"],
+      ["parcel",[[181,83],[170,78],[169,69.84]],"browse",7.4,"phone","在寄件窗核对手机里的地址"],
+      ["water",[[136,16],[132,11],[132,6.4]],"photograph",6.8]
+    ])walks.push({id:"spring-"+id,points:route.map(([x,z])=>[x+1174,.36,z-2155]),
+      people:1,speed:1.09,laneOffset:0,corridor:.47,miterOffset:true,appendRoster:true,
+      visit:{mode:mode,seconds:seconds,window:item?{item:item,label:label}:null}});
+    return walks;
+  }
   function westReaders(){
     // Keep the road centre in the foot graph only. Visitors leave
     // from the high pavement and follow the gallery ramp in both directions.
@@ -351,7 +366,7 @@
     }),{...Neighborhoods.TIDE_PATH,people:8,speed:1.24,laneOffset:.61,corridor:.99,miterOffset:true,appendRoster:true},westReaders(),
     Neighborhoods.REED_WALKS.map(function(r,i){
       return {...r,people:[9,8,4][i],speed:1.09,laneOffset:.61,corridor:.87,miterOffset:true,appendRoster:true};
-    }))
+    }),springResidents())
     .sort(function(a,b){return Number(Boolean(a.appendRoster))-Number(Boolean(b.appendRoster));}));
   var RIVER_VISITS=StreetVisits.riverVisits(S.RIVER_COVES);
   var SOCIAL=Object.freeze([
