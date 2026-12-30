@@ -1582,6 +1582,163 @@
     b.cylinder("palm-east-sill",169,.243,-136,3.33,.24,3.33,"stone",{material:41});
   }
 
+  // A wind-up brass snail carries its spiral above the old cafe. The
+  // plinth bears on the roof deck, clear of both the gym and public aisle.
+  function clockworkCafe(b){
+    var mint=[.22,.64,.58],ink=[.055,.17,.2],jade=[.08,.35,.36],oat=[.98,.84,.57],
+      apricot=[.92,.39,.12],gold=[.93,.6,.23],wine=[.6,.15,.1];
+    var metal={material:21,emission:.51},shell={material:21,pitch:Math.PI/2,emission:.38},wood={material:26},
+      enamel={material:21,emission:1.57},
+      lamp={material:6,solid:false,emission:1.38};
+    for(var z of [106,116,126]){
+      b.part("runner-"+z,-80,9.24,z,75,4.36,1.43,jade,metal);
+      b.part("saddle-"+z,-80,11.41,z,76.4,.51,1.92,gold,metal);
+    }
+    b.ball("foot",-79,14.61,116,44.71,5.63,13.53,mint,metal);
+    b.ball("toe",-46,15.33,118,13.05,6.44,12.98,jade,metal);
+    b.ball("chin",-43.1,20.1,118,9.74,9.08,10.65,mint,metal);
+    b.ball("nose",-36.9,20.45,118,5.74,4.45,10.34,mint,metal);
+    for(var d of [-1,1]){
+      var key="snail-"+d,face=116+d*11.3;
+      b.ball(key+"-dimple",-39.17,20.72,118+10.19*d,2.23,1.57,.55,apricot,metal);
+      b.beam(key+"-feel",[-44.7,21,118+4*d],[-39,31,118+8*d],2.96,jade,metal);
+      b.beam(key+"-stem",[-39,31,118+8*d],[-34,39+2*d,118+d*12],1.59,gold,metal);
+      b.ball(key+"-elbow",-39,31,118+d*8,1.75,1.75,1.75,apricot,metal);
+      b.ball(key+"-eye",-34,39+2*d,118+d*12,4.36,4.51,4.42,oat,enamel);
+      b.ball(key+"-pupil",-31.1,39+2*d,118+d*14,2.46,3.06,2.21,ink,metal);
+      b.ball(key+"-glint",-30.32,40.1+2*d,118+d*15.89,.66,.66,.63,[1,.98,.81],lamp);
+      // The two continuous coils wind in opposite directions on the
+      // outside faces of the enamel case. Broad radial fins separate them.
+      b.cylinder(key+"-rim",-81,35,face,22.39,1.74,22.39,gold,shell);
+      b.cylinder(key+"-face",-81,35,face+d*.86,21.55,.96,21.55,ink,shell);
+      b.cylinder(key+"-hub",-81,35,face+d*1.54,3.38,1.41,3.38,apricot,shell);
+      var last;
+      for(var i=0;i<=62;i++){
+        var a=-.69+i*.232,r=2.8+17.55*i/62;
+        var tip=[-81+r*Math.cos(a),35+r*Math.sin(a),face+d*1.52];
+        if(i)b.beam(key+"-whorl-"+i,last,tip,2.08,i<23?oat:i<47?gold:apricot,enamel);
+        if(i%5===1)b.ball(key+"-stud-"+i,tip[0],tip[1],face+d*2.57,.45,.45,.32,oat,lamp);
+        last=tip;
+      }
+      for(var i=0;i<20;i++){
+        var a=i*Math.PI*.1;
+        b.beam(key+"-index-"+i,[-81+20.55*Math.cos(a),35+20.55*Math.sin(a),face+d*1.32],
+          [-81+21.64*Math.cos(a),35+21.64*Math.sin(a),face+d*1.32],.41,oat,lamp);
+      }
+    }
+    b.cylinder("snail-case",-81,35,116,21.84,22.2,21.84,wine,shell);
+    for(var i=0;i<28;i++){
+      var a=i*Math.PI/14,x=-81+21.79*Math.cos(a),y=35+21.79*Math.sin(a);
+      b.beam("case-rib-"+i,[x,y,104.7],[x,y,127.3],.81,apricot,metal);
+    }
+    // Two open bows, with the sky visible through the brass.
+    b.cylinder("key-mount",-81,57,116,3.71,3.62,3.71,jade,metal);
+    b.cylinder("key-neck",-81,61,116,1.42,7.66,1.42,gold,enamel);
+    for(var s of [-1,1]){
+      var loop=G.polygon(6.86,4.99,18).map(([u,v])=>[-81+s*(6.26+u),65.21+v,116+s*(6.26+u)*.29]);
+      b.ring("winding-key-"+s,loop,1.46,gold,enamel);
+    }
+    // Window boxes and scallops frame the twelve-metre opening. Stand
+    // behind the original access line at z=156 on the cafe terrace.
+    for(var s of [-1,1]){
+      var start=-78+s*28;
+      for(var i=0;i<10;i++){
+        var x=start+(i-4.5)*3.59,id="awning-"+s+"-"+i,tint=i%2?oat:apricot;
+        b.part(id,x,4.95,151.69,3.59,.21,3.89,tint,{material:13,pitch:.21});
+        b.cylinder(id+"-hem",x,4.55,153.51,1.79,.17,.67,tint,{material:13,pitch:Math.PI/2,emission:.75});
+      }
+      for(var i=0;i<=4;i++){
+        var x=start+(i-2)*8.78,id="counter-"+s+"-"+i;
+        b.part(id+"-mullion",x,2.97,150.43,.31,5.43,.34,jade,metal);
+        if(i===4)continue;
+        b.part(id+"-box",x+4.39,.91,150.82,7.34,1.13,1.2,ink,wood);
+        for(var j=0;j<4;j++){
+          var v=x+1.72+j*1.76;
+          b.ball(id+"-leaf-"+j,v,1.47,151,1.03,.53,.49,j%2?jade:[.37,.52,.19],{material:4,solid:false});
+          b.ball(id+"-bud-"+j,v+.24,1.91,151,.32,.32,.34,j%2?oat:apricot,{material:7,solid:false});
+        }
+      }
+    }
+  }
+
+  // Match the two old paths exactly at their junctions. A long, planted
+  // saddle hides the marsh from the playground until the final turn.
+  var SNAIL_TRAIL=(function(){
+    var guide=[[-78,.37,181],[-90,.39,211],[-88,.67,238],[-70,2.3,263],
+      [-52,5.26,286],[-46,6.91,308],[-53,7.79,323],[-75,8.18,339],
+      [-103,7.16,352],[-133,4.23,362],[-158,1.82,377],[-166,.56,401],
+      [-156,.38,428],[-140,.35,451],[-131,.35,471],[-132,.37,495]];
+    var points=[];
+    for(var i=0;i<guide.length-1;i++){
+      var a=guide[Math.max(0,i-1)],p=guide[i],q=guide[i+1],c=guide[Math.min(i+2,guide.length-1)];
+      for(var u of [0,1/3,2/3]){
+        var v=1-u;
+        var [x,y,z]=p.map((n,j)=>n*v*v*(1+2*u)+q[j]*u*u*(1+2*v)
+          +.5*u*v*(v*(q[j]-a[j])-u*(c[j]-n)));
+        points.push([x-2318,y,z-346]);
+      }
+    }
+    points.push([-2450,.37,149]);
+    return {id:"west-marsh-snail",name:"蜗牛岭",type:"walk",width:6.4,points:points};
+  })();
+  function snailHill(b){
+    var stone={material:41,wx:1.06,wy:1.71},grass={material:7},brass={material:21};
+    var cream=[.85,.68,.47],moss=[.19,.4,.25],lime=[.52,.64,.23],coral=[.96,.42,.21];
+    var light={material:6,solid:false,emission:1.36};
+    var prev;
+    function quad(key,p,q,s,t,tint,finish){
+      b.triangle(key+"-l",[p,q,s],tint,finish);
+      b.triangle(key+"-r",[s,t,p],tint,finish);
+    }
+    var knots=SNAIL_TRAIL.points;
+    for(var [i,p] of knots.entries()){
+      var [x,y,z]=p,a=knots[Math.max(i-1,0)],c=knots[Math.min(i+1,knots.length-1)];
+      var dx=c[0]-a[0],dz=c[2]-a[2],len=Math.hypot(dx,dz),nx=dz/len,nz=-dx/len;
+      var w=3.2+2.67*Math.exp(-(((i-21)/3.1)**2)),id="knoll-"+i;
+      var pt=(d,h)=>[x+2318+nx*d,h,z+346+nz*d];
+      var edges=[-1,1].map(function(d){
+        var crest=w+.94,span=2.74+y*(d<0?1.42:2.28);
+        return [pt(d*w,y),pt(d*crest,y-.018),pt(d*(crest+.59*span),y*.57),pt(d*(crest+span),-.125)];
+      });
+      if(prev){
+        quad(id,prev[0][0],edges[0][0],edges[1][0],prev[1][0],cream,stone);
+        for(var j of [0,1]){
+          var side=edges[j],old=prev[j];
+          for(var k=0;k<3;k++){
+            var strip=[old[k],side[k],side[k+1],old[k+1]];
+            if(!j)strip.reverse();
+            quad(id+"-bank-"+j+"-"+k,...strip,k===0?moss:k===1?lime:[.25,.49,.27],grass);
+          }
+        }
+      }
+      if(i>1&&i<knots.length-2){
+        var d=i%2===0?1:-1,h=i%3===0?1.63:.68;
+        b.beam(id+"-peg",pt(d*(w+.49),y-.18),pt(d*(w+.49),y+h),.19,moss,brass);
+        b.ball(id+"-cap",...pt(d*(w+.49),y+h),.22,.26,.22,[1,.72,.3],light);
+        if(i%3===1){
+          var root=pt(-d*(w+.53),y-.18),sway=.82*Math.sin(i),t=5.87+1.36*Math.cos(i*2);
+          b.tree(id+"-plum",root[0]-.045*nz,root[2]+.045*nx,[[0,0,0,sway,t*.54,.27,.37],
+            [sway,t*.49,.27,-1.13,t,-1.13,.21],[sway,t*.49,.27,1.94,t*.87,.79,.17]],
+            [[-1.1,t,-1.13,2.14,1.87,2.24],[1.87,t*.87,.78,2.46,1.56,2.52],[.37,t+1,0,2.53,1.56,1.82]],
+            i%4===1?coral:i%4===0?[.86,.56,.38]:[.92,.73,.61],root[1]);
+        }
+      }
+      if(i===knots.length-1){
+        // The old deck tapers at the fork. Return the last grass edges
+        // over a final metre into the lawn, below the visible 22 cm soil level.
+        for(var j=0;j<2;j++){
+          var down=([u,h,v])=>[u-nz,.12,v+nx];
+          for(var k=0;k<2;k++){
+            var l=edges[j][k],r=edges[j][k+1],strip=[l,r,down(r),down(l)];
+            if(j)strip.reverse();
+            quad("knoll-end-"+j+"-"+k,...strip,k?lime:moss,grass);
+          }
+        }
+      }
+      prev=edges;
+    }
+  }
+
   function parks(b){
     site(b,"flower-axis-park","花城步行轴 · 邻里花园",1000,1770,"两侧绿地、曲折小路、咖啡座与喷泉把步行轴变成有人停留的连续公共空间",function(b){
       b.part("west-lawn",-26,.18,9,35,.28,233,"green",{material:7});b.part("east-lawn",27,.18,20,38,.28,235,"leaf",{material:7});walkway(b,"west-garden-link",[[-37,.25,-67],[-20,.25,-30],[-23,.25,61],[-39,.25,97]],3.8);walkway(b,"east-garden-link",[[39,.25,-64],[21,.25,-34],[25,.25,49],[40,.25,98]],3.8);
@@ -1630,7 +1787,7 @@
       [[-175,-158,13.5,6.4,6.7],[-55,-188,15.2,7.2,6.4],[82,-171,14.1,6.6,6.2],[160,-84,13.7,5.9,6.5],[173,50,15.6,6.9,7.2],[104,167,13.9,6.1,6.7],[-17,184,15.1,7,6.8],[-155,151,14.6,6.7,6.2],[-190,27,16.4,7.8,7.1],[-189,-84,14.5,6.6,6.8]].forEach(function(v,i){plant(b,"lake-tree-"+i,v[0],v[1],v[2],v[3],v[4],i%2?.9:-.7,"leaf",.09);});
       b.part("flowerbed-west",-163,.31,38,27,.45,57,"stone");b.part("flowers-west",-163,.6,38,24,.24,53,[.24,.38,.23],{material:7,solid:false});paving(b,"trail-pad",164,107,14,11);bench(b,"lake-seat",164,107,Math.PI/2);bin(b,"lake-bin",154,112);
     },"park");
-    site(b,"west-playground","山海绿廊 · 亲子运动公园",-2318,-346,"儿童攀爬、滑梯、秋千、篮球与社区咖啡馆共享绿荫，不把公园做成空白草坪",function(b){
+    site(b,"west-playground","山海绿廊 · 亲子运动公园",-2318,-346,"秋千和球场外，一只发条蜗牛伏在咖啡馆上。出南门沿花坡翻过蜗牛岭，走进湿地植物园。",function(b){
       b.part("park-lawns",0,.16,0,403,.24,480,"green",{material:7});paving(b,"playground-pad",-84,-58,102,96);paving(b,"basketball-pad",79,-112,125,86);paving(b,"swing-pad",-13.5,32,25,28);paving(b,"parent-seat-pad",-46,-26,8,7);paving(b,"swing-parent-pad",7,44,8,7);paving(b,"tai-chi-pad",44,-10,28,22);paving(b,"cafe-terrace",-78,115,119,93);
       walkway(b,"south-walk",[[-142,.25,181],[158,.25,181]],8);walkway(b,"garden-link",[[7,.25,181],[7,.25,52],[7,.25,-26],[24,.25,-73],[24,.25,-159]],5.5);walkway(b,"play-link",[[-85,.25,-27],[-46,.25,-26],[7,.25,-26]],4);walkway(b,"cafe-link",[[-78,.25,181],[-78,.25,157]],6);
       b.part("basketball-court",79,.43,-112,115,.14,76,"teal",{material:7});b.part("court-centre-line",79,.53,-112,.15,.04,72,"ivory",{solid:false});[-1,1].forEach(function(s){b.part("basket-post-"+s,79+s*52,2.4,-112,.15,4,.15,"silver");b.part("backboard-"+s,79+s*50,3.8,-112,.12,1.25,2.15,"ivory");b.cylinder("basket-rim-"+s,79+s*49,3.5,-112,.40,.10,.40,"red",{solid:false});});
@@ -1645,6 +1802,7 @@
         b.part("swing-pivot-"+side,-13.5+side*.27,3.77,32,.10,.129,.14,[.33,.37,.34],{material:21,glyph:"="});
       }
       b.beam("swing-top",[-15.78,3.8,32],[-11.22,3.8,32],.144,[.44,.54,.48],{material:21,glyph:"-"});
+      clockworkCafe(b);snailHill(b);
       shell(b,"park-cafe",-78,115,96,70,6.8,12);b.part("cafe-roof",-78,8,115,103,.6,78,"gold",{pitch:.06});b.text("cafe-title","PARK CAFE",-78,5.8,151,"warm",2);b.light("cafe-light",-74,4.8,134,"warm",29);bench(b,"parent-bench",-46,-26,0);bench(b,"swing-parent-seat",7,44,Math.PI/2);bin(b,"playground-bin",-45,26);
       [[-159,-155,13.3,6.3,6.5],[168,-28,12.7,5.9,6.8],[160,126,11.8,6,5.6],[60,193,14.2,7,6.3],[-161,159,12.9,6.1,5.8],[-176,23,13.1,6.8,6.2],[36,-214,11.9,5.4,5.9],[-52,57,9.7,4.6,5.1],[34,68,10.2,5.2,4.8],[63,24,11.1,5.8,5.3],[-117,29,12.4,5.5,6.2],[104,83,11.5,5.3,5.9],[-20,-145,10.6,5.4,5.1],[106,145,10.2,4.9,5.2]].forEach(function(v,i){plant(b,"play-tree-"+i,v[0],v[1],v[2],v[3],v[4],i%2?.7:-.5,"leaf",.28);});
     },"park");
@@ -3396,5 +3554,5 @@
     });
   }
   function author(b){flower(b);financial(b);oldtown(b);civic(b);culture(b);parks(b);harbor(b);airport(b);infill(b);fabric(b);connectedDistricts(b);}
-  return Object.freeze({MARSH_WALKS:marshPaths,author:author,authorBlock:authorBlock,WEATHER_STUDIO:WEATHER_STUDIO,RELAY:RELAY,WAIT_HALL:WAIT_HALL,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET,VENDING_MARK:Vending.MARK});
+  return Object.freeze({MARSH_WALKS:marshPaths.concat(SNAIL_TRAIL),author:author,authorBlock:authorBlock,WEATHER_STUDIO:WEATHER_STUDIO,RELAY:RELAY,WAIT_HALL:WAIT_HALL,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET,VENDING_MARK:Vending.MARK});
 });

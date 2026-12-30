@@ -62,3 +62,22 @@ test("the east greenhouse threshold and the outside of the quay fork stay on the
     p.walk(x,z);
   }
 });
+
+test("the hill between the cafe and marsh uses the route heights and ties into both paths",()=>{
+  const b=new G.Builder(),site=b.site;
+  b.site=function(id,...a){
+    if(id==="block-west-playground"||id==="block-west-river-garden")return site.call(this,id,...a);
+    return {};
+  };
+  N.author(b);
+  const e=loadPhysics(b.finish()),hill=N.MARSH_WALKS.find(r=>r.id==="west-marsh-snail").points;
+  const rim=N.MARSH_WALKS.find(r=>r.id==="west-marsh-rim").points;
+  assert.deepEqual(hill.at(-1),rim[0]);
+  assert.ok(Math.max(...hill.map(p=>p[1]))>8);
+  for(const [x,y,z] of hill)assert.ok(Math.abs(e.floor_height(x,z,y+.21,.65)-y)<.012,[x,y,z].join());
+  for(const pair of [[[-2396,.37,-178],...hill.slice(0,2)],[...hill.slice(-2),[-2439,.37,150.65]]]){
+    const [[x,y,z],...rest]=pair,p=pedestrian(e,(_x,h)=>h>.34&&h<.44);
+    assert.equal(e.reset_player(x,y,z,0,0),1);
+    for(const [u,,v] of rest)p.walk(u,v);
+  }
+});
