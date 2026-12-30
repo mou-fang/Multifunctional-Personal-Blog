@@ -326,7 +326,7 @@
       var bridge=r.id==="west-marsh-oxbow",hall=r.id==="west-marsh-wing";
       return {id:r.id,points:r.points,people:bridge?11:hall?8:6,speed:bridge?.96:hall?1.08:1.27,
         laneOffset:.57,corridor:.85,miterOffset:true,appendRoster:true};
-    }))
+    }),{...Neighborhoods.TIDE_PATH,people:8,speed:1.24,laneOffset:.61,corridor:.99,miterOffset:true,appendRoster:true})
     .sort(function(a,b){return Number(Boolean(a.appendRoster))-Number(Boolean(b.appendRoster));}));
   var RIVER_VISITS=StreetVisits.riverVisits(S.RIVER_COVES);
   var SOCIAL=Object.freeze([

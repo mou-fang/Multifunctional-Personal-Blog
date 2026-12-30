@@ -1822,6 +1822,157 @@
   }
   // The cartographer and the real paving use the same physical apron.
   var PORT_QUAY=Object.freeze({id:"port-crane-quay",x:2771,z:-1490,width:161,depth:1320,water:false,green:false});
+  var TIDE_PATH={
+    id:"east-tide-yard",name:"东港 · 潮汐表小径",type:"walk",width:6.4,
+    points:[[2398.52,.43,254],[2411,.42,254],[2427,.397,248],[2448,.378,235],
+      [2460,.378,232],[2481,.378,236],[2496,.37,247],[2507,.371,252],
+      [2514,.372,253],[2532,.36,225],[2526,.36,151],[2521,.36,89],[2520,.36,43],
+      [2558,.36,33],[2594,.36,33]]
+  };
+  function tidePath(b){
+    // The road and the old yard have vertical verges of 53 and 46 cm.
+    // Tie the winding causeway into both, with low shoulders on the sides.
+    var points=TIDE_PATH.points.slice(0,9),last;
+    var stone={material:41,wx:1.24,wy:.93},salt=[.69,.66,.54],grass={material:7};
+    for(var [i,[x,y,z]] of points.entries()){
+      var p=points[Math.max(i-1,0)],q=points[Math.min(i+1,points.length-1)];
+      var nx=q[2]-p[2],nz=p[0]-q[0],len=Math.hypot(nx,nz);
+      var key="salt-"+i,section=[-7.5,-3.2,3.2,7.5].map(function(w){
+        return [x-2599+w*nx/len,Math.abs(w)>4?-.121:y,z-102+w*nz/len];
+      });
+      if(i)for(var j=0;j<3;j++){
+        var tone=j===1?salt:[.27,.41,.29],mat=j===1?stone:grass;
+        b.triangle(key+"-walk-"+j,[last[j],section[j],section[j+1]],tone,mat);
+        b.triangle(key+"-walk-b-"+j,[last[j],section[j+1],last[j+1]],tone,mat);
+      }
+      if(i>0&&i<7){
+        var d=i%2?1:-1,u=x-2599+d*3.97*nx/len,v=z-102+d*3.97*nz/len;
+        b.cylinder(key+"-peg",u,.77,v,.14,1.78,.14,"teal",{material:21});
+        b.cylinder(key+"-light",u,1.76,v,.23,.33,.23,[.72,.97,.91],{material:6,solid:false,emission:1.79});
+      }
+      last=section;
+    }
+    // Keep the old square yard at its original height, with a shallow
+    // rolled edge on all four sides so it is possible to re-enter on foot.
+    b.part("yard-step",0,.002,0,181,.229,492,[.19,.33,.34],stone);
+    for(var [i,[x,z,h,lean]] of [[-181,133,11.27,1.13],[-163,160,9.8,-1.1],
+      [-142,115,15.1,1.46],[-115,151,13.03,.72],[-123,111,8.12,-1.67]].entries()){
+      plant(b,"port-pine-"+i,x,z,h,4.42,3.81,lean,i%2?"leaf":[.17,.37,.26],-.116);
+    }
+  }
+
+  // The two old vessels are still the base of the skyline. The tide
+  // clock faces the yard; the brass tap is visible above the dock road.
+  function bubbleWorks(b){
+    var bronze=[.89,.48,.16],gold=[.95,.7,.28],enamel=[.14,.42,.45],teal=[.055,.21,.25],
+      scarlet=[.87,.18,.084],cream=[.99,.82,.56],ice=[.43,.96,.93];
+    var metal={material:21},copper={material:21,emission:.62},lit={material:6,solid:false,emission:1.36};
+    var glass={material:16,solid:false},dial={material:21,pitch:Math.PI/2};
+    function pipe(id,points,diameter,tint){
+      for(var j=1;j<points.length;j++){
+        b.beam(id+"-run-"+j,points[j-1],points[j],diameter,tint,copper);
+        if(j<points.length-1)b.ball(id+"-bend-"+j,...points[j],diameter*.51,diameter*.51,diameter*.51,tint,copper);
+      }
+    }
+    // Face-mounted clock and a wave of riveted ribs above the north tank.
+    for(var s of [-1,1]){
+      b.beam("clock-leg-"+s,[s*10,23,-104],[s*7,41,-98],1.42,teal,metal);
+      b.beam("clock-brace-"+s,[s*18,23,-123],[s*9,42,-98],1.14,bronze,metal);
+    }
+    b.cylinder("clock-case",0,43,-99,16.3,5.62,16.3,teal,dial);
+    b.cylinder("clock-rim",0,43,-96.54,15.72,1.82,15.72,gold,dial);
+    b.cylinder("clock-glaze",0,43,-95.64,14.62,.42,14.62,cream,{...dial,emission:.83});
+    for(var i=0;i<31;i++){
+      var a=(i-15)*Math.PI/19,r=i%5?11.98:10.16;
+      var tick=d=>[d*Math.sin(a),43+d*Math.cos(a),-95.36];
+      b.beam("tide-tick-"+i,tick(r),tick(13.23),i%5?.22:.53,i>24?scarlet:teal,metal);
+    }
+    b.beam("clock-hand",[-2.25,40,-94.84],[6.48,51.64,-94.84],.97,scarlet,{...metal,parameter:.18});
+    b.cylinder("clock-button",0,43,-95.04,1.65,1.59,1.65,teal,dial);
+    for(var i=0;i<32;i++){
+      var a=i*Math.PI/16,x=53.91*Math.sin(a),z=-137+53.91*Math.cos(a),h=13+8*Math.sin(3*a+.28);
+      b.beam("tide-rib-"+i,[x,1.38,z],[x,h,z],1.22,enamel,metal);
+      b.ball("tide-lamp-"+i,x,h,z,.74,.74,.74,ice,lit);
+    }
+    for(var [x,z,y,r] of [[0,-137,24,54.23],[-14,36,18.64,47.19],[-14,36,3.21,47.19]]){
+      // Circumscribe, rather than inscribe, the iron hoops.
+      var pts=G.polygon(r,r,32).map(([u,v])=>[x+u,y,z+v]);
+      b.ring("hoop-"+y,pts,.87,bronze,metal);
+    }
+
+    // A continuous glazed breaker wraps the south drum. Chord middles
+    // clear the cylindrical shell; the seam closes back on the first tile.
+    var band={material:21,emission:.41,solid:false},edge;
+    for(var i=0;i<=40;i++){
+      var a=(i%40)*Math.PI/20,s=Math.sin(a),c=Math.cos(a);
+      var h=10.72+2.23*Math.sin(5*a)+.76*Math.sin(10*a-.42);
+      var line=[3.2,h-1.19,h].map(y=>[-14+47.23*s,y,36+47.23*c]);
+      if(i)for(var j=0;j<2;j++){
+        var id="surf-"+i+"-"+j;
+        b.triangle(id+"-foam",[edge[j],edge[j+1],line[j]],j?cream:teal,band);
+        b.triangle(id+"-tide",[line[j],edge[j+1],line[j+1]],j?ice:enamel,band);
+      }
+      edge=line;
+    }
+
+    // A hollow wheel, an articulated spout and a cascade of blown glass.
+    // The water and glints have no collision. The castings do.
+    b.cylinder("splash-basin",-14,19.55,36,44.71,.28,44.71,[.12,.48,.53],{material:3,detail:2,solid:false});
+    b.cylinder("tap-foot",15,20.23,36,10.4,2.82,10.4,teal,metal);
+    pipe("tap-column",[[15,19.39,36],[15,57,36],[15,64,36],[9,67,36],[-19,67,36],[-26,64,36],[-26,56.4,36]],10.34,bronze);
+    for(var y of [25,51,57,70])b.cylinder("tap-ring-"+y,15,y,36,y===70?9.14:6.42,2.61,y===70?9.14:6.42,gold,copper);
+    b.cylinder("tap-hub",15,68,36,8.57,15,8.57,enamel,copper);
+    b.cylinder("tap-stem",15,78,36,2.57,11.34,2.57,gold,copper);
+    var wheel=G.polygon(18.1,18.1,30).map(([x,z])=>[15+x,84+z*.32,36+z]);
+    var red={material:21,emission:1.66};
+    b.ring("tap-wheel",wheel,2.24,scarlet,red);
+    for(var j=0;j<6;j++)b.beam("wheel-spoke-"+j,[15,84,36],wheel[j*5],1.62,scarlet,red);
+    b.ball("wheel-boss",15,84,36,3.94,2.15,3.94,scarlet,red);
+    b.cylinder("tap-cuff",-26,56.5,36,6.21,3.32,6.21,gold,copper);
+    b.cylinder("tap-rim",-26,54.82,36,6.44,.64,6.44,teal,metal);
+    b.cylinder("jet",-26,37,36,4.78,35.8,4.78,ice,glass);
+    for(var i=0;i<11;i++){
+      var a=i*2*Math.PI/11,dx=Math.cos(a),dz=Math.sin(a);
+      var top=[-26+4*dx,54.71,36+4*dz],mist=[-26+6*dx,19.51,36+6*dz];
+      b.beam("spout-thread-"+i,top,mist,i%3?.49:.83,i%2?[.12,.59,.71]:ice,
+        {material:21,solid:false,emission:1.24});
+      b.ball("spout-foam-"+i,...mist,3.46,1.63+.66*Math.sin(3*a),3.16,ice,glass);
+    }
+    for(var [i,[x,y,z,r]] of [[-41,24,27,2.6],[-36,26,46,1.67],[-40,30,50,4.61],[-47,41,40,2.27],
+      [-49,47,54,6.57],[-31,48,23,3.85],[-2,32,39,5.27],[-6,45,48,2.68],[-45,57,47,1.84],
+      [-55,72,48,9.75],[-46,80,31,2.46]].entries()){
+      b.ball("bubble-"+i,x,y,z,r,r,r,i%2?ice:[.86,.52,.84],glass);
+      for(var s of [-1,1]){
+        var patch=[x+.57*r*s,y+.54*r,z+.59*r*s];
+        b.ball("bubble-shine-"+i+"-"+s,...patch,.113*r,.178*r,.123*r,[.9,.99,.86],lit);
+      }
+    }
+
+    // Deep fins and a folded canopy on the existing control-room volume.
+    for(var i=0;i<12;i++){
+      var x=-34.61+i*9.02;
+      b.part("shade-fin-"+i,x,9.05,200.17,.44,16.62,2.39,enamel,{...metal,yaw:i<6?.29:-.29});
+    }
+    for(var d of [-1,1]){
+      var x=15+50.61*d;
+      for(var z of [143.7,155,166.3,177.6,188.9,198.36])
+        b.part("shade-return-"+d+"-"+z,x,8.9,z,1.76,16.57,.51,enamel,metal);
+    }
+    b.part("tide-sign-rail",15,12,201.49,57,3.9,.68,teal,metal);
+    var edge;
+    for(var j=0;j<=14;j++){
+      var x=-36+j*7.28,id="shade-"+j;
+      var line=[[x,6.81,199.13],[x,j%2?5.95:7.45,205.7]];
+      b.beam(id+"-rib",...line,.23,gold,metal);
+      if(j){
+        b.triangle(id+"-fold",[edge[0],edge[1],line[0]],teal,metal);
+        b.triangle(id+"-wing",[line[0],edge[1],line[1]],enamel,metal);
+        b.beam(id+"-light",edge[1],line[1],.13,cream,lit);
+      }
+      edge=line;
+    }
+  }
+
   function harbor(b){
     site(b,"port-north-logistics","东港仓储与分拣中心",2051,-1695,"两座不同断面的物流仓库、办公楼、装卸雨棚和货柜组成港区北部的作业院落",function(b){
       paving(b,"logistics-yard",0,0,539,542,"asphalt");volume(b,"west-sorting-hall",-120,-43,168,339,.36,21,"ivory",{wx:14,wy:6});volume(b,"east-warehouse",116,31,162,307,.36,27,"silver",{wx:13,wy:6});volume(b,"north-office",20,-225,245,39,.36,41,"glass");
@@ -1841,9 +1992,20 @@
       [[-160,-535,37,3,"blue"],[-161,-452,48,2,"red"],[-161,-277,39,4,"silver"],[-159,-166,51,2,"teal"],[-161,130,45,3,"gold"],[-161,244,34,1,"brick"],[-163,491,52,3,"blue"],[-164,587,41,2,"red"]].forEach(function(v,i){b.part("container-stack-"+i,v[0],v[3]*1.3+.36,v[1],v[2],v[3]*2.6,41,v[4],{material:5,glyph:"|"});});
       b.part("dock-service-office",-100,8.4,584,58,16,61,"ivory",{material:1,wx:5,wy:4});b.text("port-title","EAST PORT",-101,13,616,"warm",3.1);b.light("quay-light",-24,14,154,"warm",70);
     },"port");
-    site(b,"port-utilities","港区供水与能源设施",2599,102,"变电设备、净水池、储罐与控制楼组成港区基础设施，设备管道有明确连接关系",function(b){
-      paving(b,"utility-yard",0,0,177,488,"asphalt");b.cylinder("water-tank-north",0,13,-137,54,25,54,"silver");b.cylinder("water-tank-south",-14,10,36,47,19,47,"ivory");b.cylinder("tank-dome",0,26,-137,54,7,54,"silver",{parameter:.45});volume(b,"control-house",15,170,101,59,.36,17,"stone");
-      b.beam("tank-connecting-pipe",[39,2,-121],[41,2,161],1.1,"teal");b.beam("north-pipe-branch",[3,2,-104],[41,2,-104],1.1,"teal");b.beam("south-pipe-branch",[0,2,59],[41,2,59],1.0,"teal");[-65,-8,49].forEach(function(x,i){b.part("transformer-"+i,x,2.8,-43,15,4.8,22,"silver",{material:5,glyph:"|"});b.cylinder("insulator-"+i,x,6.1,-43,1,2.1,1,"ivory",{material:5,glyph:"="});});b.text("utility-title","WATER / POWER",15,12,201,"warm",2.1);roofService(b,"control-roof",16,173,18.1,[9,8]);
+    site(b,"port-utilities","港区供水与能源设施",2599,102,"北罐顶上竖着一只金边潮汐表。南罐的水龙头高过控制楼，吹出一串玻璃泡。",function(b){
+      tidePath(b);bubbleWorks(b);
+      paving(b,"utility-yard",0,0,177,488,"asphalt");b.cylinder("water-tank-north",0,12.9,-137,54,25.2,54,"silver");b.cylinder("water-tank-south",-14,9.9,36,47,19.2,47,"ivory");b.cylinder("tank-dome",0,26,-137,54,7,54,"silver",{parameter:.45});volume(b,"control-house",15,170,101,59,.36,17,"stone");
+      // Lift the old cross-yard pipe above the public walk. The
+      // trestles share the pipe centreline and avoid the two crossings.
+      b.beam("tank-connecting-pipe",[39,9.15,-121],[41,9.15,161],1.1,"teal");
+      b.beam("north-pipe-branch",[3,9.15,-104],[39.12,9.15,-104],1.1,"teal");
+      b.beam("south-pipe-branch",[0,9.15,59],[40.28,9.15,59],1,"teal");
+      for(var z of [-72,-14,36,94,136]){
+        var x=39+(z+121)/141;
+        b.part("saddle-"+z,x,8.53,z,4.76,.52,1.17,"gold",{material:21});
+        for(var d of [-1,1])b.beam("stand-"+z+"-"+d,[x+d*2.33,.28,z],[x+d*.72,8.55,z],.3,"teal",{material:21});
+      }
+      [-65,-8,49].forEach(function(x,i){b.part("transformer-"+i,x,2.8,-43,15,4.8,22,"silver",{material:5,glyph:"|"});b.cylinder("insulator-"+i,x,6.1,-43,1,2.1,1,"ivory",{material:5,glyph:"="});});b.text("utility-title","WATER / POWER",15,12,201.9,"warm",2.1);roofService(b,"control-roof",16,173,18.1,[9,8]);
     },"infrastructure");
     site(b,"port-construction","东港更新 · 建筑工地",1569,303,"尚未完成的楼层、塔吊、脚手架和材料堆表现城市持续建设，围挡留出街道通行",function(b){
       paving(b,"building-yard",0,0,201,327,"asphalt");[-56,-24,8,40,72].forEach(function(x,i){[-93,-41,11,63].forEach(function(z,j){b.part("concrete-column-"+i+"-"+j,x,28,z,1.8,55,1.8,"stone");});});[6,14,22,30,38,46,54].forEach(function(y,i){b.part("floor-slab-"+i,9,y,-17,140,.7,164,"silver");});
@@ -3554,5 +3716,5 @@
     });
   }
   function author(b){flower(b);financial(b);oldtown(b);civic(b);culture(b);parks(b);harbor(b);airport(b);infill(b);fabric(b);connectedDistricts(b);}
-  return Object.freeze({MARSH_WALKS:marshPaths.concat(SNAIL_TRAIL),author:author,authorBlock:authorBlock,WEATHER_STUDIO:WEATHER_STUDIO,RELAY:RELAY,WAIT_HALL:WAIT_HALL,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET,VENDING_MARK:Vending.MARK});
+  return Object.freeze({MARSH_WALKS:marshPaths.concat(SNAIL_TRAIL),TIDE_PATH:TIDE_PATH,author:author,authorBlock:authorBlock,WEATHER_STUDIO:WEATHER_STUDIO,RELAY:RELAY,WAIT_HALL:WAIT_HALL,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET,VENDING_MARK:Vending.MARK});
 });
