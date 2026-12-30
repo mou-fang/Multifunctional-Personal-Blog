@@ -3,6 +3,8 @@ const assert=require("node:assert/strict");
 const Scene=require("../js/city-shuttle-scene.js");
 const G=require("../js/city-shuttle-geometry.js");
 
+const REPLAY_BLOCKS=["block-financial-northwest","block-fabric-science-north","block-fabric-river-west","block-fabric-river-east"];
+
 test("Worker streaming preserves every authored float, including late panel and pavement passes",()=>{
   const packed=Scene.buildPacked(),scene=Scene.build();
   assert.equal(packed.length,scene.objects.length*Scene.STRIDE);
@@ -49,7 +51,7 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
   assert.ok(full.length-packed.length>=14000*Scene.STRIDE);
   assert.ok(JSON.stringify(paintRuns).length<4096);
   const recipe=Streets.paintLayers(packed,paintRuns);
-  let paint=0,guideway=0,sea=0,vault=0,relief=0,produce=0,stops=0,art=0;
+  let paint=0,guideway=0,sea=0,vault=0,relief=0,produce=0,stops=0,art=0,blocks=0;
   const spans=recipe.spans.filter(span=>span.paint);
   // Each road still contributes one uninterrupted paint interval, even
   // when consecutive roads share a marker. Alleys and stops interleave.
@@ -69,6 +71,9 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
         assert.ok(triangle?recipe.packed[i+12]===21:
           recipe.packed[i+16]===1&&[0,4,21].includes(recipe.packed[i+10]));
         produce++;
+      }else if(run.alley?.startsWith("block-")){
+        assert.equal(run.v,2);
+        blocks++;
       }else if(run.alley){
         const kinds=run.v===2?[10,13,16,21,22,23,24]:[21,22,24];
         assert.ok(!triangle&&kinds.includes(recipe.packed[i+10]));
@@ -99,12 +104,15 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
   assert.ok(paint>=14000);assert.equal(guideway,10664);
   assert.deepEqual([sea,vault],[3412,3266]);
   assert.equal(produce,3996);
-  assert.equal(relief+produce,paintRuns.filter(r=>r.alley).reduce((n,r)=>n+r.relief,0));
+  assert.equal(relief+produce+blocks,paintRuns.filter(r=>r.alley).reduce((n,r)=>n+r.relief,0));
+  const authored=paintRuns.filter(r=>r.alley?.startsWith("block-"));
+  assert.deepEqual(authored.map(r=>r.alley),REPLAY_BLOCKS);
+  assert.equal(blocks,authored.reduce((n,r)=>n+r.relief,0));
   assert.equal(stops,6418);
   assert.equal(art,1995);
   assert.deepEqual(paintRuns.filter(r=>r.stops).map(r=>r.relief),[stops]);
   assert.ok(relief>=8900&&paintRuns.filter(r=>r.alley).length>=14);
-  assert.equal(full.length-packed.length,(paint+guideway+sea+vault+relief+produce+stops+art)*Scene.STRIDE);
+  assert.equal(full.length-packed.length,(paint+guideway+sea+vault+relief+produce+stops+art+blocks)*Scene.STRIDE);
   assert.deepEqual(Survey.footprints(packed,Scene.STRIDE),Survey.footprints(full,Scene.STRIDE));
   assert.deepEqual(Skyline.heightField(packed),Skyline.heightField(full));
   assert.equal(Streets.expandPaint(full,[]),full);
@@ -476,4 +484,37 @@ test("the original 96 market counters reassemble byte for byte with all physical
   const stale=short.packed.slice();
   stale[kept.findIndex(o=>o.id.endsWith("/stall-74-tray-2"))*G.STRIDE+1]+=.125;
   assert.throws(()=>expand(stale),/Street relief mismatch/);
+});
+
+test("four authored blocks replay in GPU order while collisions and lamps stay in the streamed packet",()=>{
+  const N=require("../js/city-shuttle-neighborhoods"),Streets=require("../js/city-shuttle-streets");
+  const Upload=require("../scripts/city-shuttle-street-upload.cjs");
+  const keys=REPLAY_BLOCKS;
+  const source=new G.Builder(),stream=new G.PacketBuilder("metro",()=>false);
+  stream.paintRuns=[];
+  for(const key of keys){
+    N.authorBlock(source,key);
+    N.authorBlock(stream,key);
+  }
+  const original=source.finish(),packed=new Float32Array(stream.objects.length*G.STRIDE);
+  stream.writeTo(packed,0);
+  const paintRuns=structuredClone(Streets.packPaintRuns(stream.paintRuns));
+  assert.deepEqual([...stream.ids],[...source.ids]);
+  assert.deepEqual(paintRuns.map(r=>r.alley),keys);
+  const kept=original.objects.filter(({values:v})=>v[17]||Math.fround(v[v[16]===3?14:12])>=1.8);
+  assert.deepEqual(packed,Float32Array.from(kept.flatMap(o=>o.values)));
+  assert.ok(original.objects.length-kept.length>=1100);
+  const expanded=Streets.expandPaint(packed,paintRuns);
+  assert.ok(Buffer.from(expanded.buffer).equals(Buffer.from(original.packed.buffer)));
+  const Survey=require("../js/city-shuttle-survey"),Skyline=require("../js/city-shuttle-skyline");
+  assert.deepEqual(Survey.footprints(packed,G.STRIDE),Survey.footprints(original.packed,G.STRIDE));
+  assert.deepEqual(Skyline.heightField(packed),Skyline.heightField(original.packed));
+  const before=Upload.compile(original),after=Upload.compile({packed,paintRuns});
+  assert.ok(Buffer.from(before.data.buffer).equals(Buffer.from(after.data.buffer)));
+  assert.deepEqual(structuredClone(before.batches),structuredClone(after.batches));
+  const [first]=paintRuns;
+  for(const patch of [{v:undefined},{v:3},{fronts:1},{alley:"block-unknown"},{kept:first.kept-1}])
+    assert.throws(()=>Streets.paintLayers(packed,[{...first,...patch}]),/street relief/i);
+  packed[1]+=.125;
+  assert.throws(()=>Streets.paintLayers(packed,[first]),/Street relief mismatch/);
 });

@@ -156,14 +156,14 @@ return Object.freeze({
       "js/city-shuttle-lighting.js?v=20261202-market-hall-shift",
       "js/city-shuttle-weather.js?v=20261203-city-thunder",
       "js/city-shuttle-weather-visual.js?v=20261203-city-tornado",
-      "js/city-shuttle-streets.js?v=20261230-pta-ponds-v75",
+      "js/city-shuttle-streets.js?v=20261230-pta-blocks-v77",
       "js/city-shuttle-goose-sites.js?v=20261201-flower-geese",
       "js/city-shuttle-airport.js?v=20261128-airport-scenic-fit",
       "js/city-shuttle-longlight-mart.js?v=20261217-pta-mart-return",
       "js/city-shuttle-longlight-mart-lot.js?v=20261217-pta-mart",
       "js/city-shuttle-vending.js?v=20261217-pta-tin-revisit",
       "js/city-shuttle-vending-lot.js?v=20261217-pta-empty-tin",
-      "js/city-shuttle-neighborhoods.js?v=20261230-pta-silk-v76",
+      "js/city-shuttle-neighborhoods.js?v=20261230-pta-blocks-v77",
       "js/city-shuttle-wardrobe.js?v=20261117-balloon-coach",
       "js/city-shuttle-street-visits.js?v=20261228-pta-supper-v45",
       "js/city-shuttle-barber.js?v=20261217-pta-shiqu-cut",
@@ -201,7 +201,7 @@ return Object.freeze({
       "js/city-shuttle-paper-lot.js?v=20261217-pta-paper-dragon",
       "js/city-shuttle-sign-mixup.js?v=20261217-pta-noodle-sign",
       "js/city-shuttle-sign-mixup-lot.js?v=20261217-pta-noodle-sign",
-      "js/city-shuttle-fabric.js?v=20261229-pta-rope-v63",
+      "js/city-shuttle-fabric.js?v=20261230-pta-blocks-v77",
       "js/city-shuttle-events.js?v=20261217-pta-dock-curves",
       "js/city-shuttle-cart-race.js?v=20261217-pta-qing-cart",
       "js/city-shuttle-westland.js?v=20261120-city-mending-hall",
@@ -374,7 +374,7 @@ return Object.freeze({
       "js/city-shuttle-paper-ui.js?v=20261217-pta-paper-dragon",
       "js/city-shuttle-shift-parking-ui.js?v=20261217-pta-shift-parking",
       "js/city-shuttle-sign-mixup-ui.js?v=20261217-pta-noodle-sign",
-      "js/city-shuttle.js?v=20261230-pta-silk-v76"
+      "js/city-shuttle.js?v=20261230-pta-blocks-v77"
     ]
   },
   "anomaly-bureau": {

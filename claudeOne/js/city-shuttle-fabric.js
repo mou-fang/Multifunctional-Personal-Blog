@@ -2439,7 +2439,7 @@
       "沿现有面馆玻璃面安装的两片字、翻面卡榫、汤锅、芝麻罐和空碗架。",function(b){SignMixup.staticArt(b);},{kind:"street-equipment"});
   }
   var DISTRICTS=Object.freeze(VILLAGES.map(function(d){return {id:d.id,name:d.name,bounds:d.bounds,regions:d.regions};}).concat(Litchi.DISTRICT,SHIJING.district,MARKET_VILLAGES.districts,STEPS_QUARTER.district,WELLBACK.district,EAVES.district));
-  return Object.freeze({author:author,dockWork:Frontages.dockWork,herbWork:Shijing.herbWork,oilWork:Shijing.oilWork,tileWork:Shijing.tileWork,
+  return Object.freeze({author:author,streetBatch:streetBatch,dockWork:Frontages.dockWork,herbWork:Shijing.herbWork,oilWork:Shijing.oilWork,tileWork:Shijing.tileWork,
     wellWork:Shijing.wellWork,drawWindlass:Shijing.drawWindlass,authorElmSigns:authorElmSigns,replayStreetRelief:replayStreetRelief,BARBER_MARK:STEPS_QUARTER.barberMark,PAPER_MARK:Paper.MARK,SIGN_MIXUP_MARK:SignMixup.MARK,SPAWNS:Object.freeze(EAVES.spawns.concat(WELLBACK.spawns,MARKET_VILLAGES.spawns,SHIJING.spawns,Litchi.SPAWNS,STEPS_QUARTER.spawns,SPAWNS,AQUARIUM.spawns,MARKET_VILLAGES.mill.spawns,BlockBuildings.SPAWNS,Frontages.SPAWNS)),DISTRICTS:DISTRICTS,
     ELM_MENU:ELM_MENU,GROUND_OUTLINES:GROUND_OUTLINES,VILLAGE_OUTLINES:VILLAGE_OUTLINES,FRONTAGE_ACTIVITIES:Frontages.YARD_ANCHORS,ACTIVITY_ANCHORS:ACTIVITY_ANCHORS,WALK_PATHS:Object.freeze(WALK_PATHS.concat(Litchi.WALK_PATHS,SHIJING.walks,MARKET_VILLAGES.walks)),STEPS_WALKS:STEPS_QUARTER.walks,WELLBACK_WALKS:WELLBACK.walks,EAVES_WALKS:EAVES.walks,
     SUPPER:EAVES.supper,FAN_REPAIR:EAVES.fanRepair,AQUARIUM:AQUARIUM,MILL:MARKET_VILLAGES.mill,MENDING_HALL:MARKET_VILLAGES.mendingHall,

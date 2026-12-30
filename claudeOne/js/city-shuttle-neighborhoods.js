@@ -6,6 +6,25 @@
   node?require("./city-shuttle-vending-lot.js"):root.CityShuttleVendingLot);if(node)module.exports=api;if(root)root.CityShuttleNeighborhoods=api;})(typeof window!=="undefined"?window:globalThis,function(G,Airport,Streets,MART,Vending){
   "use strict";
   function site(b,id,name,x,z,description,draw,kind,source){return b.site("block-"+id,name,x,z,description,draw,{kind:kind||"neighborhood",source:source});}
+  // Register just the deterministic sites with no later material edits.
+  // Replay invokes one draw function, never the surrounding district.
+  var blocks=new Map();
+  function reliefSite(id,name,x,z,description,draw,kind){
+    var key="block-"+id;
+    function build(b,visit){
+      var run;
+      site(b,id,name,x,z,description,function(builder){
+        run=Streets.blockRelief(builder,key,draw,visit);
+      },kind);
+      return run;
+    }
+    blocks.set(key,build);
+    return build;
+  }
+  function authorBlock(b,key,visit){
+    if(!blocks.has(key))throw new Error("Unknown street relief: "+key);
+    return blocks.get(key)(b,visit);
+  }
   function paving(b,id,x,z,w,d,tint){b.part(id,x,.18,z,w,.36,d,tint||"stone",{material:2,wx:2.8,wy:3.1});}
   // The through road crosses this 191 m forecourt at an angle. Keep the
   // original plaza level all the way to each kerb; release only the strip
@@ -486,8 +505,7 @@
     for(var x of [-94,-69,-24])plant(b,"exchange-laurel-"+x,x,152,x===-69?7:5.3,4.1,4.22,.39,
       x===-94?[.486,.581,.237]:[.267,.476,.298],13.84);
   }
-  function financial(b){
-    site(b,"financial-northwest","金融北街 · 切角总部",-1590,-1607,"西塔方孔圆钱迎着街弯，东塔九档算盘枕着退台花园，北楼的折页铜檐沿街绕回银行与餐厅",function(b){
+  var exchangeBlock=reliefSite("financial-northwest","金融北街 · 切角总部",-1590,-1607,"西塔方孔圆钱迎着街弯，东塔九档算盘枕着退台花园，北楼的折页铜檐沿街绕回银行与餐厅",function(b){
       paving(b,"headquarters-court",0,0,260,369);b.loft("chamfered-west-office",[{y:.36,points:G.roundedRectangle(39,57,12).map(function(p){return [p[0]-73,p[1]+33];})},{y:168,points:G.roundedRectangle(32,46,10).map(function(p){return [p[0]-80,p[1]+23];})}],"blue",{material:1,wx:3.9,wy:4.0,trim:"silver"});
       volume(b,"east-low-office",49,94,80,105,.36,116,"silver");volume(b,"east-setback-office",61,83,55,82,116.36,38,"glass");volume(b,"north-company",12,-96,155,44,.36,61,"ivory");
       b.loft("north-angled-roof",[{y:61.36,points:[[-65,-119],[89,-119],[89,-73],[-65,-73]]},{y:78,points:[[-52,-114],[72,-114],[63,-86],[-48,-86]]}],"gold");
@@ -498,6 +516,8 @@
       cornice(b,"east-terrace",49,94,83,108,117);roofPlant(b,"east-garden",15,112,117.4,15,57);roofService(b,"north-services",-16,-96,78.6,[9,8]);plant(b,"entry-plane",-5,21,13.8,6.7,6.0,.8);bench(b,"entry-seat",9,37,0);bin(b,"entry-bin",20,37);
       mintExchange(b);
     });
+  function financial(b){
+    exchangeBlock(b);
     site(b,"financial-northeast","陆家嘴北街 · 弧冠商务楼",-1138,-1652,"圆角双塔、退台商业与一座细长办公室共同衬托上海中心，形成由北向南升高的天际线",function(b){
       paving(b,"office-court",0,0,408,357);b.cylinder("east-oval-office",132,72,7,38,144,57,"teal",{material:1,wx:4.2,wy:4.0,parameter:.86});b.cylinder("east-oval-crown",132,145,7,33,2,49,"ivory");
       volume(b,"west-folded-office",-126,-2,73,132,.36,137,"silver",{yaw:-.08});volume(b,"west-top-wing",-115,-14,47,107,137.36,41,"blue",{yaw:-.08});volume(b,"north-midrise",2,-110,111,61,.36,83,"ivory");volume(b,"north-setback",17,-120,77,39,83.36,27,"stone");
@@ -2494,10 +2514,7 @@
     dyeFrames(b);
   }
 
-  function fabric(b){
-    // Authored street walls close the large voids between the original sites.
-    // Each plot has its own footprint, setbacks, roof and public connection.
-    site(b,"fabric-science-north","科创北街 · 折角书院街坊",-538,-1195,"翻开的书屋顶与创客馆架起折纸风洞，纸飞机斜穿两条内巷上方，东侧斜冠楼临街展开",function(b){
+  var scienceBlock=reliefSite("fabric-science-north","科创北街 · 折角书院街坊",-538,-1195,"翻开的书屋顶与创客馆架起折纸风洞，纸飞机斜穿两条内巷上方，东侧斜冠楼临街展开",function(b){
       paving(b,"block",0,0,474,252);volume(b,"west-court-wing",-188,-4,52,194,.36,71,"brick");volume(b,"east-court-wing",188,-15,53,181,.36,93,"ivory");volume(b,"north-homes",-28,-101,245,39,.36,52,"stone");volume(b,"north-setback",-66,-107,151,25,52.36,21,"silver");
       scienceNorthLots(b);volume(b,"centre-workshop",6,-5,87,53,.36,36,"brick");
       b.loft("east-cut-crown",[{y:93.36,points:[[161,-105],[215,-105],[215,75],[161,75]]},{y:120,points:[[168,-83],[207,-96],[207,35],[168,60]]}],"blue",{material:1,wx:4.4,wy:4.5});
@@ -2505,6 +2522,12 @@
       roofService(b,"west-services",-188,-38,71.4,[10,8]);roofPlant(b,"north-garden",44,-105,52.4,56,23);plant(b,"court-tree",-60,14,13,6.1,5.3,.4);bench(b,"court-seat",-57,34,0);bin(b,"recycling",-44,35);b.light("laneway-light",128,5,42,"warm",34);
       sciencePaperCourt(b);
     },"urban-block");
+  var westBlock=reliefSite("fabric-river-west","西湾滨江 · 拱廊住宅街",-1056,1135,"从西湾桥沿水走过红砖拱廊、花院、铜灯楼、水塔月门和白帆露台，从白鹭与鲤灯之间穿过四条横巷，回到骑楼北街的三家老店。",westBankArcade,"urban-block");
+  var eastBlock=reliefSite("fabric-river-east","老城东岸 · 滨江混合街",-72,1134,"从茶院穿过果栈和折角咖啡廊，沿水走到临江客栈。四条穿巷通往骑楼北街。",eastQuay,"urban-block");
+  function fabric(b){
+    // Authored street walls close the large voids between the original sites.
+    // Each plot has its own footprint, setbacks, roof and public connection.
+    scienceBlock(b);
     site(b,"fabric-science-south","科创南街 · 双院住居",-548,-832,"街墙公寓、坡顶托育、不同高度塔楼与两个开放院落组成紧凑居住街区",function(b){
       // Recess only the corner behind the four-to-two-lane taper. The
       // old apron covered the outer 2.5 m of asphalt by nine centimetres.
@@ -2533,9 +2556,9 @@
       paving(b,"frontage",0,0,432,46);volume(b,"west-restaurant",-168,0,93,34,.36,18,"brick");volume(b,"book-corner",-67,0,92,34,.36,24,"ivory");volume(b,"gallery",36,0,88,34,.36,15,"teal");volume(b,"east-dining",136,0,94,34,.36,28,"stone");
       pitchedRoof(b,"west-pitched-roof",-168,0,97,38,18.7,5,"roof");volume(b,"book-top",-75,-4,57,24,24.36,11,"silver");cornice(b,"dining-coping",136,0,98,38,28.7);storefront(b,"restaurant",-168,18,65,"DIM SUM","gold");storefront(b,"books",-67,18,62,"BOOKS","teal");storefront(b,"gallery",36,18,61,"GALLERY","violet");storefront(b,"dining",136,18,67,"RIVER DINING","gold");
     },"urban-block");
-    site(b,"fabric-river-west","西湾滨江 · 拱廊住宅街",-1056,1135,"从西湾桥沿水走过红砖拱廊、花院、铜灯楼、水塔月门和白帆露台，从白鹭与鲤灯之间穿过四条横巷，回到骑楼北街的三家老店。",westBankArcade,"urban-block");
+    westBlock(b);
     site(b,"dye-wharf","骑楼中街 · 晒绸埠",-652,1143,"穿过洗染房、花版铺和锯齿顶，三幅染绸从织楼越过隆起的石巷，落在绸庄顶上。东南出口接雷雨灯站。",dyeWharf,"urban-block");
-    site(b,"fabric-river-east","老城东岸 · 滨江混合街",-72,1134,"从茶院穿过果栈和折角咖啡廊，沿水走到临江客栈。四条穿巷通往骑楼北街。",eastQuay,"urban-block");
+    eastBlock(b);
     site(b,"fabric-oldtown-midwest","榕树巷东侧 · 短街屋",-1224,1490,"北街与菜市之间的一排高低街屋缩短空白院落，背后仍留居民通路",function(b){
       paving(b,"lane",0,0,278,79);volume(b,"west-house",-104,0,56,59,.36,26,"brick");volume(b,"middle-house",-26,-4,69,52,.36,38,"ivory");volume(b,"east-house",66,-1,89,55,.36,43,"stone");pitchedRoof(b,"west-gable",-104,0,61,64,26.8,5,"roof");volume(b,"east-step",80,-8,52,39,43.36,12,"silver");
       storefront(b,"repair",-104,31,45,"REPAIR","teal");storefront(b,"bakery",-26,24,48,"BAKERY","gold");storefront(b,"clinic",66,29,60,"CLINIC","teal");balconies(b,"middle-balconies",-26,22,6.6,[-21,0,21],[9,18,27,36],1);roofService(b,"east-roof",80,-8,55.4,[7,6]);
@@ -2712,5 +2735,5 @@
     });
   }
   function author(b){flower(b);financial(b);oldtown(b);civic(b);culture(b);parks(b);harbor(b);airport(b);infill(b);fabric(b);connectedDistricts(b);}
-  return Object.freeze({author:author,WEATHER_STUDIO:WEATHER_STUDIO,RELAY:RELAY,WAIT_HALL:WAIT_HALL,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET,VENDING_MARK:Vending.MARK});
+  return Object.freeze({author:author,authorBlock:authorBlock,WEATHER_STUDIO:WEATHER_STUDIO,RELAY:RELAY,WAIT_HALL:WAIT_HALL,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET,VENDING_MARK:Vending.MARK});
 });
