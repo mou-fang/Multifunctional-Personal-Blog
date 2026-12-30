@@ -4106,15 +4106,59 @@
       paving(b,"block",0,0,451,125);volume(b,"west-home",-173,-7,81,93,.36,54,"ivory");volume(b,"middle-home",-65,-9,91,97,.36,72,"brick");volume(b,"east-home",53,2,87,89,.36,91,"silver");volume(b,"east-step",66,-4,54,65,91.36,19,"blue");volume(b,"east-community-hall",165,0,94,91,.36,23,"stone");
       pitchedRoof(b,"community-gable",165,0,101,98,23.8,9,"roof");balconies(b,"west-front",-173,39.5,7.3,[-25,0,25],[9,21,33,45,52],1);balconies(b,"middle-front",-65,39.5,7.2,[-29,0,29],[10,24,38,52,66],1);storefront(b,"west-food",-173,42,55,"RIVER DINING","gold");storefront(b,"east-shop",53,49,59,"FAMILY MART","teal");roofService(b,"east-roof",66,-4,110.4,[8,8]);
     },"urban-block");
-    site(b,"fabric-north-station-shops","北城站 · 高架下生活空间",10,-2150,"高架桥下的步行商业、接驳公交和开放体育场地把交通走廊接入城市日常",function(b){
+    site(b,"fabric-north-station-shops","北城站 · 牛角包街廊",10,-2150,"金色牛角包下的双窗面包房，隔街是书店、球场和自行车铺",function(b){
       // The street reaches the space between bakery and bookshop. Leave
       // its nineteen metre carriageway clear through the station apron.
       paving(b,"concourse",97,0,625,103);
       paving(b,"bakery-walk",-322,0,175,103);
       paving(b,"turn-head",-225,-35.75,19,31.5);
       shell(b,"west-bakery",-331,8,101,53,6.3,9);shell(b,"east-cycle-service",275,8,122,55,6.1,12);volume(b,"middle-bookshop",-161,10,89,58,.36,8,"brick");volume(b,"parcel-service",77,11,114,56,.36,7,"ivory");
-      storefront(b,"bakery",-331,36,77,"BAKERY","gold");storefront(b,"books",-161,40,65,"BOOKS / CAFE","teal");storefront(b,"parcel",77,40,83,"PARCEL / DAILY","gold");b.part("court-floor",-35,.24,-1,115,.16,68,"teal",{material:2});b.beam("court-net",[-90,2.1,0],[19,2.1,0],.05,"silver",{solid:false});[-83,-38,13,56,135,190].forEach(function(x,i){bench(b,"waiting-"+i,x,39,0);});plant(b,"west-court-tree",-249,25,7,3.5,3.1,.3);bin(b,"station-bin",156,37);
+      stationBakery(b);
+      storefront(b,"books",-161,40,65,"BOOKS / CAFE","teal");storefront(b,"parcel",77,40,83,"PARCEL / DAILY","gold");b.part("court-floor",-35,.24,-1,115,.16,68,"teal",{material:2});b.beam("court-net",[-90,2.1,0],[19,2.1,0],.05,"silver",{solid:false});[-83,-38,13,56,135,190].forEach(function(x,i){bench(b,"waiting-"+i,x,39,0);});plant(b,"west-court-tree",-249,25,7,3.5,3.1,.3);bin(b,"station-bin",156,37);
     },"urban-block");
+  }
+  function stationBakery(b){
+    const X=-331,oak={material:26,wx:.44,wy:1.8},iron={material:21},pastry={material:27,wx:.7,wy:.62};
+    const cream=[.96,.813,.524],crust=[.83,.352,.08],red=[.69,.159,.074],ink=[.09,.19,.20];
+    const honey={material:6,emission:1.44,solid:false};
+    // The uninterrupted shopfront used to seal the nine-metre opening.
+    // Two serving windows now stop outside the original jambs.
+    for(const s of [-1,1]){
+      const key="bread-"+s,x=X+s*24;
+      b.part(key+"-case",x,1.02,35.21,37,1.32,1.55,ink,oak);
+      b.part(key+"-shelf",x,1.69,35.44,37.25,.13,1.96,cream,oak);
+      b.part(key+"-light",x,4.42,35.06,37,.13,.36,"warm",honey);
+      for(let j=-4;j<=4;j++){
+        const u=x+4*j,id=key+"-"+j;
+        b.part(id+"-awning",u,4.99,36.23,4,.16,3.91,j%2?red:cream,{material:28,pitch:.22});
+        b.part(id+"-hem",u,4.36,38.1,4,.32,.12,j%2?red:cream,{material:28});
+        b.part(id+"-tray",u,1.81,35.29,3.54,.12,1.29,"silver",iron);
+        for(let n=-1;n<=1;n++){
+          b.ball(id+"-loaf-"+n,u+n*1.08,2.13,35.37,.47,.32,.58,n?crust:cream,pastry);
+          b.beam(id+"-score-"+n,[u+n*1.08-.21,2.413,35.2],[u+n*1.08+.21,2.413,35.55],.085,"warm",oak);
+        }
+      }
+      for(const d of [-1,1])b.part(key+"-jamb-"+d,x+18.38*d,2.86,34.93,.36,4.99,.66,red,iron);
+      b.part(key+"-base",X+s*15,7.03,30,7,.44,8,ink,iron);
+      for(const d of [-1,1])b.beam(key+"-brace-"+d,[X+s*15,7.2,30+d*3],[X+s*15,11,30],.47,"gold",iron);
+      b.part(key+"-counter",X+s*13,.98,21,15,1.24,2.1,red,oak);
+      b.part(key+"-top",X+s*13,1.62,21,15.26,.17,2.38,cream,oak);
+    }
+    b.part("bakery-board",X,5.89,34.87,13.7,1.74,.62,ink,iron);
+    b.text("bakery-sign","BAKERY",X,5.91,35.26,"warm",1.18);
+    // Wrapped layers follow the tangent of a rising crescent.
+    for(let j=-6;j<=6;j++){
+      const a=j*.21,t=Math.abs(j)/6,r=5.45-3.91*t*t;
+      const x=X+16*Math.sin(a),y=7.37+13*Math.cos(a),k="croissant-"+j;
+      const roll=-Math.atan2(13*Math.sin(a),16*Math.cos(a));
+      b.ball(k,x,y,30,2.64,r,r*.93,j%2?[.94,.518,.14]:crust,{...pastry,roll});
+      b.ball(k+"-fold",x,y+.15,30+r*.77,.57,r*.57,r*.19,cream,{...pastry,roll});
+    }
+    // An open oven faces the doorway across the counter aisle.
+    b.part("oven",X,2.9,-16.82,17,5.16,3.08,red,{material:23,wx:.35,wy:.18});
+    b.part("oven-mouth",X,2.43,-15.21,12,3.47,.24,ink,iron);
+    for(let j=-2;j<=2;j++)b.part("oven-bar-"+j,X,2.45+j*.53,-15.06,10.9,.15,.16,"warm",honey);
+    b.light("oven-wash",X,3.6,-14.6,"warm",11,{emission:5.2});
   }
   function connectedDistricts(b){
     site(b,"culture-quay-market","北岸文化街 · 码头市集",730,461,"靠近花城大桥和运河口的滨水街坊，临水市集和街角住宅与北岸步道相接",function(b){
