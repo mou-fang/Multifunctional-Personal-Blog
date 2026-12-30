@@ -2293,6 +2293,207 @@
     sciencePrism(b,"east-setback",scienceArc(147.6,-10,184,68.2,10),119.36,148.36,blue,SCIENCE_GLASS);
     b.part("east-tower-bronze-head",165.8,148.59,31,27,.46,43,[.64,.55,.38],SCIENCE_TIN);
   }
+  function dyeFrames(b){
+    var gold=[.93,.63,.26],jade=[.12,.38,.34],wood=[.4,.21,.16],iron={material:21};
+    // Three bolts hang between two rooftop rollers. Their edges billow
+    // out of phase, but every point of each end meets its roller.
+    for(var [name,x,z,base,top] of [["loom",-4.5,-10,27.43,35.3],["hall",-1.5,15,20.95,25.6]]){
+      for(var d of [-1,1]){
+        var u=x+d*15.72,id="frame-"+name+d;
+        b.part(id+"-shoe",u,base+.37,z,2.13,.88,3.27,jade,iron);
+        b.beam(id+"-leg",[u,base,z],[u,top+.64,z],.75,wood,{material:26});
+        b.beam(id+"-brace",[u,base+1.76,z],[u-3*d,top,z],.38,gold,iron);
+        b.cylinder(id+"-spool",u,top,z,.94,.84,.94,gold,{material:21,pitch:Math.PI/2,yaw:Math.PI/2});
+      }
+      b.beam("roller-"+name,[x-16.58,top,z],[x+16.58,top,z],.78,jade,iron);
+    }
+    var edge={material:6,emission:.86,solid:false},silk={material:13,wx:.45,wy:.19,solid:false};
+    for(var [i,color] of [[.97,.4,.23],[.94,.75,.39],[.12,.66,.68]].entries()){
+      var last;
+      for(var k=0;k<=12;k++){
+        var t=k/12,dip=Math.sin(Math.PI*t),sway=Math.sin(t*6.28);
+        var x=-14.5+10*i+3*t+dip*sway*3.1,z=-10+25*t;
+        var y=35.3-9.7*t-dip*(13.73-i*1.72-6.45*Math.pow(t,1.7));
+        var row=[-1,0,1].map(function(d){
+          return [x+d*(3.8-.66*dip),y+dip*(d*.98*Math.cos(7*t+i)+d*d*.88),z+.73*d*dip*sway];
+        });
+        if(k){
+          var id="bolt-"+i+"-"+k;
+          for(var j=0;j<2;j++){
+            b.triangle(id+"-"+j+"a",[last[j],last[j+1],row[j]],color,silk);
+            b.triangle(id+"-"+j+"b",[row[j],last[j+1],row[j+1]],color,silk);
+          }
+          for(var j of [0,2])b.beam(id+"-selvedge-"+j,last[j],row[j],.116,gold,edge);
+        }
+        last=row;
+      }
+    }
+    // Street-scale samples hang from rails inside the recessed loading
+    // bays. Short plumb drops keep the public path visible underneath.
+    for(var [name,x,z,y] of [["river",-7,-26.16,8.13],["lane",67.5,-13.7,6.42],["market",-5,30.45,7.33]]){
+      var h=name==="lane"?7.73:name==="river"?10.28:14.31;
+      b.beam(name+"-pole",[x-h,y,z],[x+h,y,z],.22,wood,iron);
+      for(var i=-2;i<=2;i++){
+        var u=x+i*h*.315,m=Math.abs(i),length=y-3.81+.38*m,id=name+"-sample-"+i;
+        b.part(id,u,y-length*.5,z,1.75,length,.126,[jade,[.27,.41,.64],gold,[.92,.34,.21],wood][i+2],silk);
+        b.part(id+"-border",u,y-length+.14,z,1.76,.16,.15,gold,edge);
+      }
+    }
+    for(var [i,[x,z,h,color]] of [[-87,32,5.67,jade],[-49.6,-31.4,5.16,[.86,.51,.36]],
+      [-23,38,6.42,[.44,.58,.32]],[10,38,7.6,jade],[77,32,6.76,[.83,.34,.22]],
+      [93,25,8.9,[.32,.51,.24]]].entries()){
+      var id="dye-garden-"+i;
+      b.cylinder(id+"-root",x,.546,z,1.91,.51,1.91,wood,{material:23});
+      plant(b,id,x,z,h,3.54,3.08,.39,color,.75);
+    }
+    // Tie-dyed panels are clamped to the *outside* of the recessed
+    // windows. The iron brackets extend back into the lintels.
+    var cream=[.99,.8,.51],blue=[.16,.38,.61],paste=[.84,.87,.78],red=[.85,.22,.14];
+    for(var [name,x,z,sign,palette] of [["wash",-70.5,-9,1,[blue,jade,blue]],["hem",-1,7,-1,[red,gold,jade]],
+      ["wharf",-6,-31,-1,[blue,jade,red]]]){
+      var u=z+1.41*sign,h=name==="wharf"?15.8:6.21;
+      for(var d of [-1,1])
+        b.beam(name+"-hook-"+d,[x+d*16.37,h-.27,z-(name==="hem"?1.87:.16)*sign],[x+d*16.37,h,u],.18,wood,iron);
+      b.beam(name+"-bar",[x-16.91,h,u],[x+16.91,h,u],.19,wood,iron);
+      for(var j=-3;j<=3;j++){
+        var id=name+"-cloth-"+j,v=x+j*3.98,l=name==="wharf"?5.05+.91*Math.cos(j):1.09+.22*Math.cos(j*2);
+        var color=palette[(j+3)%3];
+        b.part(id,v,h-l*.5,u,3.04,l,.091,color,silk);
+        b.part(id+"-band",v,h-l+.25,u,3.06,.086,.12,paste,silk);
+        b.part(id+"-print",v,h-l*.42,u,.34,.34,.13,cream,{roll:.786,material:13,solid:false});
+      }
+    }
+    // Recessed lamps light the way under the rollers without projecting
+    // into the shoulders of the inclined path.
+    for(var [i,[x,z,d]] of [[-95,-9,1],[-47,-9,1],[-27,-7,1],[19,-7,1],[41,-10,1],[90,-10,1],
+      [-94,8,-1],[-58,8,-1],[12,7,-1],[42,7,-1],[62,7,-1]].entries()){
+      var id="loom-lamp-"+i,u=z+.91*d;
+      b.part(id+"-arm",x,4.83,z+.5*d,.17,.18,1.31,wood,iron);
+      b.cylinder(id+"-paper",x,4.01,u,.42,1.34,.42,cream,edge);
+      for(var h of [3.31,4.71])b.cylinder(id+"-cap-"+h,x,h,u,.47,.19,.47,jade,iron);
+      b.beam(id+"-fringe",[x,3.26,u],[x,2.84,u],.1,red,silk);
+    }
+    // A wheel on the gable above the south shoulder, with eight
+    // wooden spokes, visible from the lane both ways.
+    var hub=[-23,5.32,7.15],rim=[];
+    for(var i=0;i<16;i++){
+      var a=Math.PI*i/8;
+      rim.push([hub[0]+2.71*Math.cos(a),hub[1]+2.71*Math.sin(a),hub[2]]);
+    }
+    b.cylinder("loom-axle",-23,5.32,7.88,.74,1.88,.74,wood,{pitch:Math.PI/2,material:26});
+    b.ring("loom-wheel",rim,.26,gold,iron);
+    for(var i=0;i<16;i+=2)b.beam("loom-spoke-"+i,hub,rim[i],.145,paste,iron);
+  }
+
+  // Two bent alleys weave between the dye houses. The through path
+  // climbs the old bleaching yard and comes down beside the lamp cabin.
+  function dyeWharf(b){
+    var bone=[.83,.76,.59],pine=[.13,.33,.31],indigo=[.17,.31,.53],rust=[.59,.23,.14],gold=[.88,.58,.23];
+    var brick={material:23,wx:.4,wy:.21},clay={material:22,wx:.43,wy:.29},wood={material:26,wx:.24,wy:1.7};
+    var iron={material:21},stone={material:41,wx:1.22,wy:.56},glow={material:6,emission:1.03,solid:false};
+    // Tuck the longitudinal joints under the old pedestrian surfaces.
+    // The utility bay has its own raised pad and a southern approach.
+    b.part("yard",.29,.178,.01,215.74,.356,84.3,[.55,.54,.48],{material:24,wx:1.6,wy:1.02});
+    var way=[[-107.54,0,.368],[-86,-1,.53],[-68,-.4,.78],[-45,1.4,1.17],
+      [-22,.1,.88],[-2,.2,.6],[18,-1,.42],[43,-2,.77],[62,-.65,.86],[85,1,.57],[108.11,1,.394]];
+    var row;
+    for(var [i,[x,z,y]] of way.entries()){
+      var next=[[x,.354,z-5.3],[x,y,z-2.3],[x,y,z+2.3],[x,.354,z+5.3]];
+      if(i)for(var j=0;j<3;j++){
+        var id="warp-"+i+"-"+j,tone=j===1?[.68,.59,.41]:[.31,.4,.39];
+        b.triangle(id+"a",[row[j],row[j+1],next[j]],tone,stone);
+        b.triangle(id+"b",[next[j],row[j+1],next[j+1]],tone,stone);
+      }
+      row=next;
+    }
+    function ground(id,ring,h,color){sciencePrism(b,id,ring,.356,h,color,brick);}
+    function screen(id,x,z,w,h,color){
+      b.glass(id+"-panel",x,1.03+h/2,z,w,h,.22,color,{wx:1.84,wy:h,emission:.21,trim:gold});
+      b.part(id+"-sill",x,.95,z,w+.42,.24,.59,bone,stone);
+      b.part(id+"-blind",x,1.24+h,z,w+.78,.26,1.75,color,clay);
+      for(var side of [-1,1])b.part(id+"-jamb-"+side,x+side*w*.5,1.02+h*.5,z,.29,h+.6,.52,rust,wood);
+    }
+    function bay(id,x,z,w,d,low,high,color,trim){
+      volume(b,id,x,z,w,d,low,high-low,color,residentialFace(trim,47,3.61,3.22));
+      b.part(id+"-cornice",x,high+.17,z,w+.65,.38,d+.73,trim,stone);
+    }
+    // The long western mill faces the water with two loading notches
+    // beneath the colour drums and a row of unequal clay ridges.
+    ground("wash-house",[[-97,-33],[-88,-33],[-88,-26],[-72,-26],[-72,-33],[-56,-33],
+      [-56,-24],[-44,-24],[-44,-9],[-97,-9]],7.55,rust);
+    bay("wash-rooms",-70.5,-21,53,24,7.55,17.4,bone,indigo);
+    for(var [i,x] of [-88,-70.5,-53].entries()){
+      pitchedRoof(b,"wash-ridge-"+i,x,-21,17.47,25.8,18.23,i===1?6.47:4.31,i===1?rust:pine);
+      screen("wash-desk-"+i,x,-8.94,12.4,3.2,i===1?indigo:pine);
+    }
+    screen("wash-recess",-80,-26.04,13.1,3.85,pine);
+    for(var i=0;i<4;i++){
+      var x=-85.55+i*3.68,id="dye-wheel-"+i;
+      b.part(id+"-shoe",x,.63,-30,2.41,.62,1.68,bone,stone);
+      b.cylinder(id+"-dye",x,2.07,-30,1.28,1.63,1.28,[indigo,pine,rust,gold][i],{pitch:Math.PI/2,material:21});
+      b.cylinder(id+"-pin",x,2.07,-30,.28,2.01,.28,gold,{pitch:Math.PI/2,material:21});
+    }
+
+    // The narrow brick stack and the loom's headstock share a masonry
+    // return. A recessed window makes a small sheltered court on the quay.
+    ground("loom",[[-29,-32],[-17,-32],[-17,-23],[3,-23],[3,-32],[14,-32],[22,-24],[22,-7],[-29,-7]],9.12,pine);
+    bay("loom-hall",-3.5,-15.5,51,17,9.12,27.18,indigo,bone);
+    bay("loom-loft",-6,-24.5,40,14.8,27.52,33.62,bone,pine);
+    b.part("loom-fly",-6,27.19,-28,40.6,.82,8.97,bone,stone);
+    for(var x of [-24,12]){
+      b.part("loom-cheek-"+x,x,18.25,-27.33,7.15,18.28,7.43,rust,brick);
+      b.part("loom-inlay-"+x,x,18.2,-31.13,2.04,14.41,.34,gold,iron);
+    }
+    screen("indigo-court",-7,-23.05,16.4,4.24,indigo);
+    screen("loom-west",-18,-6.96,15,3.64,pine);
+    screen("loom-east",7,-6.96,18,3.64,rust);
+    b.cylinder("loom-stack",7.6,38.13,-23,2.26,8.39,2.26,rust,{material:23,parameter:.72});
+    b.cylinder("loom-rim",7.6,42.37,-23,1.86,.68,1.86,gold,iron);
+
+    // Sawtooth roof with a blue clerestory at the high edge.
+    ground("drying-house",[[38,-28],[49,-34],[88,-34],[94,-26],[94,-10],[75,-10],
+      [75,-18],[60,-18],[60,-10],[38,-10]],6.85,bone);
+    bay("drying-floor",66,-21.5,56,23,6.85,14.14,[.35,.47,.5],pine);
+    for(var i=0;i<4;i++){
+      var x=37.86+14*i,id="saw-"+i,h=18.75+.68*Math.sin(i*2.08);
+      var a=[x,14.47,-33],u=[x+3,h,-33],v=[x+14,14.47,-33];
+      var c=[x,14.47,-10],d=[x+3,h,-10],e=[x+14,14.47,-10];
+      b.triangle(id+"-gable",[a,u,v],rust,brick);
+      b.triangle(id+"-back",[c,e,d],bone,brick);
+      b.triangle(id+"-glass",[a,c,u],indigo,iron);
+      b.triangle(id+"-glass-b",[c,d,u],indigo,iron);
+      b.triangle(id+"-tin",[u,d,v],pine,clay);
+      b.triangle(id+"-tin-b",[d,e,v],pine,clay);
+      b.beam(id+"-cap",u,d,.35,gold,iron);
+    }
+    screen("dryer",67.5,-17.96,12,3.24,indigo);
+    for(var [i,x] of [54,67,80].entries())screen("collector-"+i,x,-34.04,9.96,3.27,pine);
+
+    // South side. The print shop turns its corner into the alley,
+    // while the cloth hall opens a pair of half-courts to North Street.
+    ground("printer",[[-96,8],[-55,8],[-55,21],[-48,21],[-48,34],[-76,34],[-76,26],[-96,26]],6.73,indigo);
+    bay("print-wall",-75.5,17,41,18,6.73,24.6,[.46,.54,.58],bone);
+    bay("print-cabinet",-63,30,30,8,6.73,15.75,rust,bone);
+    storefront(b,"print",-62,34.09,21.4,"WOODCUT","gold");
+    screen("cut",-78,7.96,26,3,pine);
+    ground("cloth-hall",[[-33,10],[-18,7],[14,7],[23,16],[23,33],[9,33],[9,24],
+      [-19,24],[-19,33],[-33,33]],8.45,rust);
+    bay("cloth-storeys",-5,16.92,50,14.11,8.45,20.66,bone,rust);
+    for(var [i,x] of [-26,16].entries()){
+      bay("cloth-balcony-"+i,x,28.5,14,9,8.45,14.67,pine,bone);
+      pitchedRoof(b,"cloth-tile-"+i,x,28.5,15.26,11,15.65,3.9,pine);
+    }
+    storefront(b,"silk",-5,24.06,23,"SILK","teal");
+    screen("hem",-1,6.96,23,3.8,indigo);
+    // A much lower, clipped final wing leaves the lamp station visible.
+    ground("thread-shed",[[39,7],[64,7],[64,13],[85,13],[85,24],[52,24],[39,17]],5.92,pine);
+    b.part("shed-west",51.4,6.01,12,25.61,.37,10.91,rust,clay);
+    b.part("shed-east",68.54,6.02,18.5,34.23,.43,11.86,rust,clay);
+    b.triangle("shed-fan",[[38.6,6.17,17],[51.7,6.17,17],[51.7,6.17,24.54]],rust,clay);
+    screen("skein",70,24.05,22,2.97,pine);
+    dyeFrames(b);
+  }
+
   function fabric(b){
     // Authored street walls close the large voids between the original sites.
     // Each plot has its own footprint, setbacks, roof and public connection.
@@ -2333,6 +2534,7 @@
       pitchedRoof(b,"west-pitched-roof",-168,0,97,38,18.7,5,"roof");volume(b,"book-top",-75,-4,57,24,24.36,11,"silver");cornice(b,"dining-coping",136,0,98,38,28.7);storefront(b,"restaurant",-168,18,65,"DIM SUM","gold");storefront(b,"books",-67,18,62,"BOOKS","teal");storefront(b,"gallery",36,18,61,"GALLERY","violet");storefront(b,"dining",136,18,67,"RIVER DINING","gold");
     },"urban-block");
     site(b,"fabric-river-west","西湾滨江 · 拱廊住宅街",-1056,1135,"从西湾桥沿水走过红砖拱廊、花院、铜灯楼、水塔月门和白帆露台，从白鹭与鲤灯之间穿过四条横巷，回到骑楼北街的三家老店。",westBankArcade,"urban-block");
+    site(b,"dye-wharf","骑楼中街 · 晒绸埠",-652,1143,"穿过洗染房、花版铺和锯齿顶，三幅染绸从织楼越过隆起的石巷，落在绸庄顶上。东南出口接雷雨灯站。",dyeWharf,"urban-block");
     site(b,"fabric-river-east","老城东岸 · 滨江混合街",-72,1134,"从茶院穿过果栈和折角咖啡廊，沿水走到临江客栈。四条穿巷通往骑楼北街。",eastQuay,"urban-block");
     site(b,"fabric-oldtown-midwest","榕树巷东侧 · 短街屋",-1224,1490,"北街与菜市之间的一排高低街屋缩短空白院落，背后仍留居民通路",function(b){
       paving(b,"lane",0,0,278,79);volume(b,"west-house",-104,0,56,59,.36,26,"brick");volume(b,"middle-house",-26,-4,69,52,.36,38,"ivory");volume(b,"east-house",66,-1,89,55,.36,43,"stone");pitchedRoof(b,"west-gable",-104,0,61,64,26.8,5,"roof");volume(b,"east-step",80,-8,52,39,43.36,12,"silver");

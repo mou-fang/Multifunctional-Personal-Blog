@@ -13,8 +13,8 @@ function riverside(bank,coves){
   Shore.author(b);S.author(b);N.author(b);
   return b.finish();
 }
-function checkHouses(scene,bank,houses){
-  const plans=houses.map(name=>({id:"metro/block-fabric-river-"+bank+"/"+name,floorY:.36,kind:"prism"}));
+function checkHouses(scene,site,houses,floorY=.36){
+  const plans=houses.map(name=>({id:"metro/"+site+"/"+name,floorY,kind:"prism"}));
   const groups=Foot.collect(scene,new Map(plans.map(p=>[p.id,p])));
   const records=plans.map(plan=>Foot.verify(plan,groups.get(plan.id)));
   for(const record of records)assert.ok(Audit.outline(record.firstFloor).nonRectangular,record.id);
@@ -23,7 +23,7 @@ function checkHouses(scene,bank,houses){
 const west=riverside("west",["buns","ticket","fish"]);
 
 test("the five west bank houses have recessed ground floors beneath the old roofs",()=>{
-  checkHouses(west,"west",["west-pitched-home","west-courtyard-home","centre-home","east-courtyard-home","east-step-home"]);
+  checkHouses(west,"block-fabric-river-west",["west-pitched-home","west-courtyard-home","centre-home","east-courtyard-home","east-step-home"]);
 });
 
 test("the quay joins the brick arcade in both directions and both sides of the rain chains stay open",t=>{
@@ -47,7 +47,7 @@ test("the quay joins the brick arcade in both directions and both sides of the r
 
 test("east quay lanes and all four shop doors join North Street above the low ground",t=>{
   const east=riverside("east",["chess","coffee","fruit"]);
-  checkHouses(east,"east",["west-guesthouse","middle-home","east-home","east-hotel"]);
+  checkHouses(east,"block-fabric-river-east",["west-guesthouse","middle-home","east-home","east-hotel"]);
   const e=loadPhysics(east),p=pedestrian(e,(_x,y)=>y>.345&&y<.445);
   function fromNorth(x,z){
     assert.equal(e.reset_player(x,e.floor_height(x,1187,.8,1),1187,0,0),1);
@@ -95,4 +95,28 @@ test("a climber can back away from the heron, lantern frame and vertical tail",(
     for(let i=0;i<240;i++)e.player_tick(1/60,2,0,0);
     assert.ok(s[2]<z&&s[1]>.34&&s[1]<.42,x+" return");
   }
+});
+
+test("six recessed dye houses leave the hill, both cross alleys and the lamp cabin accessible",t=>{
+  const L=require("../js/city-shuttle-lightning-sites");
+  const b=new G.Builder(),site=b.site;
+  const sites=new Set(["block-dye-wharf","block-fabric-river-west","road-oldtown-riverlane",
+    "road-oldtown-north","road-oldtown-spine","river-cove-fish","south-shore"]);
+  b.site=function(id,...args){return sites.has(id)||id.startsWith("lightning-")?site.call(this,id,...args):{};};
+  Shore.author(b);S.author(b);N.author(b);L.author(b);
+  const scene=b.finish();
+  checkHouses(scene,"block-dye-wharf",["wash-house","loom","drying-house","printer","cloth-hall","thread-shed"],.356);
+  const e=loadPhysics(scene),p=pedestrian(e,(_x,y)=>y>.345&&y<1.2);
+  const both=points=>{
+    const [x,z]=points[0];
+    assert.equal(e.reset_player(x,e.floor_height(x,z,1.3,2),z,0,0),1);
+    for(const [u,v] of [...points.slice(1),...points.slice(0,-1).reverse()])p.walk(u,v);
+  };
+  both([[-763,1143],[-738,1142],[-697,1144.4],[-654,1143.2],[-609,1141],[-567,1144],[-542,1144]]);
+  both([[-690,1100],[-692,1131],[-693,1151],[-691,1187]]);
+  both([[-625,1100],[-622,1134],[-621,1162],[-620,1187]]);
+  both(L.PASSAGES[0].points.map(([x,y,z])=>[x,z]));
+  assert.ok(e.floor_height(-697,1144.4,1.5,2)>1.15);
+  t.diagnostic(JSON.stringify(p.report()));
+  assert.ok(p.report().worstStep<.08);
 });
