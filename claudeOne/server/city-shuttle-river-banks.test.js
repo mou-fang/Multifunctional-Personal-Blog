@@ -59,3 +59,40 @@ test("east quay lanes and all four shop doors join North Street above the low gr
   t.diagnostic(JSON.stringify(p.report()));
   assert.ok(p.report().worstStep<.075);
 });
+
+test("the bridge foot, four west lanes and three old shop addresses meet North Street",t=>{
+  const e=loadPhysics(west),p=pedestrian(e,(_x,y)=>y>.345&&y<.445);
+  function walkBoth(x,z,tx,tz){
+    assert.equal(e.reset_player(x,e.floor_height(x,z,.8,1),z,0,0),1);
+    p.walk(tx,tz);
+    p.walk(x,z);
+  }
+  // Cross the whole block from the existing pavement, including the old
+  // low strip between z=1171.5 and 1185. Shop axes are fixed world positions.
+  for(const x of [-1240,-1127,-1003,-881])walkBoth(x,1187,x,1100);
+  for(const x of [-1295,-1065,-822])walkBoth(x,1187,x,1166.8);
+  for(const x of [-1355,-1352.5,-760])walkBoth(x,1187,x,1166.8);
+  walkBoth(-1361.25,1172.6,-1342.6,1186.8);
+  walkBoth(-1369.9,1181.52,-1352.5,1186.8);
+  t.diagnostic(JSON.stringify(p.report()));
+  assert.ok(p.report().worstStep<.075);
+});
+
+test("the bridge returns and the kerb cuts beside the grocer have no exposed soil",()=>{
+  const e=loadPhysics(west);
+  for(const [x,z] of [[-1387.5,1165.01],[-1387.3,1168.98],[-1387.5,1184],[-1387.2,1185.04]])
+    assert.ok(e.floor_height(x,z,1,2)>.26);
+  for(const x of [-1387.98,-1382.03,-1070.99,-1065,-1060,-1049.01])
+    for(const z of [1188.956,1188.991,1189])assert.ok(e.floor_height(x,z,1,2)>.26);
+});
+
+test("a climber can back away from the heron, lantern frame and vertical tail",()=>{
+  const e=loadPhysics(west),s=new Float32Array(e.memory.buffer,e.state_ptr(),8);
+  for(const [x,z] of [[-1187.64,1174.3],[-938.68,1173.4],[-936,1173.6],[-934.4,1173.6]]){
+    assert.equal(e.reset_player(x,e.floor_height(x,z,1.28,1.5),z,Math.PI,0),1);
+    for(let i=0;i<200;i++)e.player_tick(1/60,i===0?2048|1:1,0,0);
+    assert.ok(s[1]>.79&&s[1]<1.05&&s[2]<1179,x+" support");
+    for(let i=0;i<240;i++)e.player_tick(1/60,2,0,0);
+    assert.ok(s[2]<z&&s[1]>.34&&s[1]<.42,x+" return");
+  }
+});

@@ -1429,6 +1429,168 @@
     }
   }
 
+  // A fish lantern balanced on its submerged tail. Each hoop turns
+  // with the spine; joining the facets this way keeps the belly round
+  // in the view from the door as well as from a passing car.
+  function gardenCarp(b,metal,brass,glow){
+    var vermilion=[.87,.21,.08],cinnabar=[.68,.09,.08],ink=[.07,.18,.19],honey=[1,.68,.22];
+    var p=(x,y,z)=>[114+x,y,42.6+z];
+    var silk={material:6,solid:false,emission:.76};
+    // A climber can stand in the shallow pool. Keep the supporting
+    // post, both tail folds and the lower three courses physical.
+    var frame={material:21},skin={material:6,emission:.76},rail={material:6,emission:.96};
+    var spine=[[-6.86,8.96,.74,.8],[-5.32,8.46,1.89,1.39],[-3.16,7.68,2.38,1.83],
+      [-.89,6.48,2.23,1.62],[1.29,4.6,1.72,1.24],[2.44,2.89,.85,.8],[3.34,1.81,.52,.47]];
+    var hoops=spine.map(function([x,y,h,w],i){
+      var prev=spine[Math.max(0,i-1)],next=spine[Math.min(spine.length-1,i+1)];
+      var a=Math.atan2(next[1]-prev[1],next[0]-prev[0]);
+      return Array.from({length:8},(_,j)=>{
+        var t=j*Math.PI/4,r=h*Math.cos(t);
+        return p(x-Math.sin(a)*r,y+Math.cos(a)*r,w*Math.sin(t));
+      });
+    });
+    for(var [i,row] of hoops.entries()){
+      b.ring("carp-rib-"+i,row,i ? .092 : .19,brass,i>=4?rail:glow);
+      if(i===0)continue;
+      for(var j=0;j<8;j++){
+        var k=(j+1)%8,v=hoops[i-1],id="carp-"+i+"-"+j;
+        var belly=j===3||j===4,spot=(i===3&&j!==1&&j!==6)||(i===5&&!belly);
+        var tint=belly?[.96,.66,.37]:spot?[.98,.82,.55]:j===0||j===7?cinnabar:vermilion;
+        var finish=i>=4?(spot||belly?skin:frame):(spot||belly?silk:metal);
+        b.triangle(id+"-a",[v[j],row[j],row[k]],tint,finish);
+        b.triangle(id+"-b",[v[j],row[k],v[k]],tint,finish);
+      }
+    }
+    b.ball("carp-mouth",...p(-6.76,8.93,0),.23,.79,.78,honey,glow);
+    b.triangle("carp-dorsal",[hoops[1][0],p(.46,11.73,0),hoops[4][0]],vermilion,metal);
+    b.beam("carp-crest",hoops[1][0],p(.46,11.73,0),.1,brass,glow);
+    for(var d of [-1,1]){
+      var id="carp-fin-"+d,tip=p(2.54,7.09,2.91*d),elbow=p(.36,5.79,2.53*d);
+      var a=hoops[2][d>0?2:6],c=hoops[3][d>0?3:5];
+      b.triangle(id+"-red",[a,tip,elbow],vermilion,metal);
+      b.triangle(id+"-gold",[a,elbow,c],brass,glow);
+      b.beam(id+"-rib",a,tip,.14,brass,glow);
+      b.ball(id+"-eye",...p(-5.04,8.84,1.4*d),.55,.54,.29,honey,glow);
+      b.ball(id+"-pupil",...p(-5.21,8.89,1.62*d),.23,.26,.12,ink,metal);
+      var whisker=[hoops[0][d>0?2:6],p(-7.84,8.47,d*1.38),p(-8.72,7.38,d*1.74),
+        p(-8.5,6.38,d*1.78),p(-7.74,6.1,d*1.73),p(-7.35,6.69,d*1.73)];
+      for(var j=1;j<whisker.length;j++)b.beam(id+"-whisker-"+j,whisker[j-1],whisker[j],.093,brass,glow);
+    }
+    // Broad folded fins enter the basin. A real post carries the hoops.
+    b.cylinder("carp-post",117.32,1.36,42.6,.32,1.18,.32,ink,frame);
+    // A vertical tail turns across the water in plan. Keep the web
+    // plumb so the low fork cannot turn into a one-way climbing ramp.
+    var fan=(x,y)=>p(x,y,(x-3.34)*.163);
+    var root=fan(3.34,1.81),notch=fan(7.22,2.11);
+    var end=hoops[hoops.length-1];
+    for(var j=0;j<end.length;j++)
+      b.triangle("carp-tail-cap-"+j,[root,end[j],end[(j+1)%end.length]],cinnabar,frame);
+    for(var [i,tip] of [fan(9.44,4.74),fan(9.33,.97)].entries()){
+      var bend=fan(6.6,i===0?3.85:.97);
+      b.triangle("carp-tail-"+i,[root,bend,notch],cinnabar,frame);
+      b.triangle("carp-fork-"+i,[notch,bend,tip],vermilion,skin);
+      b.beam("carp-tail-spar-"+i,root,bend,.11,brass,rail);
+      b.beam("carp-fin-spar-"+i,bend,tip,.11,brass,rail);
+    }
+  }
+
+  // The bakery, the grocer and the noodle shop share a much lower
+  // strip of soil behind the river houses. Follow the bridge curve
+  // into it, then grade each block to the old North Street sidewalk.
+  function westGardenWalk(b){
+    var tile={material:24,wx:1.34,wy:.72},sand=[.73,.66,.51],jade=[.12,.34,.33];
+    var sides=[-296.35,-184,-71,54,176,296.5];
+    var foot=x=>[x,.354,36.39],lip=x=>[x,.404,50.25];
+    for(var i=1;i<sides.length;i++){
+      var x=sides[i-1],u=sides[i],id="garden-walk-"+i;
+      b.triangle(id+"-n",[foot(x),lip(x),foot(u)],sand,tile);
+      b.triangle(id+"-s",[foot(u),lip(x),lip(u)],sand,tile);
+    }
+    // Each vertex lands *inside* the outer 4 m sidewalk, before the
+    // river turn becomes tangent to North Street. Stay off its curb.
+    var bend=[[-304.88,.369,36.39],[-305.62,.38,37.98],[-308.42,.388,42.37],
+      [-312.12,.394,46.08],[-316.65,.399,48.87],[-321.53,.404,50.25],lip(sides[0])];
+    for(var i=1;i<bend.length;i++)
+      b.triangle("garden-fan-"+i,[foot(sides[0]),bend[i-1],bend[i]],sand,tile);
+
+    var copper={material:21,wx:.35,wy:.73},brass=[.86,.59,.24],ink=[.09,.16,.2],pearl=[.98,.93,.79];
+    var metal={material:21,solid:false},glow={material:6,solid:false,emission:.96};
+    // Step down to either side from the lip without a jump. Drop the
+    // entire installation together so both sculptures still enter the water.
+    b.atElevation(-.19,function(){
+      // Keep two long clear walks beside the garden and a free diagonal
+      // on either side of each shop. The broad lip forms a seat.
+      function pond(id,x,z,rx,rz){
+        b.cylinder(id+"-base",x,.57,z,rx,.63,rz,jade,{material:41,parameter:.985});
+        b.cylinder(id+"-lip",x,.9,z,rx+.13,.15,rz+.11,brass,copper);
+        b.cylinder(id+"-edge",x,.976,z,rx-.09,.09,rz-.08,ink,copper);
+        b.cylinder(id+"-water",x,1.023,z,rx-.44,.05,rz-.42,[.11,.49,.45],{material:3,detail:2,solid:false});
+      }
+      pond("heron",-130,43.4,21.6,3.43);
+      pond("carp",114,42.6,17.5,3.61);
+      // Reed screens and flowering pads mark the shallows, leaving the
+      // mirror clear below each beak and the open mouth of the lantern.
+      for(var [i,[x,z,h]] of [[-146,43.1,2.41],[-139.2,42.25,1.78],[-114,44,1.95],
+        [101.8,42.17,1.29],[125.7,43.31,2.86]].entries()){
+        var id="reed-"+i;
+        for(var j=-1;j<=1;j++){
+          var root=[x+j*.27,.99,z],tip=[x+j*.69,1.03+h*(1-.26*Math.abs(j)),z+.23*j];
+          b.beam(id+"-stalk-"+j,root,tip,.063,jade,metal);
+          b.ball(id+"-seed-"+j,tip[0],tip[1],tip[2],.097,.31,.097,brass,metal);
+        }
+        b.cylinder(id+"-leaf",x+1.11,1.053,z-.22,.83,.054,.55,[.33,.52,.22],metal);
+        b.ball(id+"-bud",x+1.24,1.19,z-.3,.24,.16,.19,[.94,.55,.43],metal);
+      }
+      // The white bird is folded around a keel. The separated wing tips,
+      // black trailing edges and reverse curve of the neck read in silhouette.
+      var p=(x,y,z)=>[x-131,y,43.4+z];
+      var throat=p(2.45,4.14,0),keel=p(-.42,2.95,0),tail=p(-4.58,5.04,0),back=p(.18,5.72,0);
+      for(var d of [-1,1]){
+        var id="egret-"+d,shoulder=p(-.36,4.67,d*1.27),tip=p(-3.65,6.3,d*2.06);
+        b.beam(id+"-shin",p(d*.64,.94,d*.36),p(d*.5-.38,2.02,d*.36),.116,ink,copper);
+        b.beam(id+"-leg",p(d*.5-.38,2.02,d*.36),p(d*.26,3.92,d*.36),.168,brass,copper);
+        for(var [i,v] of [[keel,tail,shoulder],[keel,shoulder,throat],[shoulder,back,throat],
+          [tail,back,shoulder],[tip,shoulder,back],[tip,tail,shoulder]].entries())
+          b.triangle(id+"-panel-"+i,v,i===5?ink:i===0?[.56,.66,.64]:pearl,copper);
+        b.beam(id+"-quill",tail,tip,.087,brass,glow);
+      }
+      var neck=[p(1.71,4.36,0),p(2.61,4.94,0),p(2.34,5.71,0),p(1.31,6.66,0),
+        p(1.16,7.47,0),p(1.75,8.03,0),p(2.88,8.04,0)];
+      for(var i=1;i<neck.length;i++){
+        var width=.93-.093*i;
+        b.beam("egret-neck-"+i,neck[i-1],neck[i],width,pearl,metal);
+        b.ball("egret-joint-"+i,...neck[i],width*.51,width*.51,width*.51,pearl,metal);
+      }
+      b.ball("egret-head",...p(2.86,8.08,0),.91,.51,.54,pearl,metal);
+      b.ball("egret-cap",...p(2.79,8.39,0),.65,.26,.46,[.82,.21,.1],metal);
+      for(var d of [-1,1]){
+        b.ball("egret-eye-"+d,...p(3.21,8.14,d*.48),.115,.13,.088,ink,metal);
+        b.triangle("egret-bill-"+d,[p(3.21,8.17,0),p(3.35,7.88,d*.27),p(6.24,7.1,0)],brass,metal);
+      }
+      b.triangle("egret-chin",[p(3.35,7.88,-.27),p(3.35,7.88,.27),p(6.24,7.1,0)],ink,metal);
+      gardenCarp(b,metal,brass,glow);
+    });
+
+    // Fruit trees at the kitchen, paired street seats facing the clock
+    // and an offset grove below the sail house. Leave the central sightlines.
+    for(var [i,[x,z,h,leaves]] of [[-269,41,6.73,[.34,.48,.2]],[-211.5,45,5.75,[.48,.56,.22]],
+      [-43,43,8.9,[.64,.31,.19]],[24,43,7.75,[.88,.51,.17]],[205.5,45.2,6.7,jade],
+      [259.7,41.5,7.61,[.2,.5,.4]],[269.25,44.5,5.34,jade]].entries()){
+      var id="garden-tree-"+i;
+      b.cylinder(id+"-pot",x,.48,z,2.32,.43,2.32,jade,{material:41,parameter:1.05});
+      b.cylinder(id+"-collar",x,.69,z,2.5,.14,2.5,sand,copper);
+      b.cylinder(id+"-earth",x,.77,z,1.88,.13,1.88,[.26,.21,.14],{material:7});
+      plant(b,id,x,z,h,4.12,3.26,i%2 ? .46 : -.64,leaves,.79);
+      if(i<2)for(var j=0;j<7;j++){
+        var t=j*2.4;
+        b.ball(id+"-orange-"+j,x+(i ? .46 : -.64)+2.51*Math.cos(t),h+.20+.15*Math.sin(t*2),z+2.05*Math.sin(t),.26,.27,.26,[.99,.53,.13],metal);
+      }
+      if(i===2||i===3){
+        for(var d of [-1,1])bench(b,id+"-bench-"+d,x+4.3*d,z,Math.PI,"warm",.335);
+      }
+    }
+  }
+
   function westBankArcade(b){
     var stone=[.79,.73,.57],pearl=[.81,.83,.72],jade=[.21,.48,.43],pine=[.12,.32,.29];
     var clay=[.61,.28,.19],copper=[.68,.43,.19],brass=[.88,.65,.29],rose=[.91,.38,.42];
@@ -1745,6 +1907,7 @@
     b.beam("sail-tack",v,c,.45,pearl,bronze);
     b.beam("sail-sheet",c,d,.38,pearl,bronze);
     oldRiverRoofs(b);
+    westGardenWalk(b);
   }
   function oldRiverRoofs(b){
     var brick=[.533,.386,.312],mortar=[.554,.493,.417],stain=[.349,.400,.372];
@@ -2169,7 +2332,7 @@
       paving(b,"frontage",0,0,432,46);volume(b,"west-restaurant",-168,0,93,34,.36,18,"brick");volume(b,"book-corner",-67,0,92,34,.36,24,"ivory");volume(b,"gallery",36,0,88,34,.36,15,"teal");volume(b,"east-dining",136,0,94,34,.36,28,"stone");
       pitchedRoof(b,"west-pitched-roof",-168,0,97,38,18.7,5,"roof");volume(b,"book-top",-75,-4,57,24,24.36,11,"silver");cornice(b,"dining-coping",136,0,98,38,28.7);storefront(b,"restaurant",-168,18,65,"DIM SUM","gold");storefront(b,"books",-67,18,62,"BOOKS","teal");storefront(b,"gallery",36,18,61,"GALLERY","violet");storefront(b,"dining",136,18,67,"RIVER DINING","gold");
     },"urban-block");
-    site(b,"fabric-river-west","西湾滨江 · 拱廊住宅街",-1056,1135,"从西湾桥沿水走过红砖拱廊、花院、铜灯楼、水塔月门和白帆露台，楼间四条横巷通向骑楼北街的三家老店。",westBankArcade,"urban-block");
+    site(b,"fabric-river-west","西湾滨江 · 拱廊住宅街",-1056,1135,"从西湾桥沿水走过红砖拱廊、花院、铜灯楼、水塔月门和白帆露台，从白鹭与鲤灯之间穿过四条横巷，回到骑楼北街的三家老店。",westBankArcade,"urban-block");
     site(b,"fabric-river-east","老城东岸 · 滨江混合街",-72,1134,"从茶院穿过果栈和折角咖啡廊，沿水走到临江客栈。四条穿巷通往骑楼北街。",eastQuay,"urban-block");
     site(b,"fabric-oldtown-midwest","榕树巷东侧 · 短街屋",-1224,1490,"北街与菜市之间的一排高低街屋缩短空白院落，背后仍留居民通路",function(b){
       paving(b,"lane",0,0,278,79);volume(b,"west-house",-104,0,56,59,.36,26,"brick");volume(b,"middle-house",-26,-4,69,52,.36,38,"ivory");volume(b,"east-house",66,-1,89,55,.36,43,"stone");pitchedRoof(b,"west-gable",-104,0,61,64,26.8,5,"roof");volume(b,"east-step",80,-8,52,39,43.36,12,"silver");

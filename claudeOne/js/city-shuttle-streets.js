@@ -1106,6 +1106,14 @@
     var id="river-walk-"+index+"-"+side,stone={material:24,wx:1.74,wy:.98};
     b.triangle(id+"-a",[a,c,d],"stone",stone);
     b.triangle(id+"-b",[a,d,f],"stone",stone);
+    // The first miter starts a metre short of the bridge. Land both
+    // sides on its wearing course without lifting the through lane.
+    if(index===1){
+      var sill=[-1388.04,.26,a[2]+side*.025],heel=[-1388.04,.26,f[2]-side*.025];
+      var first=[a[0]+.04,.426,sill[2]],last=[f[0]+.04,.426,heel[2]];
+      b.triangle(id+"-sill",[sill,first,last],"stone",stone);
+      b.triangle(id+"-heel",[sill,last,heel],"stone",stone);
+    }
     // Meet the bakery's .36 m slab all along its side. A fan follows
     // the outside of the ten curved bays at the bridge. A straight
     // join used to leave bare soil at the bend and a step across the
@@ -2026,6 +2034,12 @@
         }
       });
     });
+    // At the two west-bank curb cuts the 3.9 m walk ends 5 cm shy
+    // of the asphalt. Tuck a drain under both edges, below the paint.
+    if(road.id==="oldtown-north"){
+      for(var [tag,left,right] of [["bridge",-1388,-1382],["grocer",-1071,-1049]])
+        b.part("gutter-"+tag,(left+right)/2,.198,1188.975,right-left+.06,.14,.113,"asphalt",{material:11});
+    }
     if(!walk&&road.lanes>1){
       if(b.paintRuns)b.paintRuns.push({road:road.id,at:b.objects.length});
       else paintRoad(b,road);
