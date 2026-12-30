@@ -57,7 +57,7 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
   // when consecutive roads share a marker. Alleys and stops interleave.
   assert.deepEqual([...new Set(spans.map(span=>span.run))],paintRuns);
   const group=paintRuns.find(r=>r.roads);
-  assert.deepEqual(group.roads.filter((_,i)=>i%2===0),Streets.ROADS.filter(r=>r.type!=="walk"&&r.lanes>1).map(r=>r.id));
+  assert.deepEqual(group.roads.filter((_,i)=>i%2===0).map(Streets.paintRoadId),Streets.ROADS.filter(r=>r.type!=="walk"&&r.lanes>1).map(r=>r.id));
   assert.equal(spans.filter(s=>!s.run.alley&&!s.run.stops).length,
     paintRuns.filter(r=>!r.alley&&!r.stops).reduce((n,r)=>n+(r.roads?(r.roads.length+1)/2:1),0));
   for(const span of spans){
@@ -135,11 +135,19 @@ test("grouped road paint retains each ID, relative insertion and old markers acr
   const {packed,runs}=build(true),full=build(false).packed;
   const translate=r=>({...r,at:r.at+prefix}),legacy=runs.map(translate);
   const grouped=structuredClone(Streets.packPaintRuns(runs).map(translate)),[run]=grouped;
-  assert.deepEqual(grouped,[{at:legacy[0].at,roads:[ids[0],legacy[1].at-legacy[0].at,ids[1],legacy[2].at-legacy[1].at,ids[2]]}]);
+  const oldGroup={at:legacy[0].at,roads:[ids[0],legacy[1].at-legacy[0].at,ids[1],legacy[2].at-legacy[1].at,ids[2]]};
+  assert.deepEqual(grouped,[{at:legacy[0].at,roads:["~pm",oldGroup.roads[1],"~pv",oldGroup.roads[3],"~Pi"]}]);
   const line={rail:"L1",at:legacy[1].at};
   assert.deepEqual(Streets.packPaintRuns([legacy[0],line,...legacy.slice(1)]),[legacy[0],line,
-    {at:legacy[1].at,roads:[ids[1],run.roads[3],ids[2]]}]);
-  for(const list of [legacy,grouped])assert.ok(Buffer.from(Streets.expandPaint(packed,list).buffer).equals(Buffer.from(full.buffer)));
+    {at:legacy[1].at,roads:["~pv",run.roads[3],"~Pi"]}]);
+  for(const list of [legacy,[oldGroup],grouped])assert.ok(Buffer.from(Streets.expandPaint(packed,list).buffer).equals(Buffer.from(full.buffer)));
+  const wide=Streets.ROADS.filter(r=>r.type!=="walk"&&r.lanes>1).map(r=>r.id);
+  const raw=[...wide,"~pm","~future-east","~~north","new-ramp"];
+  const [all]=Streets.packPaintRuns(raw.map((road,at)=>({road,at})));
+  assert.deepEqual(all.roads.filter((_,i)=>i%2===0).map(Streets.paintRoadId),raw);
+  assert.equal(all.roads.at(-1),"new-ramp");
+  for(const invalid of ["~","~pm!","~pm?","~pmv"])
+    assert.throws(()=>Streets.paintLayers(packed,[{...run,roads:[invalid,1,ids[1]]}]),/Invalid road paint/);
   const layers=Streets.paintLayers(packed,grouped),subtle=require("node:crypto").webcrypto.subtle;
   const key=async r=>(await Quality.identity(packed,[r],layers,subtle)).recipe;
   const original=await key(run),changedId=run.roads.slice(),changedStep=run.roads.slice();

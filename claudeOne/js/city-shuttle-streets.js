@@ -981,8 +981,32 @@
       }
     }
   }
-  // Adjacent road recipes share one absolute offset. Keep the road IDs
-  // themselves so a reordered or filtered road table cannot change a replay.
+  // Permanent wire codes for words in grouped road IDs. Never reuse a
+  // letter. Reordering the road table cannot retarget a replay. New words
+  // keep the complete original ID, as do old packets and single-road runs.
+  var PAINT_WORDS=Object.freeze({
+    a:"access",b:"airport",c:"approach",d:"bridge",e:"canal",f:"centre",g:"city",h:"civic",
+    i:"connector",j:"cross",k:"cultural",l:"detour",m:"east",n:"express",o:"extension",
+    p:"financial",q:"flower",r:"gate",s:"link",t:"local",u:"market",v:"north",w:"old",
+    x:"oldtown",y:"port",z:"raffles",A:"rail",B:"rain",C:"ramp",D:"repair",E:"return",
+    F:"ring",G:"river",H:"riverlane",I:"road",J:"science",K:"service",L:"south",
+    M:"spine",N:"terminal",O:"waterfront",P:"west",Q:"wetland",R:"woodland"
+  });
+  var paintLetters=new Map(Object.entries(PAINT_WORDS).map(([letter,word])=>[word,letter]));
+  function packRoadId(id){
+    if(typeof id!=="string")return id;
+    // A literal leading tilde must not select another road's code.
+    if(id.startsWith("~"))return "~"+id;
+    var letters=id.split("-").map(word=>paintLetters.get(word));
+    return letters.every(Boolean)?"~"+letters.join(""):id;
+  }
+  function paintRoadId(id){
+    if(typeof id!=="string"||!id.startsWith("~"))return id;
+    if(id.startsWith("~~"))return id.slice(1);
+    var words=id.slice(1).split("").map(letter=>PAINT_WORDS[letter]);
+    if(!words.length||!words.every(Boolean))throw new Error("Invalid road paint code: "+id);
+    return words.join("-");
+  }
   // Only the first offset needs translation when the scene prepends downtown.
   function packPaintRuns(runs){
     function single(run){return run.road!=null&&run.at!=null&&Object.keys(run).length===2;}
@@ -991,8 +1015,8 @@
       var first=runs[i++],end=i;
       if(single(first))while(end<runs.length&&single(runs[end]))end++;
       if(end===i){packed.push(first);continue;}
-      var roads=[first.road];
-      for(;i<end;i++)roads.push(runs[i].at-runs[i-1].at,runs[i].road);
+      var roads=[packRoadId(first.road)];
+      for(;i<end;i++)roads.push(runs[i].at-runs[i-1].at,packRoadId(runs[i].road));
       packed.push({roads:roads,at:first.at});
     }
     return packed;
@@ -1042,7 +1066,7 @@
             at+=step*G.STRIDE;
             solidUntil(at);
           }
-          drawRoad(roads[j]);
+          drawRoad(paintRoadId(roads[j]));
           paintUntilNow(run);
         }
         continue;
@@ -2750,5 +2774,5 @@
   };
   YieldCrossing.prototype.release=function(){this.waiting=false;this.age=0;this.pass.clear();this.stopped=0;};
   return Object.freeze({SOUTH_WALKS:SOUTH_WALKS,PRINT_STOPS:PRINT_STOPS,SCORE_PRESS:SCORE_PRESS,CULTURE_STOPS:CULTURE_STOPS,PRESS_WALK:PRESS_WALK,STADIUM_GATE:STADIUM_GATE,DOCK_YARDS:DOCK_YARDS,STATION_CARS:STATION_CARS,RIVER_COVES:Object.freeze(RIVER_COVES),ROADS:ROADS,JUNCTIONS:JUNCTIONS,WOODLAND_CROSSING:WOODLAND_CROSSING,WOODLAND_ROUTE:WOODLAND_ROUTE,GOOSE_CROSSING:GOOSE_CROSSING,
-    author:author,blockRelief:blockRelief,yardRim:yardRim,dockSpan:dockSpan,bankSpan:bankSpan,packPaintRuns:packPaintRuns,paintLayers:paintLayers,expandPaint:expandPaint,segments:segments,sample:sample,YieldCrossing:YieldCrossing});
+    author:author,blockRelief:blockRelief,yardRim:yardRim,dockSpan:dockSpan,bankSpan:bankSpan,packPaintRuns:packPaintRuns,paintRoadId:paintRoadId,paintLayers:paintLayers,expandPaint:expandPaint,segments:segments,sample:sample,YieldCrossing:YieldCrossing});
 });
