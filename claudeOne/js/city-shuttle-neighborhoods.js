@@ -2313,6 +2313,108 @@
     sciencePrism(b,"east-setback",scienceArc(147.6,-10,184,68.2,10),119.36,148.36,blue,SCIENCE_GLASS);
     b.part("east-tower-bronze-head",165.8,148.59,31,27,.46,43,[.64,.55,.38],SCIENCE_TIN);
   }
+  // The two tea rooms pour a pot from one roof to the next. The pot,
+  // its handle, lid and spout are all in the same tilted frame.
+  function cloudKettle(b){
+    var jade=[.1,.46,.42],bone=[.94,.88,.69],ink=[.13,.22,.39],gold=[.91,.58,.2];
+    var glaze={material:21,solid:false},brass={material:6,emission:.76,solid:false},water={material:53,detail:4,solid:false};
+    var at=(x,y,z)=>[23+.928*x-.372*y,40+.372*x+.928*y,-19+z];
+    var bands=[[-9,5.55],[-7.42,6],[-4.53,10.23],[.49,11.67],[5.32,9.92],[7.16,6.36],[7.66,7.01],[8.68,6.81],[9.76,1.6]];
+    var prev;
+    for(var [i,[y,r]] of bands.entries()){
+      var row=Array.from({length:14},(_,j)=>at(r*Math.cos(Math.PI*j/7),y,r*Math.sin(Math.PI*j/7)));
+      if(i)for(var j=0;j<14;j++){
+        var k=(j+1)%14,id="porcelain-"+i+"-"+j;
+        var color=i===4||i===2?bone:i===1||i===6?ink:jade;
+        b.triangle(id+"-a",[prev[j],row[j],row[k]],color,glaze);
+        b.triangle(id+"-b",[prev[j],row[k],prev[k]],i===4&&j%2?ink:color,glaze);
+      }
+      if(i===2||i===4||i===7)b.ring("porcelain-bead-"+i,row,.255,gold,brass);
+      if(i===0)for(var j=0;j<14;j++)
+        b.triangle("porcelain-foot-"+j,[at(0,y,0),row[j],row[(j+1)%14]],ink,glaze);
+      prev=row;
+    }
+    b.ball("porcelain-knob",...at(0,10.43,0),2.04,1.76,2.04,gold,glaze);
+    function pipe(id,points,radii,paint){
+      for(var i=1;i<points.length;i++){
+        var a=at(...points[i-1]),c=at(...points[i]),r=radii[i-1];
+        b.beam(id+"-"+i,a,c,r*2,paint,glaze);
+        if(i<points.length-1)b.ball(id+"-join-"+i,...c,r,r,r,paint,glaze);
+      }
+    }
+    pipe("kettle-handle",[[6.87,5.06,0],[13.65,7.34,0],[18.25,5.26,0],
+      [18.63,.1,0],[15.24,-3.59,0],[7.51,-4.39,0]],[1.2,1.12,1.03,1.1,1.2],ink);
+    pipe("kettle-spout",[[-7.8,-2.4,0],[-14,-1.25,0],[-18.22,4.15,0],
+      [-24.15,6.55,0],[-29.34,5.15,0]],[3.42,2.93,2.21,1.79],jade);
+    var spout=at(-29.34,5.15,0);
+    b.beam("kettle-lip",at(-28.91,5.27,0),spout,3.97,gold,brass);
+    b.beam("kettle-stand",at(0,-16.27,0),at(0,-8.44,0),8.74,ink,{material:21});
+    for(var d of [-1,1])
+      b.beam("kettle-yoke-"+d,[16,26.61,-19+d*6.4],at(-5.5,-4,d*6.4),1.2,gold,{material:21});
+    // A deep cup on the other roof. Three jets drop inside its lip.
+    b.cylinder("cup-foot",-12.6,20.11,-19,5,1.14,5,ink,{material:21});
+    b.cylinder("cup",-12.6,23.17,-19,4.98,5.17,4.98,bone,{parameter:1.82,material:21});
+    b.cylinder("cup-rim",-12.6,25.74,-19,9.29,.41,9.29,gold,brass);
+    b.cylinder("cup-pool",-12.6,25.97,-19,8.72,.17,8.72,[.23,.63,.67],water);
+    for(var j=-1;j<=1;j++){
+      var rim=[spout[0],spout[1],spout[2]+j*.94],knee=[-8.46,31.95,-19+j*1.23];
+      b.beam("pour-"+j,rim,knee,.79,bone,water);
+      b.beam("rain-"+j,knee,[-9.12,25.88,-19+j*1.75],.54,[.4,.82,.91],water);
+    }
+    // These are solid-colour foam shapes on a rooftop sculpture.
+    // Atmosphere pass 17 can disappear entirely at street height.
+    var foam={material:0,solid:false,emission:.77},cream=[.97,.92,.81];
+    for(var [i,[x,y,z,r]] of [[-16,28,-19,4.7],[-11.5,27.4,-14.7,3.87],[-19,26,-14,2.92],
+      [-8.2,26.43,-19.85,2.8],[-18,26.6,-23.2,3.39],[-11,27,-24,2.62]].entries())
+      b.ball("milk-cloud-"+i,x,y,z,r,r*.84,r,i%2?cream:[.76,.87,.88],foam);
+    // Curl the vapour into the negative space away from the three jets.
+    for(var [i,[x,y,z,span]] of [[-17,29,-19,1],[-12,28.8,-15.1,.62]].entries()){
+      var start=[x,y,z];
+      for(var j=1;j<=20;j++){
+        var t=j*.05,a=t*6.5,point=[x+span*(1.9*Math.sin(a)-t*3.1),y+span*t*10,z+span*Math.sin(1.5*a)];
+        b.beam("steam-"+i+"-"+j,start,point,.19+(1-t)*span*.57,cream,brass);
+        start=point;
+      }
+    }
+  }
+
+  function cloudTeahouse(b){
+    var pine=[.11,.39,.35],sky=[.25,.42,.59],umber=[.52,.22,.15],ivory=[.89,.79,.63],honey=[.92,.57,.19];
+    var wood={material:26},jade={material:21},brick={material:23,wx:.42,wy:.22},tile={material:22,wx:.34,wy:.27};
+    b.part("stone-lane",-.03,.178,.01,104.37,.356,84.28,[.54,.54,.47],{material:24,wx:.91,wy:1.44});
+    sciencePrism(b,"cup-room",[[-43,-29],[-36,-34],[-12,-34],[-12,-24],[-3,-24],[-3,-8],
+      [-29,-8],[-29,-15],[-43,-15]],.356,7.86,umber,brick);
+    volume(b,"cup-storey",-22,-19.5,40,24,7.86,11.74,ivory,residentialFace(pine,41,3.53,3.19));
+    b.part("cup-deck",-22,19.72,-19.5,41,.49,25,pine,tile);
+    sciencePrism(b,"kettle-room",[[12,-34],[31,-34],[31,-27],[44,-27],[44,-6],[27,-6],[21,-13],
+      [8,-13],[8,-26]],.356,8.64,pine,brick);
+    volume(b,"kettle-storey",26,-19.5,36,24,8.64,17.76,sky,residentialFace(ivory,23,3.68,3.41));
+    b.part("kettle-deck",26,26.61,-19.5,37,.52,25,ivory,brick);
+    cloudKettle(b);
+    sciencePrism(b,"chestnut",[[-44,6],[-24,6],[-16,14],[-16,33],[-30,33],[-30,26],[-44,26]],.356,6.4,sky,brick);
+    volume(b,"chestnut-loft",-30,16.6,28,21.2,6.4,6.43,ivory);
+    pitchedRoof(b,"chestnut-roof",-30,17,30,23,13.37,6.34,pine);
+    sciencePrism(b,"rain-room",[[1,10],[17,6],[39,6],[44,14],[44,32],[31,32],[31,23],[13,23],[13,32],[1,32]],.356,6.83,umber,brick);
+    volume(b,"rain-sleep",22.5,14.7,43,16.6,6.83,8.18,ivory,residentialFace(umber,33,3.11,3.26));
+    b.part("rain-deck",22.5,15.18,14.7,44,.47,17.71,pine,tile);
+    storefront(b,"chestnut-window",-23,33.1,11.86,"NUTS","gold");
+    storefront(b,"rain-window",22,23.1,15.48,"TEA","teal");
+    for(var [i,[x,z,w]] of [[-16,-8,20],[35,-6,14],[-23,-34,19],[21,-34,16],[-34,6,15],[28,6,15]].entries()){
+      var id="tea-hatch-"+i,d=i<2?1:-1;
+      b.glass(id,x,2.7,z+.06*d,w,3.93,.18,pine,{trim:ivory,wx:2.17,wy:3.83});
+      b.part(id+"-canopy",x,5.24,z+1.2*d,w+1.27,.33,2.96,i%2?pine:umber,tile);
+      for(var j of [-1,1]){
+        var side=id+"-"+j,u=x+j*(w/2-.73);
+        b.beam(side+"-brace",[u,3.75,z],[u,5.22,z+2.17*d],.22,honey,wood);
+        b.cylinder(side+"-shade",u,4.37,z+2.17*d,.41,1.59,.41,honey,{material:6,emission:1.02,solid:false});
+      }
+    }
+    for(var [i,[x,z]] of [[-36,-10],[-38,32],[6,-33],[17,-8],[39,-33],[36,37]].entries()){
+      b.cylinder("tea-pot-"+i,x,.51,z,1.55,.5,1.55,umber,brick);
+      plant(b,"tea-olive-"+i,x,z,4.67,2.6,2.33,.24,i%2?[.63,.52,.31]:pine,.72);
+    }
+  }
+
   function dyeFrames(b){
     var gold=[.93,.63,.26],jade=[.12,.38,.34],wood=[.4,.21,.16],iron={material:21};
     // Three bolts hang between two rooftop rollers. Their edges billow
@@ -2558,6 +2660,7 @@
     },"urban-block");
     westBlock(b);
     site(b,"dye-wharf","骑楼中街 · 晒绸埠",-652,1143,"穿过洗染房、花版铺和锯齿顶，三幅染绸从织楼越过隆起的石巷，落在绸庄顶上。东南出口接雷雨灯站。",dyeWharf,"urban-block");
+    site(b,"rain-tower","骑楼中街 · 云上茶楼",-464,1143,"一把青瓷壶把雨水斟进对面茶碗，泡出一屋顶的云。下穿旧骑楼，在栗子窗和茶铺之间回到北街。",cloudTeahouse,"urban-block");
     eastBlock(b);
     site(b,"fabric-oldtown-midwest","榕树巷东侧 · 短街屋",-1224,1490,"北街与菜市之间的一排高低街屋缩短空白院落，背后仍留居民通路",function(b){
       paving(b,"lane",0,0,278,79);volume(b,"west-house",-104,0,56,59,.36,26,"brick");volume(b,"middle-house",-26,-4,69,52,.36,38,"ivory");volume(b,"east-house",66,-1,89,55,.36,43,"stone");pitchedRoof(b,"west-gable",-104,0,61,64,26.8,5,"roof");volume(b,"east-step",80,-8,52,39,43.36,12,"silver");

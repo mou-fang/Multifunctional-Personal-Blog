@@ -5,10 +5,10 @@ const S=require("../js/city-shuttle-streets"),Shore=require("../js/city-shuttle-
 const {loadPhysics}=require("../scripts/city-shuttle-civic-seams.cjs");
 const {pedestrian}=require("../scripts/city-shuttle-corridor-probes.cjs");
 const Foot=require("../scripts/city-shuttle-footprints.cjs"),Audit=require("../js/city-shuttle-city-audit");
-function riverside(bank,coves){
+function riverside(bank,coves,neighbors=[]){
   const b=new G.Builder(),site=b.site;
   const sites=new Set(["block-fabric-river-"+bank,"road-oldtown-riverlane","road-oldtown-bridge",
-    "road-oldtown-north","south-shore",...coves.map(cove=>"river-cove-"+cove)]);
+    "road-oldtown-north","south-shore",...neighbors,...coves.map(cove=>"river-cove-"+cove)]);
   b.site=function(id,...args){return sites.has(id)?site.call(this,id,...args):{};};
   Shore.author(b);S.author(b);N.author(b);
   return b.finish();
@@ -119,4 +119,23 @@ test("six recessed dye houses leave the hill, both cross alleys and the lamp cab
   assert.ok(e.floor_height(-697,1144.4,1.5,2)>1.15);
   t.diagnostic(JSON.stringify(p.report()));
   assert.ok(p.report().worstStep<.08);
+});
+
+test("the tea roofs span four recessed rooms and leave the old market crossing in service",()=>{
+  const scene=riverside("east",["chess","crossing"],["block-rain-tower","road-oldtown-spine"]);
+  checkHouses(scene,"block-rain-tower",["cup-room","kettle-room","chestnut","rain-room"],.356);
+  const e=loadPhysics(scene);
+  // Only the crossing has a lower asphalt surface than the raised arcade.
+  const p=pedestrian(e,(x,y,z)=>(Math.abs(x+530)<10.1&&z<1101?y>.26:y>.345)&&y<.5);
+  function both(points){
+    const [x,z]=points[0];
+    assert.equal(e.reset_player(x,e.floor_height(x,z,1,2),z,0,0),1);
+    for(const [u,v] of [...points.slice(1),...points.slice(0,-1).reverse()])p.walk(u,v);
+  }
+  both([[-542,1100],[-407,1100]]);
+  both([[-462,1100],[-463,1137],[-469,1150],[-470,1187]]);
+  assert.ok(p.report().worstStep<.145);
+  const foam=scene.objects.filter(o=>o.id.startsWith("metro/block-rain-tower/milk-cloud-"));
+  assert.equal(foam.length,6);
+  assert.ok(foam.every(o=>!o.values[17]&&o.values[10]!==17));
 });
