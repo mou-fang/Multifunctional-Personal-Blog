@@ -250,7 +250,9 @@
     spawns.push(...fanRepair.spawns);
 
     return Object.freeze({district:DISTRICT,spawns:spawns,walks:walks,lanes:roads,passages:passages,vendors:vendors,rooms:rooms,supper:supper,fanRepair:fanRepair,
-      author:function(b,building){
+      // The three roof sites and stair supper follow the main block. A
+      // split street writes them to the original builder, never its replay.
+      author:function(b,building,annexes=b){
         b.site(ID,NAME,0,0,"井背巷至花城西路两侧的握手楼，沿夹巷、横街、架空房、街坊房间与屋顶连桥通行。",function(){
           for(var plan of plans){
             var [west,right,near,far]=plan.district.bounds;
@@ -289,8 +291,10 @@
               {material:13,glyph:"~",solid:false});
           }
         },{kind:"urban-village",bounds:DISTRICT.bounds,regions:DISTRICT.regions});
-        for(var roofSite of roofSites)roofSite.author(b);
-        supper.author(b);
+        if(annexes){
+          for(var roofSite of roofSites)roofSite.author(annexes);
+          supper.author(annexes);
+        }
       }});
   }
   function streetCrossing(b,id,axis,cross,start,roadNear,roadFar,end,width){

@@ -2184,12 +2184,11 @@
       // Keep other glass, including laundry and repair props, in place.
       fronts===2&&v[10]===16&&(label.endsWith("-meter-window")||label.endsWith("-rear-entry-glazing")));
   }
-  // Shijing's four blocks share one site with the covered passage, bridge
-  // and workshops. Only replay lane finishes and house details. Keep the
-  // roof repair pairs, occupied rooms and metering kits together on site.
-  function shijingRelief(b,visit){
-    if(!visit&&!b.paintRuns)return SHIJING.author(b,building);
-    var batch=streetBatch(b,SHIJING.district.id,visit,function(label,v){
+  // One v2 marker per main Shijing site. Only replay lane finishes and
+  // house details. Keep roof repair pairs, rooms and metering kits intact.
+  function shijingRelief(b,quarter,visit){
+    if(!visit&&!b.paintRuns)return quarter.author(b,building);
+    var batch=streetBatch(b,quarter.district.id,visit,function(label,v){
       if(!streetDetail(label,v,false,2))return false;
       if(label.includes("-parcel-"))return !label.endsWith("-replacement-sheet")&&!label.includes("-room-");
       return (label.includes("-side-alley-")||label.includes("-cross-street-"))&&!label.includes("-service-");
@@ -2197,7 +2196,8 @@
     // The original Builder owns the site, including its start, count and
     // streaming flush. Its child only intercepts individual draw records.
     batch.out.site=b.site.bind(b);
-    SHIJING.author(batch.out,building);
+    // Dieyan's rooftop and supper sites stay outside this recipe.
+    quarter.author(batch.out,building,visit?null:b);
     var run=batch.finish();
     run.v=2;
     return run;
@@ -2240,9 +2240,10 @@
     }
   }
   function replayStreetRelief(b,key,visit,fronts,version){
-    if(key===SHIJING.district.id){
+    var quarter=[SHIJING,WELLBACK,EAVES].find(q=>q.district.id===key);
+    if(quarter){
       if(version!==2||fronts!==undefined)throw new Error("Invalid street relief version: "+key);
-      return shijingRelief(b,visit);
+      return shijingRelief(b,quarter,visit);
     }
     // Unversioned captures keep the glass in the base. They can also
     // carry just pavement and services, with no house replay at all.
@@ -2394,12 +2395,12 @@
     marketQuarterDetails(b);
     nancangCrossings(b);
     Litchi.author(b);
-    shijingRelief(b);
+    shijingRelief(b,SHIJING);
     Frontages.author(b,Alley);
     MARKET_VILLAGES.author(b,function(out,plan){streetRelief(out,plan,null,2);});
     STEPS_QUARTER.author(b,building);
-    WELLBACK.author(b,building);
-    EAVES.author(b,building);
+    shijingRelief(b,WELLBACK);
+    shijingRelief(b,EAVES);
     INNER_STREETS.forEach(function(street){
       b.site(street.id,street.name,0,0,street.points?"顺楼脚、退让的墙角与骑楼柱脚重新切出的连通便民窄巷":"贴着现有两栋楼之间的便民通道，带铺地、排水、照明和小型街具",function(){
         if(street.points)crookedPaving(b,street);

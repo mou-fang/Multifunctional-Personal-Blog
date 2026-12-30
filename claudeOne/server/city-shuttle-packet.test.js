@@ -338,7 +338,7 @@ test("district drainage interleaves the original owners, IDs and floats; lamps s
   assert.throws(()=>Streets.expandPaint(corrupted,runs),/Street relief mismatch/);
 });
 
-function checkFacadePackets(t,ids,{legacyPaving,minimum,retain}){
+function checkFacadePackets(t,ids,{legacyPaving,minimum,retain,annexes=[]}){
   const Streets=require("../js/city-shuttle-streets"),Fabric=require("../js/city-shuttle-fabric");
   const Upload=require("../scripts/city-shuttle-street-upload.cjs");
   const Survey=require("../js/city-shuttle-survey"),Skyline=require("../js/city-shuttle-skyline");
@@ -347,7 +347,7 @@ function checkFacadePackets(t,ids,{legacyPaving,minimum,retain}){
     const b=compact?new G.PacketBuilder("metro",()=>false):new G.Builder("metro"),site=b.site.bind(b);
     if(compact)b.paintRuns=[];
     // A skipped parking site still receives metadata from the car author.
-    b.site=(id,...rest)=>ids.includes(id)?site(id,...rest):site(id,id,0,0,"",()=>{});
+    b.site=(id,...rest)=>ids.includes(id)||annexes.includes(id)?site(id,...rest):site(id,id,0,0,"",()=>{});
     Fabric.author(b);
     if(!compact)return b.finish();
     const packed=new Float32Array(b.objects.length*G.STRIDE);
@@ -357,6 +357,17 @@ function checkFacadePackets(t,ids,{legacyPaving,minimum,retain}){
   const full=build(false),short=build(true),runs=short.paintRuns;
   assert.deepEqual(short.ids,full.objects.map(o=>o.id));
   assert.deepEqual(runs.map(r=>[r.alley,r.v,r.fronts]),ids.map(id=>[id,2,undefined]));
+  if(annexes.length){
+    let offset=runs.at(-1).at+runs.at(-1).kept;
+    for(const id of annexes){
+      const {start,count}=full.sites.find(s=>s.id==="metro/"+id);
+      assert.ok(count>0);
+      assert.equal(hash(short.packed.subarray(offset*G.STRIDE,(offset+count)*G.STRIDE)),
+        hash(full.packed.subarray(start*G.STRIDE,(start+count)*G.STRIDE)));
+      offset+=count;
+    }
+    assert.equal(offset*G.STRIDE,short.packed.length);
+  }
   const oldRuns=[],old=[];
   let at=0,removed=0;
   for(const run of runs){
@@ -421,6 +432,12 @@ test("Shijing East and both Shidong blocks replay from the original unmarked str
 
 test("four Shijing blocks share one site and retain their original workshop, roof and meter records",t=>{
   checkFacadePackets(t,["shijing-wai"],{legacyPaving:false,minimum:4600,retain:/-room-|-service-|-replacement-sheet$/});
+});
+
+test("Wellback and Dieyan replay street details while rooftop sites and stair supper remain in the base",t=>{
+  checkFacadePackets(t,["shijing-wellback","dieyan-lanes"],{legacyPaving:false,minimum:5200,
+    retain:/-room-|-service-|-replacement-sheet$/,
+    annexes:["dieyan-lanes-flower-cistern","dieyan-lanes-flower-aerial","dieyan-lanes-tiles-planters","flower-stair-supper"]});
 });
 
 test("service streets recover meter and rear-door glass without changing old packets, maps or uploads",t=>{
