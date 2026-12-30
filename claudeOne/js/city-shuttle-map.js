@@ -101,6 +101,7 @@
     if(martWalk)line(martWalk.points,martWalk.type,martWalk.width,false,martWalk);
     for(var cartWalk of City.MAP.cartWalks||[])line(cartWalk.points,cartWalk.type,cartWalk.width,false,cartWalk);
     for(var branch of IceyExhibit.MAP_ROUTES)line(branch.points,branch.type,branch.width);
+    for(var reed of City.MAP.reedWalks)line(reed.points,"walk",reed.width,false,reed);
     var tide=City.MAP.tidePath;
     line(tide.points,"walk",tide.width,false,tide);
     for(var marsh of City.MAP.marshWalks)line(marsh.points,"walk",marsh.width,marsh.closed,marsh);

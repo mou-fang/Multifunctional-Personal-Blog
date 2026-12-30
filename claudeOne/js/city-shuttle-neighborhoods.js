@@ -1739,6 +1739,194 @@
     }
   }
 
+  // The community landing, canal walk and both doors use the same
+  // top-of-deck elevations. Only the map runs out to the road centre.
+  var REED_WALKS=[
+    ["flight","芦苇湾 · 望鹭桥",[
+      [-185.95,-104.54],[-122,-59],[-91,-62],[-62,-76],[-39,-82],[-14,-78,.95],
+      [10,-69,2.29],[35,-56,2.88],[65,-46,2.14],[96,-40,.83],[132,-35],
+      [160,-26],[180,-14],[189,1],[194,27],[192,57],[185,87],[179,99],
+      [175,104],[169.5,104],[147,104]]],
+    ["return","芦苇湾 · 金穗南岸",[
+      [147,104],[147,119.5],[147,126],[130,132],[91,140],[49,145],[9,142],
+      [-22,134],[-57,125],[-96,110],[-135,91],[-165,66],[-183,36],
+      [-193,2],[-195,-37],[-200,-63],[-197,-87],[-185.95,-104.54]]],
+    ["gate","湿地社区路 · 观鸟径",[[-39,-186.58,.411],[-39,-163],[-31,-135],[-30,-113],[-39,-82]]]
+  ].map(function([id,name,points]){
+    return {id:"reed-"+id,name:name,width:5.2,type:"walk",smoothLane:true,
+      points:points.map(([x,z,y])=>[2224+x,y||.37,2400+z])};
+  });
+  function reedDeck(b){
+    var wood={material:26,wx:.29,wy:2.9},metal={material:21},bronze=[.54,.32,.14];
+    for(var path of REED_WALKS){
+      var segs=Streets.segments(path).segments;
+      for(var [i,s] of segs.entries()){
+        // The building itself carries the east-west and north-south passage.
+        if((path.id==="reed-flight"&&i===segs.length-1)||(path.id==="reed-return"&&i===0))continue;
+        var key=path.id+"-"+i;
+        function edge(p,n,d){return [p[0]-2224+n.x*d,p[1],p[2]-2400+n.z*d];}
+        var l=edge(s.a,s.incoming,-2.6),r=edge(s.a,s.incoming,2.6);
+        var a=edge(s.b,s.outgoing,-2.6),c=edge(s.b,s.outgoing,2.6);
+        var tint=i%3?[.59,.40,.245]:[.63,.454,.289];
+        b.triangle(key+"-deck",[l,a,c],tint,wood);
+        b.triangle(key+"-deck-b",[l,c,r],tint,wood);
+        var high=Math.max(s.a[1],s.b[1])>.5;
+        for(var [side,u,v] of [[0,l,a],[1,r,c]]){
+          var id=key+"-rim-"+side,base=t=>[t[0],t[1]-.24,t[2]];
+          b.triangle(id,[u,v,base(v)],"roof",wood);
+          b.triangle(id+"-b",[u,base(v),base(u)],"roof",wood);
+          // Leave room for the canal junction and the approach from the bus street.
+          var flights=path.id==="reed-flight";
+          if(!high&&(!flights||i<10||i>15))continue;
+          // Each inner vertex is shared by two spans, with just one post.
+          // Start beyond the community fork so the first post leaves its mouth open.
+          var start=i===4?4.6/s.length:0;
+          var count=Math.ceil(s.length*(1-start)/5.6),last=null;
+          for(var j=0;j<=count;j++){
+            var t=start+(1-start)*j/count,x=u[0]+(v[0]-u[0])*t,z=u[2]+(v[2]-u[2])*t,y=u[1]+(v[1]-u[1])*t;
+            var k=id+"-"+j,top=[x,y+1.04,z];
+            if(i>4&&j===0){last=top;continue;}
+            b.cylinder(k,x,top[1]/2,z,.12,top[1],.12,"teal",metal);
+            if(last)b.beam(k+"-rail",last,top,.114,bronze,metal);
+            if(high&&last)b.beam(k+"-lower",[last[0],last[1]-.56,last[2]],[x,y+.48,z],.064,"teal",metal);
+            if(j===0||j===count)b.cylinder(k+"-pearl",x,y+1.075,z,.142,.12,.142,[1,.64,.23],
+              {material:6,solid:false,emission:1.35});
+            last=top;
+          }
+        }
+      }
+    }
+    // Level pads inside the two acute Y junctions, away from the road.
+    for(var [id,x,z] of [["canal",-185.95,-104.54],["north",-39,-82],["egress",147,126]])
+      b.cylinder(id+"-landing",x,.243,z,3.03,.24,3.03,[.46,.31,.20],wood);
+  }
+
+  function reedHide(b){
+    var wood={material:26,wx:.32,wy:1.64},bronze={material:21},tile={material:27,wx:.6,wy:1.24};
+    var teak=[.44,.239,.119],copper=[.78,.45,.20],green=[.085,.30,.31],chalk=[.89,.829,.638];
+    var light={material:6,emission:1.65,solid:false};
+    b.part("bird-hide-floor",147,.215,104,45.03,.31,31.03,[.66,.465,.299],wood);
+    // Slit windows on the water side. The former solid rear panel faced the birds.
+    for(var [i,[x,z,w,d]] of [[124.5,104,.37,30.9],[147,88.5,45,.37],
+      [169.5,94.35,.37,11.7],[169.5,113.65,.37,11.7],[134.25,119.5,19.5,.37],[159.75,119.5,19.5,.37]].entries()){
+      var name="screen-"+i,across=w>d;
+      b.part(name,x,.887,z,w,1.06,d,teak,wood);
+      b.part(name+"-ledge",x,1.445,z,across?w:.8,.1,across?.8:d,copper,bronze);
+      b.part(name+"-lintel",x,4.02,z,w,.64,d,green,wood);
+      var n=Math.round((w+d)/5);
+      for(var j=0;j<=n;j++){
+        var t=j/n-.5,X=x+(across?t*w:0),Z=z+(across?0:t*d);
+        b.part(name+"-post-"+j,X,2.52,Z,.36,4.32,.36,teak,wood);
+      }
+    }
+    for(var [i,x] of [131,138,155,162].entries()){
+      bench(b,"hide-seat-"+i,x,112,Math.PI,teak,.37);
+      b.part("hide-shelf-"+i,x,1.225,89.17,3,.14,.72,teak,wood);
+      for(var h of [-1,1])b.part("shelf-"+i+"-"+h,x+h, .80,89.19,.18,.86,.28,"teal",bronze);
+    }
+    // Two folded fans rise outwards from the rain gutter. Each bay has
+    // its own curvature, a timber truss below and a copper edge above.
+    for(var side of [-1,1]){
+      var last=null;
+      for(var i=0;i<=12;i++){
+        var t=i/12,k="plume-"+side+"-"+i,z=85+38*t,flare=Math.sin(t*Math.PI);
+        var rib=[[0,5.29,z],[6,5.82,z-.91],[15,7.7+flare*1.85,z-2.49],
+          [24,9.4+flare*3.32,z-4.8],[26+6*flare,9.7+flare*5.6+(i%2)*.9,z-5.62]]
+          .map(([x,y,p])=>[147+side*x,y,p]);
+        for(var j=1;j<rib.length;j++){
+          var a=rib[j-1],c=rib[j],id=k+"-"+j;
+          b.beam(id+"-rib",a,c,i%3?.136:.32,i%3?copper:teak,bronze);
+          if(!last)continue;
+          var u=last[j-1],v=last[j],color=j===1?green:j===4?chalk:i%3?[.29,.59,.55]:[.21,.48,.48];
+          var quad=side>0?[u,a,c,v]:[v,c,a,u];
+          b.triangle(id+"-a",quad.slice(0,3),color,tile);
+          b.triangle(id+"-b",[quad[0],quad[2],quad[3]],color,tile);
+          if(j===4)b.beam(k+"-tip",v,c,.19,copper,bronze);
+        }
+        if(i%3===0){
+          var p=[147+side*11,4.71,[90,96,109,114,118][i/3]],knee=[p[0],3.4,p[2]];
+          b.cylinder(k+"-pole",p[0],2.56,p[2],.24,4.44,.24,green,bronze);
+          b.beam(k+"-outer",knee,rib[3],.32,teak,wood);
+          b.beam(k+"-inner",p,rib[0],.23,copper,bronze);
+          b.beam(k+"-brace",p,rib[2],.31,teak,wood);
+          b.ball(k+"-lamp",p[0],4.66,p[2],.425,.36,.425,"warm",light);
+        }
+        last=rib;
+      }
+    }
+    b.beam("rain-channel",[147,5.22,84.8],[147,5.22,123.24],.52,green,bronze);
+    b.part("hide-board",147,4.68,119.57,14,1.51,.44,green,wood);
+    b.text("hide-title","WETLAND",147,4.62,119.86,"warm",1.04);
+  }
+
+  function porcelainCrane(b){
+    var porcelain={material:27,wx:1.41,wy:1.9},brass={material:21},pearl=[.95,.923,.83];
+    var ink=[.09,.145,.19],glaze=[.57,.79,.775],gold=[.875,.492,.134],vermillion=[.89,.128,.066];
+    // A raised foot, scalloped flight feathers and a long S neck read
+    // in profile from the high deck. The bird stands on the central bar.
+    var cx=-29,cz=15,yaw=-.37;
+    function pt(x,y,z){return [cx+x*Math.cos(yaw)+z*Math.sin(yaw),y,cz-x*Math.sin(yaw)+z*Math.cos(yaw)];}
+    function oval(id,x,y,z,rx,ry,rz,tint,mat,roll){
+      b.ball("crane-"+id,...pt(x,y,z),rx,ry,rz,tint,{...mat,yaw:yaw,roll:roll||0});
+    }
+    b.cylinder("crane-islet",cx,.32,cz,15,.63,7.5,[.42,.38,.26],{material:7,yaw:yaw});
+    b.cylinder("crane-ring",cx,.682,cz,5,.17,4.6,ink,brass);
+    for(var [i,leg] of [[[0,.75,-1],[-1,9.7,-1],[1,19.7,-1]],[[9,7.8,2],[2,11.8,1.7],[3.2,19.9,1.5]]].entries()){
+      var name="crane-leg-"+i;
+      for(var j=1;j<leg.length;j++)b.beam(name+"-"+j,pt(...leg[j-1]),pt(...leg[j]),j===2?1.33:1.02,ink,brass);
+      oval("knee-"+i,...leg[1],.87,1.13,.88,gold,brass);
+      for(var toe of [-1,0,1]){
+        var [x,y,z]=leg[0];
+        b.beam(name+"-claw-"+toe,pt(x,y,z),pt(x+3.4-Math.abs(toe)*.52,y+(i?-1.93:.28),z+toe*1.67),.36,gold,brass);
+      }
+    }
+    oval("breast",0,21.8,0,12.48,6.07,6.14,pearl,porcelain,.148);
+    oval("mantle",-5,23.74,0,11.47,3.58,5.89,glaze,porcelain,.026);
+    for(var d of [-1,1]){
+      for(var i=0;i<6;i++){
+        var q=i/5;
+        oval("quill-"+d+"-"+i,-13+q*6,24.4-5.2*q,(3.1+q)*d,8.1-1.1*q,1.26,1.41,ink,porcelain,.31*q);
+        oval("fan-"+d+"-"+i,-6+q*9,25.1-5*q,(4.43+Math.sin(q*2.34)*1.17)*d,6.6,1.59,1.19,
+          i%2?pearl:[.807,.862,.793],porcelain,.13+.37*q);
+      }
+    }
+    var joints=[[7.7,23,3.71],[10.7,25.7,2.98],[11.65,28.08,2.48],[10.9,30.27,2.24],
+      [8.84,32.09,2.06],[6.76,33.96,1.93],[5.71,36.14,1.87],[5.79,38.83,1.84],[7,41.14,1.77],
+      [9.13,42.84,1.77],[11.48,43.58,1.83],[13.52,43.68,2.0]];
+    for(var [i,[x,y,r]] of joints.entries()){
+      var tint=i<7?pearl:ink;
+      oval("collar-"+i,x,y,0,r,r,r,tint,porcelain);
+      if(i)b.beam("throat-"+i,pt(joints[i-1][0],joints[i-1][1],0),pt(x,y,0),2*r,tint,porcelain);
+    }
+    oval("head",14.98,43.48,0,3.76,2.6,2.47,pearl,porcelain,-.135);
+    oval("crown",14.36,45.52,0,2.61,.91,1.88,vermillion,{...porcelain,emission:.55});
+    for(var d of [-1,1]){
+      oval("cheek-"+d,15.8,43.35,1.91*d,2.45,1.13,.62,ink,porcelain,-.15);
+      oval("iris-"+d,16.15,43.64,2.42*d,.51,.53,.21,gold,{material:6,emission:1.28});
+      oval("eye-"+d,16.27,43.63,2.61*d,.28,.31,.12,ink,porcelain);
+    }
+    var beak=[pt(17,44.35,0),pt(17,43,1.26),pt(17,41.84,0),pt(17,43,-1.26)],tip=pt(27.8,39.64,0);
+    for(var [i,p] of beak.entries())b.triangle("bill-"+i,[p,tip,beak[(i+1)%4]],i%2?gold:[.91,.62,.25],brass);
+
+    // Discontinuous reed islands, keeping clear sightlines from the hide.
+    var banks=[[-93,-14,1.1],[-56,-5,.69],[2,54,1.13],[39,69,.64],[99,63,.74],[115,26,.97],
+      [-96,62,.77],[-113,35,.58],[52,-9,.55],[83,-12,.88],[-71,86,.46],[6,8,.39]];
+    for(var [i,[x,z,size]] of banks.entries()){
+      var k="bar-"+i,turn=i*2.4;
+      b.ball(k,x,.143,z,13*size,.51*size,5.21*size,[.37,.42,.196],{material:7,yaw:turn});
+      for(var j=0;j<10;j++){
+        var t=6.1*Math.sin(7.27*j+i)*size,l=1.69*Math.cos(1.68*j)*size;
+        var X=x+t*Math.cos(turn)+l*Math.sin(turn),Z=z-t*Math.sin(turn)+l*Math.cos(turn);
+        var h=(1.7+1.5*Math.cos(i+j)*Math.cos(i+j))*size+.88,stalk=k+"-stalk-"+j;
+        var lean=.38+.32*Math.sin(i+j),p=[X+lean,h,Z+.26],style={material:26,solid:false};
+        b.beam(stalk,[X,.18,Z],p,.086,"leaf",style);
+        b.ball(stalk+"-ear",...p,.195,.76*size,.19,j%2?[.86,.65,.282]:[.65,.37,.096],{...style,roll:-lean*.44});
+        b.triangle(stalk+"-blade",[[X-.08,.26,Z],[X+lean,h*.72,Z+.17],[X-.89,h*.85,Z-.54]],
+          j%3?[.53,.61,.232]:[.34,.48,.217],style);
+      }
+    }
+  }
+
   function parks(b){
     site(b,"flower-axis-park","花城步行轴 · 邻里花园",1000,1770,"两侧绿地、曲折小路、咖啡座与喷泉把步行轴变成有人停留的连续公共空间",function(b){
       b.part("west-lawn",-26,.18,9,35,.28,233,"green",{material:7});b.part("east-lawn",27,.18,20,38,.28,235,"leaf",{material:7});walkway(b,"west-garden-link",[[-37,.25,-67],[-20,.25,-30],[-23,.25,61],[-39,.25,97]],3.8);walkway(b,"east-garden-link",[[39,.25,-64],[21,.25,-34],[25,.25,49],[40,.25,98]],3.8);
@@ -1813,11 +2001,12 @@
       [[-221,-181,15.8,7,7.4],[-179,-91,11.9,6,5.8],[-218.2,71,15.2,7.1,6.6],[-92,184,13.7,6.4,6.1],[93,203,14.4,6.8,6.5],[225,113,15.1,6.6,6.9],[238,-14,14.2,6.5,6.1]].forEach(function(v,i){plant(b,"wetland-tree-"+i,v[0],v[1],v[2],v[3],v[4],i%2?.8:-.7,"leaf",i===0?-.11:.21);});
       paving(b,"view-platform",49,297,117,27);bench(b,"view-seat",30,296,0);bench(b,"view-seat-east",64,296,0);bin(b,"view-bin",87,293);
     },"park");
-    site(b,"southeast-wetland","东南湿地 · 栈道与观鸟屋",2224,2400,"连续栈道跨过水池与芦苇，低矮观鸟屋和社区绿道连接河口居住区",function(b){
-      b.cylinder("pond",7,.16,17,169,.12,107,"water",{material:3,solid:false});walkway(b,"boardwalk",[[-188,.25,-106],[-122,.25,-59],[-39,.25,-82],[65,.25,-46],[189,.25,1],[167,.25,98],[49,.25,145]],5.2,"warm");
-      shell(b,"bird-hide",147,104,45,31,4.9,6);b.part("bird-hide-sloping-cap",147,6,104,51,.5,38,"roof",{pitch:.08});b.part("view-slot",147,2.5,120,33,1.1,.12,"ink",{solid:false});bench(b,"hide-seat",145,115,0);b.text("hide-title","WETLAND",147,4.2,121,"warm",1.4);
-      [[-174,-151,10.2,5,4.4],[-71,-146,11.3,5.4,5.1],[74,-146,12.1,5.9,5.5],[211,-95,10.7,4.8,5.2],[214,138,11.8,5.6,5.1],[-154,145,10.6,5.3,4.9],[-211,16,12.2,6.1,5.9]].forEach(function(v,i){plant(b,"wetland-tree-"+i,v[0],v[1],v[2],v[3],v[4],i%2?.6:-.4,"leaf",.11);});
-      [[-92,-15],[-11,-37],[68,63],[134,15],[-89,81]].forEach(function(v,i){b.ball("reed-bed-"+i,v[0],.8,v[1],18,1.2,10,"gold",{material:4,solid:false});});bin(b,"entry-bin",-181,-101);
+    site(b,"southeast-wetland","东南湿地 · 望鹭桥与双翼观鸟屋",2224,2400,"从社区路走上望鹭桥，越过芦苇湾，从东门穿进观鸟屋，再从原南门绕回水渠",function(b){
+      b.cylinder("pond",7,.16,17,169,.12,107,"water",{material:3,solid:false});
+      reedDeck(b);reedHide(b);porcelainCrane(b);
+      [[-174,-151,10.2,5,4.4],[-71,-146,11.3,5.4,5.1],[74,-146,12.1,5.9,5.5],[211,-95,10.7,4.8,5.2],[214,138,11.8,5.6,5.1],[-154,145,10.6,5.3,4.9],[-211,16,12.2,6.1,5.9]].forEach(function(v,i){plant(b,"wetland-tree-"+i,v[0],v[1],v[2],v[3],v[4],i%2?.6:-.4,"leaf",.095);});
+      b.part("bin-pad",-184,.236,-98.2,2.8,.30,2.8,"stone",{material:41});
+      bin(b,"entry-bin",-184,-98.2);
     },"park");
   }
   // The cartographer and the real paving use the same physical apron.
@@ -3718,5 +3907,5 @@
     });
   }
   function author(b){flower(b);financial(b);oldtown(b);civic(b);culture(b);parks(b);harbor(b);airport(b);infill(b);fabric(b);connectedDistricts(b);}
-  return Object.freeze({MARSH_WALKS:marshPaths.concat(SNAIL_TRAIL),TIDE_PATH:TIDE_PATH,author:author,authorBlock:authorBlock,WEATHER_STUDIO:WEATHER_STUDIO,RELAY:RELAY,WAIT_HALL:WAIT_HALL,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET,VENDING_MARK:Vending.MARK});
+  return Object.freeze({MARSH_WALKS:marshPaths.concat(SNAIL_TRAIL),TIDE_PATH:TIDE_PATH,REED_WALKS:REED_WALKS,author:author,authorBlock:authorBlock,WEATHER_STUDIO:WEATHER_STUDIO,RELAY:RELAY,WAIT_HALL:WAIT_HALL,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET,VENDING_MARK:Vending.MARK});
 });

@@ -341,6 +341,7 @@
       coast:SouthShore.MAP_SURFACES.concat(VolcanoSites.MAP_SURFACES),coastalWalk:SouthShore.ROUTE,evacuationWalks:TsunamiSites.PASSAGES,volcanoWalks:VolcanoSites.PASSAGES,windShelterWalks:TornadoSites.PASSAGES,lightningShelterWalks:LightningSites.PASSAGES,helipadWalks:Sky.helipads.ROUTES,golfWalks:Club.TEE_WALKS,southWalks:Streets.SOUTH_WALKS,marshWalks:Neighborhoods.MARSH_WALKS,
       // Atlas joins streets by centreline. The walkers themselves turn
       // back on the east pavement, outside the port truck lanes.
+      reedWalks:Neighborhoods.REED_WALKS.map(r=>r.id==="reed-gate"?{...r,points:[[2185,.08,2200],...r.points]}:r),
       tidePath:{...Neighborhoods.TIDE_PATH,points:[[2380,.08,254],...Neighborhoods.TIDE_PATH.points]},
       gooseWalks:GooseSites.MAP_WALKS,irrigationCanals:Irrigation.MAP_ROUTES,waterBusWalks:Transit.WATER_BUS.WALKS,waterBusRoute:Transit.WATER_BUS.ROUTE});
   }
