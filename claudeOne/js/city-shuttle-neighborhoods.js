@@ -581,7 +581,14 @@
       busStop(b,"financial-stop",-875,-825,0,"LUJIAZUI / 8",false);
       paving(b,"financial-wait",-872.3,-826,6.6,20);bin(b,"stop-bin",-870,-818);
       b.part("parcel-lockers",-970,.99,-687,7.2,1.9,.8,"gold",{material:5,glyph:"=",wx:.8,wy:.5});b.part("metro-entry-sign",-1276,4.2,-694,6,1.3,.3,"red",{material:8,glyph:"M",emission:.2});b.part("metro-entry-stairs",-1276,.25,-674,14,.5,29,"ink",{material:2,wx:1.8,wy:.8});b.part("metro-entry-canopy",-1276,4,-674,18,.4,32,"silver");
-      [-1035,-1027,-1019,-1011].forEach(function(x,i){b.beam("cycle-rack-"+i,[x,.45,-692],[x,1.1,-692],.12,"silver");});[-1189,-1512,-963].forEach(function(x,i){b.cylinder("street-drain-"+i,x,.30,-709,.55,.04,.55,"silver",{material:5,glyph:"+",solid:false});});
+      [-1035,-1027,-1019,-1011].forEach(function(x,i){b.beam("cycle-rack-"+i,[x,.45,-692],[x,1.1,-692],.12,"silver");});
+      var south=Streets.ROADS.find(r=>r.id==="financial-south"),path=Streets.segments(south);
+      [-1189,-1512,-963].forEach(function(x,i){
+        var seg=path.segments.find(s=>s.a[0]<=x&&s.b[0]>x);
+        var p=Streets.sample(south,seg.start+seg.length*(x-seg.a[0])/seg.delta[0],-9.86);
+        b.cylinder("street-drain-"+i,p.x,p.y+.204,p.z,.55,.032,.55,"silver",
+          {material:5,glyph:"+",yaw:p.yaw,pitch:p.pitch,solid:false});
+      });
     },"street-furniture");
   }
   function arcade(b,id,x,z,width,height,pillarX){b.part(id+"-ceiling",x,height,z,width,.4,6.3,"ivory");pillarX.forEach(function(px,i){b.cylinder(id+"-column-"+i,x+px,height/2+.36,z+2.8,.26,height-.36,.26,"ivory");});}

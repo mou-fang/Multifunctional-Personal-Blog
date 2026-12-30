@@ -292,3 +292,21 @@ test('the reclaimed stone at the west doors and both river bows has real grounde
   assert.ok(bound(false,posts.filter(p=>p[1]<550)).worst>7.5);
   t.diagnostic(JSON.stringify({west,river,walk:walk.report()}));
 });
+
+test('south bank pedestrians reach Bronze Court across its apron while cars stay on the street',()=>{
+  const {WorldMetadataRegistry}=require('../js/city-shuttle-atlas');
+  const registry=new WorldMetadataRegistry();
+  const streets=S.ROADS.filter(r=>/^(financial-|science-|west-connector)/.test(r.id));
+  registry.setRoads('local',streets.concat(S.SOUTH_WALKS));
+  const foot=registry.graph('foot'),car=registry.graph('drive');
+  const a={x:-1173.1,z:-742.23},b={x:-1173.1,z:-683.62};
+  for(const [from,to] of [[a,b],[b,a]]){
+    const r=foot.route(from,to);
+    assert.ok(r.lengthTotal<59&&r.last<.05&&r.approach<.05);
+  }
+  assert.ok(S.SOUTH_WALKS.find(w=>w.id==="south-lockers").points.at(-1)[2]<-687.8);
+  for(const walk of S.SOUTH_WALKS){
+    assert.ok(foot.edges.some(e=>e.road===walk),walk.id);
+    assert.ok(!car.edges.some(e=>e.road===walk),walk.id);
+  }
+});

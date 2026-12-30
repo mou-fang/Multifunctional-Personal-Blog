@@ -79,7 +79,8 @@
   var CIRCUITS=Object.freeze([
     {id:"flower",points:[[1145,.08,1630],[1145,.08,2110],[825,.08,2110],[825,.08,1630]],lane:3.75,speed:10.2,units:22,bus:3,busStops:[{id:"tower",x:1145,z:1745.6,direction:-1}].concat(FlowerBusSites.STOPS)},
     {id:"financial",points:[[-1750,.08,-1380],...S.bankSpan("financial-north",-1750,-890),
-      [-890,.08,-1380],...S.bankSpan("financial-east",-1380,-710),[-890,.08,-710],[-1750,.08,-710],...S.bankSpan("financial-west",-710,-1380)],smoothLane:true,lane:3.5,speed:11.5,units:20,bus:4,busStops:[{id:"financial",x:-890,z:-829,direction:1}]},
+      [-890,.08,-1380],...S.bankSpan("financial-east",-1380,-710),[-890,.08,-710],
+      ...S.bankSpan("financial-south",-890,-1750),[-1750,.08,-710],...S.bankSpan("financial-west",-710,-1380)],smoothLane:true,lane:3.5,speed:11.5,units:20,bus:4,busStops:[{id:"financial",x:-890,z:-829,direction:1}]},
     {id:"cultural",points:[[900,.08,-1390],[1440,.08,-1390],...S.bankSpan("cultural-east",-1390,-410),
       [1440,.08,-410],[900,.08,-410],...S.bankSpan("cultural-west",-410,-1390)],smoothLane:true,lane:3.5,speed:11.0,units:18,bus:2},
     {id:"oldtown",points:[[-530,.08,1200],[350,.08,1200],[350,.08,2170],[-530,.08,2170]],lane:2.5,speed:8.3,units:15,bus:3},
@@ -212,6 +213,14 @@
   }
   const cultureWalk=eastPromenade("cultural-east",17.1,-1260,590);
   const financeWalk=eastPromenade("financial-east",16.15,-1310,-766);
+  // Keep the two original turnarounds on the straight sections. Walkers
+  // follow the outside shoulder of the hotel bend and the raised garden.
+  const southWalk=[[-1707,.39,-697]];
+  for(var seg of S.segments(S.ROADS.find(r=>r.id==="financial-south")).segments){
+    if(seg.a[0]<=-1707||seg.a[0]>=-938)continue;
+    southWalk.push([seg.a[0]-13*seg.incoming.x,seg.a[1]+.31,seg.a[2]-13*seg.incoming.z]);
+  }
+  southWalk.push([-938,.39,-697]);
   const counterVisits=S.CULTURE_STOPS.concat(S.SCORE_PRESS).map(function(stop){
     var {id,x,z,front}=stop,coffee=id==="work-cafe";
     var press=stop===S.SCORE_PRESS,walk=press?financeWalk:cultureWalk;
@@ -262,7 +271,7 @@
     {id:"canton-square-west",points:[[920,.35,1187],[920,.35,1267],[920,.35,1371],[954,.35,1371]],speed:1.1,people:8},
     {id:"canton-square-front",points:[[962,.35,1355],[1088,.35,1355]],speed:1.16,people:9},
     {id:"financial-east-sidewalk",points:financeWalk,miterOffset:true,speed:1.38,people:15,spread:.25,corridor:.64,laneOffset:.52},
-    {id:"financial-south-sidewalk",points:[[-1707,.39,-697],[-938,.39,-697]],speed:1.27,people:14},
+    {id:"financial-south-sidewalk",points:southWalk,miterOffset:true,speed:1.27,people:14},
     {id:"shanghai-entry",points:[[-1380,.35,-973],[-1290,.35,-973],[-1180,.35,-973]],speed:1.14,people:7},
     {id:"cultural-west-sidewalk",points:printWalk,miterOffset:true,speed:1.30,people:17,spread:.25,corridor:.72,laneOffset:.58},
     {id:"cultural-east-sidewalk",points:cultureWalk,miterOffset:true,crossings:true,speed:1.4,people:16,spread:.25,corridor:.72,laneOffset:.58},
@@ -402,16 +411,22 @@
       if(dist<best){best=dist;distance=seg.start+t*seg.length;northSouth=Math.abs(dz)>Math.abs(dx);}
     });if(best<900)result.push({junction:j,distance:distance,northSouth:northSouth});
   });return result;}
-  // Distribute the extra east-side distance between the two corner
-  // tangencies only. A departure on North or West keeps its exact position,
+  // Distribute each new length only between its own two corner tangents.
+  // Apply in travel order so the other three sides keep their departures,
   // including vehicles waiting for the first light beside the tunnel.
   function financeDepartures(route){
-    var tangents=route._path.segments.filter(s=>s.a[0]===-890&&s.a[2]>-1380&&s.a[2]<-710);
-    var first=tangents[0],last=tangents.at(-1);
-    var span=Math.abs(last.a[2]-first.a[2]),extra=last.start-first.start-span;
+    function stretch(axis,match){
+      var tangents=route._path.segments.filter(s=>match(s.a));
+      var first=tangents[0],last=tangents.at(-1),span=Math.abs(last.a[axis]-first.a[axis]);
+      return {start:first.start,span,extra:last.start-first.start-span};
+    }
+    var east=stretch(2,p=>p[0]===-890&&p[2]>-1380&&p[2]<-710);
+    var south=stretch(0,p=>p[2]===-710&&p[0]>-1750&&p[0]<-890);
+    var order=east.start<south.start?[east,south]:[south,east];
     return function(fraction){
-      var d=fraction*(route._path.length-extra);
-      return d+extra*Math.min(1,Math.max(0,(d-first.start)/span));
+      var d=fraction*(route._path.length-east.extra-south.extra);
+      for(var s of order)d+=s.extra*Math.min(1,Math.max(0,(d-s.start)/s.span));
+      return d;
     };
   }
   function World(options){

@@ -258,6 +258,17 @@
     r.push([-810,.08,-1380]);
     return r;
   }
+  // Follow the south face of the hotel court, come back to the metro
+  // stairs, then rise to the overlook below the tower's sky window.
+  // Keep the two coach turns and the signal table on level tangents.
+  function bankSouth(){
+    var east=[1,0,0],r=[[-1800,.08,-710],[-1702,.08,-710]];
+    contour(r,east,east,[[-1610,.08,-740],[-1504,.08,-753],[-1410,.08,-723],[-1344,.08,-730],
+      [-1256,.08,-711],[-1104,.08,-793],[-1025,.08,-759],[-940,.08,-710]]);
+    r.push([-810,.08,-710]);
+    for(var p of r)if(p[0]>-1228&&p[0]<-964)p[1]+=1.36*Math.sin(Math.PI*(p[0]+1228)/264)**2;
+    return r;
+  }
   function marketLink(){
     var east=[1,0,0],r=[[-1750,.08,610],[-1722,.08,610]];
     contour(r,east,east,[[-1658,.08,625.8],[-1584,.08,611],[-1510,.08,627.6],[-1440,.08,610]]);
@@ -570,7 +581,9 @@
       description:"沿体育场西看台绕到双折办公楼与早餐铺，过陆家嘴公交亭，翻缓坡抵达明珠票厅和滨江步道"},
     {id:"financial-north",name:"陆家嘴北街",type:"street",width:22,lanes:2,points:bankAvenue(),smoothLane:true,
       frontStreet:{axis:0,mouths:[[-1750,28],[-890,26],[-810,22,-1]]},description:"三件套北侧的总部入口与店面街"},
-    {id:"financial-south",sidewalkGaps:[[-1750,-710,28],[-890,-710,26]],name:"陆家嘴南街",type:"street",width:22,lanes:2,points:[[-1800,.08,-710],[-810,.08,-710]],description:"塔群南侧的街角咖啡、酒店落客与小广场"},
+    {id:"financial-south",name:"陆家嘴南街",type:"street",width:22,lanes:2,smoothLane:true,points:bankSouth(),
+      frontStreet:{axis:0,walkRise:.33,berm:"slopes",mouths:[[-1750,28],[-890,26],[-810,22]]},
+      description:"沿金融城餐巷绕金茂落客庭，从地铁檐下拐向环球金融中心的望楼坡"},
     {id:"west-connector",sidewalkGaps:[[-1750,-630,28],[-890,-630,28.8],[-810,-630,22,1]],lampSetouts:{712:{at:729,base:.41},1548:{at:1537,base:.41}},name:"西城联络横街",type:"arterial",width:26,lanes:4,points:[[-2450,.08,-630],[-720,.08,-630]],
       pedestrianCuts:[[WOODLAND_CROSSING.x,WOODLAND_CROSSING.z,WOODLAND_CROSSING.span]],description:"山地公园、金融街区与旧工坊之间的横街"},
     {id:"woodland-east-link",name:"湖畔公交 · 东侧接线",type:"street",width:19,lanes:2,points:woodEast,description:"沿东侧开阔林缘斜转到公交回程道，接回西城联络横街"},
@@ -626,7 +639,7 @@
     {id:"south-riverwalk",name:"南岸滨江绿道",type:"walk",width:12,lanes:0,points:[[-2300,.25,1050],[500,.25,1050],[1600,.25,1050],[2550,.25,1050]],description:"连接老城、广州塔片区、来福士与公共码头的步行骑行绿道"},
     // The regular 332 m light would stand inside the returning coach's
     // swept roof. Anchor it just beyond the signal on the east sidewalk.
-    {id:"science-west",sidewalkGaps:[[-810,-1380,22,-1],[-810,-1340,18,1],[-810,-630,26]],name:"科创街西路",type:"street",width:22,lanes:2,lampSetouts:{332:{at:350,base:.41}},points:[[-810,.08,-1380],[-810,.08,-630]],description:"金融区、鸟巢南侧社区与旧城之间的实际连接"},
+    {id:"science-west",sidewalkGaps:[[-810,-1380,22,-1],[-810,-1340,18,1],[-810,-710,22,-1],[-810,-630,26]],name:"科创街西路",type:"street",width:22,lanes:2,lampSetouts:{332:{at:350,base:.41}},points:[[-810,.08,-1380],[-810,.08,-630]],description:"金融区、鸟巢南侧社区与旧城之间的实际连接"},
     {id:"science-east",name:"科创街东路",type:"street",width:18,lanes:2,points:scienceEast(),smoothLane:true,
       frontStreet:{axis:2,walkRise:.33,berm:"slopes",mouths:[[-1340,18,0,4],[-1050,18],[-630,34]]},
       description:"绕书院东门，经修伞巷两处出口，越过草坡抵达双院住区"},
@@ -1330,6 +1343,152 @@
       b.triangle(key+"-flare-"+i,face,"stone",stone);
     });
   }
+  // Share the threshold survey with the walking map. These are short
+  // approaches off the pavement, never part of the motor network.
+  var southEntries=[
+    ["dim-sum","点心巷",-1597.25,-686.6,.356,2.75,-1],
+    ["books","书铺巷",-1494.5,-686.6,.356,2.54,-1],
+    ["gallery","画廊巷",-1395.5,-686.6,.356,2.88,-1],
+    ["metro","南街站梯",-1276,-688.2,.495,4.8,-1],
+    ["bronze-court","铜廊会客厅",-1172,-697.41,.412,13.39,-1],
+    ["cycles","单车架",-1023,-690.4,.454,15,-1],
+    ["lockers","信柜",-970,-686.45,.36,4.55,-1],
+    ["jin-mao","金茂折扇廊",-1500,-783.78,.696,16,1],
+    ["skywalk","环球西侧望楼坡",-1113,-862.74,.356,4.7,1]
+  ];
+  var SOUTH_WALKS=Object.freeze(southEntries.map(function([id,name,center,z,y,half]){
+    var x=id==="bronze-court"?-1173.1:center;
+    // The paving under the parcel locker continues beyond its back.
+    if(id==="lockers")z=-688.24;
+    var road=ROADS.find(r=>r.id==="financial-south");
+    var seg=authoredPaths.get(road).segments.find(s=>s.a[0]<=x&&s.b[0]>x);
+    var k=(x-seg.a[0])/seg.delta[0];
+    var points=[[x,seg.a[1]+k*seg.delta[1],seg.a[2]+k*seg.delta[2]],[x,y,z]];
+    if(id==="bronze-court")points.push([x,.416,-683.62]);
+    if(id==="jin-mao")points.push([x,.70,-818.5],[x,.36,-821.5],[x,.36,-826]);
+    return {id:"south-"+id,name:name,type:"walk",width:Math.min(2*half,5),points:points};
+  }));
+
+  // Keep the old passages, station stairs, cycle stand and lockers. Join
+  // each to the outside of the actual miter, not a straight offset from z.
+  function southCourt(b,road,path){
+    var tile={material:24,wx:1.38,wy:.87};
+    // Lap the 4 m pavement by 15 mm. The 2 mm cap keeps the green
+    // shoulder from surfacing along the edge after Float32 conversion.
+    var reach=road.width*.5+3.985,rise=road.frontStreet.walkRise+.002;
+    // Cut long aprons at each miter. A single chord across the thirty
+    // metre cycle stand would fall behind the steep side of the berm.
+    function walk(id,x,z,y,half,side){
+      var lo=x-half,hi=x+half;
+      for(var [i,seg] of path.segments.entries()){
+        var a=section(seg.a,seg.incoming,side*reach,rise),c=section(seg.b,seg.outgoing,side*reach,rise);
+        if(a[0]>=hi||c[0]<=lo)continue;
+        var cut=x=>a.map((v,j)=>v+(c[j]-v)*(x-a[0])/(c[0]-a[0]));
+        var p=cut(Math.max(lo,a[0])),q=cut(Math.min(hi,c[0])),key=id+"-"+i;
+        var u=[p[0],y,z],v=[q[0],y,z];
+        b.triangle(key+"-a",[p,q,v],"stone",tile);
+        b.triangle(key+"-b",[p,v,u],"stone",tile);
+        // Return to the old grass level on both flanks of each path.
+        for(var dir of [-1,1]){
+          if(dir<0?a[0]>lo:c[0]<hi)continue;
+          var from=dir<0?p:q,to=dir<0?u:v,run=dir*Math.max(3,5*(from[1]+.1));
+          var heel=[from[0]+run,-.1,from[2]+side*2],toe=[to[0]+dir*3,-.1,z];
+          b.triangle(key+"-slope-"+dir,[from,to,toe],"leaf",{material:7});
+          b.triangle(key+"-fill-"+dir,[from,toe,heel],"green",{material:7});
+        }
+      }
+    }
+    for(var [id,,x,z,y,half,side] of southEntries)walk(id,x,z,y,half,side);
+
+    // Bridge the rear lip of the taxi drop-off. The old plaza is 34 cm
+    // lower, right on the limit of a step before float conversion.
+    var lowL=[-1559.5,.356,-821.5],lowR=[-1440.5,.356,-821.5];
+    var topL=[lowL[0],.696,-818.3],topR=[lowR[0],.696,-818.3];
+    b.triangle("hotel-return-west",[lowL,topL,topR],"stone",tile);
+    b.triangle("hotel-return-east",[lowL,topR,lowR],"stone",tile);
+
+    // The Bronze Court promenade used to land on the old straight curb.
+    // Bring the entire frontage up to the new street, including the cafe
+    // walk at its west end. Leave a broad central sightline to the doors.
+    for(var [i,[x,z,d]] of [[-1180.56,-711.7,1],[-1164.17,-720.28,-1]].entries()){
+      var id="bronze-bird-"+i,base=[.16,.4,.37],gold=[.97,.71,.36],metal={material:21};
+      b.cylinder(id+"-bowl",x,.71,z,3.27,.72,5.48,base,metal);
+      b.cylinder(id+"-pool",x,1.08,z,2.93,.05,5.03,[.14,.41,.47],{material:3,solid:false,detail:2});
+      var root=[x,1.03,z],breast=[x+d*.81,3.84,z-.8],neck=[x+d*1.01,4.21,z-1.76];
+      b.beam(id+"-stem",root,breast,.24,gold,metal);
+      b.beam(id+"-neck",breast,neck,.51,base,metal);
+      b.ball(id+"-face",neck[0],neck[1],neck[2],.54,.52,.65,gold,metal);
+      b.beam(id+"-beak",neck,[neck[0]+d*.44,4.08,z-2.8],.31,base,{...metal,parameter:.12});
+      for(var s of [-1,1]){
+        var keel=[x,3.33,z+1],tail=[x+1.22*s,3.57,z+3.63],hinge=[x+1.85*s,4.28,z+.24];
+        var wing=[x+3.73*s,5.01+(s===d?2.12:.18),z+1.44],key=id+"-"+s;
+        b.triangle(key+"-fold",[breast,keel,hinge],base,metal);
+        b.triangle(key+"-tail",[keel,tail,hinge],gold,metal);
+        b.triangle(key+"-flight",[breast,wing,hinge],gold,metal);
+        b.triangle(key+"-feather",[tail,hinge,wing],[.82,.86,.68],metal);
+        b.beam(key+"-edge",breast,wing,.113,[1,.72,.36],{material:6,emission:1.7,solid:false});
+      }
+    }
+    for(var [id,x,z,w,y] of [["cycles",-1023,-690.4,15,.454],["lockers",-970,-686.45,4.55,.36]]){
+      var a=[x-w,y,z],c=[x+w,y,z],u=[x-w-3,-.1,z+3.5],v=[x+w+3,-.1,z+3.5];
+      b.triangle(id+"-return-a",[a,c,v],"stone",tile);
+      b.triangle(id+"-return-b",[a,v,u],"stone",tile);
+      b.triangle(id+"-return-west",[a,u,[u[0],-.1,z]],"green",{material:7});
+      b.triangle(id+"-return-east",[c,v,[v[0],-.1,z]],"green",{material:7});
+    }
+
+    // The old M sign now hangs on a pair of cantilevers, clear of the
+    // pedestrian turn. Four supports bear on the existing stair landing.
+    for(var dir of [-1,1]){
+      var beamX=-1276+dir*2.52,postX=-1276+dir*6.28;
+      b.beam("metro-arm-"+dir,[beamX,4,-694],[beamX,4,-689.62],.18,"gold");
+      for(var z of [-686,-662])b.cylinder("metro-post-"+dir+"-"+z,postX,2.13,z,.21,3.34,.21,"teal",{material:21});
+    }
+
+    // A single open fan grows out from beneath the existing hotel canopy.
+    // Pleated copper panels rest on two branching posts outside the clear aisle.
+    var brass=[.86,.568,.19],copper=[.297,.537,.462],metal={material:21},
+      lantern={material:6,solid:false,emission:2.3,parameter:6};
+    var hub=[-1500,6.07,-792],last;
+    for(var i=-8;i<=8;i++){
+      var a=i*.122,r=i%2?23.6:24,key="fan-"+i;
+      var tip=[hub[0]+Math.sin(a)*r,i%2?5.26:6.67,hub[2]+Math.cos(a)*r];
+      b.beam(key+"-rib",hub,tip,.22,brass,metal);
+      if(last){
+        b.triangle(key+"-fold",[hub,last,tip],i%2?copper:[.127,.363,.317],metal);
+        b.beam(key+"-binding",tip,last,.26,brass,metal);
+        if(i%2){
+          b.beam(key+"-pendant",tip,[tip[0],4.66,tip[2]],.08,brass,metal);
+          b.ball(key+"-lantern",tip[0],4.51,tip[2],.14,.29,.14,"warm",lantern);
+        }
+      }
+      if(Math.abs(i)===4||Math.abs(i)===6){
+        var node=[-1500+Math.sign(i)*10,3.69,-778];
+        var fork=hub.map((v,j)=>v+(tip[j]-v)*.72);
+        b.beam(key+"-brace",node,fork,.22,brass,metal);
+        if(Math.abs(i)===4){
+          b.cylinder(key+"-post",node[0],2.05,node[2],.27,3.42,.27,"roof",metal);
+          b.cylinder(key+"-foot",node[0],.82,node[2],.47,.66,.47,"ivory",tile);
+        }
+      }
+      last=tip;
+    }
+    b.beam("fan-pin",hub,[hub[0],7.2,hub[2]],.66,brass,metal);
+
+    // Plum seats stay clear of the three alleys and shop sight lines.
+    for(var [i,[x,z,h,lean]] of [[-1632,-699,7.5,-1],[-1617,-707,6,1],[-1560,-710,9,1.4],
+      [-1541,-699,8,-1],[-1512,-719,7.9,1],[-1472,-701,6,-1.2],[-1457,-708,8.7,-.9],
+      [-1412,-696,7,1],[-1364,-702,7.4,-1]].entries()){
+      var key="plum-"+i;
+      b.cylinder(key+"-island",x,.16,z,3.43,.58,2.36,"roof",{material:27});
+      b.cylinder(key+"-seat",x,.50,z,3.55,.18,2.49,"warm",{material:26});
+      b.cylinder(key+"-soil",x,.626,z,2.85,.12,1.95,"leaf",{material:7});
+      b.tree(key,x,z,[[0,0,0,lean,h*.68,.52,.42],[lean*.63,h*.43,.33,lean+1.54,h*.7,.82,.21],
+        [lean*.69,h*.49,.36,lean-1.81,h*.77,-.38,.18]],
+        [[lean,h*.84,.48,2.93,2.03,2.75],[lean+1.61,h*.71,.82,2.17,1.58,2.23],
+          [lean-1.76,h*.79,-.38,2.55,1.60,2.19]],i%3?[.762,.408,.432]:[.913,.696,.587],.68);
+    }
+  }
   function bankWalk(b,road,seg,i,side){
     if(road.id==="science-south"&&!i){
       // The first 90 m share the 26 m connector. Do not put the narrower
@@ -1927,6 +2086,7 @@
     if(road.station)stationStop(b,road);
     if(road.frontStreet?.quay)quayPaths(b);
     if(road.id==="financial-north")exchangeCourt(b,road,path);
+    if(road.id==="financial-south")southCourt(b,road,path);
     if(road.id==="financial-east")financeEntries(b,road,path);
     if(road.id==="cultural-east")cultureEntries(b,road,path);
     if(road.id==="cultural-west")printEntries(b,road,path);
@@ -2589,6 +2749,6 @@
     return !occupied&&this.age>2.2;
   };
   YieldCrossing.prototype.release=function(){this.waiting=false;this.age=0;this.pass.clear();this.stopped=0;};
-  return Object.freeze({PRINT_STOPS:PRINT_STOPS,SCORE_PRESS:SCORE_PRESS,CULTURE_STOPS:CULTURE_STOPS,PRESS_WALK:PRESS_WALK,STADIUM_GATE:STADIUM_GATE,DOCK_YARDS:DOCK_YARDS,STATION_CARS:STATION_CARS,RIVER_COVES:Object.freeze(RIVER_COVES),ROADS:ROADS,JUNCTIONS:JUNCTIONS,WOODLAND_CROSSING:WOODLAND_CROSSING,WOODLAND_ROUTE:WOODLAND_ROUTE,GOOSE_CROSSING:GOOSE_CROSSING,
+  return Object.freeze({SOUTH_WALKS:SOUTH_WALKS,PRINT_STOPS:PRINT_STOPS,SCORE_PRESS:SCORE_PRESS,CULTURE_STOPS:CULTURE_STOPS,PRESS_WALK:PRESS_WALK,STADIUM_GATE:STADIUM_GATE,DOCK_YARDS:DOCK_YARDS,STATION_CARS:STATION_CARS,RIVER_COVES:Object.freeze(RIVER_COVES),ROADS:ROADS,JUNCTIONS:JUNCTIONS,WOODLAND_CROSSING:WOODLAND_CROSSING,WOODLAND_ROUTE:WOODLAND_ROUTE,GOOSE_CROSSING:GOOSE_CROSSING,
     author:author,blockRelief:blockRelief,yardRim:yardRim,dockSpan:dockSpan,bankSpan:bankSpan,packPaintRuns:packPaintRuns,paintLayers:paintLayers,expandPaint:expandPaint,segments:segments,sample:sample,YieldCrossing:YieldCrossing});
 });
