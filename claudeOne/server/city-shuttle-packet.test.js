@@ -434,6 +434,12 @@ test("four Shijing blocks share one site and retain their original workshop, roo
   checkFacadePackets(t,["shijing-wai"],{legacyPaving:false,minimum:4600,retain:/-room-|-service-|-replacement-sheet$/});
 });
 
+test("Litchi and Shiqu replay lane finishes across levels while retaining the sign hooks and market stairs",t=>{
+  checkFacadePackets(t,["litchi-lanes","shiqu-quarter"],{legacyPaving:false,minimum:2100,
+    retain:/-room-|-service-|-replacement-sheet$|\/(tea-|south-|barber-|stone-market-|upper-market-|bridge-)/,
+    annexes:["shiqu-fish-sign"]});
+});
+
 test("Wellback and Dieyan replay street details while rooftop sites and stair supper remain in the base",t=>{
   checkFacadePackets(t,["shijing-wellback","dieyan-lanes"],{legacyPaving:false,minimum:5200,
     retain:/-room-|-service-|-replacement-sheet$/,

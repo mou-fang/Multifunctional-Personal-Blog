@@ -157,7 +157,7 @@
       {id:"shiqu-bridge",name:NAME+" · 花城过街天桥",x:BRIDGE_X,y:DECK+1.74,z:1614.88,yaw:Math.PI,pitch:-.025},
       {id:"shiqu-rear",name:NAME+" · 后巷石阶",x:641.75,y:FLOOR+1.74,z:REAR_Z,yaw:Math.PI/2,pitch:.085});
     spawns.push(...FishSign.SPAWNS);
-    return Object.freeze({author:function(b,building){author(b,plans,building);FishSign.author(b);},district:{
+    return Object.freeze({author:function(b,building,annexes=b){author(b,plans,building);if(annexes)FishSign.author(annexes);},district:{
       id:ID,name:NAME,regions:TERRACES.map(function(d){return d.bounds;})
     },rooms:rooms,walks:walks,passages:passages,spawns:spawns,vendors:vendors,lanes:lanes,barberMark:BarberLot.MARK});
   }

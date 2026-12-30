@@ -15,6 +15,7 @@
     a:{wall:[.62,.54,.42],trim:[.77,.69,.53],roof:[.54,.47,.37],form:"terrace",pitch:4.65,floor:3.65}
   };
   var MARKET_VILLAGES=MarketVillages.create(STYLES);
+  var LITCHI_QUARTER={district:Litchi.DISTRICT,author:Litchi.author};
   var STEPS_QUARTER=StepsQuarter.create(STYLES);
   var WELLBACK=Wellback.create(STYLES);
   var EAVES=Eaves.create(STYLES);
@@ -2184,19 +2185,23 @@
       // Keep other glass, including laundry and repair props, in place.
       fronts===2&&v[10]===16&&(label.endsWith("-meter-window")||label.endsWith("-rear-entry-glazing")));
   }
-  // One v2 marker per main Shijing site. Only replay lane finishes and
+  // One v2 marker per main quarter site. Only replay lane finishes and
   // house details. Keep roof repair pairs, rooms and metering kits intact.
-  function shijingRelief(b,quarter,visit){
+  function quarterRelief(b,quarter,visit){
     if(!visit&&!b.paintRuns)return quarter.author(b,building);
     var batch=streetBatch(b,quarter.district.id,visit,function(label,v){
       if(!streetDetail(label,v,false,2))return false;
+      // Litchi's lane drains and suspended washing have no parcel IDs.
+      // Keep its market stairs, hoist court and roof pairs in the base.
+      if(quarter===LITCHI_QUARTER)return label.startsWith("litchi-lanes-")||label.startsWith("laundry-");
+      if(quarter===STEPS_QUARTER&&label.startsWith("clothes-drop-"))return true;
       if(label.includes("-parcel-"))return !label.endsWith("-replacement-sheet")&&!label.includes("-room-");
       return (label.includes("-side-alley-")||label.includes("-cross-street-"))&&!label.includes("-service-");
     });
     // The original Builder owns the site, including its start, count and
     // streaming flush. Its child only intercepts individual draw records.
     batch.out.site=b.site.bind(b);
-    // Dieyan's rooftop and supper sites stay outside this recipe.
+    // Shiqu's sign hooks and Dieyan's rooftop and supper sites stay outside this recipe.
     quarter.author(batch.out,building,visit?null:b);
     var run=batch.finish();
     run.v=2;
@@ -2240,10 +2245,10 @@
     }
   }
   function replayStreetRelief(b,key,visit,fronts,version){
-    var quarter=[SHIJING,WELLBACK,EAVES].find(q=>q.district.id===key);
+    var quarter=[LITCHI_QUARTER,SHIJING,STEPS_QUARTER,WELLBACK,EAVES].find(q=>q.district.id===key);
     if(quarter){
       if(version!==2||fronts!==undefined)throw new Error("Invalid street relief version: "+key);
-      return shijingRelief(b,quarter,visit);
+      return quarterRelief(b,quarter,visit);
     }
     // Unversioned captures keep the glass in the base. They can also
     // carry just pavement and services, with no house replay at all.
@@ -2394,13 +2399,13 @@
     authorDistrict(b,MARKET_QUARTER_LAYOUT,false);
     marketQuarterDetails(b);
     nancangCrossings(b);
-    Litchi.author(b);
-    shijingRelief(b,SHIJING);
+    quarterRelief(b,LITCHI_QUARTER);
+    quarterRelief(b,SHIJING);
     Frontages.author(b,Alley);
     MARKET_VILLAGES.author(b,function(out,plan){streetRelief(out,plan,null,2);});
-    STEPS_QUARTER.author(b,building);
-    shijingRelief(b,WELLBACK);
-    shijingRelief(b,EAVES);
+    quarterRelief(b,STEPS_QUARTER);
+    quarterRelief(b,WELLBACK);
+    quarterRelief(b,EAVES);
     INNER_STREETS.forEach(function(street){
       b.site(street.id,street.name,0,0,street.points?"顺楼脚、退让的墙角与骑楼柱脚重新切出的连通便民窄巷":"贴着现有两栋楼之间的便民通道，带铺地、排水、照明和小型街具",function(){
         if(street.points)crookedPaving(b,street);
