@@ -14,7 +14,7 @@
   var METAL={material:21,glyph:"|"};
   var HOLD=[0,.393,-16.90],CLEAR=[0,VERGE,17.14];
   var GROUND=[[-15.37,1.48,-45.73],[-11.87,1.19,-40.90],[-8.96,.97,-36.30],[-5.18,.718,-31.58],
-    [-2.42,.553,-25.51],[-.38,.443,-20.43],HOLD,[0,ROAD,-12.57],[0,ROAD,12.57],CLEAR,
+    [-2.42,.553,-25.51],[-.38,.443,-20.43],HOLD,[0,ROAD,-13],[0,ROAD,13],CLEAR,
     [1.50,.46,20.85],[4.25,.56,23.93],[8.51,.74,26.91],[13.15,.98,30.08],[17.79,1.15,32.91],
     [22.65,1.21,35.45],[27.28,1.22,37.31]];
   var BRIDGE=[[-11.45,6.54,-18.8],[-11.45,6.270,-12.5],[-11.45,6.06,-6.25],[-11.45,5.995,0],
@@ -43,7 +43,7 @@
       people:3,speed:.96,spread:.30,corridor:.54,profiles:[2,7,19]},
     {id:ID+"-north-stop",points:[[6.17,VERGE,-15.38],[17.21,VERGE,-15.37],[33.65,VERGE,-15.25]].map(world),
       people:4,speed:1.07,spread:.28,corridor:.56,profiles:[20,4,19,3]},
-    {id:ID+"-south-stop",points:[[7.13,VERGE,15.33],[20.28,VERGE,15.57],[36.22,VERGE,15.40]].map(world),
+    {id:ID+"-south-stop",points:[[7.13,VERGE,15.86],[20.28,VERGE,15.57],[36.22,VERGE,15.40]].map(world),
       people:4,speed:1.21,spread:.28,corridor:.57,profiles:[16,18,4,10]}
   ];
   function fly(id,points){return {id:ID+"-"+id,site:"metro/"+ID,precise:true,points:points.map(world)};}
@@ -158,7 +158,8 @@
     for(var [i,a] of SIGNALS.entries()){
       var [x,z]=a,s=Math.sign(z);
       b.part("yield-line-"+i,x,ROAD+.009,s*6.47,.279,.013,12.69,LIME,{material:21,solid:false,glyph:"|"});
-      b.cylinder("traffic-post-base-"+i,x,VERGE+.11,z,.204,.22,.204,IRON,METAL);
+      // Both posts stand on the .410 m pavement, below the .424 m stop.
+      b.cylinder("traffic-post-base-"+i,x,.5265,z,.204,.235,.204,IRON,METAL);
       b.cylinder("traffic-post-"+i,x,1.78,z,.080,2.67,.080,IRON,METAL);
       b.part("traffic-light-case-"+i,x,3.10,z,.22,.644,.334,[.137,.176,.154],METAL);
       for(var l of [0,1]){

@@ -3533,7 +3533,9 @@
       storefront(b,"south-shops",25,100,98,"NEIGHBOURHOOD","teal");roofService(b,"west-roof",-83,-47,57.4,[7,8]);plant(b,"court-tree",-21,26,10.4,4.9,4.5,-.3);bench(b,"court-seat",-17,48,0);
     },"urban-block");
     site(b,"fabric-financial-south","陆家嘴南街 · 连续裙房",-1480,-664,"朝向塔群的连续低层餐饮街墙在主路之外，以错台屋顶留下地标视线",function(b){
-      paving(b,"frontage",0,0,432,46);volume(b,"west-restaurant",-168,0,93,34,.36,18,"brick");volume(b,"book-corner",-67,0,92,34,.36,24,"ivory");volume(b,"gallery",36,0,88,34,.36,15,"teal");volume(b,"east-dining",136,0,94,34,.36,28,"stone");
+      // Keep the four doors. Stop the plinth beneath the new apron,
+      // clear of the entire outside lane of the west connector.
+      paving(b,"frontage",0,-1.5,432,43);volume(b,"west-restaurant",-168,0,93,34,.36,18,"brick");volume(b,"book-corner",-67,0,92,34,.36,24,"ivory");volume(b,"gallery",36,0,88,34,.36,15,"teal");volume(b,"east-dining",136,0,94,34,.36,28,"stone");
       pitchedRoof(b,"west-pitched-roof",-168,0,97,38,18.7,5,"roof");volume(b,"book-top",-75,-4,57,24,24.36,11,"silver");cornice(b,"dining-coping",136,0,98,38,28.7);storefront(b,"restaurant",-168,18,65,"DIM SUM","gold");storefront(b,"books",-67,18,62,"BOOKS","teal");storefront(b,"gallery",36,18,61,"GALLERY","violet");storefront(b,"dining",136,18,67,"RIVER DINING","gold");
     },"urban-block");
     westBlock(b);

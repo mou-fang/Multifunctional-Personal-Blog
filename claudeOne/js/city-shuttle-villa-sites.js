@@ -13,7 +13,10 @@
     [18,LEVEL,16.76],[18,LEVEL,28],[18.7,3.56,40],[20.5,3.30,51],
     [23.8,2.73,65],[31.5,1.78,83],[40.8,1.00,102],[51.7,.46,124],
     [64.5,.112,147],[76.8,.162,163],[87.6,.226,178],[92.85,.25,185],
-    [95,.232,190],[95,.216,194.8],[95,.06,197.8],[95,-.064,202.0],[95,-.069,205.1]
+    [95,.232,190],[95,.23,190.5],
+    // The entrance bell and stone landing stay put. Finish the descent at
+    // the kerb (z = -643), not across two lanes of the connector.
+    [95,-.07,192],[95,-.071,205.1]
   ];
   var ROAD_WIDTH=8.4,WALK_SIDE=2.44;
   var CONCRETE={material:24,wx:.87,wy:.47},PAVERS={material:24,wx:1.26,wy:.70};
@@ -96,6 +99,7 @@
       var length=Math.hypot(c[0]-a[0],c[2]-a[2]);
       var leftA=[a[0]-ROAD_WIDTH/2,a[1],a[2]],rightA=[a[0]+ROAD_WIDTH/2,a[1],a[2]];
       var leftC=[c[0]-ROAD_WIDTH/2,c[1],c[2]],rightC=[c[0]+ROAD_WIDTH/2,c[1],c[2]];
+      if(a[2]>=192)break; // the public carriageway supports the rest of the approach
       quad(b,"road-"+i,leftA,leftC,rightC,rightA,DRIVE,{...CONCRETE,wx:1.46,wy:1.42});
       for(var side of [-1,1]){
         var curb=side===1?[rightA,rightC]:[leftA,leftC],grow=Math.max(0,Math.min(1,(185-c[2])/7));

@@ -263,6 +263,28 @@
       }
     });
   }
+  function westReaders(){
+    // Keep the road centre in the foot graph only. Visitors leave
+    // from the high pavement and follow the gallery ramp in both directions.
+    var porch=S.SOUTH_WALKS.find(r=>r.id==="west-page-hall").points.slice(1);
+    var street=S.ROADS.find(r=>r.id==="west-connector");
+    var counters=S.segments(street).segments.filter(s=>s.a[0]>-1700&&s.a[0]<-1280).map(s=>{
+      var p=S.sample(street,s.start,15.92);
+      return [p.x,p.y+.33,p.z];
+    });
+    return [
+      {id:"west-page-hall",points:porch,speed:1.12,people:6,miterOffset:true,
+        laneOffset:.64,corridor:.93,appendRoster:true},
+      {id:"west-page-photo",points:[[-1998,.36,-790],[-1985,.36,-790],[-1984,.36,-782]],
+        speed:1.04,people:1,laneOffset:0,corridor:.48,appendRoster:true,
+        visit:{mode:"photograph",seconds:8.4}},
+      {id:"west-book-arcade",points:counters,speed:1.24,people:13,miterOffset:true,
+        laneOffset:.58,corridor:.75,appendRoster:true},
+      {id:"west-book-reader",points:[[-1559,.41,-642.3],[-1547,.41,-642.3],[-1547,.36,-644.94]],
+        speed:1.05,people:1,corridor:.47,laneOffset:0,appendRoster:true,
+        visit:{mode:"browse",seconds:7.6,window:{item:"paper",label:"照着书单找橱窗里的新书"}}}
+    ];
+  }
   var WALK_PATHS=Object.freeze([
     {id:"tower-axis",points:[[1000,.36,1445],[1000,.36,2030]],speed:1.28,people:52,crossings:true},
     {id:"tower-east-sidewalk",points:[[1129.45,.39,1430],[1129.45,.39,2075]],speed:1.34,people:32,crossings:true,spread:.25},
@@ -326,7 +348,7 @@
       var bridge=r.id==="west-marsh-oxbow",hall=r.id==="west-marsh-wing";
       return {id:r.id,points:r.points,people:bridge?11:hall?8:6,speed:bridge?.96:hall?1.08:1.27,
         laneOffset:.57,corridor:.85,miterOffset:true,appendRoster:true};
-    }),{...Neighborhoods.TIDE_PATH,people:8,speed:1.24,laneOffset:.61,corridor:.99,miterOffset:true,appendRoster:true})
+    }),{...Neighborhoods.TIDE_PATH,people:8,speed:1.24,laneOffset:.61,corridor:.99,miterOffset:true,appendRoster:true},westReaders())
     .sort(function(a,b){return Number(Boolean(a.appendRoster))-Number(Boolean(b.appendRoster));}));
   var RIVER_VISITS=StreetVisits.riverVisits(S.RIVER_COVES);
   var SOCIAL=Object.freeze([

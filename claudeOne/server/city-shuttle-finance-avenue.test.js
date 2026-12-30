@@ -23,9 +23,15 @@ const scene=district(true,true),e=loadPhysics(scene);
 
 test('Finance East retains the four lanes and the original river and stadium ends',t=>{
   const packet=district(true,false),draw=district(false,false),m=measure(road,'motor');
-  const delta=packet.objects.length-(119+90+50+35);
+  // This fixture also carries the adjoining connector, originally 90
+  // records and 93 just before the west ridge was built. Keep its old
+  // junction changes here, accounting for the new survey separately.
+  const ridge=packet.objects.filter(o=>o.owner==='metro/road-west-connector').length-93;
+  assert.ok(ridge>0&&ridge<=1050);
+  const fixtureDelta=packet.objects.length-(119+90+50+35),delta=fixtureDelta-ridge;
   assert.deepEqual(packet.paintRuns.map(p=>p.road),['financial-east','west-connector']);
   assert.deepEqual(S.expandPaint(packet.packed,packet.paintRuns),draw.packed);
+  assert.deepEqual(S.expandPaint(packet.packed,S.packPaintRuns(packet.paintRuns)),draw.packed);
   assert.deepEqual([road.width,road.lanes,road.points[0],road.points.at(-1)],[26,4,[-890,.08,-1900],[-890,.08,625]]);
   assert.ok(delta<=1300&&m.majority&&m.off>1700&&m.slope>260);
   for(const z of [-1380,-1050,-710,-630])for(const x of [-902,-890,-878]){
@@ -33,7 +39,7 @@ test('Finance East retains the four lanes and the original river and stadium end
   }
   const drive=driveBothWays([road],21000,e);
   assert.ok(drive.distance>5100&&drive.worst<.4);
-  t.diagnostic(JSON.stringify({m,delta,compact:packet.objects.length,expanded:draw.objects.length,drive}));
+  t.diagnostic(JSON.stringify({m,delta,ridge,fixtureDelta,compact:packet.objects.length,expanded:draw.objects.length,drive}));
 });
 
 test('the raised signal table joins both inner tyre lines and the walk behind the cabinet',t=>{
