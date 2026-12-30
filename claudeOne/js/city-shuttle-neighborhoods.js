@@ -1355,6 +1355,233 @@
     bench(b,"pavilion-seat",67.6,133,0,"warm",.52);
   }
 
+  // A glass leaf with a high western lobe and a lower eastern lobe.
+  // Every rib starts on the same surveyed line as its paving and glazing.
+  function palmHouse(b){
+    var stone={material:41,wx:1.6,wy:.82},brass={material:21},pane={material:16},
+      mint=[.19,.45,.4],ivory=[.92,.85,.65],jade=[.096,.34,.28],glass=[.46,.83,.76],
+      amber=[1,.7,.27],light={material:6,solid:false,emission:1.62};
+    var sections=[
+      [69,-150,-123,10],[75,-159,-115,16],[84,-166,-107,23],[95,-171,-101,29],
+      [105,-173,-99,27],[114,-174.5,-97.5,23],[124,-173,-97.5,19],
+      [134,-169,-99,20],[144,-165,-103,23],[154,-160,-108,20],
+      [163,-156,-115,15],[169,-151,-123,10]
+    ];
+    function quad(id,p,q,r,s,tint,opt){
+      b.triangle(id+"-a",[p,q,r],tint,opt);
+      b.triangle(id+"-b",[p,r,s],tint,opt);
+    }
+    function wall(id,p,q,door){
+      var a=[p[0],.36,p[2]],c=[q[0],.36,q[2]];
+      quad(id+"-skirt",[a[0],-.12,a[2]],[c[0],-.12,c[2]],c,a,mint,stone);
+      if(!door){
+        quad(id,a,c,q,p,glass,pane);
+        b.beam(id+"-curb",a,c,.78,mint,stone);
+        b.beam(id+"-hand",[a[0],1.35,a[2]],[c[0],1.35,c[2]],.17,ivory,brass);
+      }else{
+        var head=[p[0],4,p[2]],end=[q[0],4,q[2]];
+        quad(id,head,end,q,p,glass,pane);
+        b.beam(id+"-strip",head,end,.21,amber,light);
+      }
+    }
+    var prev;
+    for(var [i,[x,north,south,high]] of sections.entries()){
+      var id="glasshouse-"+i,rib=[],crown=.4+.11*i/11;
+      for(var [j,u] of [0,.06,.19,crown,.71,.91,1].entries()){
+        var t=u<=crown?u/crown:(1-u)/(1-crown);
+        var p=[x,4.84+(high-4.84)*Math.sin(t*Math.PI/2)**.68,north+u*(south-north)];
+        rib.push(p);
+        if(j)b.beam(id+"-arch-"+j,rib[j-1],p,.45,ivory,brass);
+        if(prev){
+          if(j)quad(id+"-pane-"+j,prev[j-1],prev[j],p,rib[j-1],j===3?[.31,.69,.67]:glass,pane);
+          b.beam(id+"-rail-"+j,prev[j],p,j===3?.61:.21,j===3?jade:mint,brass);
+        }
+        if(!i||i===sections.length-1){
+          b.beam(id+"-fan-"+j,[x,j===3?4:.3,p[2]],p,.26,mint,brass);
+          if(j)wall(id+"-end-"+j,rib[j-1],p,j===3||j===4);
+        }
+      }
+      for(var k of [0,6]){
+        var top=rib[k];
+        b.beam(id+"-post-"+k,[x,.19,top[2]],top,.45,jade,brass);
+        if(prev)wall(id+"-wall-"+k,prev[k],top,i===6&&k===6);
+      }
+      if(prev){
+        var [oldX,n,s]=sections[i-1];
+        quad(id+"-floor",[oldX,.36,n],[oldX,.36,s],[x,.36,south],[x,.36,north],ivory,stone);
+        if(i>1&&i<11){
+          var tip=rib[3],weight=[x,high*.64,tip[2]];
+          b.beam(id+"-cord",tip,weight,.085,mint,brass);
+          b.ball(id+"-lamp",x,weight[1],weight[2],.52,1.17,.52,amber,light);
+        }
+      }
+      prev=rib;
+    }
+    // The original ten-metre door stays at x=119. The glass stops at
+    // each jamb. The front canopy opens towards the old boardwalk.
+    var root=[119,6.65,-102],last;
+    for(var i=0;i<=8;i++){
+      var a=(i-4)*.31,t=[119+11*Math.sin(a),4.52+Math.abs(i-4)*.39,-97.51+9*Math.cos(a)];
+      b.beam("orchid-rib-"+i,root,t,.19,ivory,brass);
+      if(i)b.triangle("orchid-wing-"+i,[root,last,t],i%2?mint:jade,brass);
+      last=t;
+    }
+    for(var x of [114,124])b.beam("porch-tie-"+x,[x,4.72,-97.5],root,.32,ivory,brass);
+    plant(b,"greenhouse-tree",132,-144,6.5,3.3,3.4,-.2,"green",.36);
+    for(var [i,[x,z,h,w,t]] of [
+      [94,-150,14.2,7.7,1.6],[85,-122,8.83,5.4,.36],[105,-114,10.13,6.35,.28],
+      [109,-155,8.5,4.63,2.79],[143,-151,10.29,5.91,1.43],[151,-124,7.85,4.79,.78]
+    ].entries()){
+      var id="rain-palm-"+i,neck=[x+1.13*Math.sin(t),h,z+.84*Math.cos(t)];
+      b.cylinder(id+"-bed",x,.65,z,w*.55,.64,w*.44,jade,stone);
+      b.cylinder(id+"-soil",x,.96,z,w*.49,.09,w*.39,[.28,.19,.12],{material:7});
+      b.beam(id+"-trunk",[x,.87,z],neck,.55,[.44,.29,.17],{material:26});
+      for(var j=0;j<8;j++){
+        var a=t+j*2.4,r=w*(1-j*.055),up=1+j*.47;
+        var frond=(scale,y,side)=>[neck[0]+r*(scale*Math.sin(a)+side*Math.cos(a)),h+y,
+          neck[2]+r*(scale*Math.cos(a)-side*Math.sin(a))];
+        var bend=frond(.54,up,0),end=frond(1,up-r*.39,0),key=id+"-frond-"+j;
+        for(var d of [-1,1]){
+          var wing=frond(.52,up-.48,.155*d);
+          quad(key+"-"+d,bend,neck,wing,end,d===-1?[.18,.54,.21]:[.55,.7,.18],{material:4,solid:false});
+        }
+      }
+      // Underplant the high crowns with fans of shorter, waxy leaves.
+      for(var j=0;j<9;j++){
+        var a=t+j*2.4,u=.34*w*Math.sin(a),v=.27*w*Math.cos(a);
+        var pivot=[x+u,.98,z+v],tip=[x+1.73*u,2.58+.8*Math.cos(j*2.47),z+1.84*v];
+        for(var d of [-1,1]){
+          var edge=[x+1.51*u+.19*d*v,1.77,z+1.59*v-.19*d*u];
+          b.triangle(id+"-fern-"+j+"-"+d,[pivot,edge,tip],d<0?jade:[.39,.63,.22],{material:4,solid:false});
+        }
+        if(j%3===1)b.ball(id+"-flower-"+j,x+u,1.63,z+v,.27,.68,.27,[.98,.32,.15],{material:13,solid:false});
+      }
+      for(var d of [-1,1])b.ball(id+"-fruit-"+d,neck[0]+d*.41,h-.34,neck[2],.39,.59,.41,amber,{material:7,solid:false});
+    }
+    bench(b,"palm-bench",103,-124,Math.PI/2,"warm",.36);
+    bench(b,"pool-bench",134,-121,-Math.PI/2,"warm",.36);
+    b.cylinder("rain-basin",120,.45,-156,8.74,.41,6.31,mint,stone);
+    b.cylinder("rain-glint",120,.66,-156,8.25,.035,5.88,[.13,.51,.51],{material:3,solid:false,detail:2});
+  }
+
+  // The night-blooming flower is tall enough to read from the river.
+  // Each petal is cupped and creased, with a separate ridge at its lip.
+  function moonLotus(b){
+    var lacquer={material:21};
+    var base=[-107,.21,8],heart=[-102,11.76,4],green=[.18,.45,.32];
+    b.beam("lotus-stalk",base,heart,2.46,green,{material:21,parameter:.71});
+    b.ball("lotus-heart",heart[0],heart[1]+1,heart[2],5,3,5,[.96,.51,.12],lacquer);
+    for(var [tier,[count,reach,raise,tint,edge]] of [
+      [11,31.5,4.66,[.79,.26,.37],[.94,.44,.49]],
+      [8,21.76,13.02,[.98,.58,.48],[1,.78,.66]],
+      [6,12.46,19.72,[.97,.81,.63],[1,.93,.78]]
+    ].entries()){
+      var silk={material:13,wx:.82,wy:1.67,emission:.94+tier*.45};
+      for(var j=0;j<count;j++){
+        var id="moon-"+tier+"-"+j,a=Math.PI*2*j/count+tier*1.27,s=Math.sin(a),c=Math.cos(a);
+        var r=reach*(1+.062*Math.sin(a*3)),h=raise+1.27*Math.cos(a*2.2),w=r*Math.sin(Math.PI/count)*.99;
+        var petal=(t,y,d)=>[heart[0]+c*t*r-s*d*w,heart[1]+y,heart[2]+s*t*r+c*d*w];
+        var root=petal(.012,0,0),heel=petal(.31,.02*h-1.93,0),fold=petal(.72,.52*h,0),tip=petal(1,h,0);
+        for(var d of [-1,1]){
+          var side=petal(.32,.07*h-.32,.54*d),wing=petal(.66,.69*h+1.1,d);
+          var pts=[[root,heel,side],[heel,side,fold],[side,wing,fold],[wing,fold,tip]];
+          for(var k=0;k<4;k++)b.triangle(id+"-"+d+"-"+k,pts[k],k<2?tint:edge,silk);
+          b.beam(id+"-lip-"+d,wing,tip,.196,edge,{material:6,solid:false,emission:.92});
+        }
+      }
+    }
+    for(var j=0;j<17;j++){
+      var a=j*Math.PI*2/17,k="pollen-"+j;
+      var bud=[heart[0]+5.58*Math.sin(a),18.26+1.74*Math.sin(a*3),heart[2]+5.58*Math.cos(a)];
+      b.beam(k+"-stem",heart,bud,.26,[.88,.5,.07],lacquer);
+      b.ball(k+"-light",...bud,.59,.94,.59,[1,.71,.19],{material:6,emission:1.75,solid:false});
+    }
+    // Raised leaves shelter the smaller flower heads. The gap in the
+    // northern bank keeps the full outline visible from the conservatory.
+    for(var [i,[x,z,r,h,az]] of [[-149,-12,13,3.62,1.93],[-128,42,17.1,5,.34],[-96,55,9.78,2.41,-.97],
+      [-78,-29,14.1,3.56,-.62],[-61,5,9.77,1.57,1.75],[13,41,15.27,3.88,.58],
+      [38,-3,12.54,2.63,2.13],[33,-37,8.98,1.73,-1.52],[-8,64,8.9,1.47,-.68]].entries()){
+      var key="pad-"+i,join=[x,h,z];
+      b.beam(key+"-stem",[x-r*.21,.1,z+r*.14],join,.49,green,lacquer);
+      var prev;
+      for(var j=0;j<=14;j++){
+        var a=az+j*.411,rad=r*(1+.094*Math.cos(a*4));
+        var lip=[x+rad*Math.cos(a),h+r*(.19+.123*Math.sin(a)+.053*Math.cos(3*a)),z+.8*rad*Math.sin(a)];
+        if(j)b.triangle(key+"-fan-"+j,[join,lip,prev],j%2?[.32,.61,.26]:[.17,.48,.27],{material:7});
+        if(!(j%2))b.beam(key+"-vein-"+j,join,lip,.102,[.73,.76,.31],{material:21,solid:false});
+        prev=lip;
+      }
+      if(i===3||i===5||i===6){
+        b.beam(key+"-neck",join,[x,h+6.72,z],.28,green,lacquer);
+        for(var j=0;j<7;j++){
+          var a=j*.8976;
+          b.ball(key+"-bud-"+j,x+.97*Math.sin(a),h+7.28,z+.97*Math.cos(a),.72,2.87,.58,
+            j%2?[.96,.55,.46]:[.99,.78,.62],{material:13,pitch:.35,yaw:a});
+        }
+      }
+    }
+  }
+
+  // All heights in this survey are top surfaces. Use the same bends for
+  // the deck, the walking map and the visitors, including the old east arc.
+  var marshPaths=[
+    ["rim","湿地木栈环线",5.5,[[-180,-148],[-67,-131],[67,-98],[193,-41],[155,134],[11,183],[-145,152],
+      [-197,102],[-224,30],[-227,-42],[-210,-117]],true],
+    ["porch","叶脉温室正门",6,[[119,-74.47619],[119,-97.5],[119,-134]]],
+    ["wing","棕榈穿堂",4.6,[[67,-98],[56,-117],[58,-136],[69,-136],[119,-134],[169,-136],[188,-108],[193,-41]]],
+    ["quay","观江平台滨水径",6,[[11,183],[30,206],[55,219],[61,240],[44,274],[48,290],[48,321],[32,343],[32,355]]],
+    ["oxbow","月池曲桥",5.1,[[-67,-131],[-72,-102],[-60,-81],[-31,-60],[-13,-32],[-16,-6],
+      [-41,17],[-60,38],[-66,68],[-56,95],[-33,116],[-27,144],[11,183]]]
+  ].map(function([id,name,width,pairs,closed]){
+    return {id:"west-marsh-"+id,name:name,width:width,type:"walk",closed:!!closed,
+      points:pairs.map(([x,z])=>[x-2270,.37,z+297])};
+  });
+
+  function marshDeck(b){
+    var teak={material:26,wx:.24,wy:1.73},bronze={material:21},gold=[.77,.5,.21];
+    for(var route of marshPaths){
+      var points=route.points.map(([x,y,z])=>[x+2270,y-.12,z-297]);
+      if(route.closed)points.push(points[0]);
+      for(var i=1;i<points.length;i++){
+        if(route.id==="west-marsh-wing"&&i>=4&&i<=5)continue;
+        if(route.id==="west-marsh-porch"&&i===2)continue;
+        var a=points[i-1],c=points[i],dx=c[0]-a[0],dz=c[2]-a[2],len=Math.hypot(dx,dz);
+        var key=route.id+"-"+i,x=(a[0]+c[0])/2,z=(a[2]+c[2])/2;
+        var yaw=Math.atan2(dx,dz),w=route.width,opts={...teak,yaw:yaw};
+        // Step shoulders return to the -10 cm riverbank outside the lawn.
+        if(Math.max(a[2],c[2])>194||Math.min(a[2],c[2])< -155){
+          b.part(key+"-step",x,.004,z,w+2.8,.25,len+1.25,[.38,.43,.36],{material:41,yaw:yaw});
+          b.cylinder(key+"-heel",c[0],.002,c[2],w/2+1.43,.25,w/2+1.43,"stone",{material:41});
+        }
+        b.part(key,x,.25,z,w,.24,len+.25,[.67,.43,.25],opts);
+        b.cylinder(key+"-heel-deck",c[0],.246,c[2],w*.51,.24,w*.51,[.65,.39,.21],teak);
+        if(route.id!=="west-marsh-oxbow"&&route.id!=="west-marsh-quay")continue;
+        if(route.id==="west-marsh-quay"&&i>=5)continue;
+        var slots=Math.round(len/5),pieces=slots;
+        // Stop the handrail before the shallow fork with the old loop.
+        if(route.id==="west-marsh-oxbow"&&i===points.length-1)pieces-=3;
+        for(var s of [-1,1]){
+          var first=route.id==="west-marsh-quay"&&i===1&&s===1?1:0,last;
+          for(var j=first;j<pieces;j++){
+            var k=(j+.5)/slots,u=a[0]+dx*k+dz/len*s*(w/2-.12),v=a[2]+dz*k-dx/len*s*(w/2-.12);
+            var post=key+"-post-"+s+"-"+j,p=[u,1.26,v];
+            b.cylinder(post,u,.62,v,.104,1.5,.104,[.16,.31,.29],bronze);
+            if(j>first)b.beam(post+"-rail",last,p,.095,gold,bronze);
+            if(j===first||j===pieces-1)b.cylinder(post+"-cap",u,1.42,v,.144,.19,.144,[.98,.69,.35],{material:6,emission:1.28,solid:false});
+            last=p;
+          }
+        }
+      }
+    }
+    // Step up from the river terrace on either of the long sides.
+    b.part("river-plinth",49,.023,297,120,.25,30,"stone",{material:41});
+    b.part("wetland-base",119,.008,-153,107,.239,50,"leaf",{material:7});
+    // A low sill around the exposed corners of the original path.
+    b.part("riverwalk-foot",32,.015,351,16,.24,13,"stone",{material:41});
+    b.cylinder("riverwalk-turn",32,.245,343,4.07,.24,4.07,"stone",{material:41});
+    b.cylinder("palm-east-sill",169,.243,-136,3.33,.24,3.33,"stone",{material:41});
+  }
+
   function parks(b){
     site(b,"flower-axis-park","花城步行轴 · 邻里花园",1000,1770,"两侧绿地、曲折小路、咖啡座与喷泉把步行轴变成有人停留的连续公共空间",function(b){
       b.part("west-lawn",-26,.18,9,35,.28,233,"green",{material:7});b.part("east-lawn",27,.18,20,38,.28,235,"leaf",{material:7});walkway(b,"west-garden-link",[[-37,.25,-67],[-20,.25,-30],[-23,.25,61],[-39,.25,97]],3.8);walkway(b,"east-garden-link",[[39,.25,-64],[21,.25,-34],[25,.25,49],[40,.25,98]],3.8);
@@ -1421,10 +1648,11 @@
       shell(b,"park-cafe",-78,115,96,70,6.8,12);b.part("cafe-roof",-78,8,115,103,.6,78,"gold",{pitch:.06});b.text("cafe-title","PARK CAFE",-78,5.8,151,"warm",2);b.light("cafe-light",-74,4.8,134,"warm",29);bench(b,"parent-bench",-46,-26,0);bench(b,"swing-parent-seat",7,44,Math.PI/2);bin(b,"playground-bin",-45,26);
       [[-159,-155,13.3,6.3,6.5],[168,-28,12.7,5.9,6.8],[160,126,11.8,6,5.6],[60,193,14.2,7,6.3],[-161,159,12.9,6.1,5.8],[-176,23,13.1,6.8,6.2],[36,-214,11.9,5.4,5.9],[-52,57,9.7,4.6,5.1],[34,68,10.2,5.2,4.8],[63,24,11.1,5.8,5.3],[-117,29,12.4,5.5,6.2],[104,83,11.5,5.3,5.9],[-20,-145,10.6,5.4,5.1],[106,145,10.2,4.9,5.2]].forEach(function(v,i){plant(b,"play-tree-"+i,v[0],v[1],v[2],v[3],v[4],i%2?.7:-.5,"leaf",.28);});
     },"park");
-    site(b,"west-river-garden","西岸滨江 · 湿地植物园",-2270,297,"步行环线、温室、低洼湿地与观江平台把山海绿廊接到北岸跑步道",function(b){
-      b.part("wetland-soil",-5,.13,21,531,.18,365,"green",{material:7});b.cylinder("wetland-water",-55,.17,9,142,.12,95,"water",{material:3,solid:false});walkway(b,"wetland-boardwalk",[[-180,.25,-148],[-67,.25,-131],[67,.25,-98],[193,.25,-41],[155,.25,134],[11,.25,183],[-145,.25,152]],5.5,"warm");
-      shell(b,"greenhouse",119,-136,100,77,8.2,10);b.part("greenhouse-glass-roof",119,9.2,-136,108,.3,81,"glass",{material:16,pitch:.06,solid:false});b.part("greenhouse-front-glass",119,4.5,-97,96,7.8,.2,"blue",{material:16,solid:false});plant(b,"greenhouse-tree",132,-144,6.5,3.3,3.4,-.2,"green",.36);
-      [[-221,-181,15.8,7,7.4],[-179,-91,11.9,6,5.8],[-211,71,15.2,7.1,6.6],[-92,184,13.7,6.4,6.1],[93,203,14.4,6.8,6.5],[225,113,15.1,6.6,6.9],[238,-14,14.2,6.5,6.1]].forEach(function(v,i){plant(b,"wetland-tree-"+i,v[0],v[1],v[2],v[3],v[4],i%2?.8:-.7,"leaf",.23);});
+    site(b,"west-river-garden","西岸滨江 · 湿地植物园",-2270,297,"走过叶脉拱顶下的棕榈，沿月池曲桥穿行，出观江台便是北岸跑步道。",function(b){
+      b.part("wetland-soil",-5,.13,21,531,.18,365,"green",{material:7});
+      b.cylinder("wetland-water",-55,.18,9,142,.15,95,[.093,.375,.36],{material:3,detail:2,solid:false});
+      palmHouse(b);marshDeck(b);moonLotus(b);
+      [[-221,-181,15.8,7,7.4],[-179,-91,11.9,6,5.8],[-218.2,71,15.2,7.1,6.6],[-92,184,13.7,6.4,6.1],[93,203,14.4,6.8,6.5],[225,113,15.1,6.6,6.9],[238,-14,14.2,6.5,6.1]].forEach(function(v,i){plant(b,"wetland-tree-"+i,v[0],v[1],v[2],v[3],v[4],i%2?.8:-.7,"leaf",i===0?-.11:.21);});
       paving(b,"view-platform",49,297,117,27);bench(b,"view-seat",30,296,0);bench(b,"view-seat-east",64,296,0);bin(b,"view-bin",87,293);
     },"park");
     site(b,"southeast-wetland","东南湿地 · 栈道与观鸟屋",2224,2400,"连续栈道跨过水池与芦苇，低矮观鸟屋和社区绿道连接河口居住区",function(b){
@@ -3168,5 +3396,5 @@
     });
   }
   function author(b){flower(b);financial(b);oldtown(b);civic(b);culture(b);parks(b);harbor(b);airport(b);infill(b);fabric(b);connectedDistricts(b);}
-  return Object.freeze({author:author,authorBlock:authorBlock,WEATHER_STUDIO:WEATHER_STUDIO,RELAY:RELAY,WAIT_HALL:WAIT_HALL,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET,VENDING_MARK:Vending.MARK});
+  return Object.freeze({MARSH_WALKS:marshPaths,author:author,authorBlock:authorBlock,WEATHER_STUDIO:WEATHER_STUDIO,RELAY:RELAY,WAIT_HALL:WAIT_HALL,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET,VENDING_MARK:Vending.MARK});
 });

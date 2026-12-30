@@ -43,3 +43,22 @@ test("the skiff can be boarded from the pavilion and left over the same gangway"
   assert.ok(p.report().worstStep<.34);
   t.diagnostic(JSON.stringify(p.report()));
 });
+
+test("the east greenhouse threshold and the outside of the quay fork stay on the boardwalk",()=>{
+  const b=new G.Builder(),site=b.site;
+  b.site=function(id,...args){return id==="block-west-river-garden"?site.call(this,id,...args):{};};
+  N.author(b);
+  const e=loadPhysics(b.finish());
+  const along=(a,c,d,k)=>{
+    const dx=c[0]-a[0],dz=c[2]-a[2],len=Math.hypot(dx,dz);
+    return [a[0]+(dx*k-dz*d)/len,a[2]+(dz*k+dx*d)/len];
+  };
+  const fork=N.MARSH_WALKS.find(r=>r.id==="west-marsh-rim").points;
+  const wing=N.MARSH_WALKS.find(r=>r.id==="west-marsh-wing").points;
+  for(const [a,c,offset] of [[fork[5],fork[4],1.82],[wing[5],wing[6],-.85]]){
+    const [x,z]=along(a,c,offset,0),p=pedestrian(e,(_x,y)=>y>.34&&y<.39);
+    assert.equal(e.reset_player(x,.37,z,0,0),1);
+    p.walk(...along(a,c,offset,10));
+    p.walk(x,z);
+  }
+});

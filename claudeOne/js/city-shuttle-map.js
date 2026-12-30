@@ -101,6 +101,7 @@
     if(martWalk)line(martWalk.points,martWalk.type,martWalk.width,false,martWalk);
     for(var cartWalk of City.MAP.cartWalks||[])line(cartWalk.points,cartWalk.type,cartWalk.width,false,cartWalk);
     for(var branch of IceyExhibit.MAP_ROUTES)line(branch.points,branch.type,branch.width);
+    for(var marsh of City.MAP.marshWalks)line(marsh.points,"walk",marsh.width,marsh.closed,marsh);
     for(var approach of City.MAP.southWalks)line(approach.points,"walk",approach.width,false,approach);
     for(var trail of Zoo.PATHS)line(trail.points,"walk",trail.width);
     for(var lane of Fabric.LANES){

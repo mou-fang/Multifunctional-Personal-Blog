@@ -338,7 +338,7 @@
     landmarks.push(...RIVER_MARKS,ToxicFishing.MARK,Neighborhoods.MART_MARK,Fabric.BARBER_MARK,CartCourse.MARK,Neighborhoods.VENDING_MARK,Club.MOON_MARK,Fabric.PAPER_MARK,Fabric.SIGN_MIXUP_MARK);
     surfaces.push(Neighborhoods.PORT_QUAY);
     return Object.freeze({landmarks:Object.freeze(landmarks),surfaces:Object.freeze(surfaces),fishingWalk:ToxicFishing.ACCESS,martWalk:Neighborhoods.MART_WALK,cartWalks:CartCourse.MAP,
-      coast:SouthShore.MAP_SURFACES.concat(VolcanoSites.MAP_SURFACES),coastalWalk:SouthShore.ROUTE,evacuationWalks:TsunamiSites.PASSAGES,volcanoWalks:VolcanoSites.PASSAGES,windShelterWalks:TornadoSites.PASSAGES,lightningShelterWalks:LightningSites.PASSAGES,helipadWalks:Sky.helipads.ROUTES,golfWalks:Club.TEE_WALKS,southWalks:Streets.SOUTH_WALKS,
+      coast:SouthShore.MAP_SURFACES.concat(VolcanoSites.MAP_SURFACES),coastalWalk:SouthShore.ROUTE,evacuationWalks:TsunamiSites.PASSAGES,volcanoWalks:VolcanoSites.PASSAGES,windShelterWalks:TornadoSites.PASSAGES,lightningShelterWalks:LightningSites.PASSAGES,helipadWalks:Sky.helipads.ROUTES,golfWalks:Club.TEE_WALKS,southWalks:Streets.SOUTH_WALKS,marshWalks:Neighborhoods.MARSH_WALKS,
       gooseWalks:GooseSites.MAP_WALKS,irrigationCanals:Irrigation.MAP_ROUTES,waterBusWalks:Transit.WATER_BUS.WALKS,waterBusRoute:Transit.WATER_BUS.ROUTE});
   }
   return Object.freeze({MART_START:Neighborhoods.MART_START,RIVER_START:RIVER_MARKS.find(p=>p.id==="river-chime-chess"),
