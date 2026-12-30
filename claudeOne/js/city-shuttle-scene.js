@@ -664,6 +664,8 @@
     var arena=new G.Builder("arena");
     DuelStage.author(arena);
     var exhibit=new G.Builder("exhibit");
+    var compact=!(options&&options.render);
+    if(compact)exhibit.paintRuns=[];
     IceyExhibit.author(exhibit);
     var radio=new G.Builder("bridge");
     BridgeRadio.author(radio);
@@ -694,22 +696,27 @@
     ParkGymLot.author(gym);
     // The diagnostic render view retains every original id and owner; the
     // game and physics use one compact packet plus explicit render runs.
-    var metro=City.compose(stream,!(options&&options.render));
-    var paintRuns=(metro.paintRuns||[]).map(function(run){return {...run,at:objects.length+run.at};});
+    var metro=City.compose(stream,compact),paintRuns=[];
     var groups=[{objects:objects,sites:sites},metro,delivery,waters,passage,traversal,arena,exhibit,radio,eastPort,neon,fishing,daily,portRepair,sailLight,driftTable,shiftPhoto,shiftParking,riverDuty,gym,quayGame];
     var total=groups.reduce(function(n,g){return n+g.objects.length;},0);
     var packed=new Float32Array(total*STRIDE),offset=0,allSites=[],allObjects=[];
     // City already checked its own ids; also guard the custom centre and
     // extension records against each other and against the city namespace.
+    function reserve(id){
+      if(metro.ids.has(id))throw new Error("Duplicate authored object: "+id);
+      metro.ids.add(id);
+    }
     for(var group of groups){
+      // Each run starts in its own builder, including the exhibit after
+      // the metro, service rooms and arena. Translate exactly once.
+      for(var run of group.paintRuns||[])paintRuns.push({...run,at:offset+run.at});
+      // Exhibit.ids also contains the details omitted from its base.
+      if(group===exhibit)for(var id of exhibit.ids)reserve(id);
       if(stream&&group===metro)metro.writeTo(packed,offset);
       else{
         for(var i=0;i<group.objects.length;i++){
           var o=group.objects[i];
-          if(group!==metro){
-            if(metro.ids.has(o.id))throw new Error("Duplicate authored object: "+o.id);
-            metro.ids.add(o.id);
-          }
+          if(group!==metro&&group!==exhibit)reserve(o.id);
           if(o.values.length!==STRIDE||o.values.some(function(v){return !Number.isFinite(v);}))throw new Error("Invalid geometry: "+o.id);
           packed.set(o.values,(offset+i)*STRIDE);
           if(!stream)allObjects.push(o);

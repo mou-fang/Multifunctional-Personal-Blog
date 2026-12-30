@@ -1,10 +1,11 @@
 /* Clip Alley uses one surveyed footprint for building authoring, walks and the map. */
 (function(root,factory){
   var node=typeof module==="object"&&module.exports;
-  var api=factory(node?require("./city-shuttle-icey-resident-frontages"):root.CityShuttleIceyResidentFrontages);
+  var api=factory(node?require("./city-shuttle-icey-resident-frontages"):root.CityShuttleIceyResidentFrontages,
+    node?require("./city-shuttle-streets"):root.CityShuttleStreets);
   if(node)module.exports=api;
   if(root)root.CityShuttleIceyResidentSites=api;
-})(typeof window!=="undefined"?window:globalThis,function(Frontages){
+})(typeof window!=="undefined"?window:globalThis,function(Frontages,Streets){
   "use strict";
   var ID="icey-cut-lanes",X=-340,Z=-1035.7,FLOOR=.427,HIGH=3.31;
   var DISTRICT=Object.freeze({id:ID,name:"艾希城 · 错帧里",bounds:Object.freeze([-391.8,-313.5,-1039.1,-981.4])});
@@ -267,14 +268,23 @@
       b.part("bin-handle-"+i,x,FLOOR+1.027,53.7,.31,.082,.069,BONE,METAL);
     }
   }
-  function author(b){
+  function district(b){
+    paving(b);
+    for(var q of BLOCKS)housing(b,q);
+    elevated(b);
+    fixtures(b);
+  }
+  // The shop has its own site and remains in the base packet.
+  function authorBlock(b,visit){
+    var run;
     b.site(ID,DISTRICT.name,X,Z,"九栋贴邻的住楼、两条接入街头的巷子和一座可以走的二层连桥。",function(){
-      paving(b);
-      for(var q of BLOCKS)housing(b,q);
-      elevated(b);
-      fixtures(b);
+      run=Streets.blockRelief(b,ID,district,visit);
     },{kind:"neighborhood",district:ID,bounds:DISTRICT.bounds});
+    return run;
+  }
+  function author(b){
+    authorBlock(b);
     Frontages.booth(b,BOOTH);
   }
-  return Object.freeze({ID:ID,DISTRICT:DISTRICT,SPAWN:SPAWN,ERRAND:ERRAND,REPAIRER:REPAIRER,WALKS:WALKS,MAP_ROUTES:MAP_ROUTES,MARKS:MARKS,author:author});
+  return Object.freeze({ID:ID,DISTRICT:DISTRICT,SPAWN:SPAWN,ERRAND:ERRAND,REPAIRER:REPAIRER,WALKS:WALKS,MAP_ROUTES:MAP_ROUTES,MARKS:MARKS,author:author,authorBlock:authorBlock});
 });

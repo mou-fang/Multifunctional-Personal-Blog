@@ -1,10 +1,11 @@
 /* A working backstreet between Clip Alley and the east avenue. */
 (function(root,factory){
   var node=typeof module==="object"&&module.exports;
-  var api=factory(node?require("./city-shuttle-icey-service-frontage"):root.CityShuttleIceyServiceFrontage);
+  var api=factory(node?require("./city-shuttle-icey-service-frontage"):root.CityShuttleIceyServiceFrontage,
+    node?require("./city-shuttle-streets"):root.CityShuttleStreets);
   if(node)module.exports=api;
   if(root)root.CityShuttleIceyServiceLanes=api;
-})(typeof window!=="undefined"?window:globalThis,function(Frontage){
+})(typeof window!=="undefined"?window:globalThis,function(Frontage,Streets){
   "use strict";
   var ID="icey-service-lanes",NAME="艾希城 · 补帧巷",FLOOR=.427,DECK=3.21;
   var DISTRICT={id:ID,name:NAME,bounds:[-313.54,-282.64,-1039.06,-980.65]};
@@ -192,14 +193,23 @@
       }
     }
   }
-  function author(b){
+  function district(b){
+    pavement(b);
+    for(var lot of LOTS)building(b,lot);
+    bridge(b);fixtures(b);
+  }
+  // The shop has its own site and remains in the base packet.
+  function authorBlock(b,visit){
+    var run;
     b.site(ID,NAME,0,0,"旧巷、东路和修伞骑楼由地面通路与可行走的二层连桥接在一起。",function(){
-      pavement(b);
-      for(var lot of LOTS)building(b,lot);
-      bridge(b);fixtures(b);
+      run=Streets.blockRelief(b,ID,district,visit);
     },{kind:"neighborhood",district:ID,bounds:DISTRICT.bounds});
+    return run;
+  }
+  function author(b){
+    authorBlock(b);
     Frontage.author(b,ARCADE);
   }
   return Object.freeze({ID:ID,DISTRICT:DISTRICT,HOST:HOST,STAND:STAND,POINTS:points,FLOOR:FLOOR,STAFF:STAFF,
-    MARKS:MARKS,WALKS:WALKS,MAP_ROUTES:MAP_ROUTES,author:author});
+    MARKS:MARKS,WALKS:WALKS,MAP_ROUTES:MAP_ROUTES,author:author,authorBlock:authorBlock});
 });
