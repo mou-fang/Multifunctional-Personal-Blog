@@ -914,6 +914,269 @@
         b.text("north","N  04",0,5.38,1.80,"warm",.49,{yaw:Math.PI});
       },"park");
   }
+  // A swallow kite stretched above the gap between two wings. Its tether
+  // runs down to a roof reel, so the two silhouettes read together from
+  // the avenue. The tail tips leave the apartment gardens open to the sun.
+  function swallowKite(b){
+    const ink=[.082,.15,.23],blue=[.17,.47,.64],coral=[.85,.25,.14],gold=[.96,.69,.23],paper=[.98,.86,.57];
+    const brass={material:21,wx:.22,wy:.34},thread={material:6,solid:false,emission:.58};
+    const reel={material:21,pitch:Math.PI/2,wx:.46,wy:.68};
+    b.cylinder("reel-drum",-245,93,-9,7.5,10,7.5,ink,reel);
+    for(let i=-3;i<=3;i++)b.cylinder("reel-coil-"+i,-245,93,-9+i*1.23,8,1.15,8,i%3?gold:coral,reel);
+    for(const s of [-1,1]){
+      const z=-9+s*5.36;
+      b.cylinder("reel-side-"+s,-245,93,z,10.4,.94,10.4,coral,reel);
+      b.cylinder("reel-disc-"+s,-245,93,z+s*.5,9.05,.24,9.05,ink,reel);
+      b.cylinder("reel-hub-"+s,-245,93,z+s*.99,2.14,1.20,2.14,gold,reel);
+      for(let j=0;j<8;j++){
+        const a=j*Math.PI/4;
+        b.beam("reel-spoke-"+s+"-"+j,[-245,93,z+s*.62],[-245+9.3*Math.cos(a),93+9.3*Math.sin(a),z+s*.62],.59,paper,brass);
+      }
+      for(const t of [-1,1])b.beam("reel-brace-"+s+"-"+t,[-245+t*8,79.66,z+s*1.6],[-245,93,z+s*1.6],1.1,ink,brass);
+    }
+    b.cylinder("reel-handle",-251,98,.07,1.34,6.8,1.34,gold,reel);
+    function point(x,y,h){return [x-7,100+y,-12+h-.33*y];}
+    const hub=point(0,0,6),neck=point(0,9,2),waist=point(0,-12,2),fork=point(0,-16,0);
+    function silk(id,a,c,d,tint){b.triangle("kite-"+id,[a,c,d],tint,{material:28,solid:false,emission:.16});}
+    for(const s of [-1,1]){
+      const wing=point(8*s,7,0),shoulder=point(22*s,15,-2),tip=point(45*s,16,-11);
+      const sweep=point(29*s,0,-4),elbow=point(12*s,-5,0),hip=point(5*s,-11,.4),tail=point(18*s,-29,-3);
+      const head=point(6*s,14,.5),crown=point(0,18,1),rib=point(21*s,6,4);
+      silk("cap-"+s,crown,head,neck,ink);
+      silk("cheek-"+s,head,wing,neck,coral);
+      silk("bib-"+s,neck,wing,hub,gold);
+      silk("chest-"+s,hub,wing,elbow,coral);
+      silk("breast-"+s,hub,elbow,hip,paper);
+      silk("body-"+s,hub,hip,waist,blue);
+      silk("tail-"+s,hip,waist,fork,ink);
+      silk("streamer-"+s,fork,hip,tail,coral);
+      const outline=[wing,shoulder,tip,sweep,elbow,wing];
+      for(let i=0;i<5;i++){
+        const a=outline[i],c=outline[i+1],p=[a[0]*.5+c[0]*.5,a[1]*.5+c[1]*.5,a[2]*.5+c[2]*.5];
+        silk("fan-"+s+"-"+i,a,p,rib,[blue,ink,blue,paper,gold][i]);
+        silk("tip-"+s+"-"+i,p,c,rib,[paper,gold,ink,coral,ink][i]);
+        b.beam("kite-edge-"+s+"-"+i,a,c,.29,gold,thread);
+        b.beam("kite-stay-"+s+"-"+i,rib,a,.23,ink,brass);
+      }
+      b.beam("long-tail-"+s,tail,fork,.46,ink,brass);
+      b.beam("tail-trim-"+s,hip,tail,.28,paper,thread);
+      b.ball("kite-eye-"+s,-7+s*2.86,113.64,-15.33,1.78,1.77,1.54,paper);
+      b.ball("kite-pupil-"+s,-7+s*2.74,113.68,-14.29,1.13,1.14,1.13,ink);
+      b.ball("kite-glint-"+s,-7+s*2.43,114.03,-13.31,.37,.37,.37,"warm",thread);
+    }
+    b.beam("kite-spine",neck,fork,.41,ink,brass);
+    const knot=point(0,-2,16);
+    b.beam("bridle-above",neck,knot,.22,gold,thread);
+    b.beam("bridle-below",waist,knot,.22,paper,thread);
+    let a=[-245,101,-9];
+    for(let i=1;i<=14;i++){
+      const t=i/14,c=[-245+238*t,101-3*t-49*t*(1-t),-9+(knot[2]+9)*t];
+      b.beam("string-"+i,a,c,.24,gold,thread);
+      a=c;
+    }
+  }
+  function springCourt(b){
+    const jade=[.21,.49,.46],indigo=[.12,.25,.32],pearl=[.78,.76,.64],blush=[.89,.55,.48],rust=[.61,.27,.16];
+    const copper=[.81,.49,.23],brick={material:23,wx:.29,wy:.12},stone={material:41,wx:1.19,wy:.63};
+    // Keep the four covered passages on the alley circuit. The small
+    // terrace strips share dusk timing without allocating point lights.
+    const lighting=typeof module==="object"&&module.exports?require("./city-shuttle-lighting.js"):
+      (typeof window!=="undefined"?window:globalThis).CityShuttleLighting;
+    const porch={detail:lighting.ALLEY_LENS,emission:9.4};
+    const bronze={material:21,wx:.32,wy:.38},lamp={material:6,detail:lighting.TERRACE_LENS,emission:.64,solid:false};
+    const rail={material:10,wx:1.16,wy:1.26},glass={material:1,wx:2.61,wy:3.88,trim:pearl,emission:.18};
+    function bay(id,x,z,w,angle,tint){
+      const s=Math.sin(angle),c=Math.cos(angle);
+      b.glass(id+"-pane",x+.11*s,2.73,z+.11*c,w,4.68,.31,tint,{...glass,yaw:angle});
+      b.part(id+"-lintel",x+.81*s,5.24,z+.81*c,w+.52,.29,1.82,copper,{...bronze,yaw:angle});
+      b.part(id+"-downlight",x+1.44*s,5.055,z+1.44*c,w-.32,.095,.128,"warm",{...lamp,yaw:angle});
+      for(const end of [-1,1])b.part(id+"-jamb-"+end,x+end*w*.5*c+.1*s,2.74,z-end*w*.5*s+.1*c,
+        .27,4.76,.61,indigo,{...stone,yaw:angle});
+    }
+    paving(b,"north-housing-court",0,0,775,209);
+    walkway(b,"residence-street-approach",[[-260,.25,90],[-260,.25,126]],10,"ivory");
+    plant(b,"west-yard-tree",-152,17,11.8,5.4,5.9,-.6);
+    plant(b,"east-yard-tree",160,-22,10.3,5.1,4.4,.7);
+    bench(b,"station-seat",-151,35,0);
+    // The existing court stops 21.5 m before the north pavement. Keep
+    // the old west link and bridge the three other arrivals at its level.
+    for(const x of [-7,126,280])walkway(b,"pavement-link-"+x,[[x,.25,103],[x,.25,126.8]],8,pearl);
+    // A narrow ceramic inlay follows the turn through the red cloister.
+    // Alternate tile heights by 4 mm at the mitres to avoid coplanar joins.
+    const lane=[[-260,89],[-260,26],[-206,26],[-173,24],[-150,26],[-117,32],[-78,32],[-7,26],
+      [69,32],[123,29],[169,24],[204,22],[263,22]];
+    for(let i=1;i<lane.length;i++){
+      const [x,z]=lane[i-1],[u,v]=lane[i];
+      b.part("spring-walk-"+i,(x+u)/2,.25+.004*(i%2),(z+v)/2,5.42,.24,Math.hypot(u-x,v-z)+.81,
+        [.61,.57,.48],{material:24,wx:1.23,wy:1.24,yaw:Math.atan2(u-x,v-z)});
+    }
+    // The fruit trees flank the old seat. From the high line, the eastern
+    // basin reflects between two stands of reeds under the original tree.
+    b.cylinder("orchard-edge",-183,.64,-4,28,.56,17.4,rust,brick);
+    b.cylinder("orchard-lawn",-183,.94,-4,27,.1,16.5,"green",{material:7});
+    for(const [x,z,h,c] of [[-201,-6,13.7,blush],[-182,3,11.3,"leaf"],[-170,-10,8.6,blush]])
+      plant(b,"plum-"+x,x,z,h,h*.52,h*.46,-.5,c,.99);
+    for(const [x,z,h,c] of [[-168,49,9.8,"leaf"],[-145,54,12.5,blush],[-129,44,8.3,blush],[-97,57,14.2,"green"]])
+      plant(b,"pear-"+x,x,z,h,h*.57,h*.49,.91,c);
+    b.cylinder("pond-lip",117,.72,-14,34,.72,19.2,pearl,stone);
+    b.cylinder("pond-water",117,1.09,-14,32.7,.07,18.1,"water",{material:3,solid:false});
+    for(const [x,z] of [[94,-21],[140,-8]]){
+      for(let j=0;j<11;j++){
+        const k="reed-"+x+"-"+j,xx=x+j*.43,zz=z+1.32*Math.sin(4*j),h=2.39+.62*Math.cos(j*2.3);
+        b.beam(k,[xx,1.08,zz],[xx+.69,h,zz+.2],.095,"green",{solid:false});
+        b.ball(k+"-head",xx+.69,h,zz+.2,.11,.34,.11,copper,{solid:false,roll:-.39});
+      }
+    }
+    bench(b,"pond-seat",122,8,Math.PI,indigo);
+    plant(b,"pond-willow",89,2,10.5,6.38,6.64,2.6,"leaf");
+    // Walk straight in from the old approach and turn east under the
+    // narrow gallery. Both arms of the brick court stay inside the old lot.
+    sciencePrism(b,"west-long-residence",[[-292,-37],[-228,-37],[-228,12],[-246,12],[-246,17],
+      [-270,17],[-270,87],[-292,87]],.36,7.36,rust,brick);
+    sciencePrism(b,"west-gate-wing",[[-250,35],[-228,35],[-228,87],[-246,87],[-246,76],[-250,76]],.36,7.36,rust,brick);
+    const redFace=residentialFace(pearl,41,3.5,3.24);
+    volume(b,"reel-house",-260,-10,64,54,7.36,51.84,pearl,redFace);
+    volume(b,"reel-loft",-260,-11,56,44,59.2,20.16,rust,redFace);
+    b.part("reel-coping",-260,79.53,-11,56.87,.34,45,pearl,stone);
+    roofService(b,"west-roof",-260,-19,80.1,[8,10]);
+    volume(b,"red-loggia",-281,52,22,70,7.36,35.64,rust,redFace);
+    volume(b,"red-porch",-239,61,22,52,7.36,25.92,pearl,redFace);
+    volume(b,"red-span",-260,81,20,12,7.36,9.72,indigo,glass);
+    b.part("red-string-course",-260,7.35,81,65,.41,12.95,pearl,stone);
+    b.part("red-span-cap",-260,17.29,81,21,.44,12.78,copper,bronze);
+    b.part("side-gallery",-239,7.42,26,22,.47,18.34,pearl,stone);
+    for(const x of [-249,-229])b.part("gallery-rail-"+x,x,8.29,26,.23,1.36,18.18,indigo,rail);
+    for(const y of [9,18.72,28.44,38.16])for(const z of [26,43,60,78]){
+      if(z===78&&y===9)continue;
+      const id="red-pocket-"+z+"-"+y;
+      b.part(id,-268.38,y,z,3.35,.28,9.28,pearl,stone);
+      b.part(id+"-rail",-266.8,y+.83,z,.21,1.42,9.2,indigo,rail);
+    }
+    balconies(b,"west-front",-260,87,6.8,[-21,21],[9,18.72,28.44],1);
+    for(const x of [-289,-277,-263,-243,-231])b.part("red-fin-"+x,x,33.24,-37.37,
+      1.28,51.9,1.34,rust,brick);
+    for(const y of [17.08,36.52,55.96])b.part("reel-lip-"+y,-260,y,-37.52,65,.38,2.51,pearl,stone);
+    bay("red-desk",-259.8,17,16,0,indigo);
+    bay("red-loom",-270,49,27,Math.PI/2,jade);
+    bay("red-lockers",-250,54,19,-Math.PI/2,indigo);
+    b.light("gallery-wash",-238,6.99,26,"warm",16,porch);
+    b.light("red-gate",-260,6.98,82,"warm",13,porch);
+    pitchedRoof(b,"brick-ridge",-281,52,24,72,43.7,4.65,indigo);
+    roofPlant(b,"red-balcony",-239,56,34.04,14,23);
+    plant(b,"red-peach",-239,62,6.3,3.67,3.23,.51,blush,34.83);
+    swallowKite(b);
+
+    // Two staggered notches under the same apartment block. The train
+    // looks through the upper opening, pedestrians through the lower one.
+    sciencePrism(b,"centre-wide-residence",[[-82.5,-47],[-18,-47],[-18,-26],[-34,-26],
+      [-34,1],[-23,1],[-23,15],[-82.5,15]],.36,8.24,indigo,stone);
+    sciencePrism(b,"east-court",[[4,-47],[68.5,-47],[68.5,15],[8,15],[8,-9],[22,-9],
+      [22,-34],[4,-34]],.36,8.24,pearl,stone);
+    const blueFace=residentialFace(jade,62,3.95,3.32);
+    volume(b,"west-apartments",-52.75,-16,59.5,62,8.24,43.16,pearl,blueFace);
+    volume(b,"east-apartments",38.25,-16,60.5,62,8.24,33.2,indigo,blueFace);
+    volume(b,"sky-lounge",-7.5,-40.5,31,13,8.24,3.32,jade,glass);
+    volume(b,"sky-garden",-7.5,8,31,14,34.8,6.64,pearl,glass);
+    for(const [x,w,y] of [[-52.75,59.5,51.4],[38.25,60.5,41.44]]){
+      b.part("garden-rim-"+x,x,y+.16,-16,w+1.28,.32,63.19,pearl,stone);
+      const side=Math.sign(x);
+      volume(b,"garden-flat-"+x,x+4*side,-26,42,36,y+.32,9.96,jade,blueFace);
+      roofPlant(b,"green-roof-"+x,x+4*side,-23,y+10.97,33,23);
+      plant(b,"roof-apricot-"+x,x-4*side,-16,6.32,3.86,4.04,side,blush,y+11.76);
+      for(const dx of [-22,-8,8,22]){
+        b.part("tile-screen-"+x+"-"+dx,x+dx,(y+8)/2,15.56,1.6,y-7.84,1.46,jade,{material:37});
+      }
+      b.part("balcony-cap-"+x,x,y+.95,14.78,w,1.28,.23,indigo,rail);
+      for(let level=8.24;level<=y+.01;level+=9.96){
+        const k="garden-sill-"+x+"-"+level.toFixed(2);
+        b.part(k,x,level,16.19,w+.32,.27,2.73,copper,bronze);
+        b.part(k+"-glass",x,level+.825,17.38,w,1.39,.18,indigo,{material:16});
+      }
+      for(const v of [-22,0,22]){
+        const id="garden-windbreak-"+x+"-"+v;
+        b.part(id,x+v,y*.5+4.06,-47.26,2.22,y-8.07,1.05,pearl,stone);
+        b.part(id+"-trim",x+v,y*.5+4.06,-47.87,.43,y-8.07,.29,copper,bronze);
+      }
+    }
+    for(const [z,y] of [[-40.5,8.24],[8,34.8]]){
+      b.part("sky-box-"+z,-7.5,y-.25,z,31.1,.52,14.3,copper,bronze);
+      for(const s of [-1,1])b.part("sky-edge-"+z+"-"+s,-7.5,y-.57,z+s*6.79,30.85,.17,.28,"warm",lamp);
+    }
+    for(const [x,z,s] of [[-16,-39,1],[2,-39,-1],[13,-14,-1]]){
+      b.cylinder("wind-post-"+x,x,4.3,z,.51,7.88,.51,copper,bronze);
+      b.beam("wind-brace-"+x,[x,5,z],[x+s*4,8.24,z],.54,indigo,bronze);
+    }
+    bay("west-reading-room",-34,-12,20,Math.PI/2,jade);
+    bay("east-vestibule",22,-21,17,-Math.PI/2,indigo);
+    bay("west-vestibule",-58,15,34,0,jade);
+    bay("east-post",39,15,42,0,indigo);
+    for(const [x,z,c] of [[-25,-14,blush],[15,-26,"gold"]]){
+      b.cylinder("court-rim-"+x,x,.66,z,4.1,.6,4.81,pearl,stone);
+      b.cylinder("court-soil-"+x,x,.99,z,3.57,.08,4.29,"leaf",{material:7});
+      plant(b,"orchard-"+x,x,z,5.16,3.71,3.59,.34,c,1.03);
+      bench(b,"court-rest-"+x,x-Math.sign(x)*4.74,z,-Math.sign(x)*Math.PI/2,copper);
+    }
+    b.light("passage-north",-7.5,7.50,-40.5,"warm",16,porch);
+
+    // An open-sided hall leads into the rounded stair bay. The low roof
+    // advances south in three garden steps, well away from the north rail.
+    sciencePrism(b,"east-residence",[[229,-51.5],[305,-51.5],[305,67.5],[258,67.5],[258,47],
+      [229,47],[229,35],[266,35],[266,8],[243,8],[243,-14],[229,-14]],.36,8.36,jade,stone);
+    const cloudFace=residentialFace(pearl,77,3.84,3.39);
+    volume(b,"jade-flats",280,8,50,119,8.36,33.9,pearl,cloudFace);
+    volume(b,"jade-return",242,-27,26,49,8.36,33.9,jade,cloudFace);
+    volume(b,"terrace-homes",279,-.5,48,98,42.26,27.12,pearl,cloudFace);
+    volume(b,"high-garden",278,-6,46,80,69.38,27.98,jade,cloudFace);
+    volume(b,"east-upper-residence",278,-8,39,59,97.36,22,"blue",cloudFace);
+    for(const [y,edge,w,h] of [[42.26,67.5,50,48.5],[69.38,48.5,48,34],[97.36,34,46,21.5]]){
+      const x=255+w/2,z=(edge+h)/2;
+      b.part("terrace-eave-"+y,x,y,edge,w+1.32,.43,1.83,pearl,stone);
+      b.part("terrace-glass-"+y,x,y+1.02,edge+.56,w,1.64,.21,jade,{material:16});
+      b.part("terrace-light-"+y,x,y-.26,edge+.84,w,.14,.16,"warm",lamp);
+      roofPlant(b,"terrace-herbs-"+y,x,z,y+.69,w-8,edge-h-5);
+      for(const i of [-1,1])plant(b,"terrace-pine-"+y+"-"+i,x+i*10,z,5.5,3.61,3.33,-i*.81,i<0?blush:"leaf",y+1.48);
+    }
+    balconies(b,"jade-entry",280,67.5,8.1,[-14,14],[11.75,21.92,32.09],1);
+    b.cylinder("jade-stair",255,38.87,0,15.81,61.02,13.17,indigo,{...glass,wx:3.11,wy:3.39});
+    for(let i=0;i<=9;i++){
+      const a=Math.PI*.5+Math.PI*i/9;
+      b.cylinder("jade-louvre-"+i,255+15.79*Math.cos(a),38.87,13.14*Math.sin(a),.44,61.17,.44,copper,bronze);
+    }
+    for(let i=0;i<=6;i++)b.cylinder("jade-course-"+i,255,8.36+10.17*i,0,16.85,.56,14.33,pearl,stone);
+    b.cylinder("jade-skylight",248,70.62,0,5.88,2.44,6.28,jade,glass);
+    b.cylinder("jade-top",248,72.04,0,6.66,.44,7.21,copper,bronze);
+    b.part("jade-coping",278,119.57,-8,40.41,.42,60.42,pearl,stone);
+    for(let j=0;j<6;j++){
+      const x=262.5+6.2*j,h=3.2+Math.sin(j*.66)*7;
+      b.part("jade-crown-"+j,x,119.74+h*.5,-9,5.84,h,45.2,indigo,{material:22,wy:.31});
+      b.part("jade-crown-cap-"+j,x,119.91+h,-9,6.36,.52,46.72,jade,bronze);
+      b.part("jade-crown-light-"+j,x,119.6+h,14.36,5.87,.23,.34,"warm",lamp);
+    }
+    for(const z of [14,30]){
+      b.cylinder("jade-column-"+z,255,4.36,z,.65,8,.65,pearl,stone);
+      b.beam("jade-strut-"+z,[255,4.44,z],[261,8.36,z],.51,copper,bronze);
+    }
+    bench(b,"jade-bench",236,31,Math.PI,pearl);
+    bay("jade-window",266,21.5,21,-Math.PI/2,indigo);
+    bay("jade-entry",280,67.5,34,0,jade);
+    bay("jade-side",243,-3,17,-Math.PI/2,jade);
+    b.light("jade-porch",259.44,8.12,21,[.69,.89,.89],17,porch);
+    sciencePrism(b,"community-retail",[[75.5,51.5],[176.5,51.5],[176.5,68],[161,68],[161,82.5],
+      [91,82.5],[91,73],[75.5,73]],.36,8.94,rust,brick);
+    b.part("station-architrave",126,3.86,82.68,69.8,7,.54,indigo,stone);
+    b.part("station-signboard",126,5.87,83,17,2.07,.25,indigo,bronze);
+    storefront(b,"station-mart",126,83,67,"STATION MART","gold",{y:5.87});
+    b.part("station-parapet",126,9.15,67,102,.42,32.2,pearl,stone);
+    bay("post-bay",169,68,10.42,0,jade);
+    bay("parcel-bay",83,73,10.36,0,indigo);
+    for(let i=0;i<6;i++){
+      const x=84.75+i*16.5;
+      b.part("market-clerestory-"+i,x,11.03,67,15.8,3.35,27.9,indigo,glass);
+      b.loft("market-gable-"+i,[{y:12.68,points:scienceRect(x-7.9,53.05,x+7.9,80.95)},
+        {y:14.31,points:scienceRect(x+7.49,53.05,x+7.9,80.95)}],pearl,stone);
+      b.part("market-fold-"+i,x,13.66,67,16.61,.38,30,i%2?jade:pearl,{material:22,roll:.105});
+    }
+  }
   function civic(b){
     relayGarden(b);supportersGate(b);weatherStudio(b);
     site(b,"civic-hospital","北城综合医院",1140,-1818,"北门雨棚下的双门候诊厅，担架旁取号，薄荷绿 A 窗和橘色 B 窗分朝两向，南侧保留病房与院内花园",function(b){
@@ -964,12 +1227,8 @@
       paving(b,"zun-north-court",0,0,314,235);volume(b,"east-headquarters",108,-1,51,126,.36,193,"silver");volume(b,"east-headquarters-upper",102,-10,38,91,193.36,31,"glass");volume(b,"west-company",-71,-35,75,73,.36,118,"blue");volume(b,"north-podium",-15,-85,186,29,.36,11,"ivory");
       b.cylinder("west-round-crown",-71,123,-35,36,9,36,"gold",{parameter:.76});storefront(b,"north-bank",-18,-70,90,"CITY BANK","teal");roofService(b,"east-services",101,-10,225.1,[8,8]);roofPlant(b,"podium-garden",-11,-85,12.1,145,18);plant(b,"north-oak",29,-20,10.6,5.1,5.6,.4);bench(b,"entry-seat",31,0,0);
     });
-    site(b,"civic-north-housing","北城大道 · 高低住区",1174,-2155,"两座圆角住宅与一栋长条公寓在站前大道和高架之间组成连续社区",function(b){
-      paving(b,"north-housing-court",0,0,775,209);volume(b,"west-long-residence",-260,25,64,124,.36,79,"ivory");volume(b,"centre-wide-residence",-7,-16,151,62,.36,63,"stone");volume(b,"east-residence",267,8,76,119,.36,97,"silver");
-      volume(b,"east-upper-residence",278,-6,49,77,97.36,22,"blue");balconies(b,"west-front",-260,87,6.8,[-21,0,21],[9,20,31,42,53,64,75],1);balconies(b,"centre-front",-7,15,7.3,[-51,-26,-1,24,49],[9,21,33,45,57],1);balconies(b,"east-front",267,67.5,7.1,[-25,0,25],[9,22,35,48,61,74,87],1);
-      volume(b,"community-retail",126,67,101,31,.36,9,"brick");storefront(b,"station-mart",126,83,67,"STATION MART","gold");roofService(b,"west-roof",-260,-19,80.1,[8,10]);roofPlant(b,"central-green-roof",-4,-14,64.1,114,41);plant(b,"west-yard-tree",-152,17,11.8,5.4,5.9,-.6);plant(b,"east-yard-tree",160,-22,10.3,5.1,4.4,.7);bench(b,"station-seat",-151,35,0);
-      walkway(b,"residence-street-approach",[[-260,.25,90],[-260,.25,126]],10,"ivory");
-    });
+    site(b,"civic-north-housing","北城大道 · 春燕里",1174,-2155,
+      "西楼的线车牵着一只沙燕，双尾对准楼间风巷。穿过红砖门廊，沿花庭走到车站商店和东楼叠起的青瓷阳台。",springCourt);
     site(b,"civic-canal-community","运河西岸 · 口袋住宅",208,-1810,"紧凑的三栋住宅面向运河步道，斜屋顶、小露台和河畔长椅形成连续生活界面",function(b){
       paving(b,"canal-edge",0,0,160,326);volume(b,"north-house",-14,-112,100,41,.36,39,"ivory");volume(b,"middle-house",-31,-6,68,73,.36,56,"stone");volume(b,"south-house",-5,108,104,39,.36,32,"brick");
       balconies(b,"north-front",-14,-91.5,6.5,[-31,-10,11,32],[8,18,28,38],1);balconies(b,"south-front",-5,127.5,6.2,[-32,-10,12,34],[7,15,23,31],1);pitchedRoof(b,"south-roof",-5,108,111,44,33.1,5.1,"roof");roofService(b,"middle-roof",-31,-6,57.1,[7,8]);paving(b,"river-path",69,0,12,310);bench(b,"river-seat",69,27,Math.PI/2);plant(b,"river-willow",55,-68,11.2,5.7,5.3,1.1);
