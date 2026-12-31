@@ -366,7 +366,12 @@
     }),{...Neighborhoods.TIDE_PATH,people:8,speed:1.24,laneOffset:.61,corridor:.99,miterOffset:true,appendRoster:true},westReaders(),
     Neighborhoods.REED_WALKS.map(function(r,i){
       return {...r,people:[9,8,4][i],speed:1.09,laneOffset:.61,corridor:.87,miterOffset:true,appendRoster:true};
-    }),springResidents())
+    }),springResidents(),
+    Neighborhoods.QUAY_WALKS.slice(1).map(function(r,i){
+      return {...r,people:i?4:3,speed:1.08,laneOffset:.62,corridor:.91,miterOffset:true,appendRoster:true};
+    }),{id:"quay-shelf",people:1,speed:.97,points:[[546,.365,-1829],[543,.365,-1836],[543,.365,-1843.1]],
+      corridor:.48,laneOffset:0,miterOffset:true,appendRoster:true,
+      visit:{mode:"browse",seconds:12,window:{item:"paper",label:"按借阅条上的编号找书"}}})
     .sort(function(a,b){return Number(Boolean(a.appendRoster))-Number(Boolean(b.appendRoster));}));
   var RIVER_VISITS=StreetVisits.riverVisits(S.RIVER_COVES);
   var SOCIAL=Object.freeze([

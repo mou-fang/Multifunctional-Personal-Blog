@@ -4160,6 +4160,201 @@
     for(let j=-2;j<=2;j++)b.part("oven-bar-"+j,X,2.45+j*.53,-15.06,10.9,.15,.16,"warm",honey);
     b.light("oven-wash",X,3.6,-14.6,"warm",11,{emission:5.2});
   }
+  // Survey in the local coordinates of the original Zun quay. The long
+  // walk stays on its old line, even at the willow by the southern bend.
+  const QUAY_WALKS=[
+    ["bank","运河东岸 · 柳荫步道",7,[[-37,-126],[-37,-107],[-37,-34],[-37,43],[-37,69],[5,97],[25,97],[49,97],[110,97]]],
+    ["rise","北城桥头 · 入院坡道",6,[[43,-123.05,.413],[43,-117],[35,-113],[8,-111],[-17,-113],[-37,-107]]],
+    ["moon","河畔书房 · 月门穿堂",5.4,[[-37,43],[-12.5,43],[6,43],[25,43],[25,64],[25,97]]]
+  ].map(function([id,name,width,line]){
+    return {id:"quay-"+id,name:name,type:"walk",width:width,
+      points:line.map(([x,z,y])=>[527+x,y||.37,z-1868])};
+  });
+  function quayLanding(b){
+    const stone={material:41,wx:1.42,wy:.76},teak={material:26,wx:.44,wy:1.22};
+    const local=route=>route.points.map(([x,y,z])=>[x-527,y-.12,z+1868]);
+    const bend=local(QUAY_WALKS[1]);
+    // The old paving ended six metres short of the boulevard pavement.
+    // Feather the sides down to the surrounding -0.10 m ground.
+    const top=[[40,.412,-123.05],[46,.412,-123.05],[46,.369,-116.9],[40,.369,-116.9]];
+    b.triangle("bank-entry-a",[top[0],top[3],top[2]],"ivory",stone);
+    b.triangle("bank-entry-b",[top[0],top[2],top[1]],"ivory",stone);
+    for(const d of [-1,1]){
+      const x=43+d*3,a=[x,.412,-123.05],c=[x,.369,-116.9];
+      const e=[x+3*d,-.11,-116.9],f=[x+3*d,-.11,-123.05];
+      b.triangle("bank-verge-a-"+d,d>0?[a,c,e]:[c,a,e],"leaf",{material:7});
+      b.triangle("bank-verge-b-"+d,d>0?[a,e,f]:[e,a,f],"leaf",{material:7});
+    }
+    walkway(b,"entry-walk",bend.slice(1),6,"ivory");
+    walkway(b,"west-porch",[[-37,.25,43],[-12.41,.25,43]],6.4,"warm");
+    walkway(b,"south-porch",[[25,.25,63.9],[25,.25,97]],7.8,"warm");
+    for(const [k,x,z] of [["north",2,77],["south",46,82]]){
+      b.cylinder(k+"-pool",x,.65,z,11.2,.58,5.1,"roof",stone);
+      b.cylinder(k+"-mirror",x,.954,z,10.63,.061,4.65,"water",{material:3,solid:false});
+      for(const sign of [-1,1]){
+        b.ball(k+"-rock-"+sign,x+sign*7.29,1.14,z-.17,1.74,1.21,.83,"stone",{material:7,roll:sign*.29});
+        for(let i=0;i<4;i++){
+          const u=x+sign*(4+i*.52),h=1.64+i*.35;
+          b.beam(k+"-reed-"+sign+"-"+i,[u,.94,z+.46],[u+.35,h,z+.18],.096,"leaf",teak);
+        }
+      }
+    }
+  }
+
+  function moonLibrary(b){
+    const cedar=[.382,.162,.091],brass=[.78,.464,.148],sage=[.12,.325,.299],milk=[.904,.843,.681];
+    const wall={material:41,wx:2.3,wy:1.03},wood={material:26,wx:.19,wy:1.32},metal={material:21};
+    const glow={material:6,solid:false,emission:1.26},tile={material:22,wx:.38,wy:.52};
+    b.part("reading-pavilion-floor",25,.1825,43,75,.365,42,milk,wall);
+    // Project both cheeks of a limestone moon gate onto the original west
+    // building line. The cut runs down to the paving, without a box behind it.
+    const X=-12.5,cy=4.94,r=6.49,y0=.365,y1=11.43;
+    for(const d of [-1,1]){
+      const key="moon-"+d;
+      let last;
+      for(let i=0;i<=16;i++){
+        const start=Math.asin((y0-cy)/r),angle=start+(Math.PI*.5-start)*i/16;
+        const y=cy+r*Math.sin(angle),z=43+d*r*Math.cos(angle),edge=[X,y,43+21*d],lip=[X,y,z];
+        if(last){
+          const id=key+"-"+i;
+          b.triangle(id+"-wall",[last.edge,edge,lip],milk,wall);
+          b.triangle(id+"-b",[last.edge,lip,last.lip],milk,wall);
+          b.beam(id+"-rim",last.lip,lip,.58,cedar,wood);
+          b.beam(id+"-brass",[X-.285,last.lip[1],last.lip[2]],[X-.285,y,z],.097,brass,metal);
+        }
+        last={edge,lip};
+      }
+      for(let i=0;i<6;i++){
+        const z=43+d*(10+i*1.59),h=6.13+.92*Math.cos(i*.86);
+        b.part(key+"-slat-"+i,X-.132,h/2+.365,z,.3,h,.37,sage,wood);
+        b.part(key+"-tip-"+i,X-.132,h+.39,z,.31,.26,.391,brass,metal);
+      }
+    }
+    // A sheltered recess four metres deep keeps the old twelve-metre
+    // southern entrance. The side wings are open underneath the eaves.
+    for(const side of [-1,1]){
+      const key="south-"+side,x=25+24.75*side;
+      b.part(key+"-wing",x,4.64,64,25.5,8.55,.5,sage,{material:10,wx:2.55,wy:3.5,trim:cedar});
+      b.part(key+"-return",25+12*side,4.64,62,.48,8.55,4.1,cedar,wood);
+      b.part(key+"-door",25+9*side,4.64,60,6,8.55,.48,milk,wall);
+      for(let j=-4;j<=4;j++){
+        const u=x+j*2.65;
+        b.part(key+"-fin-"+j,u,4.87,64.47,.18,9,.83,cedar,wood);
+      }
+      b.part(key+"-sill",x,1.37,64.58,25.32,.25,1.2,brass,metal);
+    }
+    b.part("reading-pavilion-lintel",25,7.73,60,12,2.39,.5,cedar,wood);
+    b.part("name-board",25,7.45,64.83,22.8,2.01,.56,"roof",wood);
+    b.text("quay-library-sign","QUAY READING ROOM",25,7.3,65.18,"warm",1.16);
+    b.part("north-wall",25,4.64,22,75,8.55,.56,milk,wall);
+    b.part("east-wall",62.5,4.64,43,.56,8.55,42,milk,wall);
+    b.part("reading-pavilion-roof",31,9.11,43,63.58,.55,42.86,cedar,wood);
+    b.part("reading-ceiling",31,8.81,43,62.86,.13,41.36,milk,wall);
+    // Recess the ceiling twelve metres behind the high moon opening.
+    for(const d of [-1,1])b.beam("board-brace-"+d,[25+d*9,8.91,62.7],[25+d*9,8.03,64.83],.23,brass,metal);
+    const xs=[-19,-15,-12.5,-5,7,25,43,55,62.5,65,69];
+    const profile=[[-28,1.3],[-24,.46],[-21,.26],[-16,.68],[-11,1.65],[-6,3.07],[0,5.82],
+      [6,3.07],[11,1.65],[16,.68],[21,.26],[24,.46],[28,1.3]];
+    let last;
+    for(const [i,x] of xs.entries()){
+      const u=(x-25)/44,base=9.28+(u<0?3.69:2.32)*u*u;
+      const row=profile.map(([z,h])=>[x,base+h,43+z]);
+      for(let j=1;j<row.length;j++){
+        const id="swallow-roof-"+i+"-"+j,p=row[j-1],q=row[j];
+        if(last){
+          const a=last[j-1],c=last[j];
+          b.triangle(id,[a,c,q],j%2?sage:[.095,.242,.242],tile);
+          b.triangle(id+"-b",[a,q,p],j%2?sage:[.095,.242,.242],tile);
+          if(j===1||j===7||j===12){
+            const t=+(j===12);
+            b.beam(id+"-lip",last[j-1+t],row[j-1+t],.32,brass,metal);
+          }
+          if(j===2||j===11){
+            const v=j===2?2:10,m=last[v],n=row[v],lo=(x,z)=>[x,8.94,z];
+            if(x>-12.5&&x<=62.5){
+              b.triangle(id+"-band",[lo(m[0],m[2]),m,n],cedar,wood);
+              b.triangle(id+"-band-b",[lo(m[0],m[2]),n,lo(n[0],n[2])],cedar,wood);
+            }
+          }
+        }
+        if(i===0||i===xs.length-1||i===2||i===8)b.beam(id+"-rib",p,q,.36,brass,metal);
+        if((i===2||i===8)&&j>2&&j<=10){
+          const h=i===2?y1:8.88;
+          b.triangle(id+"-gable",[[x,h,p[2]],p,q],milk,wall);
+          b.triangle(id+"-gable-b",[[x,h,p[2]],q,[x,h,q[2]]],milk,wall);
+        }
+      }
+      last=row;
+    }
+    // Tie the two western posts to the lifted roof outside the ceiling.
+    b.part("moon-tie",-10,8.95,43,.62,.51,38.5,cedar,wood);
+    for(const z of [25,61])b.beam("moon-rafter-"+z,[-10,9.1,z],[-12.5,12.3,z],.4,cedar,wood);
+    for(const x of [-10,8,42,60]){
+      for(const z of [25,61]){
+        const k="lantern-"+x+"-"+z;
+        b.cylinder(k+"-post",x,4.59,z,.33,8.47,.33,cedar,wood);
+        b.beam(k+"-arm",[x,6.33,z],[x,8.8,z+(z<43?5:-5)],.36,sage,wood);
+        const v=z+(z<43?3.5:-3.5);
+        b.beam(k+"-chain",[x,8.85,v],[x,6.75,v],.065,brass,metal);
+        b.ball(k,x,6.39,v,.7,.94,.7,[1,.682,.288],glow);
+        b.cylinder(k+"-base",x,5.51,v,.39,.12,.39,brass,metal);
+      }
+    }
+    b.light("moon-wash",1,6.31,43,"warm",19,{emission:7.1});
+    b.light("desk-wash",40,6.72,39,"warm",20,{emission:6.8});
+    // The cords and silk ribs enclose the light source, including from
+    // the far end of the reading hall where a bare lamp reads as a cube.
+    for(const [k,x,y,z] of [["moon",1,6.31,43],["desk",40,6.72,39]]){
+      const key="silk-"+k;
+      b.beam(key+"-cord",[x,8.79,z],[x,y+.84,z],.071,brass,metal);
+      b.ball(key,x,y,z,.86,.96,.86,[1,.69,.316],glow);
+      for(const sign of [-1,1])b.cylinder(key+"-band-"+sign,x,y+sign*.82,z,.5,.18,.5,cedar,metal);
+      b.beam(key+"-tail",[x,y-.87,z],[x,y-1.32,z],.12,"red",wood);
+    }
+    // A school of inlaid fish crosses the lime plaster above the reed screen.
+    for(const [i,[z,y,h,dir]] of [[28,9.1,1.45,1],[34,10.7,.8,1],[24.9,7.77,.66,1],
+      [55.8,8.41,1.16,-1],[60.2,10.44,.77,-1]].entries()){
+      const k="inlay-"+i;
+      b.ball(k,X-.04,y,z,.16,.54*h,1.49*h,i%2?sage:brass,{...metal,solid:false});
+      b.triangle(k+"-tail",[[X-.12,y,z-dir*h],[X-.12,y+h*.71,z-dir*2.16*h],
+        [X-.12,y-h*.69,z-dir*2.16*h]],cedar,{...wood,solid:false});
+      b.ball(k+"-eye",X-.187,y+.096*h,z+.82*dir*h,.072,.097*h,.097*h,"warm",glow);
+    }
+    quayShelves(b,wood,metal,glow);
+  }
+
+  function quayShelves(b,wood,metal,glow){
+    const colors=["red","teal","ivory","blue","gold","leaf"],walnut=[.283,.142,.081];
+    for(const [j,x] of [0,16,32,48].entries()){
+      const id="stacks-"+j;
+      b.part(id+"-back",x,2.42,22.51,14.6,4.11,.36,walnut,wood);
+      for(const dx of [-7.19,0,7.19])b.part(id+"-end-"+dx,x+dx,2.42,23,.21,4.11,1.23,"gold",wood);
+      for(let i=0;i<=4;i++){
+        const row=id+"-"+i,y=.48+.982*i;
+        b.part(row,x,y,23,14.56,.122,1.25,walnut,wood);
+        if(i===4)continue;
+        for(let g=0;g<8;g++){
+          const h=.48+.31*Math.abs(Math.cos(i+g*7.8+j*2));
+          b.part(row+"-binding-"+g,x+(g-3.5)*1.78,y+.06+h/2,23.07,1.55,h,.63,
+            colors[(3*j+2*i+g)%6],{material:5,glyph:"|",wx:.19,wy:.81,solid:false});
+        }
+      }
+    }
+    for(const [i,[x,z]] of [[0,33],[3,53],[40,35],[48,53]].entries()){
+      const id="study-"+i;
+      b.part(id,x,1.14,z,9.6,.15,1.66,walnut,wood);
+      for(const d of [-1,1]){
+        b.part(id+"-foot-"+d,x+4.15*d,.725,z,.25,.72,1.42,"teal",metal);
+        bench(b,id+"-seat-"+d,x+2.42*d,z+1.72,Math.PI,"warm",.365);
+        b.part(id+"-atlas-"+d,x+2.42*d,1.267,z+.12,.86,.10,.56,"ivory",wood);
+        b.part(id+"-ribbon-"+d,x+2.48*d,1.323,z+.20,.055,.014,.63,"red",wood);
+      }
+      b.cylinder(id+"-stem",x,1.61,z,.053,.81,.053,"gold",metal);
+      b.ball(id+"-shade",x,2,z,.54,.26,.31,"teal",metal);
+      b.cylinder(id+"-bulb",x,1.86,z,.48,.066,.29,"warm",glow);
+    }
+  }
+
   function connectedDistricts(b){
     site(b,"culture-quay-market","北岸文化街 · 码头市集",730,461,"靠近花城大桥和运河口的滨水街坊，临水市集和街角住宅与北岸步道相接",function(b){
       paving(b,"quayside-block",0,6,292,226,"stone");
@@ -4200,13 +4395,11 @@
       b.part("cycle-shelter",16,3.1,1,13,.25,8,"gold");
       [-5,5].forEach(function(x,i){b.part("shelter-pier-"+i,16+x,1.65,1,.22,2.7,.25,"silver");});
     });
-    site(b,"zun-canal-quay","中国尊西侧 · 河畔书房",527,-1868,"运河桥头步道经过社区书房、窄面住居和沿水公共座席，接往尊塔广场",function(b){
+    site(b,"zun-canal-quay","中国尊西侧 · 河畔书房",527,-1868,"从运河桥头沿柳荫入月门，穿过灯下阅览桌和四排书架，从旧南门走回尊塔广场",function(b){
       paving(b,"west-bank-court",20,-8,122,218);
       volume(b,"north-quay-homes",18,-59,48,77,.36,48,"ivory");
       volume(b,"home-setback",21,-65,30,52,48.36,13,"teal");
-      shell(b,"reading-pavilion",25,43,75,42,9,12);
-      pitchedRoof(b,"reading-roof",25,43,81,47,9.95,5.1,"roof");
-      b.text("quay-library-sign","QUAY READING ROOM",25,7.3,65,"warm",1.35);
+      quayLanding(b);moonLibrary(b);
       balconies(b,"quay-front",18,-20.5,6.3,[-14,14],[10,20,30,40],1);
       roofService(b,"north-roof",21,-65,61.45,[7,8]);
       walkway(b,"bank-walk",[[-37,.25,-126],[-37,.25,-34],[-37,.25,69],[5,.25,97],[49,.25,97],[110,.25,97]],7,"silver");
@@ -4277,5 +4470,5 @@
     });
   }
   function author(b){flower(b);financial(b);oldtown(b);civic(b);culture(b);parks(b);harbor(b);airport(b);infill(b);fabric(b);connectedDistricts(b);}
-  return Object.freeze({MARSH_WALKS:marshPaths.concat(SNAIL_TRAIL),TIDE_PATH:TIDE_PATH,REED_WALKS:REED_WALKS,SPRING_WALKS:SPRING_WALKS,author:author,authorBlock:authorBlock,WEATHER_STUDIO:WEATHER_STUDIO,RELAY:RELAY,WAIT_HALL:WAIT_HALL,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET,VENDING_MARK:Vending.MARK});
+  return Object.freeze({MARSH_WALKS:marshPaths.concat(SNAIL_TRAIL),TIDE_PATH:TIDE_PATH,REED_WALKS:REED_WALKS,SPRING_WALKS:SPRING_WALKS,QUAY_WALKS:QUAY_WALKS,author:author,authorBlock:authorBlock,WEATHER_STUDIO:WEATHER_STUDIO,RELAY:RELAY,WAIT_HALL:WAIT_HALL,PORT_QUAY:PORT_QUAY,MART_START:MART.SPAWN,MART_MARK:MART.MARK,MART_WALK:MART.STREET,VENDING_MARK:Vending.MARK});
 });

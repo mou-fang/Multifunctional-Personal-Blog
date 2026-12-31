@@ -341,6 +341,7 @@
       coast:SouthShore.MAP_SURFACES.concat(VolcanoSites.MAP_SURFACES),coastalWalk:SouthShore.ROUTE,evacuationWalks:TsunamiSites.PASSAGES,volcanoWalks:VolcanoSites.PASSAGES,windShelterWalks:TornadoSites.PASSAGES,lightningShelterWalks:LightningSites.PASSAGES,helipadWalks:Sky.helipads.ROUTES,golfWalks:Club.TEE_WALKS,southWalks:Streets.SOUTH_WALKS,marshWalks:Neighborhoods.MARSH_WALKS,
       // Atlas joins streets by centreline. The walkers themselves turn
       // back on the east pavement, outside the port truck lanes.
+      quayWalks:Neighborhoods.QUAY_WALKS.map(r=>r.id==="quay-rise"?{...r,points:[[570,.08,-2010],...r.points]}:r),
       springWalks:Neighborhoods.SPRING_WALKS.map(function(path){
         const [x,,z]=path.points[0];
         return z===-2028?{...path,points:[[x,.08,-2010],...path.points]}:path;
