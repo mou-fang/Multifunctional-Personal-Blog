@@ -1244,6 +1244,236 @@
       b.part("market-fold-"+i,x,13.66,67,16.61,.38,30,i%2?jade:pearl,{material:22,roll:.105});
     }
   }
+  function schoolCourt(b){
+    const celadon=[.28,.56,.53],navy=[.095,.205,.28],chalk=[.82,.78,.65],copper=[.80,.45,.19],clay=[.61,.29,.20];
+    const stone={material:41,wx:1.34,wy:.64},brick={material:23,wx:.32,wy:.14},metal={material:21,wx:.30,wy:.36};
+    const panes={material:1,trim:chalk,wx:3.19,wy:3.7,emission:.17};
+    const lighting=typeof module==="object"&&module.exports?require("./city-shuttle-lighting.js"):
+      (typeof window!=="undefined"?window:globalThis).CityShuttleLighting;
+    const glow={material:6,detail:lighting.TERRACE_LENS,solid:false,emission:.64};
+    const sconce={detail:lighting.ALLEY_LENS,emission:8.7};
+    paving(b,"campus-ground",0,0,425,322);
+    // Carry the three passages over the old unpaved step. Each landing
+    // ends just inside the footway, before the kerb on the curved avenues.
+    walkway(b,"school-north-link",[[-35,.25,-159],[-35,.25,-186]],12,chalk);
+    walkway(b,"school-west-link",[[-211,.25,10],[-249.7,.25,10]],8,chalk);
+    walkway(b,"school-east-link",[[211,.25,10],[233.6,.25,10]],8,chalk);
+    b.part("meridian-walk",-35,.366,-102,10,.012,122,celadon,{material:24,wx:1.1,wy:1.9});
+    b.part("meridian-thread",-35,.378,-102,.21,.016,122,copper,{...metal,solid:false});
+    for(const [x,w] of [[-145,134],[163,98]])b.part("equinox-walk-"+x,x,.368,10,w,.016,8,
+      chalk,{material:24,wx:1.4,wy:2.1});
+    b.part("running-court",18,.44,10,192,.14,103,"red",{material:7});
+    b.part("field",18,.54,10,143,.08,69,"green",{material:7});
+    b.part("field-midline",18,.6,10,.15,.04,69,"white",{solid:false});
+    for(const s of [-1,1]){
+      b.part("goal-top-"+s,18+s*70,2.7,10,.15,.16,7.3,"white");
+      b.part("goal-post-a-"+s,18+s*70,1.6,6.4,.15,2.2,.15,"white");
+      b.part("goal-post-b-"+s,18+s*70,1.6,13.6,.15,2.2,.15,"white");
+    }
+    b.cylinder("flagpole",128,7.7,112,.10,14.6,.10,"silver");
+    b.part("flag",130.4,13.2,112,4.8,2.2,.08,"red",{solid:false});
+    plant(b,"school-tree-a",165,119,10.9,5.2,4.8,.3);
+    plant(b,"school-tree-b",-186,-126,9.7,4.6,4.4,-.5);
+    bench(b,"school-seat",100,119,0);
+
+    // Both halves of the clock school have recessed classroom courts.
+    // The gap in between is open all the way from the street to the field.
+    sciencePrism(b,"north-teaching",[[-167,-115],[-126,-115],[-126,-104],[-94,-104],[-94,-115],
+      [-44,-115],[-44,-71],[-87,-71],[-87,-82],[-119,-82],[-119,-71],[-167,-71]],.36,6.9,clay,brick);
+    sciencePrism(b,"teaching-east",[[-26,-115],[11,-115],[11,-101],[44,-101],[44,-115],[101,-115],
+      [101,-71],[71,-71],[71,-84],[43,-84],[43,-71],[-26,-71]],.36,6.9,navy,stone);
+    function bay(id,x,z,w,yaw,tint){
+      const u=Math.sin(yaw),v=Math.cos(yaw);
+      b.glass(id+"-pane",x+.12*u,3,z+.12*v,w,5.16,.30,tint,{...panes,yaw,wy:5.16,wx:2.41});
+      b.part(id+"-shade",x+1.19*u,5.81,z+1.19*v,w+.42,.32,2.55,copper,{...metal,yaw});
+      b.part(id+"-strip",x+2.24*u,5.59,z+2.24*v,w-.35,.14,.17,"warm",{...glow,yaw});
+    }
+    for(const [x,z,w] of [[-110,-104,29],[-103,-82,30],[27.5,-101,31],[57,-84,26]]){
+      bay("classroom-"+x,x,z,w,z< -93?Math.PI:0,celadon);
+    }
+    for(const [x,w,h,tint] of [[-136,62,22,celadon],[-74.5,61,29.1,chalk],[-5,42,26.2,celadon],[58.5,85,18.1,chalk]]){
+      const id="school-wing-"+x;
+      volume(b,id,x,-93,w,44,6.9,h-6.9,tint,panes);
+      b.part(id+"-eave",x,h+.22,-93,w+1.2,.44,46,navy,metal);
+      for(const s of [-1,1]){
+        const z=-93+s*22.3;
+        b.part(id+"-sill-"+s,x,6.94,z,w,.46,2.26,chalk,stone);
+        b.part(id+"-rail-"+s,x,8.04,z+s*1.03,w,1.74,.17,celadon,{material:16});
+        for(let k=0;k<5;k++){
+          const dx=(k-2)*w/5;
+          b.part(id+"-sunblade-"+s+"-"+k,x+dx,(h+7)/2,z+s*.52,.42,h-7,2.34,
+            k===2?copper:chalk,{...metal,yaw:s*.36});
+        }
+      }
+      // A swept pair of reading-room roofs opens like a book. The two
+      // slopes share a spine, with glazing below their high outer edges.
+      const rise=3.8+w*.026;
+      for(const side of [-1,1]){
+        const run=w*.5,u=x+side*w*.25;
+        b.part(id+"-skylight-"+side,u,h+1.33,-93,run-.43,1.78,35,navy,{...panes,wy:1.78});
+        b.part(id+"-leaf-"+side,u,h+2+rise*.5,-93,Math.hypot(run,rise)+.48,.51,38,
+          side<0?celadon:chalk,{material:22,roll:side*Math.atan2(rise,run)});
+        b.part(id+"-clerestory-"+side,x+side*(run-.72),h+2.08+rise/2,-93,1.08,rise+.21,35,navy,{...panes,wy:rise});
+      }
+    }
+    b.part("clock-bridge",-35,12.6,-93,18,10.4,42,navy,panes);
+    b.part("school-fascia",-35,17,-70.08,54,6.25,1.9,navy,stone);
+    b.text("school-name","NORTH CITY SCHOOL",-35,17,-69,"warm",3);
+    b.part("bell-tower",-35,27.4,-93,18,19.2,23,clay,brick);
+    b.part("bell-coping",-35,37.4,-93,19.3,.82,24.3,chalk,stone);
+    b.loft("bell-cap",[{y:37.81,points:scienceRect(-45,-105,-25,-81)},
+      {y:43.2,points:scienceRect(-38,-98,-32,-88)}],navy,metal);
+    b.cylinder("bell-pinnacle",-35,45.5,-93,.17,4.8,.17,copper,metal);
+    b.ball("bell-pole-star",-35,47.92,-93,.67,.67,.67,"warm",glow);
+    for(const s of [-1,1]){
+      const z=-93+s*11.58;
+      b.cylinder("clock-ring-"+s,-35,28,z,6.6,.44,6.6,copper,{...metal,pitch:Math.PI/2});
+      b.cylinder("clock-face-"+s,-35,28,z+s*.26,6.14,.11,6.14,chalk,{...glow,pitch:Math.PI/2});
+      for(let i=0;i<12;i++){
+        const a=i*Math.PI/6;
+        b.part("hour-"+s+"-"+i,-35-Math.sin(a)*5.32,28+Math.cos(a)*5.32,z+s*.37,.42,i%3?.74:1.21,.18,navy,{roll:a});
+      }
+      b.beam("clock-hour-"+s,[-35,28,z+s*.51],[-35-2.63*s,29.6,z+s*.51],.63,navy);
+      b.beam("clock-minute-"+s,[-35,28,z+s*.61],[-35+4.15*s,30.51,z+s*.61],.46,navy);
+      b.ball("clock-spindle-"+s,-35,28,z+s*.81,.54,.54,.44,clay);
+      bay("gate-"+s,-35+s*9,-93,33,-s*Math.PI/2,navy);
+      b.light("bell-wash-"+s,-35,7.15,-93+s*11,"warm",17,sconce);
+    }
+
+    // A cross-campus reading room. Two deep book bays flank the clear
+    // centre aisle. Its seven ceiling lights trace the Dipper to the field.
+    sciencePrism(b,"east-library",[[124.5,-56],[177.5,-56],[177.5,-38],[165,-38],[165,-15],[177.5,-15],
+      [177.5,2],[165,2],[165,-3],[137,-3],[137,2],[124.5,2]],.36,8.24,clay,brick);
+    sciencePrism(b,"library-south",[[124.5,18],[137,18],[137,24],[165,24],[165,18],[177.5,18],
+      [177.5,64],[124.5,64],[124.5,50],[138,50],[138,32],[124.5,32]],.36,8.24,navy,stone);
+    bay("reading-east",165,-26.5,20,Math.PI/2,navy);
+    bay("reading-west",138,41,16,-Math.PI/2,celadon);
+    bay("reading-lounge",151,24,24,Math.PI,celadon);
+    b.part("catalogue-back",151,2.24,-2.8,25,3.75,.51,navy,metal);
+    for(let shelf=0;shelf<4;shelf++){
+      const y=.56+shelf*.83;
+      b.part("shelf-"+shelf,151,y,-2.48,25,.12,.82,copper,metal);
+      if(shelf<3)for(let j=0;j<11;j++){
+        const colors=[celadon,chalk,clay,copper],h=.61-.045*((shelf+j)%4);
+        b.part("spines-"+shelf+"-"+j,140+2.2*j,y+.06+h/2,-2.36,2.12,h,.38,
+          colors[(shelf*2+j)%4],{material:22,wx:.11,wy:.32});
+      }
+    }
+    for(const x of [139,163]){
+      b.part("shelf-end-"+x,x+Math.sign(x-151)*.34,2.22,-2.36,.16,3.72,.92,copper,metal);
+      bench(b,"study-seat-"+x,x,21,Math.PI,clay);
+    }
+    for(const s of [-1,1]){
+      b.part("book-lintel-"+s,151,6.18,10+s*9,54,.48,2.1,copper,metal);
+      b.part("entry-lens-"+s,151,5.86,10+s*9,52,.16,.26,"warm",glow);
+      b.light("reading-light-"+s,151,5.56,10+s*9,"warm",15,sconce);
+    }
+    const stars=[[130,12],[137,9],[143,9.7],[148,12.3],[158,13],[161,6.7],[151,5.3]];
+    stars.forEach(function([x,z],i){
+      b.ball("dipper-star-"+i,x,7.75,z,.73,.46,.73,i===3?"warm":chalk,glow);
+      const [u,v]=stars[i===6?3:i+1];
+      b.beam("dipper-line-"+i,[x,7.87,z],[u,7.87,v],.14,celadon,glow);
+    });
+    b.part("library-soffit",151,8.44,4,55,.4,122,navy,metal);
+    volume(b,"north-stacks",151,-34,52,44,8.64,14.2,celadon,panes);
+    volume(b,"south-stacks",151,48,51,32,8.64,7.6,clay,panes);
+    b.part("sky-gallery",151,13.64,10,53,10,44,navy,{...panes,wx:4.29,wy:5});
+    for(const s of [-1,1]){
+      for(let j=0;j<9;j++){
+        b.part("star-fin-"+s+"-"+j,151+26.72*s,13.64,-10+j*5,.32,10,1.97,
+          j===4?copper:chalk,{...metal,yaw:1.16*s});
+      }
+      b.part("star-sign-"+s,151+27.92*s,11.37,10,.52,4.07,27,navy,metal);
+      b.text("library-name-"+s,"SKY / LIBRARY",151+28.32*s,11.37,10,chalk,1.72,{yaw:s*Math.PI/2});
+      b.part("library-ledge-"+s,151,13.09+s*4.53,-34,54,.41,45,chalk,stone);
+    }
+    b.part("stacks-coping",151,23.04,-34,53,.40,45,copper,metal);
+    for(let i=0;i<5;i++){
+      const z=-50+8*i;
+      b.part("sawlight-"+i,151,24.14,z,45,1.8,7.21,navy,{...panes,wy:1.8});
+      b.part("north-light-"+i,151,25.87,z-3.53,45,1.66,.15,celadon,{...panes,wy:1.66});
+      for(const x of [128.5,173.5])b.triangle("cheek-"+i+"-"+x,
+        [[x,25.04,z-3.53],[x,26.69,z-3.53],[x,25.04,z+3.52]],chalk,metal);
+      b.part("light-scoop-"+i,151,26.02,z,46,.44,8.17,celadon,{pitch:.23,material:22});
+    }
+    roofPlant(b,"stacks-garden",151,52,16.63,41,17);
+    plant(b,"rooftop-ginkgo",155,53,7.9,5.7,4.8,.45,"gold",17.42);
+    plant(b,"rooftop-pine",139,52,5.2,4.3,4.2,-.77,"leaf",17.42);
+
+    // The meridian, inclined equator and graduated brass band are drawn
+    // in three independent planes, so the instrument reads from either avenue.
+    b.cylinder("planetarium-drum",151,20.27,10,21.5,3.26,21.5,celadon,{...panes,wy:3.24});
+    b.cylinder("planetarium-cornice",151,22.28,10,22,.76,22,copper,metal);
+    b.ball("observatory",151,22.59,10,19.4,8.4,19.4,navy,metal);
+    b.cylinder("planetarium-rim",151,23.21,10,19.8,.33,19.8,"warm",glow);
+    const centre=[151,48,10],up=[0,1,0],rim=[.8,0,.6],chord=[-.6,0,.8];
+    function arc(a,u,v,r){
+      return centre.map((p,i)=>p+r*(Math.cos(a)*u[i]+Math.sin(a)*v[i]));
+    }
+    const tilt=[.72,.43589,.54],pole=[-.348712,.9,-.261534];
+    function orbit(id,r,u,v,w,tint){
+      const points=Array.from({length:36},(_,i)=>arc(i*Math.PI/18,u,v,r));
+      b.ring(id,points,w,tint,metal);
+    }
+    orbit("meridian",21.63,chord,up,1.22,copper);
+    orbit("equator",20.26,chord,tilt,.97,chalk);
+    orbit("polar-circle",17.16,rim,up,.71,celadon);
+    for(let k=0;k<24;k++){
+      const a=k*Math.PI/12;
+      b.beam("season-"+k,arc(a,chord,tilt,20.16),arc(a,chord,tilt,k%3?21.29:22.71),.42,
+        k%3?copper:"warm",k%3?metal:glow);
+    }
+    b.beam("polar-axis",arc(0,pole,rim,-23),arc(0,pole,rim,26),1.38,navy,metal);
+    b.ball("north-star",...arc(0,pole,rim,26),1.48,1.48,1.48,"warm",glow);
+    b.ball("orrery-sun",...centre,6.28,6.28,6.28,[.97,.56,.18],{...glow,solid:true});
+    b.ball("orrery-moon",...arc(.28,chord,tilt,20.26),2.74,2.74,2.74,chalk,stone);
+    b.ball("orrery-planet",...arc(3.88,chord,tilt,20.26),3.12,3.12,3.12,celadon,metal);
+    for(const s of [-1,1]){
+      b.beam("instrument-foot-"+s,[151-9*s,22.62,10+12*s],arc(-Math.PI/2+s*.62,chord,up,21.63),1.84,copper,metal);
+    }
+
+    // The west lab keeps the service roof and splits at the same axis.
+    sciencePrism(b,"west-lab",[[-192,-58],[-150,-58],[-150,-37],[-162,-37],
+      [-162,-16],[-150,-16],[-150,3],[-192,3]],.36,6.68,navy,stone);
+    sciencePrism(b,"lab-south",[[-192,17],[-150,17],[-150,58],[-192,58],
+      [-192,48],[-181,48],[-181,29],[-192,29]],.36,6.68,clay,brick);
+    bay("lab-court",-162,-26.5,19,Math.PI/2,celadon);
+    bay("lab-door",-181,38.5,17,-Math.PI/2,navy);
+    bay("lab-north",-171,3,36,0,navy);
+    bay("lab-south-door",-171,17,36,Math.PI,celadon);
+    b.part("lab-connector",-171,6.91,0,43,.46,117,chalk,stone);
+    volume(b,"lab-upper",-171,-18,42,80,7.14,16.22,celadon,panes);
+    volume(b,"lab-workshop",-171,40,42,36,7.14,8.2,navy,panes);
+    roofService(b,"lab-roof",-171,0,24.1,[7,8]);
+    b.light("lab-wash",-171,6.43,10,"warm",15,sconce);
+    b.part("lab-fascia",-171,15.14,-18,43,.42,81,copper,metal);
+    for(const s of [-1,1]){
+      for(let i=0;i<8;i++)b.part("lab-blade-"+s+"-"+i,-171+s*21.42,15.18,-52+i*10,
+        2.46,16.26,.34,chalk,{...metal,yaw:s*.57});
+      b.part("lab-vault-"+s,-171+s*8,26.05,-31,17.15,.46,44,celadon,{roll:-s*.32,material:22});
+    }
+    b.part("lab-roof-light",-171,25.3,-31,8,3.88,43,navy,panes);
+    b.part("lab-valance",-171,15.6,40,43,.52,37,chalk,stone);
+    roofPlant(b,"lab-garden",-171,40,16.31,37,24);
+    plant(b,"lab-tree",-173,42,6.28,5.42,4.67,.42,"leaf",17.1);
+
+    sciencePrism(b,"south-sports-hall",[[-165.5,89],[-115,89],[-115,101],[-74,101],
+      [-74,89],[-14.5,89],[-14.5,131],[-61,131],[-61,120],[-94,120],[-94,131],[-165.5,131]],.36,7,clay,brick);
+    bay("gym-field",-94.5,101,38,Math.PI,navy);
+    bay("gym-south",-77.5,120,30,0,celadon);
+    volume(b,"gym-glass",-90,110,151,42,7,9.4,navy,{wx:8,wy:4.7});
+    b.loft("sports-hall-arched-roof",[{y:16.4,points:[[-167,89],[-14,89],[-14,132],[-167,132]]},
+      {y:25,points:[[-142,94],[-39,94],[-39,125],[-142,125]]}],"gold",{material:22});
+    for(const s of [-1,1]){
+      b.part("court-brow-"+s,-90,7.18,110+s*21,152,.48,4,chalk,stone);
+      for(let i=0;i<11;i++){
+        const x=-139+i*9.8;
+        b.beam("court-rib-"+s+"-"+i,[x,16.4,s<0?89:132],[x,25.14,s<0?94:125],.54,chalk,metal);
+        b.beam("court-strut-"+s+"-"+i,[x-4.58,7.38,110+s*21.83],[x,16.4,110+s*21.41],.52,celadon,metal);
+      }
+    }
+    for(let i=0;i<11;i++)b.beam("gym-crest-"+i,[-139+i*9.8,25.14,94],[-139+i*9.8,25.14,125],.54,chalk,metal);
+  }
   function civic(b){
     relayGarden(b);supportersGate(b);weatherStudio(b);
     site(b,"civic-hospital","北城综合医院",1140,-1818,"北门雨棚下的双门候诊厅，担架旁取号，薄荷绿 A 窗和橘色 B 窗分朝两向，南侧保留病房与院内花园",function(b){
@@ -1252,12 +1482,8 @@
       b.part("red-cross-horizontal",134,122,105,14,3,.35,"red",{material:6,emission:.3,solid:false});b.part("red-cross-vertical",134,122,105,3,14,.35,"red",{material:6,emission:.3,solid:false});roofService(b,"ward-roof",126,19,132.2,[10,8]);roofPlant(b,"treatment-roof",-12,114,42.1,184,27);
       b.part("healing-garden",-6,.43,14,161,.12,107,"green",{material:7});plant(b,"garden-ginkgo",-47,24,11.2,5.3,5.7,-.7,"gold");plant(b,"garden-plane",43,-4,12.9,6.6,5.9,.6);bench(b,"family-seat",-15,42,0);bin(b,"hospital-bin",21,-153);b.light("emergency-light",165,4.4,99,"warm",37);
     },"health");
-    site(b,"civic-school","北城中学与操场",1170,-1190,"教学楼、图书室、体育馆和开放操场组成完整校园，旗杆、看台与树荫使校园具有生活尺度",function(b){
-      paving(b,"campus-ground",0,0,425,322);volume(b,"north-teaching",-33,-93,268,44,.36,27,"ivory");volume(b,"west-lab",-171,0,42,116,.36,23,"stone");volume(b,"east-library",151,4,53,120,.36,18,"brick");volume(b,"south-sports-hall",-90,110,151,42,.36,16,"silver",{wx:8,wy:5});
-      b.loft("sports-hall-arched-roof",[{y:16.4,points:[[-167,89],[-14,89],[-14,132],[-167,132]]},{y:25,points:[[-142,94],[-39,94],[-39,125],[-142,125]]}],"gold");b.part("running-court",18,.44,10,192,.14,103,"red",{material:7});b.part("field",18,.54,10,143,.08,69,"green",{material:7});b.part("field-midline",18,.6,10,.15,.04,69,"white",{solid:false});
-      [-1,1].forEach(function(s){b.part("goal-top-"+s,18+s*70,2.7,10,.15,.16,7.3,"white");b.part("goal-post-a-"+s,18+s*70,1.6,6.4,.15,2.2,.15,"white");b.part("goal-post-b-"+s,18+s*70,1.6,13.6,.15,2.2,.15,"white");});
-      b.cylinder("flagpole",128,7.7,112,.10,14.6,.10,"silver");b.part("flag",130.4,13.2,112,4.8,2.2,.08,"red",{solid:false});b.text("school-name","NORTH CITY SCHOOL",-35,17,-69,"warm",3);plant(b,"school-tree-a",165,119,10.9,5.2,4.8,.3);plant(b,"school-tree-b",-186,-126,9.7,4.6,4.4,-.5);bench(b,"school-seat",100,119,0);roofService(b,"lab-roof",-171,0,24.1,[7,8]);
-    },"school");
+    site(b,"civic-school","北城中学与操场",1170,-1190,
+      "从北街的双面钟下穿过教学楼，沿球场东西轴经实验廊和星图书廊抵达两条文化大道。图书室顶的浑仪将日月托在操场上空。",schoolCourt,"school");
     site(b,"civic-fire-police","消防站与社区警务",1590,-1708,"车库卷帘、训练塔、消防院与警务大厅分别设计，街道入口面向港区联络路",function(b){
       paving(b,"emergency-yard",0,0,229,496);
       volume(b,"fire-workshop-wing",-14,-121,164,65,.36,14,"brick",{wx:5.5,wy:3.3});
