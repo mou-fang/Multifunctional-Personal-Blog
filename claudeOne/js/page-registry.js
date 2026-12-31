@@ -156,7 +156,7 @@ return Object.freeze({
       "js/city-shuttle-lighting.js?v=20261202-market-hall-shift",
       "js/city-shuttle-weather.js?v=20261203-city-thunder",
       "js/city-shuttle-weather-visual.js?v=20261203-city-tornado",
-      "js/city-shuttle-streets.js?v=20261230-pta-exhibit-v89",
+      "js/city-shuttle-streets.js?v=20261231-pta-grove-v96",
       "js/city-shuttle-goose-sites.js?v=20261201-flower-geese",
       "js/city-shuttle-airport.js?v=20261128-airport-scenic-fit",
       "js/city-shuttle-longlight-mart.js?v=20261217-pta-mart-return",
@@ -212,7 +212,7 @@ return Object.freeze({
       "js/city-shuttle-irrigation.js?v=20261202-shikan-irrigation-r2",
       "js/city-shuttle-apiary-errand.js?v=20261127-apiary-r2",
       "js/city-shuttle-capybara-sites.js?v=20261117-balloon-coach",
-      "js/city-shuttle-zoo.js?v=20261118-foothill-streets",
+      "js/city-shuttle-zoo.js?v=20261231-pta-grove-v96",
       "js/city-shuttle-animal-models.js?v=20261117-balloon-coach",
       "js/city-shuttle-wildlife.js?v=20261117-balloon-coach",
       "js/city-shuttle-course.js?v=20261117-balloon-coach",
@@ -256,7 +256,7 @@ return Object.freeze({
       "js/city-shuttle-icey-arrow-stalls.js?v=20261202-icey-arrow-market",
       "js/city-shuttle-icey-arrow-swap.js?v=20261202-icey-arrow-market-r3",
       "js/city-shuttle-icey-arrow-market.js?v=20261202-icey-arrow-market-r3",
-      "js/city-shuttle-icey-exhibit.js?v=20261202-icey-arrow-market",
+      "js/city-shuttle-icey-exhibit.js?v=20261231-pta-grove-v96",
       "js/city-shuttle-south-shore.js?v=20261217-pta-pack-deepring",
       "js/city-shuttle-market-routine.js?v=20261202-market-hall-shift",
       "js/city-shuttle-traffic-routine.js?v=20261202-city-routines-r2",
@@ -374,7 +374,7 @@ return Object.freeze({
       "js/city-shuttle-paper-ui.js?v=20261217-pta-paper-dragon",
       "js/city-shuttle-shift-parking-ui.js?v=20261217-pta-shift-parking",
       "js/city-shuttle-sign-mixup-ui.js?v=20261217-pta-noodle-sign",
-      "js/city-shuttle.js?v=20261231-pta-school-v95"
+      "js/city-shuttle.js?v=20261231-pta-grove-v96"
     ]
   },
   "anomaly-bureau": {

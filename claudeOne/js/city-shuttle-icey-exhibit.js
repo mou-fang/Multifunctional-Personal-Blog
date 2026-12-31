@@ -9,10 +9,11 @@
     node?require("./city-shuttle-icey-resident-sites"):root.CityShuttleIceyResidentSites,
     node?require("./city-shuttle-icey-photo-sites"):root.CityShuttleIceyPhotoSites,
     node?require("./city-shuttle-icey-service-lanes"):root.CityShuttleIceyServiceLanes,
-    node?require("./city-shuttle-icey-arrow-market"):root.CityShuttleIceyArrowMarket);
+    node?require("./city-shuttle-icey-arrow-market"):root.CityShuttleIceyArrowMarket,
+    node?require("./city-shuttle-streets"):root.CityShuttleStreets);
   if (node) module.exports = api;
   if (root) root.CityShuttleIceyExhibit = api;
-})(typeof window !== "undefined" ? window : globalThis, function (Neighborhood,Arts,Monument,Show,Fish,Residents,Photo,Services,ArrowMarket) {
+})(typeof window !== "undefined" ? window : globalThis, function (Neighborhood,Arts,Monument,Show,Fish,Residents,Photo,Services,ArrowMarket,Streets) {
   "use strict";
 
   var ID = "icey-exhibit", X = -571, Z = -1027, DECK = .427, SIDEWALK = .41;
@@ -152,6 +153,15 @@
     b.text("archive-label","UNFILED 02",x-4.04,3.03,0,WHITE,.243,{yaw:Math.PI/2});
     arrow(b,"archive-self-arrow",x-2.64,1.35,2.31,WHITE,false);
   }
+  function authorArcade(b,visit) {
+    // The repair screen and ticket lamp are mission targets. Keep their
+    // entire counters and the guide stand, including non-solid inserts.
+    return Streets.blockRelief(b,"icey-market-arcade",Neighborhood.author,visit,
+      label=>/^(repair|ticket|lectern)-/.test(label));
+  }
+  function authorGalleries(b,visit) {
+    return Streets.blockRelief(b,Arts.PLAZA.id,Arts.author,visit);
+  }
   function author(b) {
     b.site(ID,DISTRICT.name,X,Z,"蓝黑色架空步道把科创横街接到两处互动展站，蓝色箭头与白边档案柜指向两种旁白。",function(b) {
       b.part("gallery-foundation",0,.145,0,93.2,.564,7.24,[.23,.31,.44],TILE);
@@ -186,9 +196,9 @@
       b.light("arrow-wash",18,3.3,1.70,BLUE,13,{emission:.62});
       b.light("drawer-wash",-39.1,3.0,.83,WHITE,11,{emission:.63});
     },{kind:"exhibit",bounds:DISTRICT.bounds});
-    Neighborhood.author(b);
+    authorArcade(b);
     Fish.author(b);
-    Arts.author(b);
+    authorGalleries(b);
     Show.author(b);
     Monument.author(b,Arts.PLAZA);
     Monument.streetWall(b,Neighborhood.BOUNDS[0],Arts.BOUNDS[1]);
@@ -199,5 +209,5 @@
   }
   return Object.freeze({SPAWN:SPAWN,SPAWNS:SPAWNS,STORE_SPAWN:STORE_SPAWN,DISTRICT:DISTRICT,DISTRICTS:DISTRICTS,
     ROUTES:ROUTES,MAP_ROUTES:Object.freeze(ROUTES.concat(Neighborhood.ROUTES,Arts.ROUTES,Residents.MAP_ROUTES,Services.MAP_ROUTES,ArrowMarket.WALKS)),RESIDENT_MARKS:Object.freeze(Residents.MARKS.concat(Services.MARKS,ArrowMarket.MARKS)),PHOTO_MARK:{...Photo.STAND,name:"返程照相亭"},ZONES:ZONES,
-    author:author,status:status,contains:contains,drawArt:Arts.draw});
+    author:author,authorArcade:authorArcade,authorGalleries:authorGalleries,status:status,contains:contains,drawArt:Arts.draw});
 });

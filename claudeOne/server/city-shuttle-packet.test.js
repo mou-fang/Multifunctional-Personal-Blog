@@ -3,7 +3,13 @@ const assert=require("node:assert/strict");
 const Scene=require("../js/city-shuttle-scene.js");
 const G=require("../js/city-shuttle-geometry.js");
 
-const EXHIBIT_LANES=["icey-cut-lanes","icey-service-lanes"];
+const GROVES="qing-cape-groves";
+const EXHIBIT_GROUPS={
+  "icey-market-arcade":["icey-market-arcade","icey-guide-lectern"],
+  "icey-arts-plaza":["icey-arts-plaza","icey-social-plaza","icey-optical-museum","after-icey-mask-museum"],
+  "icey-cut-lanes":["icey-cut-lanes"],"icey-service-lanes":["icey-service-lanes"]
+};
+const SITE_KEYS=[GROVES,...Object.keys(EXHIBIT_GROUPS)];
 const REPLAY_BLOCKS=["block-financial-northwest","block-fabric-science-north","block-fabric-river-west","block-fabric-river-east"];
 
 test("Worker streaming preserves every authored float, including late panel and pavement passes",()=>{
@@ -52,7 +58,7 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
   assert.ok(full.length-packed.length>=14000*Scene.STRIDE);
   assert.ok(JSON.stringify(paintRuns).length<4096);
   const recipe=Streets.paintLayers(packed,paintRuns);
-  let paint=0,guideway=0,sea=0,vault=0,relief=0,produce=0,stops=0,art=0,blocks=0,lanes=0;
+  let paint=0,guideway=0,sea=0,vault=0,relief=0,produce=0,stops=0,art=0,blocks=0,siteDetails=0;
   const spans=recipe.spans.filter(span=>span.paint);
   // Each road still contributes one uninterrupted paint interval, even
   // when consecutive roads share a marker. Alleys and stops interleave.
@@ -75,9 +81,9 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
       }else if(run.alley?.startsWith("block-")){
         assert.equal(run.v,2);
         blocks++;
-      }else if(EXHIBIT_LANES.includes(run.alley)){
+      }else if(SITE_KEYS.includes(run.alley)){
         assert.equal(run.v,2);
-        lanes++;
+        siteDetails++;
       }else if(run.alley){
         const kinds=run.v===2?[10,13,16,21,22,23,24]:[21,22,24];
         assert.ok(!triangle&&kinds.includes(recipe.packed[i+10]));
@@ -108,18 +114,18 @@ test("road, guideway and distant surface recipes restore the renderer packet in 
   assert.ok(paint>=14000);assert.equal(guideway,10664);
   assert.deepEqual([sea,vault],[3412,3266]);
   assert.equal(produce,3996);
-  assert.equal(relief+produce+blocks+lanes,paintRuns.filter(r=>r.alley).reduce((n,r)=>n+r.relief,0));
+  assert.equal(relief+produce+blocks+siteDetails,paintRuns.filter(r=>r.alley).reduce((n,r)=>n+r.relief,0));
   const authored=paintRuns.filter(r=>r.alley?.startsWith("block-"));
   assert.deepEqual(authored.map(r=>r.alley),REPLAY_BLOCKS);
   assert.equal(blocks,authored.reduce((n,r)=>n+r.relief,0));
-  const exhibit=paintRuns.filter(r=>EXHIBIT_LANES.includes(r.alley));
-  assert.deepEqual(exhibit.map(r=>r.alley),EXHIBIT_LANES);
-  assert.equal(lanes,exhibit.reduce((n,r)=>n+r.relief,0));
+  const sites=paintRuns.filter(r=>SITE_KEYS.includes(r.alley));
+  assert.deepEqual(sites.map(r=>r.alley),SITE_KEYS);
+  assert.equal(siteDetails,sites.reduce((n,r)=>n+r.relief,0));
   assert.equal(stops,6418);
   assert.equal(art,1995);
   assert.deepEqual(paintRuns.filter(r=>r.stops).map(r=>r.relief),[stops]);
   assert.ok(relief>=8900&&paintRuns.filter(r=>r.alley).length>=14);
-  assert.equal(full.length-packed.length,(paint+guideway+sea+vault+relief+produce+stops+art+blocks+lanes)*Scene.STRIDE);
+  assert.equal(full.length-packed.length,(paint+guideway+sea+vault+relief+produce+stops+art+blocks+siteDetails)*Scene.STRIDE);
   assert.deepEqual(Survey.footprints(packed,Scene.STRIDE),Survey.footprints(full,Scene.STRIDE));
   assert.deepEqual(Skyline.heightField(packed),Skyline.heightField(full));
   assert.equal(Streets.expandPaint(full,[]),full);
@@ -557,7 +563,27 @@ test("four authored blocks replay in GPU order while collisions and lamps stay i
   assert.throws(()=>Streets.paintLayers(packed,[first]),/Street relief mismatch/);
 });
 
-test("exhibit lanes replay their facades while booth, photo and repair sites retain their original records",()=>{
+test("forest crowns replay in the streamed packet without removing any trunks, rocks or adjacent rows",()=>{
+  const Streets=require("../js/city-shuttle-streets"),Zoo=require("../js/city-shuttle-zoo");
+  const full=new G.Builder("metro"),base=new G.PacketBuilder("metro",()=>false);
+  base.paintRuns=[];
+  for(const b of [full,base]){
+    const boundary=id=>b.site(id,id,0,0,"",draw=>draw.part("stone",0,0,0,1,1,1,"stone"));
+    boundary("before");
+    Zoo.authorGroves(b);
+    boundary("after");
+  }
+  const original=full.finish(),packed=new Float32Array(base.objects.length*G.STRIDE);
+  base.writeTo(packed,0);
+  assert.deepEqual([...base.ids],[...full.ids]);
+  assert.deepEqual(base.paintRuns,[{alley:GROVES,v:2,at:1,kept:1264,relief:2438}]);
+  const kept=original.objects.filter(({values:v})=>v[17]||v[16]!==1||v[10]!==4||v[12]!==0);
+  assert.deepEqual(packed,Float32Array.from(kept.flatMap(o=>o.values)));
+  assert.deepEqual(Streets.expandPaint(packed,base.paintRuns),original.packed);
+  assert.throws(()=>Streets.paintLayers(packed,[{...base.paintRuns[0],at:0}]),/street relief/i);
+});
+
+test("exhibit lanes and galleries replay in order while mission counters, booths and photo sites remain intact",()=>{
   const Streets=require("../js/city-shuttle-streets"),Exhibit=require("../js/city-shuttle-icey-exhibit");
   const Upload=require("../scripts/city-shuttle-street-upload.cjs");
   const full=new G.Builder("exhibit"),base=new G.Builder("exhibit");
@@ -566,15 +592,21 @@ test("exhibit lanes replay their facades while booth, photo and repair sites ret
   Exhibit.author(base);
   const original=full.finish(),short=base.finish(),runs=structuredClone(base.paintRuns);
   assert.deepEqual([...base.ids],[...full.ids]);
-  assert.deepEqual(runs.map(r=>[r.alley,r.v]),EXHIBIT_LANES.map(id=>[id,2]));
-  const sites=new Set(EXHIBIT_LANES.map(id=>"exhibit/"+id));
-  const kept=original.objects.filter(({owner,values:v})=>
-    !sites.has(owner)||v[17]||Math.fround(v[v[16]===3?14:12])>=1.8);
+  assert.deepEqual(runs.map(r=>[r.alley,r.v]),Object.keys(EXHIBIT_GROUPS).map(id=>[id,2]));
+  const sites=new Set(Object.values(EXHIBIT_GROUPS).flat().map(id=>"exhibit/"+id));
+  const kept=original.objects.filter(({owner,id,values:v})=>
+    !sites.has(owner)||v[17]||Math.fround(v[v[16]===3?14:12])>=1.8||
+    owner==="exhibit/icey-guide-lectern"||/^exhibit\/icey-market-arcade\/(repair|ticket)-/.test(id));
   assert.deepEqual(short.objects,kept);
-  assert.ok(original.objects.length-kept.length>=5500);
+  assert.ok(original.objects.length-kept.length>=7150);
   for(const run of runs){
-    const site=short.sites.find(s=>s.id==="exhibit/"+run.alley);
-    assert.deepEqual([run.at,run.kept],[site.start,site.count]);
+    const group=EXHIBIT_GROUPS[run.alley].map(id=>short.sites.find(s=>s.id==="exhibit/"+id));
+    assert.deepEqual([run.at,run.kept],[group[0].start,group.reduce((n,s)=>n+s.count,0)]);
+    for(const site of group){
+      const before=original.sites.find(s=>s.id===site.id);
+      assert.deepEqual({...site,start:before.start,count:before.count},before);
+      assert.deepEqual(short.objects.slice(site.start,site.start+site.count),kept.filter(o=>o.owner===site.id));
+    }
     for(const patch of [{v:undefined},{v:3},{fronts:1},{at:run.at+1},{relief:run.relief+1}])
       assert.throws(()=>Streets.paintLayers(short.packed,[{...run,...patch}]),/street relief/i);
   }

@@ -9,12 +9,15 @@
     function(){return node?require("./city-shuttle-south-shore.js"):root.CityShuttleSouthShore;},
     function(){return node?require("./city-shuttle-neighborhoods.js"):root.CityShuttleNeighborhoods;},
     function(id){
-      if(id==="icey-cut-lanes")return node?require("./city-shuttle-icey-resident-sites.js"):root.CityShuttleIceyResidentSites;
-      if(id==="icey-service-lanes")return node?require("./city-shuttle-icey-service-lanes.js"):root.CityShuttleIceyServiceLanes;
+      if(id==="qing-cape-groves")return (node?require("./city-shuttle-zoo.js"):root.CityShuttleZoo).authorGroves;
+      if(id==="icey-market-arcade")return (node?require("./city-shuttle-icey-exhibit.js"):root.CityShuttleIceyExhibit).authorArcade;
+      if(id==="icey-arts-plaza")return (node?require("./city-shuttle-icey-exhibit.js"):root.CityShuttleIceyExhibit).authorGalleries;
+      if(id==="icey-cut-lanes")return (node?require("./city-shuttle-icey-resident-sites.js"):root.CityShuttleIceyResidentSites).authorBlock;
+      if(id==="icey-service-lanes")return (node?require("./city-shuttle-icey-service-lanes.js"):root.CityShuttleIceyServiceLanes).authorBlock;
     },
     function(){return node?require("./city-shuttle-fabric.js"):root.CityShuttleFabric;});
   if(node)module.exports=api;if(root)root.CityShuttleStreets=api;
-})(typeof window!=="undefined"?window:globalThis,function(G,Lighting,railLoops,railWorld,southShore,neighborhoods,exhibitLanes,fabric){
+})(typeof window!=="undefined"?window:globalThis,function(G,Lighting,railLoops,railWorld,southShore,neighborhoods,siteAuthor,fabric){
   "use strict";
   function quadratic(a,b,c,count){var out=[];for(var i=1;i<=count;i++){var t=i/count,s=1-t;out.push(a.map(function(v,j){return s*s*v+2*s*t*b[j]+t*t*c[j];}));}return out;}
   function gradeCorners(points,radius){var out=[points[0]];for(var i=1;i<points.length-1;i++){var p=points[i-1],q=points[i],r=points[i+1],a=p.map(function(v,j){return v-q[j];}),c=r.map(function(v,j){return v-q[j];}),la=Math.hypot.apply(Math,a),lc=Math.hypot.apply(Math,c),cut=Math.min(radius,la*.25,lc*.25),start=q.map(function(v,j){return v+a[j]/la*cut;}),end=q.map(function(v,j){return v+c[j]/lc*cut;});out.push(start);out=out.concat(quadratic(start,q,end,8));}out.push(points[points.length-1]);return out;}
@@ -1059,11 +1062,17 @@
   }
   // Whole blocks use the same ordered v2 street runs as shop fronts.
   // Test emission at packet precision, including the triangle layout.
-  function blockRelief(b,key,draw,visit){
+  function blockRelief(b,key,draw,visit,reserve){
     if(!visit&&!b.paintRuns)return draw(b);
     var batch=fabric().streetBatch(b,key,visit,function(label,v){
-      return !v[17]&&Math.fround(v[v[16]===3?14:12])<1.8;
+      return !v[17]&&Math.fround(v[v[16]===3?14:12])<1.8&&!(reserve&&reserve(label));
     });
+    // A run outside an existing site may cover adjacent, separately
+    // authored sites. Let the real builder own every origin, count and
+    // streaming flush. Only the draw callback uses the record filter.
+    if(!b.current)batch.out.site=function(id,name,x,z,description,author,metadata){
+      return b.site(id,name,x,z,description,function(){author(batch.out);},metadata);
+    };
     draw(batch.out);
     var run=batch.finish();
     run.v=2;
@@ -1110,9 +1119,9 @@
       if(run.alley!=null||run.stops!=null){
         var stops=run.stops!=null,key=stops?"rail stops "+run.stops:run.alley;
         var block=typeof run.alley==="string"&&run.alley.startsWith("block-");
-        var lane=exhibitLanes(run.alley);
+        var author=siteAuthor(run.alley);
         if(run.road!=null||run.surface!=null||run.rail!=null||
-           (block||lane)&&(run.v!==2||run.fronts!==undefined)||
+           (block||author)&&(run.v!==2||run.fronts!==undefined)||
            stops&&(run.alley!=null||run.v!==undefined||run.fronts!==undefined)||
            !Number.isInteger(run.kept)||run.kept<=0||!Number.isInteger(run.relief)||run.relief<=0||
            at+run.kept*G.STRIDE>packed.length)throw new Error("Invalid street relief run: "+key);
@@ -1128,7 +1137,7 @@
           }
         };
         var rebuilt=stops?railWorld().replayStops(b,run.stops,visit):
-          lane?lane.authorBlock(b,visit):
+          author?author(b,visit):
           block?neighborhoods().authorBlock(b,key,visit):
           fabric().replayStreetRelief(b,run.alley,visit,run.fronts,run.v);
         if(rebuilt.kept!==run.kept||rebuilt.relief!==run.relief||stops&&rebuilt.stops!==run.stops)

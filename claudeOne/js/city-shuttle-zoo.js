@@ -4,10 +4,11 @@
   var api=factory(node?require("./city-shuttle-westland.js"):root.CityShuttleWestland,
     node?require("./city-shuttle-capybara-sites.js"):root.CityShuttleCapybaraSites,
     node?require("./city-shuttle-mountain-village.js"):root.CityShuttleMountainVillage,
-    node?require("./city-shuttle-foothill.js"):root.CityShuttleFoothill);
+    node?require("./city-shuttle-foothill.js"):root.CityShuttleFoothill,
+    node?require("./city-shuttle-streets.js"):root.CityShuttleStreets);
   if (node) module.exports=api;
   if (root) root.CityShuttleZoo=api;
-})(typeof window!=="undefined"?window:globalThis,function(W,Capybaras,Mountain,Foothill) {
+})(typeof window!=="undefined"?window:globalThis,function(W,Capybaras,Mountain,Foothill,Streets) {
   "use strict";
 
   var ZOO_DISTRICT={id:"qing-cape-zoo",name:"青岬野生动物园",bounds:[-3054,-2667,-1197,-849]};
@@ -300,11 +301,16 @@
       for(var side of [-1,1]) part("wait-seat-leg-"+i+"-"+side,4.14+side*.76,v,.268,.09,.51,.23,lip,{material:21});
     }
   }
+  function authorGroves(b,visit) {
+    return Streets.blockRelief(b,"qing-cape-groves",function(out){
+      W.authorForest(out,PUBLIC.concat(WILD_CLEARANCE,[{points:foothill.access,width:4.68}]),function(x,z) {
+        return (x>=-3043&&x<=-2687&&z>=-1200&&z<=-843)||village.occupied(x,z)||foothill.occupied(x,z);
+      });
+    },visit);
+  }
   function author(b) {
     W.authorTerrain(b);
-    W.authorForest(b,PUBLIC.concat(WILD_CLEARANCE,[{points:foothill.access,width:4.68}]),function(x,z) {
-      return (x>=-3043&&x<=-2687&&z>=-1200&&z<=-843)||village.occupied(x,z)||foothill.occupied(x,z);
-    });
+    authorGroves(b);
     village.author(b);
     foothill.author(b);
     b.site("qing-cape-trails","青岬步道与渡溪桥",0,0,"从既有湖畔公园边缘走过环城高架，沿观景步道跨溪上山",function(b) {
@@ -377,7 +383,7 @@
     ["qing-deer-police","湖畔公园 · 巡逻车道",apron(5.25,15.1,WALK_LEVEL+3.7),2.08,-.22]
   ]) SPAWNS.push(camera(id,name,p[0],p[2],p[1],yaw,pitch));
   SPAWNS.push(...Capybaras.SPAWNS,...village.spawns,...foothill.spawns);
-  return Object.freeze({DISTRICTS:DISTRICTS,SPAWNS:SPAWNS,WALKS:WALKS,AMBIENT:AMBIENT,author:author,
+  return Object.freeze({DISTRICTS:DISTRICTS,SPAWNS:SPAWNS,WALKS:WALKS,AMBIENT:AMBIENT,author:author,authorGroves:authorGroves,
     PASSAGES:Capybaras.PASSAGES.concat(village.passages,foothill.passages),
     ELEPHANT_GATE:ELEPHANT_GATE,PATHS:PUBLIC,SERVICE:SERVICE,DEER_SITE:DEER_SITE});
 });
